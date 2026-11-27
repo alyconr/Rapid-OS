@@ -24,23 +24,23 @@ git --version
 
 ## 2. Method A: PowerShell installer (recommended)
 
-The official installer downloads the repository to `$HOME\.rapid-os`, pins stable version `v3.1.1`, and installs a `rapid.exe` executable on your user PATH:
+The official installer downloads the repository to `$HOME\.rapid-os`, pins stable version `v3.2.0`, and installs a `rapid.exe` executable on your user PATH:
 
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
 ```
 
 ### What does this script do?
 1. Checks that `git` and `python` (3.10+) are available.
 2. Clones the official repository into `$HOME\.rapid-os`.
-3. Checks out stable version `v3.1.1`.
+3. Checks out stable version `v3.2.0`.
 4. Creates a dedicated Python environment in `$HOME\.rapid-os\.venv` and installs Rapid OS into it.
 5. Copies `rapid.exe` to `$HOME\.rapid-os\bin` and adds that directory to your user PATH. Only `rapid.exe` is added; the environment's `python.exe` does not replace yours.
 6. Removes a `rapid` function left in `$PROFILE` by an older installer, saving a `.rapid-os.bak` copy.
 7. Open a new PowerShell window so it picks up the updated PATH.
 
 :::note Global shortcuts (since 3.2.0)
-At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available in every project. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only when the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Stable version `v3.1.1` does not support `--global`, so it does not prompt; install shortcuts in each project with `rapid init --shortcuts` instead.
+At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available in every project. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only when the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Versions before 3.2.0 do not support `--global`, so they do not prompt; with them, install shortcuts in each project with `rapid init --shortcuts` instead.
 :::
 
 :::warning Shortcuts and hooks need `rapid` on PATH
@@ -56,7 +56,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 ## 3. Method B: Install in a Python virtual environment (`venv`)
 
-With this method, `rapid` is available only while the environment is activated. For shortcuts and hooks with your agent, use Method A or `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1`.
+With this method, `rapid` is available only while the environment is activated. For shortcuts and hooks with your agent, use Method A or `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0`.
 
 ```powershell
 # 1. Create the virtual environment
@@ -66,7 +66,7 @@ python -m venv rapid-env
 .\rapid-env\Scripts\Activate.ps1
 
 # 3. Install the stable version from GitHub
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 
 # 4. Verify
 rapid --version
@@ -135,7 +135,7 @@ If you selected your agent in the installer's final prompt, open it in your proj
 /rapid-init
 ```
 
-If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, stable version `v3.1.1`, or if you want to version shortcuts with the repository, install them at the project root:
+If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, a version before 3.2.0, or if you want to version shortcuts with the repository, install them at the project root:
 ```powershell
 rapid init --shortcuts
 ```
