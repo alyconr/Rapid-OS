@@ -35,7 +35,7 @@ git --version
 In your WSL shell, run the Linux installation script:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
 ```
 
 When it finishes, refresh the shell session:
@@ -48,7 +48,7 @@ Check the command:
 rapid --version
 ```
 
-Then install shortcuts once for all your projects with `rapid shortcuts install --global --harness claude` (replace `claude` with your agent; available since 3.2.0). With a version before 3.2.0, or if you want to version shortcuts with the repository, run `rapid init --shortcuts` at the project root inside WSL. See the [shortcuts guide](../guides/shortcuts.md).
+Then install shortcuts once for all your projects with `rapid shortcuts install --global --harness claude` (replace `claude` with your agent; available since 3.2.0). With version `v3.1.1`, or if you want to version shortcuts with the repository, run `rapid init --shortcuts` at the project root inside WSL. See the [shortcuts guide](../guides/shortcuts.md).
 
 ## 4. Native Windows and WSL differences
 

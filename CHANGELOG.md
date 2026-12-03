@@ -8,42 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
-- **Third-party extras: the ponytail skill and the CodeGraph MCP, only when you accept them.** `rapid extras install <ponytail|codegraph> --harness <id>` installs them for your user. ponytail is a copy of its six skills bundled with Rapid OS (MIT, pinned to an upstream commit and checked against the SHA-256 in `UPSTREAM.json`), written to the same user-level skills folders as `rapid shortcuts install --global`, with a marker and `.bak` backups (VS Code has no such folder and is skipped). CodeGraph is installed from npm at a pinned version (`@colbymchenry/codegraph@1.6.7`, without install scripts), and its own `codegraph install` registers the MCP server for `claude`, `codex`, `cursor`, `antigravity` and `copilot-vscode`. `rapid extras list` shows their state and `rapid extras remove` takes them away.
-- **Their rules in each project's agent files.** `rapid extras use ponytail codegraph` writes `extras` in `.rapid-os/config.json` and regenerates `CLAUDE.md`, `AGENTS.md`, `.cursorrules` and the others with a section `### 🧰 HERRAMIENTAS DEL AGENTE`: use `codegraph_explore` before grep, and apply ponytail without cutting validation, security or what Rapid OS requires. Without `extras`, the agent files do not change. Rapid OS never runs `codegraph init`.
-- **The installers ask about each extra.** After the shortcuts prompt, `install.ps1` and `install.sh` ask `[s/N]` for ponytail and for CodeGraph, for the agents you chose. Only `s` installs; without a terminal nothing is installed.
-- `rapid doctor`: `RAPID1323` (an extra the project uses is missing for your user, or CodeGraph has no `.codegraph/` index) and `RAPID1324` (a ponytail copy that an earlier Rapid OS installed). `rapid extras` reports `RAPID1325` (unknown extra, `use` outside a project, an altered bundled copy, an unsupported harness) and `RAPID1326` (an npm or `codegraph` step that failed).
-
 ---
 
-## [3.2.0] - 2026-12-02
+## [3.2.0rc6] - 2026-12-03 (pre-release)
 
-Stable release of 3.2 (git tag `v3.2.0`, version `3.2.0`). The code is the code of 3.2.0rc5: nothing changed since. The installers, the README and the installation docs now point to `v3.2.0`. If you come from 3.1.x, this is what the 3.2 line brings (the detail is in the 3.2.0rc1 to rc5 entries below):
+Sixth release candidate for 3.2.0 (git tag `v3.2.0-rc.6`, PEP 440 version `3.2.0rc6`). It is rc5 plus one opt-in feature: third-party extras for your agents. The latest stable release is still `v3.1.1`: the README and the installation docs keep documenting it until the final 3.2.0 release, while the installers pin this tag. If you tried rc5, this is what changes:
 
-- **Engineering modes from shortcuts in Claude Code and Codex.** `/rapid-init` and `/rapid-<mode>` (`$rapid-<mode>` in the Codex CLI), installed once for all your projects with `rapid shortcuts install --global`. `rapid next` guides each step: the agent runs `rapid start`, `rapid check` and `rapid finish`, and you run `rapid approve`.
-- **Human gates in your terminal.** `rapid approve`, rejecting, waiving and `rapid finish --merge` show what is decided and ask `[s/N]`. From an agent they are refused with `RAPID1310`, by the missing TTY and by the process tree, which recognizes Claude Code and Codex.
-- **`gate.tests` proves what ran.** Only the `test_command` that Rapid OS runs itself satisfies it (`rapid check --gate gate.tests`, without a command); a combined backend and frontend command is counted per component.
-- **No PASS without the change.** A run whose tree does not differ from where it started does not get PASS (`RAPID1441`).
-- **Bugfix fixes the cause.** A bugfix spec requires `root_cause`, and closing the fix task checks that the run's tests reproduce the bug on the baseline (`RAPID1438`, `RAPID1439`).
-- **Worktrees.** Rapid OS creates the run's worktree and refuses one it did not create (`RAPID1450`); `rapid finish --merge` commits on `rapid/<run>` and merges after your `[s/N]`.
-- **Conversational onboarding.** `rapid setup` and `/rapid-init`: one stack per component, data access, infrastructure services, per-stack architecture with `gate.architecture`, and documents you confirm or leave as assumptions.
-- **Security standards.** `security.md` follows OWASP ASVS 5.0.0, the OWASP Top 10, NIST SSDF and SLSA, with supply-chain settings for pnpm, npm, Yarn and uv; it carries a stamp, `rapid doctor` reports an outdated one (`RAPID1444`) and `rapid setup standards --regenerate` updates it.
-- **Security workflows per component.** One `rapid-security-<language>.yml` per language, which audits the dependencies in the folder of each component, with each scanner in a job of its own; `rapid setup ci --regenerate` updates them (`RAPID1443`).
+- **The ponytail skill and the CodeGraph MCP, only when you accept them.** `rapid extras install <ponytail|codegraph> --harness <id>` installs them for your user: ponytail as a copy bundled with Rapid OS (six skills, pinned to an upstream commit), CodeGraph from npm at a pinned version (`1.6.7`), registered in each harness by its own `codegraph install`.
+- **The rules reach the agent.** `rapid extras use ponytail codegraph` adds to `CLAUDE.md`, `AGENTS.md`, `.cursorrules` and the other agent files of the project when to use each one. Without it, the agent files do not change.
+- **The installers ask.** After the shortcuts prompt, `install.ps1` and `install.sh` ask `[s/N]` for each extra, for the agents you chose. Nothing is installed without a terminal.
 
-### Upgrading from 3.1.x
-- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0` (see the README). At the end the installer offers to install the shortcuts for your user; if you accept, do not install them in the project as well (`RAPID1321` reports the duplicates).
-- In each project, run `rapid doctor` and follow what it reports, then `rapid setup standards --regenerate`, `rapid setup ci --regenerate` and `rapid shortcuts install`.
-- A project initialized with 3.1.x has no archetype recorded, so `rapid setup standards --regenerate` has nothing to regenerate, and `rapid doctor` reports `security.md` without ASVS (`RAPID1421`): run `rapid setup set archetype <mvp|corporate> --refresh` first (the previous copies go to `.rapid-os/backups/`).
-- `rapid setup ci --regenerate` writes the workflow of the stacks the project declares: check `.rapid-os/standards/tech-stack.md` first (`rapid init --yes` in 3.1 chose `web-modern` when the scanner suggested nothing).
-- Add `.rapid-os/** -text` to `.gitattributes` (`rapid doctor` warns with `RAPID1436`; `rapid setup finish` adds it once the onboarding has no open decisions). If `.rapid-os/` is already in commits, run `git add --renormalize .rapid-os/` and commit in the copy where `rapid evidence verify` passes.
-- Approving: `rapid approve <gate>` in your own terminal shows what you approve and asks `¿Apruebas <gate>? [s/N]`; only `s` approves, any other answer changes nothing. Rejecting is `rapid approve <gate> --reject --reason "<motivo>"` and waiving `--waive --reason "<motivo>"`, each with its own `[s/N]`; there are no phrases to type.
-- A run still open from 3.1.x keeps its rules. If its `gate.tests` was recorded with a command other than `test_command`, run `rapid check --gate gate.tests` again before `rapid approve`.
-- Existing bugfix specs without `root_cause` stay valid for their run; new ones need it.
-- A project whose `tools` lists several agents and has no `default_harness` no longer falls back to `cursor`: it takes the first one of `tools`, with `RAPID1300`. Set `default_harness` in `.rapid-os/config.json` if you want another one.
-- A project that uses pnpm, npm, Yarn, uv or Bundler adds the settings the stack templates ask for (see 3.2.0rc4, Upgrading from rc3), or semgrep `p/owasp-top-ten` fails the security workflow.
-
-### Upgrading from 3.2.0rc5
-- Nothing to do beyond reinstalling with `install.ps1` or `install.sh` from the tag `v3.2.0`.
+### Upgrading from rc5
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0-rc.6`. If you name agents for the shortcuts, the installer then asks about ponytail and about CodeGraph; answering `N` (or Enter) leaves everything as in rc5.
+- Existing projects do not change: their agent files only get the extras section after `rapid extras use <extra>`. With CodeGraph, run `codegraph init` in the project (Rapid OS never does) and add `.codegraph/` to `.gitignore` if you do not want it in the repository.
+- If you already use ponytail through its own plugin, keep one: `rapid extras list` shows that copy as `unmanaged`, and installing over it keeps a `.bak` (`RAPID1316`).
+- If you already have CodeGraph from npm, `rapid extras list` shows its CLI as `outdated` when it is not `1.6.7`; `rapid extras install codegraph --harness <id>` updates it.
 
 ### Known issues
 - Outside Claude Code there are no hooks, so nothing stops an agent with a shell from writing to `.rapid-os/` directly. In Claude Code the hooks block it on a best-effort basis.
@@ -53,6 +32,16 @@ Stable release of 3.2 (git tag `v3.2.0`, version `3.2.0`). The code is the code 
 - The tree fingerprint counts git's LF to CRLF conversion as a code change (H-76).
 - `gate.tests` passes with the integration tests skipped, because `rapid check` does not load `.env` (H-87).
 - The change of a run includes the tracked files that were already modified when it started: they count for `RAPID1441` and `RAPID1442` (H-89). Commit or stash them before `rapid start`.
+- `rapid mcp --ide <cursor|antigravity> --scope global` replaces the whole `mcp.json` and drops the `codegraph` entry (the previous file is kept as `.bak`): run it before `rapid extras install codegraph`, or run `codegraph install` again afterwards.
+- Only ponytail's skills are bundled, not its hooks; VS Code gets CodeGraph but not ponytail (it has no user-level skills folder).
+
+### Detailed changes
+
+### Added
+- **Third-party extras: the ponytail skill and the CodeGraph MCP, only when you accept them.** `rapid extras install <ponytail|codegraph> --harness <id>` installs them for your user. ponytail is a copy of its six skills bundled with Rapid OS (MIT, pinned to an upstream commit and checked against the SHA-256 in `UPSTREAM.json`), written to the same user-level skills folders as `rapid shortcuts install --global`, with a marker and `.bak` backups (VS Code has no such folder and is skipped). CodeGraph is installed from npm at a pinned version (`@colbymchenry/codegraph@1.6.7`, without install scripts), and its own `codegraph install` registers the MCP server for `claude`, `codex`, `cursor`, `antigravity` and `copilot-vscode`. `rapid extras list` shows their state and `rapid extras remove` takes them away.
+- **Their rules in each project's agent files.** `rapid extras use ponytail codegraph` writes `extras` in `.rapid-os/config.json` and regenerates `CLAUDE.md`, `AGENTS.md`, `.cursorrules` and the others with a section `### 🧰 HERRAMIENTAS DEL AGENTE`: use `codegraph_explore` before grep, and apply ponytail without cutting validation, security or what Rapid OS requires. Without `extras`, the agent files do not change. Rapid OS never runs `codegraph init`.
+- **The installers ask about each extra.** After the shortcuts prompt, `install.ps1` and `install.sh` ask `[s/N]` for ponytail and for CodeGraph, for the agents you chose. Only `s` installs; without a terminal nothing is installed.
+- `rapid doctor`: `RAPID1323` (an extra the project uses is missing for your user, or CodeGraph has no `.codegraph/` index) and `RAPID1324` (a ponytail copy that an earlier Rapid OS installed). `rapid extras` reports `RAPID1325` (unknown extra, `use` outside a project, an altered bundled copy, an unsupported harness) and `RAPID1326` (an npm or `codegraph` step that failed).
 
 ---
 

@@ -30,18 +30,18 @@ git --version
 Open Terminal and run:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
 ```
 
 ### What the script does on macOS
 - Downloads the repository to `~/.rapid-os`.
-- Pins stable version `v3.2.0`.
+- Pins stable version `v3.1.1`.
 - Creates a dedicated Python environment in `~/.rapid-os/.venv`, installs Rapid OS into it, and links the executable at `~/.local/bin/rapid`.
 - Adds `~/.local/bin` to `~/.zshrc` (the default macOS shell) if needed, and removes a `rapid` alias left by older installers.
 - Opens a new terminal, or run `source ~/.zshrc`.
 
 :::note Global shortcuts (since 3.2.0)
-At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available in every project. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only if the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Versions before 3.2.0 do not support `--global`, so they do not prompt; with them, install shortcuts in each project with `rapid init --shortcuts` instead.
+At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available in every project. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only if the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Stable version `v3.1.1` does not support `--global`, so it does not prompt; install shortcuts in each project with `rapid init --shortcuts` instead.
 :::
 
 :::note Third-party extras (since 3.2.0)
@@ -64,7 +64,7 @@ python3 -m venv ~/.virtualenvs/rapid-env
 source ~/.virtualenvs/rapid-env/bin/activate
 
 # 3. Install the stable version
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
 
 # 4. Check the installation
 rapid --version
@@ -105,7 +105,7 @@ If you selected your agent in the installer's final prompt, open it in your proj
 /rapid-init
 ```
 
-If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, a version before 3.2.0, or if you want to version shortcuts in the repository, install them at the project root:
+If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, stable version `v3.1.1`, or if you want to version shortcuts in the repository, install them at the project root:
 
 ```bash
 rapid init --shortcuts
