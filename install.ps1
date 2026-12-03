@@ -93,16 +93,36 @@ Write-Host "👉 Open a new terminal before using 'rapid'. Launch your coding ag
 # install. Supported: claude, codex, cursor, antigravity (VS Code has no user-level folder).
 # Only offered when the installed version has `--global` (releases before 3.2.0 do not).
 $HasGlobal = (& (Join-Path $BinDir "rapid.exe") shortcuts install --help | Out-String) -match "--global"
+$HarnessArgs = @()
 if (-not $HasGlobal) {
     # This version has no user-level install: nothing to offer.
 } elseif (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
     $Harnesses = Read-Host "Install /rapid-init and the /rapid-* shortcuts for your coding agents in your home folder (all projects)? Harnesses (comma-separated: claude,codex,cursor,antigravity) or Enter for none"
     if ($Harnesses -and $Harnesses.Trim()) {
-        $HarnessArgs = @()
         foreach ($H in ($Harnesses -split "[,\s]+" | Where-Object { $_ })) { $HarnessArgs += @("--harness", $H) }
         & (Join-Path $BinDir "rapid.exe") shortcuts install --global @HarnessArgs
         if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install the shortcuts; run 'rapid shortcuts install --global --harness <id>' later." }
     }
 } else {
     Write-Host "Tip: 'rapid shortcuts install --global --harness claude' installs /rapid-init and the /rapid-* shortcuts for all your projects."
+}
+
+# Opt-in third-party extras for the agents chosen above, one question each, never by default and never
+# without a terminal: the ponytail skill (a copy bundled with Rapid OS) and the CodeGraph MCP (npm, pinned
+# version). Only offered when the installed version has `rapid extras`.
+$HasExtras = $HasGlobal -and ((& (Join-Path $BinDir "rapid.exe") extras --help 2>$null | Out-String) -match "ponytail")
+if ($HasExtras -and $HarnessArgs.Count -gt 0) {
+    $Chosen = (($HarnessArgs | Where-Object { $_ -ne "--harness" }) -join ",")
+    $Answer = Read-Host "¿Instalar la skill ponytail para $Chosen? [s/N]"
+    if ($Answer.Trim() -eq "s") {
+        & (Join-Path $BinDir "rapid.exe") extras install ponytail @HarnessArgs
+        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install ponytail; run 'rapid extras install ponytail --harness <id>' later." }
+    }
+    $Answer = Read-Host "¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para $Chosen? [s/N]"
+    if ($Answer.Trim() -eq "s") {
+        & (Join-Path $BinDir "rapid.exe") extras install codegraph @HarnessArgs
+        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph --harness <id>' later." }
+    }
+} elseif ($HasExtras -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) {
+    Write-Host "Tip: 'rapid extras install ponytail --harness claude' and 'rapid extras install codegraph --harness claude' add the ponytail skill and the CodeGraph MCP (optional)."
 }

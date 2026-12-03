@@ -74,6 +74,10 @@ Se invocan con `/` en el chat:
 
 ---
 
+## Extras de terceros (opcional)
+
+`rapid extras install ponytail codegraph --harness antigravity` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), las seis skills de ponytail en `~/.gemini/config/skills`, y CodeGraph registrado con su destino `antigravity`. En cada proyecto, `rapid extras use ponytail codegraph` añade al archivo del agente de Antigravity las reglas que le dicen a Antigravity cuándo usarlos, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+
 ## Modo avanzado (comandos v3)
 
 Los comandos v3 (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) siguen disponibles para CI, depuración y auditoría, y tampoco hace falta usarlos a mano en el día a día. La sección 4 conservan el flujo manual completo.

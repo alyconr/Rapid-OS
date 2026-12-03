@@ -39,6 +39,12 @@ def compose_project_context(
             # The stamp of a standard (H-79) is for Rapid OS, not for the agent.
             full_context += strip_standard_stamp(path.read_text(encoding="utf-8")) + "\n"
 
+    # The third-party tools the project chose (`extras` in config.json): when the agent uses them.
+    from rapid_os.adapters.extras import extras_context
+    from rapid_os.core.paths import TEMPLATES_DIR
+
+    full_context += extras_context(project_rapid_dir, templates_dir or TEMPLATES_DIR)
+
     for doc_id in SETUP_DOC_ORDER:
         doc = docs.managed.get(doc_id) or docs.skipped.get(doc_id)
         if doc is not None:

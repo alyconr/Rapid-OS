@@ -71,6 +71,10 @@ En la vista de Chat escribe `/` seguido del nombre (o usa el comando **Chat: Run
 
 ---
 
+## Extras de terceros (opcional)
+
+`rapid extras install codegraph --harness vscode` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), CodeGraph registrado con su destino `copilot-vscode`. ponytail no está disponible: VS Code no tiene carpeta de skills de usuario (`RAPID1325`). En cada proyecto, `rapid extras use codegraph` añade al archivo de instrucciones de Copilot las reglas que le dicen a VS Code / Copilot cuándo usarlo, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+
 ## Modo avanzado (comandos v3)
 
 Los comandos v3 (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) siguen disponibles para CI, depuración y auditoría, y tampoco hace falta usarlos a mano en el día a día. La sección 4 conservan el flujo manual completo.

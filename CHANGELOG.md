@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Third-party extras: the ponytail skill and the CodeGraph MCP, only when you accept them.** `rapid extras install <ponytail|codegraph> --harness <id>` installs them for your user. ponytail is a copy of its six skills bundled with Rapid OS (MIT, pinned to an upstream commit and checked against the SHA-256 in `UPSTREAM.json`), written to the same user-level skills folders as `rapid shortcuts install --global`, with a marker and `.bak` backups (VS Code has no such folder and is skipped). CodeGraph is installed from npm at a pinned version (`@colbymchenry/codegraph@1.6.7`, without install scripts), and its own `codegraph install` registers the MCP server for `claude`, `codex`, `cursor`, `antigravity` and `copilot-vscode`. `rapid extras list` shows their state and `rapid extras remove` takes them away.
+- **Their rules in each project's agent files.** `rapid extras use ponytail codegraph` writes `extras` in `.rapid-os/config.json` and regenerates `CLAUDE.md`, `AGENTS.md`, `.cursorrules` and the others with a section `### 🧰 HERRAMIENTAS DEL AGENTE`: use `codegraph_explore` before grep, and apply ponytail without cutting validation, security or what Rapid OS requires. Without `extras`, the agent files do not change. Rapid OS never runs `codegraph init`.
+- **The installers ask about each extra.** After the shortcuts prompt, `install.ps1` and `install.sh` ask `[s/N]` for ponytail and for CodeGraph, for the agents you chose. Only `s` installs; without a terminal nothing is installed.
+- `rapid doctor`: `RAPID1323` (an extra the project uses is missing for your user, or CodeGraph has no `.codegraph/` index) and `RAPID1324` (a ponytail copy that an earlier Rapid OS installed). `rapid extras` reports `RAPID1325` (unknown extra, `use` outside a project, an altered bundled copy, an unsupported harness) and `RAPID1326` (an npm or `codegraph` step that failed).
+
 ---
 
 ## [3.2.0] - 2026-12-02

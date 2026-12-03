@@ -600,6 +600,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             "status",
             "abort",
             "shortcuts",
+            "extras",
             "attach",
             "hook",
             "setup",

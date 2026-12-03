@@ -1,0 +1,13 @@
+{
+  "repo": "https://github.com/colbymchenry/codegraph",
+  "package": "@colbymchenry/codegraph",
+  "version": "1.6.7",
+  "license": "MIT",
+  "targets": {
+    "claude": "claude",
+    "codex": "codex",
+    "cursor": "cursor",
+    "antigravity": "antigravity",
+    "vscode": "copilot-vscode"
+  }
+}

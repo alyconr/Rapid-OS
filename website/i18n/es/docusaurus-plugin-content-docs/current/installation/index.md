@@ -52,6 +52,10 @@ python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 
 Desde la versión 3.2.0, `rapid shortcuts install --global --harness <id>` instala `/rapid-init` y los demás `/rapid-*` una vez para todos tus proyectos (Claude Code, Codex, Cursor y Antigravity; VS Code no lo admite: `RAPID1413`), y los instaladores lo preguntan al terminar si el `rapid` instalado lo tiene. Las versiones anteriores a 3.2.0 no lo tienen y sus instaladores no lo ofrecen. Comprueba el resultado en [Verificación](./verification.md) (`RAPID1414` si `rapid` no está en el `PATH`).
 
+## Extras de terceros
+
+Desde 3.2.0 los instaladores también pueden instalar, solo si respondes `s`, la skill **ponytail** y el MCP de **CodeGraph** para los agentes que elegiste (`rapid extras install`). Después cada proyecto los activa con `rapid extras use`. Consulta [Extras de terceros](../guides/extras.md).
+
 ## Diferencia entre versión Estable y Desarrollo
 
 :::info Canales de instalación

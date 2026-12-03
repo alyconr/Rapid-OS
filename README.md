@@ -304,6 +304,8 @@ Use the installers pinned to that reproducible release:
 
 Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.2.0`).
 
+If you choose agents for the shortcuts, the installers then offer, each with `[s/N]` and never by default, two third-party extras: the **ponytail** skill and the **CodeGraph** MCP (`rapid extras install`). See [Third-party extras](https://alyconr.github.io/Rapid-OS/guides/extras).
+
 #### Development (`latest development version` on `main`)
 
 If you want to try in-development changes from the `main` branch (not pinned to a stable release):
@@ -1022,5 +1024,7 @@ Rapid OS detects whether configuration files already exist and creates automatic
 ## 📃 License <a name="license"></a>
 
 Distributed under the MIT license. See `LICENSE` for more information.
+
+Third-party code bundled with Rapid OS: the ponytail skills in `templates/extras/ponytail/` (MIT, Copyright (c) 2026 DietrichGebert; license in `templates/extras/ponytail/LICENSE.md`, upstream commit in `UPSTREAM.json`). CodeGraph is not bundled: `rapid extras install codegraph` installs it from npm (MIT, [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

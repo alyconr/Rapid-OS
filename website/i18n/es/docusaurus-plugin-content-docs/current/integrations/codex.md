@@ -77,6 +77,10 @@ Las dos variantes leen la misma carpeta (`.agents/skills/` del proyecto, y `~/.a
 
 ---
 
+## Extras de terceros (opcional)
+
+`rapid extras install ponytail codegraph --harness codex` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), las seis skills de ponytail en `~/.agents/skills` (`$ponytail`...), y CodeGraph como `[mcp_servers.codegraph]` en `~/.codex/config.toml`. En cada proyecto, `rapid extras use ponytail codegraph` añade a `AGENTS.md` las reglas que le dicen a Codex cuándo usarlos, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+
 ## Modo avanzado (comandos v3)
 
 Los comandos v3 (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) siguen disponibles para CI, depuración y auditoría, y tampoco hace falta usarlos a mano en el día a día. Las secciones 4 a 8 conservan el flujo manual completo.

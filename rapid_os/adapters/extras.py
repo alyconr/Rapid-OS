@@ -1,0 +1,355 @@
+"""Third-party tools Rapid OS installs for the user only when asked: the ponytail skill and the CodeGraph MCP.
+
+ponytail is a copy bundled in templates/extras/ponytail/ (pinned to an upstream commit, see UPSTREAM.json),
+written to the user-level skills folder of each harness with the same rules as the shortcuts: identical content
+is not rewritten, different content is backed up first, and `remove` only deletes files with the marker.
+
+CodeGraph needs its own binary: `npm install -g @colbymchenry/codegraph@<pinned>` and then its own
+`codegraph install`, which merges the MCP server (and a short instructions block) into each harness's config.
+
+The rules that tell the agent when to use them go in each project's agent files (CLAUDE.md, AGENTS.md...),
+only when the project lists them in `extras` of .rapid-os/config.json (`rapid extras use`).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable, Mapping, Sequence
+
+from rapid_os.adapters.agents import DEFAULT_AGENT_REGISTRY, AgentRegistry
+from rapid_os.adapters.shortcut_installer import (
+    PlannedFile,
+    RemovalEntry,
+    ShortcutError,
+    _read_existing,
+    _target,
+)
+from rapid_os.core.filesystem import safe_write_text
+from rapid_os.core.process import run_command
+
+EXTRAS = ("ponytail", "codegraph")
+PONYTAIL_SKILLS = ("ponytail", "ponytail-audit", "ponytail-debt", "ponytail-gain", "ponytail-help", "ponytail-review")
+PONYTAIL_MARKER = "<!-- installed by rapid extras: ponytail"
+EXTRA_REQUEST_CODE = "RAPID1325"
+CODEGRAPH_FAILED_CODE = "RAPID1326"
+_VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
+
+
+class ExtrasError(ShortcutError):
+    """Expected failure of `rapid extras`, reported as `RAPIDxxxx message` with exit 1."""
+
+
+@dataclass(frozen=True)
+class PonytailBundle:
+    commit: str
+    skills: Mapping[str, str]  # skill name -> SKILL.md as bundled (LF), without the marker
+
+    def content(self, skill: str) -> str:
+        return self.skills[skill].rstrip("\n") + f"\n\n{PONYTAIL_MARKER} {self.commit[:12]} -->\n"
+
+
+@dataclass(frozen=True)
+class CodegraphPin:
+    package: str
+    version: str
+    targets: Mapping[str, str]  # Rapid OS harness id -> `codegraph install --target` id
+
+    @property
+    def spec(self) -> str:
+        return f"{self.package}@{self.version}"
+
+
+def validate_extra_names(names: Iterable[str] | None) -> tuple[str, ...]:
+    wanted = list(dict.fromkeys(names or ()))
+    if not wanted:
+        raise ExtrasError(EXTRA_REQUEST_CODE, f"Name at least one extra: {', '.join(EXTRAS)}.")
+    unknown = [n for n in wanted if n not in EXTRAS]
+    if unknown:
+        raise ExtrasError(EXTRA_REQUEST_CODE, f"Unknown extra: {', '.join(unknown)}. Known: {', '.join(EXTRAS)}.")
+    return tuple(n for n in EXTRAS if n in wanted)
+
+
+def rules_text(templates_dir: Path, name: str) -> str:
+    return (Path(templates_dir) / "extras" / name / "rules.md").read_text(encoding="utf-8").strip()
+
+
+# --------------------------------------------------------------------------- ponytail
+
+
+def load_ponytail(templates_dir: Path) -> PonytailBundle:
+    folder = Path(templates_dir) / "extras" / "ponytail"
+    try:
+        upstream = json.loads((folder / "UPSTREAM.json").read_text(encoding="utf-8"))
+        skills = {}
+        for name in PONYTAIL_SKILLS:
+            text = (folder / f"{name}.md").read_bytes().decode("utf-8").replace("\r\n", "\n")
+            if hashlib.sha256(text.encode("utf-8")).hexdigest() != upstream["files"][f"{name}.md"]:
+                raise ValueError(f"{name}.md does not match UPSTREAM.json")
+            skills[name] = text
+        commit = str(upstream["commit"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ExtrasError(EXTRA_REQUEST_CODE, f"The bundled copy of ponytail in {folder} is not usable: {exc}") from exc
+    return PonytailBundle(commit, skills)
+
+
+def ponytail_harnesses(
+    harness_ids: Sequence[str], registry: AgentRegistry = DEFAULT_AGENT_REGISTRY
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """(harnesses with a user-level skills folder, harnesses without one)."""
+    supported = tuple(h for h in harness_ids if registry.get(h).global_skills_root is not None)
+    return supported, tuple(h for h in harness_ids if h not in supported)
+
+
+def unsupported_ponytail_warning(harness_id: str, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY) -> str:
+    return (
+        f"{EXTRA_REQUEST_CODE} ponytail: {harness_id} has no user-level skills folder "
+        f"({registry.get(harness_id).global_docs_url or 'not documented'}); skipped."
+    )
+
+
+def _ponytail_outputs(
+    bundle: PonytailBundle, harness_ids: Sequence[str], registry: AgentRegistry
+) -> dict[Path, tuple[str, list[str], str]]:
+    merged: dict[Path, tuple[str, list[str], str]] = {}
+    for harness_id in harness_ids:
+        root = registry.get(harness_id).global_skills_root
+        if root is None:
+            continue
+        for skill in PONYTAIL_SKILLS:
+            relative = Path(*root, skill, "SKILL.md")
+            if relative in merged:
+                merged[relative][1].append(harness_id)
+            else:
+                merged[relative] = (bundle.content(skill), [harness_id], skill)
+    return merged
+
+
+def plan_ponytail(
+    home: Path, harness_ids: Sequence[str], bundle: PonytailBundle, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY
+) -> tuple[tuple[PlannedFile, ...], tuple[str, ...]]:
+    """Files to write under `home` and warnings (RAPID1316 for a file without the marker)."""
+    files, warnings = [], []
+    merged = _ponytail_outputs(bundle, harness_ids, registry)
+    for relative in sorted(merged, key=lambda p: p.as_posix()):
+        content, owners, skill = merged[relative]
+        existing = _read_existing(_target(home, relative))
+        if existing is None:
+            action = "create"
+        elif existing == content:
+            action = "unchanged"
+        else:
+            action = "update"
+            if PONYTAIL_MARKER not in existing:
+                warnings.append(
+                    f"RAPID1316 ~/{relative.as_posix()} exists without the rapid extras marker; it will be "
+                    "replaced and the previous content kept as .bak."
+                )
+        files.append(PlannedFile(relative, content, tuple(owners), skill, action))
+    return tuple(files), tuple(warnings)
+
+
+def apply_ponytail(home: Path, files: Iterable[PlannedFile]) -> tuple[Path, ...]:
+    written = []
+    for planned in files:
+        if planned.action == "unchanged":
+            continue
+        try:
+            safe_write_text(_target(home, planned.path), planned.content, backup=True, create_parents=True)
+        except OSError as exc:
+            raise ExtrasError("RAPID1314", f"Cannot write ~/{planned.path.as_posix()}: {exc}") from exc
+        written.append(planned.path)
+    return tuple(written)
+
+
+def plan_ponytail_removal(
+    home: Path, harness_ids: Sequence[str], bundle: PonytailBundle, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY
+) -> tuple[RemovalEntry, ...]:
+    entries = []
+    merged = _ponytail_outputs(bundle, harness_ids, registry)
+    for relative in sorted(merged, key=lambda p: p.as_posix()):
+        _content, owners, skill = merged[relative]
+        existing = _read_existing(_target(home, relative))
+        if existing is None:
+            action = "absent"
+        elif PONYTAIL_MARKER in existing:
+            action = "remove"
+        else:
+            action = "skip_unmarked"
+        entries.append(RemovalEntry(relative, tuple(owners), skill, action))
+    return tuple(entries)
+
+
+def ponytail_state(home: Path, harness_id: str, bundle: PonytailBundle, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY) -> str:
+    """installed | outdated | missing | unmanaged | unsupported, over the six skills of one harness."""
+    root = registry.get(harness_id).global_skills_root
+    if root is None:
+        return "unsupported"
+    states = set()
+    for skill in PONYTAIL_SKILLS:
+        path = Path(home, *root, skill, "SKILL.md")
+        try:
+            existing = path.read_bytes().decode("utf-8") if path.is_file() else None
+        except (OSError, UnicodeDecodeError):
+            existing = ""
+        if existing is None:
+            states.add("missing")
+        elif existing.replace("\r\n", "\n") == bundle.content(skill):
+            states.add("installed")
+        elif PONYTAIL_MARKER in existing:
+            states.add("outdated")
+        else:
+            states.add("unmanaged")
+    if states == {"missing"}:
+        return "missing"
+    if "unmanaged" in states:
+        return "unmanaged"
+    return "installed" if states == {"installed"} else "outdated"  # some skills old or missing
+
+
+# --------------------------------------------------------------------------- codegraph
+
+
+def load_codegraph_pin(templates_dir: Path) -> CodegraphPin:
+    path = Path(templates_dir) / "extras" / "codegraph" / "codegraph.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        pin = CodegraphPin(str(data["package"]), str(data["version"]), dict(data["targets"]))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ExtrasError(EXTRA_REQUEST_CODE, f"{path} is not usable: {exc}") from exc
+    if not _VERSION_RE.fullmatch(pin.version):
+        raise ExtrasError(EXTRA_REQUEST_CODE, f"{path}: version must be pinned (x.y.z), got '{pin.version}'.")
+    return pin
+
+
+def _which(names: Sequence[str], which_fn: Callable) -> str | None:
+    for name in names:
+        found = which_fn(name)
+        if found:
+            return found
+    return None
+
+
+def resolve_npm(which_fn: Callable = shutil.which, os_name: str | None = None) -> str | None:
+    names = ("npm.cmd", "npm.exe", "npm") if (os_name or os.name) == "nt" else ("npm",)
+    return _which(names, which_fn)
+
+
+def resolve_codegraph(
+    which_fn: Callable = shutil.which, os_name: str | None = None, npm_prefix: str | None = None
+) -> str | None:
+    """`codegraph` on PATH, or in npm's global folder when that folder is not on PATH yet."""
+    windows = (os_name or os.name) == "nt"
+    found = _which(("codegraph.cmd", "codegraph.exe", "codegraph") if windows else ("codegraph",), which_fn)
+    if found or not npm_prefix:
+        return found
+    candidate = Path(npm_prefix) / "codegraph.cmd" if windows else Path(npm_prefix) / "bin" / "codegraph"
+    return str(candidate) if candidate.is_file() else None
+
+
+def codegraph_targets(pin: CodegraphPin, harness_ids: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """(codegraph target ids, Rapid OS harnesses codegraph has no target for)."""
+    targets = tuple(pin.targets[h] for h in harness_ids if h in pin.targets)
+    return targets, tuple(h for h in harness_ids if h not in pin.targets)
+
+
+def npm_install_argv(npm: str, pin: CodegraphPin) -> list[str]:
+    # The package and its platform packages have no install scripts: --ignore-scripts changes nothing for them
+    # and keeps a compromised dependency from running code at install time.
+    return [npm, "install", "-g", "--ignore-scripts", pin.spec]
+
+
+def codegraph_install_argv(codegraph: str, targets: Sequence[str]) -> list[str]:
+    return [codegraph, "install", f"--target={','.join(targets)}", "--location=global", "--yes"]
+
+
+def codegraph_uninstall_argv(codegraph: str, targets: Sequence[str]) -> list[str]:
+    return [codegraph, "uninstall", f"--target={','.join(targets)}", "--location=global", "--yes", "--keep-cli"]
+
+
+def codegraph_version(codegraph: str | None, runner=subprocess.run) -> str | None:
+    if not codegraph:
+        return None
+    try:
+        completed = run_command([codegraph, "--version"], check=False, capture_output=True, runner=runner)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    output = completed.stdout if isinstance(completed.stdout, str) else (completed.stdout or b"").decode("utf-8", "replace")
+    match = _VERSION_RE.search(output or "")
+    return match.group(0) if match else None
+
+
+def npm_global_prefix(npm: str, runner=subprocess.run) -> str | None:
+    try:
+        completed = run_command([npm, "prefix", "-g"], check=False, capture_output=True, runner=runner)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    output = completed.stdout if isinstance(completed.stdout, str) else (completed.stdout or b"").decode("utf-8", "replace")
+    return output.strip() or None
+
+
+def codegraph_registered(home: Path, harness_id: str) -> bool | None:
+    """Whether the harness's user-level config names the codegraph MCP server; None when Rapid OS does not check it."""
+    files = {
+        "claude": Path(home) / ".claude.json",
+        "codex": Path(home) / ".codex" / "config.toml",
+        "cursor": Path(home) / ".cursor" / "mcp.json",
+    }
+    path = files.get(harness_id)
+    if path is None:
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    if harness_id == "codex":
+        return re.search(r"^\[mcp_servers\.[\"']?codegraph[\"']?\]", text, re.MULTILINE) is not None
+    try:
+        servers = json.loads(text).get("mcpServers", {})
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(servers, dict) and "codegraph" in servers
+
+
+def run_codegraph_step(argv: Sequence[str], what: str, runner=subprocess.run) -> None:
+    try:
+        completed = run_command(list(argv), check=False, runner=runner)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise ExtrasError(CODEGRAPH_FAILED_CODE, f"{what} could not run: {exc}") from exc
+    code = getattr(completed, "returncode", 0)
+    if code != 0:
+        raise ExtrasError(CODEGRAPH_FAILED_CODE, f"{what} failed (exit {code}): {' '.join(argv)}")
+
+
+# --------------------------------------------------------------------------- project rules
+
+
+def project_extras(config: Mapping) -> tuple[str, ...]:
+    """The known extras a project lists in `extras` of its config, in a fixed order."""
+    listed = config.get("extras") if isinstance(config, Mapping) else None
+    if not isinstance(listed, list):
+        return ()
+    return tuple(name for name in EXTRAS if name in listed)
+
+
+def extras_context(project_rapid_dir: Path, templates_dir: Path) -> str:
+    """The agent-files section for the extras the project uses; empty when it uses none."""
+    try:
+        config = json.loads((Path(project_rapid_dir) / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    names = project_extras(config) if isinstance(config, dict) else ()
+    rules = []
+    for name in names:
+        try:
+            rules.append(rules_text(templates_dir, name))
+        except OSError:
+            continue
+    if not rules:
+        return ""
+    return "\n### 🧰 HERRAMIENTAS DEL AGENTE\n" + "\n".join(rules) + "\n"

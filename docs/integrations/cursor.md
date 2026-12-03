@@ -77,6 +77,10 @@ In the Agent chat, type `/` and search for the shortcut:
 
 ---
 
+## Third-party extras (optional)
+
+`rapid extras install ponytail codegraph --harness cursor` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), the six ponytail skills in `~/.cursor/skills`, and CodeGraph in `~/.cursor/mcp.json`. In each project, `rapid extras use ponytail codegraph` adds to `.cursorrules` the rules that tell Cursor when to use them, and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).
+
 ## Advanced mode (v3 commands)
 
 The v3 commands (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing, and you do not need to use them by hand day to day. Sections 4 and 5 keep the full manual workflow.
