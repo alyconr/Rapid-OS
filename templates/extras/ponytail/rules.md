@@ -1,0 +1,1 @@
+- **ponytail** (skill `ponytail`): en cada tarea de código aplica la skill `ponytail`: el cambio más pequeño que resuelva la tarea completa. Nunca recortes validación en las fronteras de confianza, manejo de errores, seguridad ni accesibilidad, ni las specs, gates, tests y evidencia que exige Rapid OS: si chocan, mandan las reglas de Rapid OS.

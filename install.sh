@@ -112,13 +112,15 @@ echo "👉 Launch your coding agent (claude, codex, cursor...) from a terminal w
 # Only offered when the installed version has `--global` (releases before 3.2.0 do not).
 # With `curl | bash` stdin is the pipe, so the answer is read from the controlling terminal.
 # [ -r /dev/tty ] can be true without a terminal (cron, containers), hence the open test.
+HARNESS_ARGS=""
+HAS_TTY=0
 if ! "$BIN_DIR/rapid" shortcuts install --help 2>/dev/null | grep -q -- '--global'; then
     : # this version has no user-level install: nothing to offer
 elif [ -r /dev/tty ] && (: < /dev/tty) 2>/dev/null; then
+    HAS_TTY=1
     printf '%s' "👉 Install /rapid-init and the /rapid-* shortcuts for your coding agents in your home folder (all projects)? Harnesses (comma-separated: claude,codex,cursor,antigravity) or Enter for none: "
     read -r RAPID_INIT_HARNESSES < /dev/tty || RAPID_INIT_HARNESSES=""
     if [ -n "$RAPID_INIT_HARNESSES" ]; then
-        HARNESS_ARGS=""
         for H in $(echo "$RAPID_INIT_HARNESSES" | tr ',' ' '); do
             HARNESS_ARGS="$HARNESS_ARGS --harness $H"
         done
@@ -127,4 +129,27 @@ elif [ -r /dev/tty ] && (: < /dev/tty) 2>/dev/null; then
     fi
 else
     echo "👉 Tip: 'rapid shortcuts install --global --harness claude' installs /rapid-init and the /rapid-* shortcuts for all your projects."
+fi
+
+# Opt-in third-party extras for the agents chosen above, one question each, never by default and never
+# without a terminal: the ponytail skill (a copy bundled with Rapid OS) and the CodeGraph MCP (npm, pinned
+# version). Only offered when the installed version has `rapid extras`.
+if "$BIN_DIR/rapid" extras --help 2>/dev/null | grep -q 'ponytail'; then
+    if [ "$HAS_TTY" -eq 1 ] && [ -n "$HARNESS_ARGS" ]; then
+        CHOSEN=$(echo "$RAPID_INIT_HARNESSES" | tr ' ' ',' | tr -s ',')
+        printf '%s' "👉 ¿Instalar la skill ponytail para $CHOSEN? [s/N] "
+        read -r RAPID_ANSWER < /dev/tty || RAPID_ANSWER=""
+        if [ "$RAPID_ANSWER" = "s" ] || [ "$RAPID_ANSWER" = "S" ]; then
+            # shellcheck disable=SC2086
+            "$BIN_DIR/rapid" extras install ponytail $HARNESS_ARGS || echo "WARNING: Could not install ponytail; run 'rapid extras install ponytail --harness <id>' later."
+        fi
+        printf '%s' "👉 ¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para $CHOSEN? [s/N] "
+        read -r RAPID_ANSWER < /dev/tty || RAPID_ANSWER=""
+        if [ "$RAPID_ANSWER" = "s" ] || [ "$RAPID_ANSWER" = "S" ]; then
+            # shellcheck disable=SC2086
+            "$BIN_DIR/rapid" extras install codegraph $HARNESS_ARGS || echo "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph --harness <id>' later."
+        fi
+    elif [ "$HAS_TTY" -eq 0 ]; then
+        echo "👉 Tip: 'rapid extras install ponytail --harness claude' and 'rapid extras install codegraph --harness claude' add the ponytail skill and the CodeGraph MCP (optional)."
+    fi
 fi

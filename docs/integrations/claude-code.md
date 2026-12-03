@@ -77,6 +77,10 @@ Type `/rapid-` in Claude Code and pick a shortcut, or launch it directly:
 
 ---
 
+## Third-party extras (optional)
+
+`rapid extras install ponytail codegraph --harness claude` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), the six ponytail skills in `~/.claude/skills` (`/ponytail`, `/ponytail-review`...), and CodeGraph registered in `~/.claude.json` with auto-allow of `mcp__codegraph__*`. In each project, `rapid extras use ponytail codegraph` adds to `CLAUDE.md` the rules that tell Claude Code when to use them, and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).
+
 ## Advanced mode (v3 commands)
 
 The v3 commands (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing, and you do not need to use them by hand day to day. Sections 4 and 5 keep the full manual workflow.

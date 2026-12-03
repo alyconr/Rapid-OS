@@ -56,6 +56,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'guides/shortcuts',
+        'guides/extras',
         'architecture/orchestration',
         {
           type: 'link',

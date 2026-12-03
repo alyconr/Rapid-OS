@@ -37,6 +37,10 @@ Standard library only. It drives the `rapid` executable of a clean venv, in a te
    CreateToolhelp32Snapshot reader gives them, read through `read_ancestry` with an injected reader) that ends in
    `codex.exe` resolves to codex from the ancestry, in a project whose `tools` lists claude and codex. A real Codex
    is not needed and not used.
+13. Extras: `rapid extras install ponytail --harness claude --harness codex` with a temporary user folder writes the
+   six bundled skills (with the marker) under it and nothing in the project; `rapid extras use ponytail` puts its
+   rule in CLAUDE.md. CodeGraph is not installed (it is a global npm install); `--dry-run` must name the pinned
+   package without running npm.
 
 PYTHONUTF8 and PYTHONIOENCODING are removed from the environment, because either of them hides H-29: the point is to
 run with the console code page of a real Windows machine.
@@ -499,6 +503,33 @@ def main(argv: list[str]) -> int:
         if (harness_id, source) != ("codex", "ancestry") or chain[-1] != "codex.exe":
             fail(f"H-82: expected codex from the ancestry, got {harness_id!r} ({source}) for {chain}")
         print(f"ok  H-82: {' <- '.join(chain)} -> harness codex (source ancestry)")
+
+        # 13. Extras: the bundled ponytail goes to the user folder (a temporary one here), its rule to CLAUDE.md.
+        fake_home = base / "home"
+        fake_home.mkdir()
+        user_env = {**env, "USERPROFILE": str(fake_home), "HOME": str(fake_home)}
+        installed = subprocess.run(
+            [rapid_exe, "extras", "install", "ponytail", "--harness", "claude", "--harness", "codex", "--json"],
+            cwd=project, env=user_env, capture_output=True, timeout=120, stdin=subprocess.DEVNULL,
+        )
+        if installed.returncode != 0:
+            fail(f"extras: install ponytail exited {installed.returncode}:\n{installed.stderr.decode('utf-8', 'replace')}")
+        for folder in (".claude/skills", ".agents/skills"):
+            skill = fake_home / folder / "ponytail" / "SKILL.md"
+            if not skill.is_file() or "installed by rapid extras: ponytail" not in skill.read_text(encoding="utf-8"):
+                fail(f"extras: {skill} missing or without the marker")
+        if len(list(fake_home.rglob("SKILL.md"))) != 12:
+            fail(f"extras: expected 12 skills, found {sorted(str(p) for p in fake_home.rglob('SKILL.md'))}")
+        rapid("extras", "use", "ponytail")
+        if "skill `ponytail`" not in (project / "CLAUDE.md").read_text(encoding="utf-8"):
+            fail("extras: rapid extras use ponytail did not put the rule in CLAUDE.md")
+        dry = subprocess.run(
+            [rapid_exe, "extras", "install", "codegraph", "--harness", "claude", "--dry-run"],
+            cwd=project, env=user_env, capture_output=True, timeout=120, stdin=subprocess.DEVNULL,
+        )
+        if dry.returncode != 0 or b"@colbymchenry/codegraph@" not in dry.stdout:
+            fail(f"extras: codegraph --dry-run:\n{dry.stdout.decode('utf-8', 'replace')}{dry.stderr.decode('utf-8', 'replace')}")
+        print("ok  extras: ponytail in the user folder (12 skills, marker), its rule in CLAUDE.md; codegraph dry-run")
     print("Windows smoke test passed.")
     return 0
 

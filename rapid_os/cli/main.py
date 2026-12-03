@@ -21,6 +21,7 @@ from rapid_os.adapters.mcp import (
     write_mcp_install_target,
 )
 from rapid_os.core.config import (
+    ProjectConfigError,
     inspect_project_config_file,
     load_project_config,
     save_project_config,
@@ -1492,6 +1493,86 @@ def _current_archetype():
         return "mvp"
 
 
+def _extras_onboarding_note():
+    """At the end of the onboarding: the extras installed for the user that this project does not use yet."""
+    from rapid_os.adapters import extras
+
+    try:
+        bundle = extras.load_ponytail(TEMPLATES_DIR)
+    except extras.ExtrasError:
+        return None
+    used = extras.project_extras(_load_config_with_warning(CONFIG_FILE)) if CONFIG_FILE.exists() else ()
+    available = []
+    if any(extras.ponytail_state(Path.home(), h, bundle) in ("installed", "outdated") for h in DEFAULT_AGENT_REGISTRY.ids()):
+        available.append("ponytail")
+    if extras.resolve_codegraph() is not None:
+        available.append("codegraph")
+    missing = [n for n in available if n not in used]
+    if not missing:
+        return None
+    return (
+        f"Tienes {' y '.join(missing)} instalado(s) para tu usuario: 'rapid extras use {' '.join(missing)}' añade sus "
+        "reglas a los archivos del agente de este proyecto (y 'codegraph init' indexa el código)."
+        if "codegraph" in missing else
+        f"Tienes {missing[0]} instalado para tu usuario: 'rapid extras use {missing[0]}' añade su regla a los archivos "
+        "del agente de este proyecto."
+    )
+
+
+def _extras_diagnostics(in_project):
+    """RAPID1323: an extra the project uses that is missing for the user (or CodeGraph without an index);
+    RAPID1324: a copy of ponytail that `rapid extras` installed and a newer Rapid OS bundles differently."""
+    from rapid_os.adapters import extras
+
+    diagnostics = []
+    try:
+        bundle = extras.load_ponytail(TEMPLATES_DIR)
+    except extras.ExtrasError:
+        return diagnostics
+    home = Path.home()
+    states = {h: extras.ponytail_state(home, h, bundle) for h in DEFAULT_AGENT_REGISTRY.ids()}
+    for harness_id, state in states.items():
+        if state == "outdated":
+            diagnostics.append(Diagnostic(
+                WARNING, "RAPID1324",
+                f"ponytail para {harness_id} lo instaló una versión anterior de Rapid OS y difiere de la copia actual "
+                f"(commit {bundle.commit[:12]}).",
+                hint=f"Ejecuta 'rapid extras install ponytail --harness {harness_id}'.",
+            ))
+    if not in_project or not CONFIG_FILE.exists():
+        return diagnostics
+    config = _load_config_with_warning(CONFIG_FILE)
+    listed = config.get("extras")
+    used = extras.project_extras(config)
+    unknown = [n for n in listed if n not in extras.EXTRAS] if isinstance(listed, list) else []
+    if listed is not None and (not isinstance(listed, list) or unknown):
+        diagnostics.append(Diagnostic(
+            WARNING, "RAPID1323",
+            f"'extras' de .rapid-os/config.json tiene valores que Rapid OS no conoce ({unknown or listed}); se ignoran.",
+            CONFIG_FILE, hint=f"Usa una lista con {', '.join(extras.EXTRAS)} ('rapid extras use <extra>').",
+        ))
+    if "ponytail" in used and not any(states.get(h) in ("installed", "outdated", "unmanaged") for h in states):
+        diagnostics.append(Diagnostic(
+            WARNING, "RAPID1323",
+            "El proyecto usa ponytail (sus reglas están en los archivos del agente) pero la skill no está instalada en tu usuario.",
+            CONFIG_FILE, hint="Ejecuta 'rapid extras install ponytail --harness <id>'.",
+        ))
+    if "codegraph" in used:
+        if extras.resolve_codegraph() is None:
+            diagnostics.append(Diagnostic(
+                WARNING, "RAPID1323",
+                "El proyecto usa CodeGraph pero 'codegraph' no está en el PATH.",
+                CONFIG_FILE, hint="Ejecuta 'rapid extras install codegraph --harness <id>'.",
+            ))
+        if not (CURRENT_DIR / ".codegraph").is_dir():
+            diagnostics.append(Diagnostic(
+                INFO, "RAPID1323",
+                "El proyecto usa CodeGraph pero no está indexado (falta .codegraph/).",
+                CURRENT_DIR, hint="Ejecuta 'codegraph init' en la raíz del proyecto.",
+            ))
+    return diagnostics
+
+
 def doctor_command(args):
     not_a_project = in_rapid_home()
     diagnostics = [
@@ -1664,6 +1745,8 @@ def doctor_command(args):
                 hint="Install Rapid OS with the installer or with 'pipx install git+https://github.com/alyconr/Rapid-OS.git'.",
             )
         )
+
+    diagnostics.extend(_extras_diagnostics(not not_a_project))
 
     if not check_node_installed():
         diagnostics.append(
@@ -4641,6 +4724,9 @@ def setup_command(args):
                 state = dc_replace(state, finished=True)
                 write_setup(PROJECT_RAPID_DIR, state)
                 install_claude_hooks(state)
+                extras_note = _extras_onboarding_note()
+                if extras_note:
+                    print(f"NOTE {extras_note}", file=sys.stderr)
             return state, "Setup finished.", ()
         state, summary, notes, touched_docs = _setup_write(
             args, action_name, snapshot.state, catalog, doc_banks
@@ -5802,6 +5888,226 @@ def shortcuts_command(args):
         sys.exit(1)
 
 
+def _extras_install(names, harness_ids, *, dry_run, home, templates_dir, out):
+    """Install the named extras for the user; returns (files, warnings, commands) for the report."""
+    from rapid_os.adapters import extras
+
+    files, warnings, commands = [], [], []
+    if "ponytail" in names:
+        bundle = extras.load_ponytail(templates_dir)
+        supported, unsupported = extras.ponytail_harnesses(harness_ids)
+        warnings.extend(extras.unsupported_ponytail_warning(h) for h in unsupported)
+        planned, plan_warnings = extras.plan_ponytail(home, supported, bundle)
+        warnings.extend(plan_warnings)
+        if not dry_run:
+            extras.apply_ponytail(home, planned)
+        files.extend(planned)
+    if "codegraph" in names:
+        pin = extras.load_codegraph_pin(templates_dir)
+        targets, without = extras.codegraph_targets(pin, harness_ids)
+        warnings.extend(f"{extras.EXTRA_REQUEST_CODE} codegraph: no target for {h}; skipped." for h in without)
+        if targets:
+            npm = extras.resolve_npm()
+            if npm is None and not dry_run:
+                raise extras.ExtrasError(
+                    "RAPID906", "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando."
+                )
+            npm_argv = extras.npm_install_argv(npm or "npm", pin)
+            commands.append(npm_argv)
+            if dry_run:
+                commands.append(extras.codegraph_install_argv("codegraph", targets))
+            else:
+                print(f"$ {' '.join(npm_argv)}", file=out)
+                extras.run_codegraph_step(npm_argv, "npm install")
+                codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm))
+                if codegraph is None:
+                    raise extras.ExtrasError(
+                        extras.CODEGRAPH_FAILED_CODE,
+                        "npm installed CodeGraph but 'codegraph' is not on the PATH: open a new terminal (or add npm's "
+                        "global folder, 'npm prefix -g', to the PATH) and run the command again.",
+                    )
+                install_argv = extras.codegraph_install_argv(codegraph, targets)
+                commands.append(install_argv)
+                print(f"$ {' '.join(install_argv)}", file=out)
+                extras.run_codegraph_step(install_argv, "codegraph install")
+    return files, warnings, commands
+
+
+def extras_command(args):
+    """Execute rapid extras list|install|remove|use (third-party tools installed only when asked)."""
+    from rapid_os.adapters import extras
+    from rapid_os.adapters.shortcut_installer import ShortcutError, apply_removal, resolve_harness_ids
+
+    action = getattr(args, "extras_action", None)
+    if not action:
+        print(f"{extras.EXTRA_REQUEST_CODE} Subcomando de extras requerido (list, install, remove, use).", file=sys.stderr)
+        sys.exit(1)
+    as_json = getattr(args, "json", False)
+    dry_run = getattr(args, "dry_run", False)
+    home = Path.home()
+    prefix = "[dry-run] " if dry_run else ""
+
+    def shown(relative):
+        return _display_shortcut_path(home, relative, "global")
+
+    try:
+        if action == "list":
+            harness_ids = resolve_harness_ids(getattr(args, "harness", None) or DEFAULT_AGENT_REGISTRY.ids(), None)
+            bundle = extras.load_ponytail(TEMPLATES_DIR)
+            pin = extras.load_codegraph_pin(TEMPLATES_DIR)
+            npm = extras.resolve_npm()
+            codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm) if npm else None)
+            version = extras.codegraph_version(codegraph)
+            cli_state = "missing" if version is None else ("installed" if version == pin.version else "outdated")
+            rows = []
+            for harness_id in harness_ids:
+                rows.append({"extra": "ponytail", "harness": harness_id,
+                             "state": extras.ponytail_state(home, harness_id, bundle)})
+                registered = extras.codegraph_registered(home, harness_id) if harness_id in pin.targets else None
+                rows.append({"extra": "codegraph", "harness": harness_id,
+                             "state": "unchecked" if registered is None else ("registered" if registered else "missing")})
+            if as_json:
+                print(json.dumps({
+                    "schema_version": 1, "command": "list",
+                    "ponytail": {"commit": bundle.commit},
+                    "codegraph": {"version": pin.version, "installed_version": version, "cli": cli_state},
+                    "entries": rows,
+                }, indent=2, ensure_ascii=False))
+                return 0
+            print(f"ponytail  (copia incluida, commit {bundle.commit[:12]})")
+            for row in rows:
+                if row["extra"] == "ponytail":
+                    print(f"  {row['state']:<11} {row['harness']}")
+            print(f"codegraph (versión fijada {pin.version}; CLI: {cli_state}{f' {version}' if version else ''})")
+            for row in rows:
+                if row["extra"] == "codegraph":
+                    print(f"  {row['state']:<11} {row['harness']}")
+            return 0
+
+        names = extras.validate_extra_names(getattr(args, "names", None))
+
+        if action == "use":
+            if in_rapid_home() or not CONFIG_FILE.is_file():
+                raise extras.ExtrasError(
+                    extras.EXTRA_REQUEST_CODE,
+                    "'rapid extras use' escribe .rapid-os/config.json del proyecto: ejecútalo en un proyecto Rapid OS "
+                    "(después de 'rapid init' o 'rapid setup').",
+                )
+            config = load_project_config(CONFIG_FILE, strict=True)
+            current = list(extras.project_extras(config))
+            off = getattr(args, "off", False)
+            chosen = [n for n in current if n not in names] if off else [*current, *(n for n in names if n not in current)]
+            chosen = [n for n in extras.EXTRAS if n in chosen]
+            changed = chosen != current
+            if changed:
+                if chosen:
+                    config["extras"] = chosen
+                else:
+                    config.pop("extras", None)
+                save_project_config(config, PROJECT_RAPID_DIR, CONFIG_FILE)
+                quiet = contextlib.redirect_stdout(sys.stderr) if as_json else contextlib.nullcontext()
+                with quiet:
+                    regenerate_context()
+            notes = []
+            if not off and "codegraph" in names and not (CURRENT_DIR / ".codegraph").is_dir():
+                notes.append(
+                    f"{extras.EXTRA_REQUEST_CODE} Este proyecto no está indexado: ejecuta 'codegraph init' en su raíz "
+                    "para que el agente pueda usar codegraph_explore."
+                )
+            if as_json:
+                print(json.dumps({"schema_version": 1, "command": "use", "extras": chosen, "changed": changed,
+                                  "notes": notes}, indent=2, ensure_ascii=False))
+            else:
+                listed = ", ".join(chosen) if chosen else "ninguno"
+                print(f"Extras del proyecto: {listed}." + (" Archivos de los agentes regenerados." if changed else " Sin cambios."))
+                for note in notes:
+                    print(note)
+            return 0
+
+        if not getattr(args, "harness", None):
+            raise ShortcutError("RAPID1312", "Pass --harness <id> (repeatable): extras install for your user, not for a project.")
+        harness_ids = resolve_harness_ids(args.harness, None)
+
+        if action == "install":
+            files, warnings, commands = _extras_install(
+                names, harness_ids, dry_run=dry_run, home=home, templates_dir=TEMPLATES_DIR,
+                out=sys.stderr if as_json else sys.stdout,
+            )
+            if as_json:
+                print(json.dumps({
+                    "schema_version": 1, "command": "install", "dry_run": dry_run, "extras": list(names),
+                    "harnesses": list(harness_ids),
+                    "files": [{"path": shown(f.path), "skill": f.shortcut, "harnesses": list(f.harnesses),
+                               "action": f.action} for f in files],
+                    "commands": commands, "warnings": warnings,
+                }, indent=2, ensure_ascii=False))
+                return 0
+            for planned in files:
+                print(f"{prefix}{planned.action:<9} {shown(planned.path)} [{','.join(planned.harnesses)}]")
+            if dry_run:
+                for argv in commands:
+                    print(f"{prefix}$ {' '.join(argv)}")
+            for warning in warnings:
+                print(f"WARNING {warning}", file=sys.stderr)
+            if "codegraph" in names and not dry_run and commands:
+                print("CodeGraph registrado. Reinicia el agente; en cada proyecto: 'codegraph init' y 'rapid extras use codegraph'.")
+            if "ponytail" in names and not dry_run:
+                print("ponytail instalado. En cada proyecto, 'rapid extras use ponytail' añade la regla a los archivos del agente.")
+            return 0
+
+        # remove
+        entries, warnings, commands = [], [], []
+        if "ponytail" in names:
+            bundle = extras.load_ponytail(TEMPLATES_DIR)
+            supported, _unsupported = extras.ponytail_harnesses(harness_ids)
+            entries = list(extras.plan_ponytail_removal(home, supported, bundle))
+            if not dry_run:
+                apply_removal(home, entries)
+            warnings.extend(
+                f"RAPID1317 {shown(e.path)} has no rapid extras marker; left untouched." for e in entries if e.action == "skip_unmarked"
+            )
+        if "codegraph" in names:
+            pin = extras.load_codegraph_pin(TEMPLATES_DIR)
+            targets, _without = extras.codegraph_targets(pin, harness_ids)
+            npm = extras.resolve_npm()
+            codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm) if npm else None)
+            if targets and codegraph is None:
+                warnings.append(f"{extras.CODEGRAPH_FAILED_CODE} 'codegraph' is not installed: there is no registration to remove.")
+            elif targets:
+                argv = extras.codegraph_uninstall_argv(codegraph, targets)
+                commands.append(argv)
+                if not dry_run:
+                    extras.run_codegraph_step(argv, "codegraph uninstall")
+        if as_json:
+            print(json.dumps({
+                "schema_version": 1, "command": "remove", "dry_run": dry_run, "extras": list(names),
+                "harnesses": list(harness_ids),
+                "files": [{"path": shown(e.path), "skill": e.shortcut, "harnesses": list(e.harnesses),
+                           "action": e.action} for e in entries],
+                "commands": commands, "warnings": warnings,
+            }, indent=2, ensure_ascii=False))
+            return 0
+        for e in entries:
+            if e.action != "absent":
+                print(f"{prefix}{e.action:<13} {shown(e.path)}")
+        for argv in commands:
+            print(f"{prefix}$ {' '.join(argv)}")
+        if "codegraph" in names:
+            print("El paquete npm sigue instalado; para quitarlo: npm uninstall -g @colbymchenry/codegraph")
+        for warning in warnings:
+            print(f"WARNING {warning}", file=sys.stderr)
+        return 0
+    except ShortcutError as exc:
+        if as_json:
+            print(json.dumps({"schema_version": 1, "ok": False, "error": str(exc)}, indent=2, ensure_ascii=False))
+        else:
+            print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    except ProjectConfigError as exc:
+        print(f"RAPID303 {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
 def create_parser():
     parser = argparse.ArgumentParser(
         prog="rapid",
@@ -6633,6 +6939,37 @@ def create_parser():
                 help="Also install (or remove) the Rapid OS hooks in .claude/settings.json; requires the claude harness.",
             )
 
+    # rapid extras
+    extras_p = subparsers.add_parser(
+        "extras",
+        help="Third-party tools for your agents, only when you ask: the ponytail skill and the CodeGraph MCP.",
+        description=(
+            "Install, list or remove the ponytail skill (a copy bundled with Rapid OS) and the CodeGraph MCP "
+            "(npm package at a pinned version) for your user, and choose which ones a project's agent files mention."
+        ),
+    )
+    extras_sub = extras_p.add_subparsers(dest="extras_action")
+    _ep = extras_sub.add_parser("list", help="Show the state of each extra per harness (read-only).")
+    _ep.add_argument("--harness", action="append", dest="harness", help="Harness id (repeatable). Defaults to all.")
+    _ep.add_argument("--json", action="store_true", help="Emit JSON output.")
+    for _name, _help in (
+        ("install", "Install the named extras for your user in the selected harnesses."),
+        ("remove", "Remove the ponytail files with the marker and the CodeGraph registration (not its npm package)."),
+    ):
+        _ep = extras_sub.add_parser(_name, help=_help, description=_help)
+        _ep.add_argument("names", nargs="+", metavar="EXTRA", help="ponytail, codegraph.")
+        _ep.add_argument("--harness", action="append", dest="harness", help="Harness id (repeatable); required.")
+        _ep.add_argument("--dry-run", dest="dry_run", action="store_true", help="Show what would change without writing or running anything.")
+        _ep.add_argument("--json", action="store_true", help="Emit JSON output.")
+    _ep = extras_sub.add_parser(
+        "use",
+        help="List the named extras in this project's config and regenerate its agent files with their rules.",
+        description="Add the named extras to 'extras' in .rapid-os/config.json (or remove them with --off) and regenerate AGENTS.md, CLAUDE.md...",
+    )
+    _ep.add_argument("names", nargs="+", metavar="EXTRA", help="ponytail, codegraph.")
+    _ep.add_argument("--off", action="store_true", help="Remove them from the project instead.")
+    _ep.add_argument("--json", action="store_true", help="Emit JSON output.")
+
     # rapid hook
     hook_p = subparsers.add_parser(
         "hook",
@@ -6711,6 +7048,8 @@ def main(argv=None):
         hook_command(args)
     elif args.command == "shortcuts":
         shortcuts_command(args)
+    elif args.command == "extras":
+        extras_command(args)
     elif args.command == "setup":
         setup_command(args)
     elif args.command == "check":

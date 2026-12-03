@@ -114,6 +114,11 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("rapid shortcuts install --global", boundaries)
         self.assertIn("never by default", concept)
         self.assertIn("never by default", boundaries)
+        # Third-party extras: only when the person accepts them, and indexing stays with the person.
+        self.assertIn("it installs third-party tools only when you accept them", boundaries)
+        self.assertIn("rapid extras install", boundaries)
+        self.assertIn("rapid extras install", concept)
+        self.assertIn("rapid os does not index your code", boundaries)
         # Brief stories and agent-file backups.
         self.assertIn("only marks as done the brief story that the run closed", concept)
         self.assertIn(".rapid-os/backups/", concept)
@@ -642,6 +647,27 @@ class DocumentationContractTests(unittest.TestCase):
         for script in (install_sh, install_ps1):
             self.assertIn("shortcuts install --global", script)
             self.assertNotIn("--only rapid-init", script)
+
+    def test_installers_offer_each_extra_opt_in_after_the_shortcuts(self):
+        """ponytail and CodeGraph: one [s/N] each, only for the harnesses chosen, only when `rapid extras` exists."""
+        install_sh = (ROOT / "install.sh").read_text(encoding="utf-8")
+        install_ps1 = (ROOT / "install.ps1").read_text(encoding="utf-8")
+        for name, script, help_check in (
+            ("install.sh", install_sh, "extras --help 2>/dev/null | grep -q 'ponytail'"),
+            ("install.ps1", install_ps1, "extras --help 2>$null | Out-String) -match \"ponytail\""),
+        ):
+            with self.subTest(script=name):
+                self.assertIn(help_check, script)
+                prompt = script.index("¿Instalar la skill ponytail")
+                self.assertLess(script.index("shortcuts install --global"), script.index(help_check))
+                self.assertLess(script.index(help_check), prompt)
+                self.assertLess(prompt, script.index("¿Instalar CodeGraph"))
+                self.assertEqual(script.count("[s/N]"), 2)
+                self.assertIn("extras install ponytail", script)
+                self.assertIn("extras install codegraph", script)
+                self.assertNotIn("extras install ponytail codegraph", script)  # one question, one command
+        self.assertIn('[ "$HAS_TTY" -eq 1 ] && [ -n "$HARNESS_ARGS" ]', install_sh)
+        self.assertIn("$HasExtras -and $HarnessArgs.Count -gt 0", install_ps1)
 
     def test_cli_reference_documents_every_parser_flag(self):
         """The reverse of test_documented_flags_exist_in_parser: no parser flag is missing from cli.md."""

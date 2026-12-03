@@ -47,6 +47,10 @@ irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
 Al terminar, el instalador pregunta para qué agentes instalar los shortcuts en tu carpeta de usuario: escribe el tuyo (por ejemplo `claude`) y `/rapid-init`, `/rapid-feature` y el resto quedan disponibles en todos tus proyectos. Equivale a `rapid shortcuts install --global --harness <id>`, que puedes ejecutar después si te lo saltaste. Solo lo pregunta si el `rapid` instalado tiene `--global` y hay una terminal interactiva, y nunca instala nada sin tu respuesta. Las versiones anteriores a 3.2.0 no tienen `--global`, así que no lo preguntan; en ellas instala los shortcuts en cada proyecto con `rapid init --shortcuts`.
 :::
 
+:::note Extras de terceros (desde 3.2.0)
+Si indicaste agentes para los shortcuts, el instalador pregunta después, una a una y con `[s/N]`, si instala para ellos la skill **ponytail** y el MCP de **CodeGraph**. Solo `s` instala; sin terminal no se instala nada. CodeGraph necesita Node.js y se instala con npm en una versión fijada. En cada proyecto, `rapid extras use ponytail codegraph` añade las reglas a los archivos del agente y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+:::
+
 :::warning Shortcuts y hooks necesitan `rapid` en el PATH
 Claude Code ejecuta los comandos de los shortcuts y los hooks en Git Bash, no en PowerShell. Por eso `rapid` tiene que ser un ejecutable en el PATH: una función de PowerShell o un `rapid` dentro de un `venv` activado solo en tu terminal no le llegan al agente. El instalador (Método A) y `pipx` lo resuelven; compruébalo dentro de Claude Code con `! which rapid`.
 :::
