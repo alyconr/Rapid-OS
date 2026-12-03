@@ -10,6 +10,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [3.2.0] - 2026-12-02
+
+Stable release of 3.2 (git tag `v3.2.0`, version `3.2.0`). The code is the code of 3.2.0rc5: nothing changed since. The installers, the README and the installation docs now point to `v3.2.0`. If you come from 3.1.x, this is what the 3.2 line brings (the detail is in the 3.2.0rc1 to rc5 entries below):
+
+- **Engineering modes from shortcuts in Claude Code and Codex.** `/rapid-init` and `/rapid-<mode>` (`$rapid-<mode>` in the Codex CLI), installed once for all your projects with `rapid shortcuts install --global`. `rapid next` guides each step: the agent runs `rapid start`, `rapid check` and `rapid finish`, and you run `rapid approve`.
+- **Human gates in your terminal.** `rapid approve`, rejecting, waiving and `rapid finish --merge` show what is decided and ask `[s/N]`. From an agent they are refused with `RAPID1310`, by the missing TTY and by the process tree, which recognizes Claude Code and Codex.
+- **`gate.tests` proves what ran.** Only the `test_command` that Rapid OS runs itself satisfies it (`rapid check --gate gate.tests`, without a command); a combined backend and frontend command is counted per component.
+- **No PASS without the change.** A run whose tree does not differ from where it started does not get PASS (`RAPID1441`).
+- **Bugfix fixes the cause.** A bugfix spec requires `root_cause`, and closing the fix task checks that the run's tests reproduce the bug on the baseline (`RAPID1438`, `RAPID1439`).
+- **Worktrees.** Rapid OS creates the run's worktree and refuses one it did not create (`RAPID1450`); `rapid finish --merge` commits on `rapid/<run>` and merges after your `[s/N]`.
+- **Conversational onboarding.** `rapid setup` and `/rapid-init`: one stack per component, data access, infrastructure services, per-stack architecture with `gate.architecture`, and documents you confirm or leave as assumptions.
+- **Security standards.** `security.md` follows OWASP ASVS 5.0.0, the OWASP Top 10, NIST SSDF and SLSA, with supply-chain settings for pnpm, npm, Yarn and uv; it carries a stamp, `rapid doctor` reports an outdated one (`RAPID1444`) and `rapid setup standards --regenerate` updates it.
+- **Security workflows per component.** One `rapid-security-<language>.yml` per language, which audits the dependencies in the folder of each component, with each scanner in a job of its own; `rapid setup ci --regenerate` updates them (`RAPID1443`).
+
+### Upgrading from 3.1.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0` (see the README). At the end the installer offers to install the shortcuts for your user; if you accept, do not install them in the project as well (`RAPID1321` reports the duplicates).
+- In each project, run `rapid doctor` and follow what it reports, then `rapid setup standards --regenerate`, `rapid setup ci --regenerate` and `rapid shortcuts install`.
+- A project initialized with 3.1.x has no archetype recorded, so `rapid setup standards --regenerate` has nothing to regenerate, and `rapid doctor` reports `security.md` without ASVS (`RAPID1421`): run `rapid setup set archetype <mvp|corporate> --refresh` first (the previous copies go to `.rapid-os/backups/`).
+- `rapid setup ci --regenerate` writes the workflow of the stacks the project declares: check `.rapid-os/standards/tech-stack.md` first (`rapid init --yes` in 3.1 chose `web-modern` when the scanner suggested nothing).
+- Add `.rapid-os/** -text` to `.gitattributes` (`rapid doctor` warns with `RAPID1436`; `rapid setup finish` adds it once the onboarding has no open decisions). If `.rapid-os/` is already in commits, run `git add --renormalize .rapid-os/` and commit in the copy where `rapid evidence verify` passes.
+- Approving: `rapid approve <gate>` in your own terminal shows what you approve and asks `¿Apruebas <gate>? [s/N]`; only `s` approves, any other answer changes nothing. Rejecting is `rapid approve <gate> --reject --reason "<motivo>"` and waiving `--waive --reason "<motivo>"`, each with its own `[s/N]`; there are no phrases to type.
+- A run still open from 3.1.x keeps its rules. If its `gate.tests` was recorded with a command other than `test_command`, run `rapid check --gate gate.tests` again before `rapid approve`.
+- Existing bugfix specs without `root_cause` stay valid for their run; new ones need it.
+- A project whose `tools` lists several agents and has no `default_harness` no longer falls back to `cursor`: it takes the first one of `tools`, with `RAPID1300`. Set `default_harness` in `.rapid-os/config.json` if you want another one.
+- A project that uses pnpm, npm, Yarn, uv or Bundler adds the settings the stack templates ask for (see 3.2.0rc4, Upgrading from rc3), or semgrep `p/owasp-top-ten` fails the security workflow.
+
+### Upgrading from 3.2.0rc5
+- Nothing to do beyond reinstalling with `install.ps1` or `install.sh` from the tag `v3.2.0`.
+
+### Known issues
+- Outside Claude Code there are no hooks, so nothing stops an agent with a shell from writing to `.rapid-os/` directly. In Claude Code the hooks block it on a best-effort basis.
+- Evidence is not signed: records written directly under `.rapid-os/` can look valid.
+- Research during onboarding arrives in 3.3 (H-37).
+- `rapid finish` does not clean up the session (H-35, H-75).
+- The tree fingerprint counts git's LF to CRLF conversion as a code change (H-76).
+- `gate.tests` passes with the integration tests skipped, because `rapid check` does not load `.env` (H-87).
+- The change of a run includes the tracked files that were already modified when it started: they count for `RAPID1441` and `RAPID1442` (H-89). Commit or stash them before `rapid start`.
+
+---
+
 ## [3.2.0rc5] - 2026-11-24 (pre-release)
 
 Fifth and last release candidate for 3.2.0 (git tag `v3.2.0-rc.5`, PEP 440 version `3.2.0rc5`). It brings no new features: only fixes from the end-to-end run of rc4. The latest stable release is still `v3.1.1`: the README and the installation docs keep documenting it until the final 3.2.0 release, while the installers pin this tag. If you tried rc4, this is what changes:
