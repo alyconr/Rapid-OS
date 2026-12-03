@@ -41,7 +41,7 @@ git --version
 Dentro de tu shell de WSL, ejecuta el script de instalación para Linux:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
 ```
 
 Una vez completado, actualiza la sesión de shell:
@@ -54,7 +54,7 @@ Comprueba el comando:
 rapid --version
 ```
 
-Después instala los shortcuts una sola vez para todos tus proyectos: `rapid shortcuts install --global --harness claude` (cambia `claude` por tu agente; desde 3.2.0). En una versión anterior a 3.2.0, o si prefieres versionarlos con el repositorio, usa `rapid init --shortcuts` en la raíz del proyecto (dentro de WSL). Detalle en la [guía de shortcuts](../guides/shortcuts.md).
+Después instala los shortcuts una sola vez para todos tus proyectos: `rapid shortcuts install --global --harness claude` (cambia `claude` por tu agente; desde 3.2.0). En la versión `v3.1.1`, o si prefieres versionarlos con el repositorio, usa `rapid init --shortcuts` en la raíz del proyecto (dentro de WSL). Detalle en la [guía de shortcuts](../guides/shortcuts.md).
 
 ---
 

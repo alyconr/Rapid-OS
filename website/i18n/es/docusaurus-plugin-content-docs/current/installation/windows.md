@@ -28,23 +28,23 @@ git --version
 
 ## 2. Método A: Instalador automático de PowerShell (Recomendado)
 
-El instalador oficial descarga el repositorio en `$HOME\.rapid-os`, fija la versión estable `v3.2.0` e instala un ejecutable `rapid.exe` en tu PATH de usuario:
+El instalador oficial descarga el repositorio en `$HOME\.rapid-os`, fija la versión estable `v3.1.1` e instala un ejecutable `rapid.exe` en tu PATH de usuario:
 
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.ps1 | iex
 ```
 
 ### ¿Qué hace este script?
 1. Comprueba que `git` y `python` (3.10+) estén disponibles.
 2. Clona el repositorio oficial en `$HOME\.rapid-os`.
-3. Hace checkout de la versión estable `v3.2.0`.
+3. Hace checkout de la versión estable `v3.1.1`.
 4. Crea un entorno de Python propio en `$HOME\.rapid-os\.venv` e instala Rapid OS en él.
 5. Copia `rapid.exe` a `$HOME\.rapid-os\bin` y añade esa carpeta a tu PATH de usuario. Solo `rapid.exe` queda en el PATH: el `python.exe` del entorno no reemplaza al tuyo.
 6. Si un instalador anterior dejó una función `rapid` en tu `$PROFILE`, la quita (con copia `.rapid-os.bak`).
 7. Abre una ventana nueva de PowerShell para que tome el PATH.
 
 :::note Shortcuts globales (desde 3.2.0)
-Al terminar, el instalador pregunta para qué agentes instalar los shortcuts en tu carpeta de usuario: escribe el tuyo (por ejemplo `claude`) y `/rapid-init`, `/rapid-feature` y el resto quedan disponibles en todos tus proyectos. Equivale a `rapid shortcuts install --global --harness <id>`, que puedes ejecutar después si te lo saltaste. Solo lo pregunta si el `rapid` instalado tiene `--global` y hay una terminal interactiva, y nunca instala nada sin tu respuesta. Las versiones anteriores a 3.2.0 no tienen `--global`, así que no lo preguntan; en ellas instala los shortcuts en cada proyecto con `rapid init --shortcuts`.
+Al terminar, el instalador pregunta para qué agentes instalar los shortcuts en tu carpeta de usuario: escribe el tuyo (por ejemplo `claude`) y `/rapid-init`, `/rapid-feature` y el resto quedan disponibles en todos tus proyectos. Equivale a `rapid shortcuts install --global --harness <id>`, que puedes ejecutar después si te lo saltaste. Solo lo pregunta si el `rapid` instalado tiene `--global` y hay una terminal interactiva, y nunca instala nada sin tu respuesta. La versión estable actual (`v3.1.1`) no tiene `--global`, así que no lo pregunta; en ella instala los shortcuts en cada proyecto con `rapid init --shortcuts`.
 :::
 
 :::note Extras de terceros (desde 3.2.0)
@@ -66,7 +66,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 ## 3. Método B: Instalación en un Entorno Virtual de Python (`venv`)
 
-Si prefieres aislar Rapid OS dentro de un entorno virtual de desarrollo. Ten en cuenta que así `rapid` solo existe donde el `venv` está activado: para usar shortcuts y hooks con tu agente, usa el Método A o `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0`.
+Si prefieres aislar Rapid OS dentro de un entorno virtual de desarrollo. Ten en cuenta que así `rapid` solo existe donde el `venv` está activado: para usar shortcuts y hooks con tu agente, usa el Método A o `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1`.
 
 ```powershell
 # 1. Crear el entorno virtual
@@ -76,7 +76,7 @@ python -m venv rapid-env
 .\rapid-env\Scripts\Activate.ps1
 
 # 3. Instalar la versión estable desde GitHub
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
 
 # 4. Verificar
 rapid --version
@@ -153,7 +153,7 @@ Si respondiste con tu agente a la pregunta final del instalador, ya está: abre 
 /rapid-init
 ```
 
-Si te la saltaste, una sola vez: `rapid shortcuts install --global --harness claude` (cambia `claude` por tu agente). En VS Code, en una versión anterior a 3.2.0, o si prefieres versionar los shortcuts con el repositorio, instálalos en la raíz del proyecto:
+Si te la saltaste, una sola vez: `rapid shortcuts install --global --harness claude` (cambia `claude` por tu agente). En VS Code, en la versión `v3.1.1`, o si prefieres versionar los shortcuts con el repositorio, instálalos en la raíz del proyecto:
 
 ```powershell
 rapid init --shortcuts

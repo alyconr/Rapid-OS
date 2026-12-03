@@ -40,7 +40,7 @@ A shortcut such as `/rapid-feature` fails on its first step with `rapid: command
 The agent runs commands in its own non-interactive shell (Claude Code uses Git Bash on Windows). That shell does not see aliases, `$PROFILE` functions, or a `venv` activated only in your terminal. Installers prior to v3.1.1 configured an alias or a function, which has this problem.
 
 ### Solution
-1. Install with the v3.2.0 installer or with `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0`.
+1. Install with the v3.1.1 installer or with `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1`.
 2. Open a new terminal, check `rapid --version`, and launch the agent from it.
 3. Inside Claude Code, `! which rapid` must find it.
 
@@ -62,7 +62,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 Then run the installer again:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.ps1 | iex
 ```
 
 ---

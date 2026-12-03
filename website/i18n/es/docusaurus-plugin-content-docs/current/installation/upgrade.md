@@ -16,24 +16,24 @@ Si instalaste Rapid OS mediante el script oficial en `$HOME/.rapid-os`:
 ### En Windows (PowerShell)
 Vuelve a ejecutar el instalador oficial. El script detectará la carpeta existente y actualizará las etiquetas de Git:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.ps1 | iex
 ```
 
 O de forma manual desde el directorio de instalación:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.2.0
+git -C "$HOME\.rapid-os" checkout --detach v3.1.1
 ```
 
 ### En Linux y macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
 ```
 
 O de forma manual:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.2.0
+git -C "$HOME/.rapid-os" checkout --detach v3.1.1
 ```
 
 ---
@@ -47,7 +47,7 @@ Si instalaste Rapid OS dentro de un entorno virtual:
 source .venv/bin/activate  # O en Windows: .venv\Scripts\Activate.ps1
 
 # Actualizar el paquete desde el tag deseado
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
 ```
 
 ---
@@ -103,18 +103,3 @@ Rapid OS 3.1 añade la capa de intención (`rapid start|next|check|…`), los sh
 6. Verifica con `rapid doctor`.
 
 Detalles y límites conocidos en las [notas de la release v3.1.1](../release-v3.1.1.md).
-
-## 6. De 3.1 a 3.2
-
-1. Reinstala con el instalador oficial desde el tag `v3.2.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.2.0`.
-2. En cada proyecto, ejecuta `rapid doctor` y sigue lo que informe. Un proyecto inicializado con 3.1 no tiene arquetipo registrado: empieza por `rapid setup set archetype <mvp|corporate> --refresh`, que pone al día `security.md` y `coding-rules.md` (`RAPID1421`).
-3. Después:
-   ```bash
-   rapid setup standards --regenerate
-   rapid setup ci --regenerate
-   rapid shortcuts install
-   ```
-4. Añade `.rapid-os/** -text` a `.gitattributes` si `rapid doctor` informa `RAPID1436`.
-5. Los gates humanos se deciden en tu propia terminal con `[s/N]`: `rapid approve <gate>` solo aprueba con `s`, y rechazar es `rapid approve <gate> --reject --reason "<motivo>"`.
-
-La entrada 3.2.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) cuenta qué trae 3.2, todos los pasos de actualización («Upgrading from 3.1.x») y los problemas conocidos.
