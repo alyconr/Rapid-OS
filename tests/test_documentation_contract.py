@@ -668,6 +668,9 @@ class DocumentationContractTests(unittest.TestCase):
                 self.assertNotIn("extras install ponytail codegraph", script)  # one question, one command
         self.assertIn('[ "$HAS_TTY" -eq 1 ] && [ -n "$HARNESS_ARGS" ]', install_sh)
         self.assertIn("$HasExtras -and $HarnessArgs.Count -gt 0", install_ps1)
+        # PowerShell reads "$Chosen?" as a variable named `Chosen?` (empty), so the prompt said "para  [s/N]".
+        self.assertNotRegex(install_ps1, r"\$[A-Za-z_]\w*\?")
+        self.assertEqual(install_ps1.count("para ${Chosen}? [s/N]"), 2)
 
     def test_cli_reference_documents_every_parser_flag(self):
         """The reverse of test_documented_flags_exist_in_parser: no parser flag is missing from cli.md."""

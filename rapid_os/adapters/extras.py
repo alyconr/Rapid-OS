@@ -295,19 +295,29 @@ def npm_global_prefix(npm: str, runner=subprocess.run) -> str | None:
 
 def codegraph_registered(home: Path, harness_id: str) -> bool | None:
     """Whether the harness's user-level config names the codegraph MCP server; None when Rapid OS does not check it."""
+    home = Path(home)
+    if harness_id == "antigravity":
+        # codegraph writes ~/.gemini/config/mcp_config.json and deletes the legacy file, which some setups keep as
+        # a link to the new one (so the entry can vanish with it): either file naming codegraph counts.
+        candidates = (home / ".gemini" / "config" / "mcp_config.json", home / ".gemini" / "antigravity" / "mcp_config.json")
+        return any(codegraph_registered_in(path, json_file=True) for path in candidates)
     files = {
-        "claude": Path(home) / ".claude.json",
-        "codex": Path(home) / ".codex" / "config.toml",
-        "cursor": Path(home) / ".cursor" / "mcp.json",
+        "claude": home / ".claude.json",
+        "codex": home / ".codex" / "config.toml",
+        "cursor": home / ".cursor" / "mcp.json",
     }
     path = files.get(harness_id)
     if path is None:
         return None
+    return codegraph_registered_in(path, json_file=harness_id != "codex")
+
+
+def codegraph_registered_in(path: Path, *, json_file: bool) -> bool:
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return False
-    if harness_id == "codex":
+    if not json_file:
         return re.search(r"^\[mcp_servers\.[\"']?codegraph[\"']?\]", text, re.MULTILINE) is not None
     try:
         servers = json.loads(text).get("mcpServers", {})

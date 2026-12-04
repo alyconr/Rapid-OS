@@ -40,10 +40,10 @@ Repeat `--harness` for several agents (`--harness claude --harness codex`), and 
 
 | Harness (`--harness`) | ponytail (user skills folder) | CodeGraph (`codegraph install` target) |
 | :--- | :--- | :--- |
-| Claude Code (`claude`) | `~/.claude/skills/ponytail*/SKILL.md` | `claude`: MCP in `~/.claude.json`, auto-allow of `mcp__codegraph__*` in `~/.claude/settings.json`, and a CodeGraph block in `~/.claude/CLAUDE.md` |
-| Codex (`codex`) | `~/.agents/skills/ponytail*/SKILL.md` | `codex`: `[mcp_servers.codegraph]` in `~/.codex/config.toml` and a block in `~/.codex/AGENTS.md` |
+| Claude Code (`claude`) | `~/.claude/skills/ponytail*/SKILL.md` | `claude`: MCP in `~/.claude.json`, auto-allow of `mcp__codegraph__*` and a prompt hook in `~/.claude/settings.json`, and a CodeGraph block in `~/.claude/CLAUDE.md` |
+| Codex (`codex`) | `~/.agents/skills/ponytail*/SKILL.md` | `codex`: `[mcp_servers.codegraph]` in `~/.codex/config.toml`, a prompt hook in `~/.codex/hooks.json`, and a block in `~/.codex/AGENTS.md` |
 | Cursor (`cursor`) | `~/.cursor/skills/ponytail*/SKILL.md` | `cursor`: MCP in `~/.cursor/mcp.json` |
-| Antigravity (`antigravity`) | `~/.gemini/config/skills/ponytail*/SKILL.md` | `antigravity` |
+| Antigravity (`antigravity`) | `~/.gemini/config/skills/ponytail*/SKILL.md` | `antigravity`: MCP in `~/.gemini/config/mcp_config.json` (it removes the old `~/.gemini/antigravity/mcp_config.json`) |
 | VS Code / Copilot (`vscode`) | Not supported: VS Code has no user-level skills folder, so it is skipped with `RAPID1325` | `copilot-vscode` |
 
 CodeGraph writes its own configuration and is the one that knows the exact files, so Rapid OS does not touch them. `codegraph install --print-config <target>` shows what it writes for one target, and `codegraph uninstall` removes it.
@@ -57,6 +57,14 @@ CodeGraph writes its own configuration and is the one that knows the exact files
   npm install -g --ignore-scripts @colbymchenry/codegraph@1.6.7
   codegraph install --target=claude,codex --location=global --yes
   ```
+
+### What else CodeGraph sets up
+
+`codegraph install` does more than register the MCP. Know this before you accept it:
+
+- **Prompt hooks.** For Claude Code and Codex it adds a hook that runs `codegraph` on each prompt you send. Codex does not run a new hook until you trust it: open Codex, run `/hooks` and approve the CodeGraph hook.
+- **Telemetry.** CodeGraph sends anonymous usage data by default and says so when it installs. To turn it off, run `codegraph telemetry off`, or set `CODEGRAPH_TELEMETRY=0` in your environment.
+- **Updating with agents open.** A running agent keeps the CodeGraph MCP server open. On Windows, npm cannot replace its files then and leaves `EPERM` warnings and leftover folders under the global `node_modules`. Close Claude Code, Codex, Cursor and Antigravity before you run `rapid extras install codegraph` again, and run it once more if you see `EPERM`.
 
 ## 2. Use them in a project
 
@@ -77,7 +85,7 @@ codegraph init
 
 The rules state that Rapid OS's specs, gates, tests and evidence win over ponytail when they clash. The section is generated from the project config, like the standards, so the whole team gets the same rules. Without `extras` the agent files stay as they were. To stop using one: `rapid extras use codegraph --off`.
 
-`codegraph init` builds the project's index in `.codegraph/`. Rapid OS never runs it: indexing your code is your decision. Add `.codegraph/` to `.gitignore` if you do not want it in the repository.
+`codegraph init` builds the project's index in `.codegraph/`. Rapid OS never runs it: indexing your code is your decision. The index is local and is rebuilt by `codegraph init`, so `rapid extras use codegraph` adds `.codegraph/` to the project's `.gitignore`. If the project has no `.gitignore`, Rapid OS does not create one; add the line yourself.
 
 ## Updating and removing
 
@@ -90,5 +98,6 @@ The rules state that Rapid OS's specs, gates, tests and evidence win over ponyta
 - Only ponytail's skills are bundled, not its hooks (they need Node). If you want them, install ponytail's own plugin instead, following [its instructions](https://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md), and do not install it with `rapid extras` as well, or the agent sees each skill twice.
 - If you choose both `cursor` and `codex`, Cursor can show the ponytail skills twice, because at user level it reads `~/.agents/skills` (Codex's folder) as well as `~/.cursor/skills`. For Cursor alongside Codex, installing for `codex` is enough.
 - `rapid mcp --ide <id> --scope global` replaces the whole `mcp.json` of Cursor and Antigravity. Run it **before** `rapid extras install codegraph`, or run `codegraph install` again afterwards (the previous file is kept as `.bak`).
+- On Antigravity, if `~/.gemini/antigravity/mcp_config.json` is a link to `~/.gemini/config/mcp_config.json`, CodeGraph 1.6.7 writes its entry and then deletes the old path, and the entry can be lost with it. `rapid extras list` checks both files and shows `missing` for `antigravity` when that happens. Run `codegraph install --print-config antigravity` and add the `codegraph` entry it prints to `mcpServers` in `~/.gemini/config/mcp_config.json` by hand.
 
 See the [`rapid extras` reference](../cli.md) and the [product boundaries](../concepts/product-boundaries.md).

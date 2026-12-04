@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`install.ps1` named no harness in the extras prompts.** PowerShell read `$Chosen?` as a variable called `Chosen?`, so both questions said "para  [s/N]". They now name the agents chosen, for example "para claude,codex? [s/N]".
+- **`rapid extras use codegraph` adds `.codegraph/` to `.gitignore`.** The index is local and rebuilt by `codegraph init`, so it no longer shows up as untracked. A project without `.gitignore` still gets none.
+- **`rapid extras list` checks CodeGraph on Antigravity.** It reads `~/.gemini/config/mcp_config.json`, where CodeGraph 1.6.7 writes, and the old `~/.gemini/antigravity/mcp_config.json`, instead of showing `unchecked`.
+
+### Documentation
+
+- The extras guide says what else `codegraph install` sets up: prompt hooks for Claude Code and Codex (Codex asks you to trust them with `/hooks`), anonymous telemetry and how to turn it off, and closing your agents before updating to avoid npm `EPERM` leftovers on Windows. It also covers the Antigravity case where a linked `mcp_config.json` loses the CodeGraph entry, and how to add it by hand.
+
 ---
 
 ## [3.2.0rc6] - 2026-12-03 (pre-release)

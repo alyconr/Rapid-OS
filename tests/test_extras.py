@@ -236,6 +236,19 @@ class CodegraphTests(TempDirs):
         self.assertTrue(extras.codegraph_registered(self.home, "codex"))
         self.assertIsNone(extras.codegraph_registered(self.home, "vscode"))
 
+    def test_antigravity_registration_is_read_from_the_new_or_the_legacy_config(self):
+        self.assertFalse(extras.codegraph_registered(self.home, "antigravity"))
+        entry = json.dumps({"mcpServers": {"codegraph": {}}})
+        legacy = self.home / ".gemini" / "antigravity"
+        legacy.mkdir(parents=True)
+        (legacy / "mcp_config.json").write_text(entry, encoding="utf-8")
+        self.assertTrue(extras.codegraph_registered(self.home, "antigravity"))
+        (legacy / "mcp_config.json").unlink()
+        current = self.home / ".gemini" / "config"
+        current.mkdir(parents=True)
+        (current / "mcp_config.json").write_text(entry, encoding="utf-8")
+        self.assertTrue(extras.codegraph_registered(self.home, "antigravity"))
+
     def test_version_is_parsed_from_the_cli(self):
         runner = mock.Mock(return_value=SimpleNamespace(returncode=0, stdout="codegraph 1.6.7\n"))
         self.assertEqual(extras.codegraph_version("codegraph", runner=runner), "1.6.7")
@@ -267,10 +280,15 @@ class ProjectRulesTests(TempDirs):
         config = json.loads(config_path.read_text(encoding="utf-8"))
         config["tools"] = ["claude", "codex", "cursor"]
         config_path.write_text(json.dumps(config), encoding="utf-8")
+        gitignore = self.cwd / ".gitignore"
+        gitignore.write_text("node_modules/\n", encoding="utf-8")
 
         result = rapid(self.cwd, "extras", "use", "codegraph", "ponytail", home=self.home)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("codegraph init", result.stdout)  # not indexed yet
+        self.assertIn(".codegraph/", gitignore.read_text(encoding="utf-8").splitlines())
+        self.assertEqual(rapid(self.cwd, "extras", "use", "codegraph", home=self.home).returncode, 0)
+        self.assertEqual(gitignore.read_text(encoding="utf-8").splitlines().count(".codegraph/"), 1)
         self.assertEqual(json.loads(config_path.read_text(encoding="utf-8"))["extras"], ["ponytail", "codegraph"])
         for name in ("CLAUDE.md", "AGENTS.md", ".cursorrules"):
             text = (self.cwd / name).read_text(encoding="utf-8")
