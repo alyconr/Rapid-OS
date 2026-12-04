@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`/rapid-deploy`: a governed deploy mode that generates and verifies, and never deploys.** The new `deploy` mode (`rapid start deploy`) and its shortcut prepare a clean deployment of the project:
+  - The agent analyzes the repository with `rapid deploy recommend --json` and `rapid scan --json`. It reads the code for the facts that decide a deployment (port, environment variables, health route, workers, local disk, websockets), with CodeGraph's `codegraph_explore` when the project is indexed. Each fact goes into the plan with its `file:line`.
+  - It asks your profile first. A **prototype** gets a platform that builds from git (Vercel, Netlify, Cloudflare, Render, Railway, Firebase Hosting, Cloud Run from source) and never Terraform, and `recommend` says whether each option fits entirely on free tiers (`templates/deploy/free-tiers.json`, each entry with its official source and the date it was checked). An **MVP** gets staging and production with a simple pipeline. A **corporate** project gets AWS, Azure or GCP with Terraform, keyless CI (OIDC/WIF), manual approval for production and a security review.
+  - The spec carries a `deploy_plan` (profile, platform, IaC, CI, environments, secrets, rollback, smoke check, `code_facts`). `rapid start deploy` refuses an invalid plan with `RAPID1445`.
+  - `rapid deploy scaffold` writes the files into the run's workspace and never overwrites one (`<file>.new` beside it): Terraform for AWS (ECS Fargate), Azure (Container Apps) and **GCP (Cloud Run)**; pipelines for **GitHub Actions, GitLab CI and Jenkins**; non-root Dockerfiles with a healthcheck for Python, TypeScript, Go and Java; and `wrangler.toml` for Cloudflare.
+  - `rapid deploy verify` checks them and runs `terraform fmt/init -backend=false/validate`, `docker build`, `actionlint` and `wrangler deploy --dry-run` when they are on `PATH` (`SKIPPED` with `RAPID1448` otherwise). It never runs `terraform plan` or `apply`: the hand-over gives you the plan command and says who deploys after the merge.
+  - `gate.deploy-verification` counts only `rapid deploy verify`.
+- **GCP as a deployment platform:** `rapid deploy gcp`, the `deployment` document question, and `recommend`.
+- **The scanner reports more deployment configuration:** `*.tf`, `Jenkinsfile`, `.gitlab-ci.yml`, `app.yaml`, `cloudbuild.yaml`, `azure.yaml`, `render.yaml`, `serverless.yml` and `cdk.json`. `recommend` reuses what the repository already has instead of duplicating it.
+
 ### Fixed
 
 - **`install.ps1` named no harness in the extras prompts.** PowerShell read `$Chosen?` as a variable called `Chosen?`, so both questions said "para  [s/N]". They now name the agents chosen, for example "para claude,codex? [s/N]".

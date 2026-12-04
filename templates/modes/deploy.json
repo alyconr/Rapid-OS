@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "mode": "deploy",
+  "spec_template": {
+    "title": "Despliegue de <proyecto> en <plataforma>",
+    "business_objective": "¿Qué se publica, para quién y con qué garantías (entornos, aprobación, reversión)?",
+    "problem_statement": "Cómo se despliega hoy (nada, a mano, otra plataforma) y qué falta para un despliegue limpio.",
+    "deploy_plan": {
+      "profile": "mvp",
+      "platform": "gcp",
+      "iac": "terraform",
+      "ci": "github-actions",
+      "environments": ["staging", "production"],
+      "secrets_strategy": "Secret Manager por entorno; CI sin claves con Workload Identity Federation",
+      "rollback": "Dirigir el tráfico a la revisión anterior de Cloud Run",
+      "smoke_check": "GET /health devuelve 200 tras cada despliegue",
+      "registry": "Artifact Registry",
+      "cost": "paid",
+      "code_facts": [
+        {"fact": "El servidor escucha en el puerto de PORT (8000 por defecto)", "source": "src/app/main.py:12"}
+      ]
+    },
+    "scope": ["Artefactos de despliegue generados con rapid deploy scaffold y adaptados al proyecto"],
+    "out_of_scope": ["Ejecutar terraform apply o el despliegue: lo hacen el pipeline o la persona"],
+    "actors_users": ["Persona que despliega", "Revisor de la aprobación de producción"],
+    "main_flow": ["Merge a la rama principal", "El pipeline despliega en staging", "Aprobación manual", "Despliegue en producción"],
+    "edge_cases": ["El despliegue no pasa la comprobación tras desplegar: se revierte a la versión anterior"],
+    "business_rules": ["Ningún secreto en el repositorio", "Producción solo con aprobación manual"],
+    "technical_constraints": ["Rapid OS genera y verifica; nunca despliega"],
+    "affected_paths": ["infra/", ".github/workflows/", "Dockerfile", "docs/DEPLOYMENT.md"],
+    "acceptance_criteria": [
+      "rapid deploy verify pasa sin FAIL",
+      "Producción exige una aprobación manual en el pipeline",
+      "docs/DEPLOYMENT.md describe el despliegue, los secretos y la reversión"
+    ],
+    "testing_strategy": ["rapid deploy verify en el workspace del run", "terraform plan lo revisa la persona con sus credenciales"],
+    "implementation_tasks": [
+      "T001: Generar los artefactos con rapid deploy scaffold",
+      "T002: Adaptar los artefactos al proyecto (puerto, ruta de salud, variables, servicios) y rellenar los marcadores",
+      "T003: Documentar el despliegue, los secretos y la reversión en docs/DEPLOYMENT.md",
+      "T004: Verificar con rapid deploy verify"
+    ],
+    "tags": ["deployment", "infra"]
+  },
+  "instructions": {
+    "author_spec": "Redacta la especificación de despliegue siguiendo spec_template; deploy_plan es obligatorio. Antes de redactarla: (1) Analiza el repositorio con `rapid deploy recommend --json`, `rapid scan --json` y docs/DEPLOYMENT.md si existe. (2) Analiza el código: si `codegraph.indexed` es true, usa la herramienta MCP codegraph_explore con estas preguntas: punto de entrada del servidor y puerto; variables de entorno que lee (os.environ, process.env); ruta de salud; jobs en segundo plano, cron o workers; clientes HTTP y SDK externos (S3, Stripe, OpenAI…); migraciones de base de datos; escrituras en el disco local; websockets. Si `codegraph.cli` es installed pero no hay índice, ofrécele a la persona una vez `codegraph init` explicando para qué sirve; si dice que no, o sin CodeGraph, responde esas preguntas leyendo los archivos (grep y lectura). Registra cada hallazgo en deploy_plan.code_facts con su archivo:línea. Los hallazgos deciden el plan: variables -> secrets_strategy; puerto -> Dockerfile y plataforma; workers o cron -> una plataforma que los admita (o repite recommend con --needs long-running); disco local -> --needs local-files; websockets -> --needs websockets; módulos nativos -> --needs native-modules; ruta de salud -> smoke_check. (3) Pregunta primero el perfil (prototype, mvp o corporate) explicando en una o dos líneas qué implica cada uno (`profiles` de recommend) y cuál sale del arquetipo. (4) Presenta las 2-3 opciones de recommend con sus razones, su esfuerzo, su dependencia de la plataforma y lo detectado en el repositorio; con prototype, di si caben enteras en capas gratuitas, sus límites y advertencias, y la fecha y fuente de cada una (las capas gratuitas cambian: que la persona las confirme). Nunca propongas un servicio de pago en un prototipo sin preguntarlo. (5) Pregunta la plataforma, el CI/CD (GitHub Actions, GitLab CI o Jenkins; nómbralos si el repositorio ya usa uno) y los entornos. Pregunta por Terraform solo si el perfil lo admite: prototype nunca lleva Terraform y corporate en aws, azure o gcp siempre. No redactes la spec sin esas respuestas.",
+    "run_baseline": "Ejecuta la verificación de baseline en el workspace del run. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort.",
+    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
+    "implement_task": "Implementa solo la tarea indicada, en el workspace del run. Generar: ejecuta `rapid deploy scaffold` (escribe infra/terraform, el pipeline, el Dockerfile o wrangler.toml según el plan; un archivo que ya existía queda como <archivo>.new: intégralo en el original y borra el .new). Adaptar: rellena cada <<MARCADOR>> fuera de los comentarios con los datos del código (code_facts) y de la persona; nunca escribas un secreto en un archivo: los valores van al gestor de secretos de la plataforma o del CI. Documentar: actualiza docs/DEPLOYMENT.md con el destino, la configuración y los secretos, los servicios gestionados y la verificación y reversión. Verificar: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Cada tarea se cierra con action.after, como en los demás modos: los tests del proyecto siguen pasando.",
+    "verify": "Ejecuta las verificaciones automáticas de machine gates. gate.deploy-verification solo la cumple `rapid check --gate gate.deploy-verification -- rapid deploy verify` saliendo en 0.",
+    "await_human_approval": "Compuertas de revisión humana pendientes. Entrega con el plan de despliegue (action.deploy): perfil, plataforma, IaC, CI/CD, entornos, secretos, reversión, comprobación tras desplegar y los hechos del código. Lista cada comprobación SKIPPED de rapid deploy verify (la herramienta que faltaba) y qué debe revisar la persona por eso. Da los comandos de action.deploy.person_commands (terraform plan con sus credenciales) y quién despliega después del merge. Rapid OS no ejecuta terraform apply ni el despliegue.",
+    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y recuerda a la persona los secretos que debe cargar y los comandos de action.deploy.person_commands antes del primer despliegue.",
+    "done": "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar. El despliegue lo hace el pipeline tras el merge, o la persona.",
+    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree."
+  }
+}

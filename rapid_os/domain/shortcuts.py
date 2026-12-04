@@ -15,6 +15,7 @@ SHORTCUT_NAMES: tuple[str, ...] = (
     "rapid-refactor",
     "rapid-hardening",
     "rapid-research",
+    "rapid-deploy",
     "rapid-next",
     "rapid-status",
     "rapid-approve",
@@ -27,6 +28,7 @@ MODE_SHORTCUTS: Mapping[str, str] = {
     "rapid-refactor": "refactor",
     "rapid-hardening": "hardening",
     "rapid-research": "research",
+    "rapid-deploy": "deploy",
 }
 
 CONTEXT_PLACEHOLDER = "{{context_step}}"

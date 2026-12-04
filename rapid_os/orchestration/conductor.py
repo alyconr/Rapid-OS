@@ -39,6 +39,7 @@ MACHINE_GATE_KINDS = frozenset(
         GateKind.BASELINE_CHECK,
         GateKind.IMPLEMENTATION_TESTS,
         GateKind.ARCHITECTURE_CHECK,
+        GateKind.DEPLOY_VERIFICATION,
         GateKind.WORKSPACE_ISOLATION,
     }
 )
@@ -765,6 +766,9 @@ def next_action(
         elif gate_kind == GateKind.ARCHITECTURE_CHECK:
             # `--new-only`: the violations the project had when the run started are debt, not this run's failure.
             cmd = ("rapid", "check", "--gate", first_mg.id, "--", "rapid", "arch", "check", "--new-only")
+            instr = playbook.get_instruction(ActionKind.VERIFY)
+        elif gate_kind == GateKind.DEPLOY_VERIFICATION:
+            cmd = ("rapid", "check", "--gate", first_mg.id, "--", "rapid", "deploy", "verify")
             instr = playbook.get_instruction(ActionKind.VERIFY)
         else:
             cmd = ("rapid", "check", "--gate", first_mg.id)

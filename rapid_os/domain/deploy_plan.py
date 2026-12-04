@@ -1,0 +1,238 @@
+"""The deployment plan a `deploy` spec declares: profile, platform, IaC, CI and how it is verified and undone.
+
+Rapid OS generates and verifies deployment artifacts; it never deploys. The plan is what `rapid deploy scaffold`
+and `rapid deploy verify` read, and what the person approves. The profile (prototype, MVP, corporate) decides how
+much infrastructure is acceptable: a prototype never gets Terraform; a corporate deploy to a cloud always does."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Iterable, Mapping
+
+DEPLOY_PLAN_CODE = "RAPID1445"
+
+PROFILES = ("prototype", "mvp", "corporate")
+IAC_TOOLS = ("terraform", "native", "none")
+CI_SYSTEMS = ("github-actions", "gitlab-ci", "jenkins", "none")
+COSTS = ("free-tier", "paid", "unknown")
+# The clouds Rapid OS has Terraform modules for: every other platform deploys with its own file (`native`).
+TERRAFORM_PLATFORMS = ("aws", "azure", "gcp")
+
+DEPLOY_PLAN_KEYS = (
+    "profile",
+    "platform",
+    "iac",
+    "ci",
+    "environments",
+    "secrets_strategy",
+    "rollback",
+    "smoke_check",
+    "registry",
+    "artifacts",
+    "cost",
+    "code_facts",
+)
+DEPLOY_PLAN_SHAPE = (
+    '"deploy_plan": {"profile": "prototype|mvp|corporate", "platform": "<rapid deploy recommend>", '
+    '"iac": "terraform|native|none", "ci": "github-actions|gitlab-ci|jenkins|none", '
+    '"environments": ["production"], "secrets_strategy": "...", "rollback": "...", "smoke_check": "...", '
+    '"artifacts": ["<ruta relativa>"]}'
+)
+
+
+def _text(value: object, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"deploy_plan.{name} must be a non-empty string")
+    return value.strip()
+
+
+def _relative_path(raw: object) -> str:
+    if not isinstance(raw, str):
+        raise ValueError("deploy_plan.artifacts must be relative paths")
+    text = raw.strip().replace("\\", "/")
+    while text.startswith("./"):
+        text = text[2:]
+    path = PurePosixPath(text)
+    if (
+        not text
+        or path.is_absolute()
+        or (len(text) > 1 and text[1] == ":")
+        or ".." in path.parts
+        or path.parts[0] == ".rapid-os"
+    ):
+        raise ValueError(f"deploy_plan.artifacts: '{raw}' must be a path inside the project, outside .rapid-os/")
+    return path.as_posix()
+
+
+def _items(raw: object, name: str) -> tuple:
+    if raw is None:
+        return ()
+    if isinstance(raw, (str, bytes, Mapping)) or not isinstance(raw, Iterable):
+        raise ValueError(f"deploy_plan.{name} must be a list")
+    return tuple(raw)
+
+
+@dataclass(frozen=True)
+class CodeFact:
+    """Something the code does that the deployment depends on, and where it was seen (`file:line`)."""
+
+    fact: str
+    source: str
+
+    def __post_init__(self):
+        object.__setattr__(self, "fact", _text(self.fact, "code_facts[].fact"))
+        object.__setattr__(self, "source", _text(self.source, "code_facts[].source"))
+
+    def to_dict(self) -> dict[str, str]:
+        return {"fact": self.fact, "source": self.source}
+
+
+@dataclass(frozen=True)
+class DeployPlan:
+    profile: str
+    platform: str
+    iac: str
+    ci: str
+    environments: tuple[str, ...]
+    secrets_strategy: str
+    rollback: str
+    smoke_check: str
+    registry: str = ""
+    artifacts: tuple[str, ...] = ()
+    cost: str = ""
+    code_facts: tuple[CodeFact, ...] = ()
+
+    def __post_init__(self):
+        for name, allowed in (("profile", PROFILES), ("iac", IAC_TOOLS), ("ci", CI_SYSTEMS)):
+            value = _text(getattr(self, name), name).lower()
+            if value not in allowed:
+                raise ValueError(f"deploy_plan.{name} '{value}' must be one of: {', '.join(allowed)}")
+            object.__setattr__(self, name, value)
+        object.__setattr__(self, "platform", _text(self.platform, "platform").lower())
+        for name in ("secrets_strategy", "rollback", "smoke_check"):
+            object.__setattr__(self, name, _text(getattr(self, name), name))
+        environments = tuple(_text(item, "environments[]").lower() for item in _items(self.environments, "environments"))
+        if not environments:
+            raise ValueError("deploy_plan.environments needs at least one environment")
+        if len(environments) != len(set(environments)):
+            raise ValueError("deploy_plan.environments must not repeat an environment")
+        object.__setattr__(self, "environments", environments)
+        if not isinstance(self.registry, str):
+            raise ValueError("deploy_plan.registry must be a string")
+        object.__setattr__(self, "registry", self.registry.strip())
+        artifacts = tuple(_relative_path(item) for item in _items(self.artifacts, "artifacts"))
+        if len(artifacts) != len(set(artifacts)):
+            raise ValueError("deploy_plan.artifacts must not repeat a path")
+        object.__setattr__(self, "artifacts", artifacts)
+        if not isinstance(self.cost, str):
+            raise ValueError("deploy_plan.cost must be a string")
+        cost = self.cost.strip().lower()
+        if cost and cost not in COSTS:
+            raise ValueError(f"deploy_plan.cost '{cost}' must be one of: {', '.join(COSTS)}")
+        object.__setattr__(self, "cost", cost)
+        facts = tuple(
+            item if isinstance(item, CodeFact) else _code_fact(item) for item in _items(self.code_facts, "code_facts")
+        )
+        object.__setattr__(self, "code_facts", facts)
+
+    def to_dict(self) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "profile": self.profile,
+            "platform": self.platform,
+            "iac": self.iac,
+            "ci": self.ci,
+            "environments": list(self.environments),
+            "secrets_strategy": self.secrets_strategy,
+            "rollback": self.rollback,
+            "smoke_check": self.smoke_check,
+        }
+        if self.registry:
+            payload["registry"] = self.registry
+        if self.artifacts:
+            payload["artifacts"] = list(self.artifacts)
+        if self.cost:
+            payload["cost"] = self.cost
+        if self.code_facts:
+            payload["code_facts"] = [fact.to_dict() for fact in self.code_facts]
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, object]) -> "DeployPlan":
+        if not isinstance(payload, Mapping):
+            raise ValueError("deploy_plan must be an object")
+        unknown = set(payload) - set(DEPLOY_PLAN_KEYS)
+        if unknown:
+            raise ValueError(f"deploy_plan has unexpected fields: {sorted(unknown)}")
+        return cls(
+            profile=payload.get("profile", ""),  # type: ignore[arg-type]
+            platform=payload.get("platform", ""),  # type: ignore[arg-type]
+            iac=payload.get("iac", ""),  # type: ignore[arg-type]
+            ci=payload.get("ci", ""),  # type: ignore[arg-type]
+            environments=payload.get("environments", ()),  # type: ignore[arg-type]
+            secrets_strategy=payload.get("secrets_strategy", ""),  # type: ignore[arg-type]
+            rollback=payload.get("rollback", ""),  # type: ignore[arg-type]
+            smoke_check=payload.get("smoke_check", ""),  # type: ignore[arg-type]
+            registry=payload.get("registry", "") or "",  # type: ignore[arg-type]
+            artifacts=payload.get("artifacts", ()),  # type: ignore[arg-type]
+            cost=payload.get("cost", "") or "",  # type: ignore[arg-type]
+            code_facts=payload.get("code_facts", ()),  # type: ignore[arg-type]
+        )
+
+
+def _code_fact(raw: object) -> CodeFact:
+    if not isinstance(raw, Mapping) or set(raw) - {"fact", "source"}:
+        raise ValueError('deploy_plan.code_facts items must be {"fact": "...", "source": "file:line"}')
+    return CodeFact(fact=raw.get("fact", ""), source=raw.get("source", ""))  # type: ignore[arg-type]
+
+
+def deploy_platforms(templates_dir: Path) -> tuple[str, ...]:
+    """The platforms Rapid OS has a guide for: the stems of `templates/deploy/*.md`."""
+    return tuple(sorted(path.stem for path in (Path(templates_dir) / "deploy").glob("*.md")))
+
+
+def profile_rule_error(plan: DeployPlan) -> str | None:
+    """Which profile rule the plan breaks, in words; None when it fits its profile."""
+    cloud = plan.platform in TERRAFORM_PLATFORMS
+    if plan.iac == "terraform" and not cloud:
+        return (
+            f"iac 'terraform' solo está disponible para {', '.join(TERRAFORM_PLATFORMS)}; '{plan.platform}' se "
+            "despliega con su propio archivo (iac 'native')."
+        )
+    if plan.profile == "prototype" and plan.iac == "terraform":
+        return (
+            "un prototipo no lleva Terraform: usa iac 'native' (el archivo de la plataforma) o 'none', o cambia el "
+            "perfil a 'mvp' o 'corporate'."
+        )
+    if plan.profile == "corporate":
+        if cloud and plan.iac != "terraform":
+            return f"un despliegue corporate en {plan.platform} necesita iac 'terraform'."
+        if plan.ci == "none":
+            return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
+    return None
+
+
+def deploy_plan_error(raw: object, templates_dir: Path) -> str | None:
+    """RAPID1445 when a deploy spec's `deploy_plan` is missing or invalid, naming what is wrong; else None."""
+    if raw is None or raw == {} or raw == "":
+        return (
+            f"{DEPLOY_PLAN_CODE} Una spec deploy requiere deploy_plan: ejecuta `rapid deploy recommend --json`, "
+            f"acuerda el perfil, la plataforma, el CI y los entornos con la persona y añádelo: {DEPLOY_PLAN_SHAPE}."
+        )
+    if isinstance(raw, DeployPlan):
+        plan = raw
+    else:
+        try:
+            plan = DeployPlan.from_dict(raw)  # type: ignore[arg-type]
+        except ValueError as exc:
+            return f"{DEPLOY_PLAN_CODE} deploy_plan no es válido: {exc}. Forma: {DEPLOY_PLAN_SHAPE}."
+    platforms = deploy_platforms(templates_dir)
+    if plan.platform not in platforms:
+        return (
+            f"{DEPLOY_PLAN_CODE} deploy_plan.platform '{plan.platform}' no es una plataforma de Rapid OS. "
+            f"Disponibles: {', '.join(platforms)}."
+        )
+    rule = profile_rule_error(plan)
+    if rule:
+        return f"{DEPLOY_PLAN_CODE} deploy_plan ({plan.profile}): {rule}"
+    return None

@@ -5,7 +5,15 @@ description: Document a deployment target and managed services for a Rapid OS pr
 
 # Deployment
 
-Rapid OS does not deploy software. It documents the target and leaves deployment to a person. During onboarding, it offers an optional `docs/DEPLOYMENT.md` document as the last item in the list. The document has sections for `Target`, `Configuration and secrets`, `Managed services`, and `Verification and rollback`. The first question asks for a platform: `aws`, `azure`, `vercel`, `render`, `railway`, or `dokploy`.
+Rapid OS generates and verifies deployment artifacts; it never deploys. The deployment itself is done by your CI/CD pipeline after the merge, or by a person. During onboarding, it offers an optional `docs/DEPLOYMENT.md` document as the last item in the list. The document has sections for `Target`, `Configuration and secrets`, `Managed services`, and `Verification and rollback`. The first question asks for a platform: `aws`, `azure`, `gcp`, `vercel`, `cloudflare`, `netlify`, `firebase-hosting`, `render`, `railway`, or `dokploy`.
+
+To prepare the deployment itself (Terraform, the CI/CD pipeline for GitHub Actions, GitLab CI or Jenkins, the Dockerfile or `wrangler.toml`), use the [`/rapid-deploy` shortcut](./modes/deploy.md). It analyzes the repository (with CodeGraph when the project is indexed), asks your profile (prototype, MVP or corporate), recommends 2-3 options (on free tiers for a prototype), and then generates and verifies the files in a governed run:
+
+```bash
+rapid deploy recommend --json   # read-only: ranked options for this repository
+rapid deploy scaffold           # in a deploy run: writes the files into its workspace
+rapid deploy verify             # checks them; exit 1 when a check fails
+```
 
 If you prefer to decide later, skip it (`rapid setup doc deployment --skip`) and return to it at any time:
 
@@ -23,6 +31,7 @@ The templates cite the official pages consulted. If the consulted documentation 
 | Platform | Target | Database | Cache | Queue | Stream |
 |---|---|---|---|---|---|
 | aws | ECS with Fargate (App Runner no longer accepts new customers) | RDS (PostgreSQL, MySQL, MariaDB); DocumentDB is MongoDB-compatible | ElastiCache (Valkey, Redis OSS) | Amazon MQ (RabbitMQ) | MSK (Kafka) |
+| gcp | Cloud Run (from source for a prototype; image in Artifact Registry otherwise) | Cloud SQL (PostgreSQL, MySQL); Firestore | Memorystore | Pub/Sub or Cloud Tasks | Outside Google Cloud (or Pub/Sub) |
 | azure | Container Apps or App Service | PostgreSQL and MySQL Flexible Server; Cosmos DB for MongoDB | Azure Managed Redis | Service Bus (not RabbitMQ) | Event Hubs with Kafka endpoint |
 | vercel | Frontend and functions; not an API with persistent connections | Marketplace (Neon, Supabase, MongoDB Atlas...) | Marketplace (Upstash, Redis Cloud) | Outside Vercel | Outside Vercel |
 | cloudflare | Workers with Static Assets; an API in Workers (Hono), FastAPI in Python Workers only with synchronous data access | Hyperdrive to an external PostgreSQL or MySQL; D1 for SQLite | KV (not Redis) | Queues (not RabbitMQ) | Outside Cloudflare |

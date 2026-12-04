@@ -1,0 +1,86 @@
+# Generado por rapid deploy scaffold. Corre después de los workflows rapid-security-* (que validan el PR).
+# Despliega la imagen nueva en staging y, tras la aprobación del entorno `production`, en producción.
+# La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
+#
+# Configura en Settings > Environments, para `staging` y `production`:
+#   variables: AWS_REGION
+#   secretos:  AWS_DEPLOY_ROLE_ARN (salida de terraform; sin claves de acceso)
+#   production: required reviewers (la aprobación manual).
+name: rapid-deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: rapid-deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      NAME: <<APP_NAME>>-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.NAME }}:${{ github.sha }}
+      # Registra una revisión de la tarea con la imagen nueva y actualiza el servicio (el circuit breaker de ECS
+      # vuelve a la revisión anterior si la nueva no arranca).
+      - run: |
+          image="${{ steps.ecr.outputs.registry }}/$NAME:${{ github.sha }}"
+          aws ecs describe-task-definition --task-definition "$NAME" --query taskDefinition > task.json
+          jq --arg image "$image" '.containerDefinitions[0].image = $image
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+            task.json > task-new.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://task-new.json --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$NAME" --service "$NAME" --task-definition "$arn"
+          aws ecs wait services-stable --cluster "$NAME" --services "$NAME"
+      # Comprobación tras desplegar: <<SMOKE_CHECK>>
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      NAME: <<APP_NAME>>-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.NAME }}:${{ github.sha }}
+      - run: |
+          image="${{ steps.ecr.outputs.registry }}/$NAME:${{ github.sha }}"
+          aws ecs describe-task-definition --task-definition "$NAME" --query taskDefinition > task.json
+          jq --arg image "$image" '.containerDefinitions[0].image = $image
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+            task.json > task-new.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://task-new.json --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$NAME" --service "$NAME" --task-definition "$arn"
+          aws ecs wait services-stable --cluster "$NAME" --services "$NAME"
+      # Reversión: aws ecs update-service --cluster "$NAME" --service "$NAME" --task-definition <revisión anterior>

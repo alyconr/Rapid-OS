@@ -1,0 +1,393 @@
+"""`/rapid-deploy`: recommend a deployment for the repository, scaffold its artifacts and verify them.
+
+Rapid OS generates and verifies deployment artifacts; it never deploys. `recommend` is read-only and deterministic:
+it crosses the deploy profile (prototype, MVP, corporate) with what the repository is (setup stacks, services,
+scanner facts) and the data in `templates/deploy/profiles.json` and `free-tiers.json`. The agent adds what only the
+code says (ports, environment variables, workers) by reading it, with CodeGraph when the project has it."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Iterable, Mapping, Sequence
+
+from rapid_os.domain.deploy_plan import PROFILES, TERRAFORM_PLATFORMS, DeployPlan
+
+RECOMMEND_SCHEMA_VERSION = 1
+# Frontend stacks that build to static files; the other frontend stacks render on a server (SSR).
+STATIC_FRONTENDS = frozenset({"react-vite", "vue-vite", "svelte-vite", "angular"})
+# Where each kind of CI or IaC lives once generated (also what `scaffold` writes).
+CI_TARGETS = {
+    "github-actions": ".github/workflows/rapid-deploy.yml",
+    "gitlab-ci": ".gitlab-ci.yml",
+    "jenkins": "Jenkinsfile",
+}
+TERRAFORM_DIR = "infra/terraform"
+DETECTED_CI = ("github-actions", "gitlab-ci", "jenkins")
+DETECTED_IAC = ("terraform",)
+
+
+class DeployError(ValueError):
+    """A deploy command that cannot go on (no plan, unknown profile, unreadable data)."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(f"{code} {message}")
+        self.code = code
+
+
+def load_deploy_data(templates_dir: Path) -> tuple[dict, dict]:
+    deploy_dir = Path(templates_dir) / "deploy"
+    profiles = json.loads((deploy_dir / "profiles.json").read_text(encoding="utf-8"))
+    free_tiers = json.loads((deploy_dir / "free-tiers.json").read_text(encoding="utf-8"))
+    return profiles, free_tiers
+
+
+def default_profile(archetype: str | None) -> str:
+    """The profile the setup archetype suggests: `corporate` for corporate, `mvp` otherwise."""
+    return "corporate" if archetype == "corporate" else "mvp"
+
+
+def _stack_language(templates_dir: Path, component: str, stack_id: str) -> str | None:
+    path = Path(templates_dir) / "stacks" / component / f"{stack_id}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    language = data.get("language")
+    return language if isinstance(language, str) else None
+
+
+def workloads_from_setup(state, templates_dir: Path) -> dict[str, list[str] | bool]:
+    """What has to be hosted: static files, a server-rendered frontend (with its language), servers."""
+    result: dict[str, list[str] | bool] = {"static": False, "ssr": [], "server": []}
+    if state is None:
+        return result
+    stacks = getattr(state, "stacks", {}) or {}
+    frontend = stacks.get("frontend")
+    backend = stacks.get("backend")
+    if frontend is not None:
+        language = _stack_language(templates_dir, "frontend", frontend.id) or "TypeScript"
+        if frontend.id in STATIC_FRONTENDS:
+            result["static"] = True
+        else:
+            result["ssr"] = [language]
+    # A full-stack framework (Next.js) is stored under frontend and backend: it is one SSR server.
+    if backend is not None and (frontend is None or backend.id != frontend.id):
+        language = _stack_language(templates_dir, "backend", backend.id) or "*"
+        result["server"] = [language]
+    return result
+
+
+def workloads_from_facts(facts: Iterable) -> dict[str, list[str] | bool]:
+    """A repository without onboarding: a Dockerfile means a server; otherwise, nothing is assumed."""
+    languages = sorted({fact.value for fact in facts if fact.category == "language"})
+    docker = any(fact.category == "docker" for fact in facts)
+    return {"static": False, "ssr": [], "server": (languages or ["*"]) if docker else []}
+
+
+def _supports(allowed: object, languages: Sequence[str]) -> bool:
+    if allowed == "*":
+        return True
+    if not isinstance(allowed, list):
+        return False
+    return all(language in allowed for language in languages)
+
+
+def _workload_gap(platform: Mapping, workloads: Mapping) -> str | None:
+    supported = platform.get("workloads", {})
+    if workloads.get("static") and supported.get("static") is None:
+        return "no aloja archivos estáticos"
+    for kind, label in (("ssr", "el frontend con renderizado en servidor"), ("server", "el backend")):
+        languages = list(workloads.get(kind) or [])
+        if not languages:
+            continue
+        allowed = supported.get(kind)
+        if allowed == "*":
+            continue
+        if not allowed or "*" in languages or not _supports(allowed, languages):
+            return f"no ejecuta {label} ({', '.join(languages)})"
+    return None
+
+
+def _free_tier(platform_id: str, roles: Sequence[tuple[str, str]], ci: str, free_data: Mapping) -> dict:
+    """Whether the platform plus free external services cover every role: `full`, `partial` or `none`."""
+    entries = [e for e in free_data.get("entries", []) if isinstance(e, Mapping)]
+    own = [e for e in entries if e.get("provider") == platform_id]
+    hosting = [e for e in own if e.get("role") == "hosting"]
+    if not hosting:
+        return {"coverage": "none", "uncovered": ["hosting"], "providers": [], "items": []}
+    items = [hosting[0]]
+    uncovered: list[str] = []
+    for role, engine in roles:
+        match = next(
+            (e for e in own if e.get("role") == role and engine in e.get("engines", [])),
+            None,
+        ) or next(
+            (
+                e for e in entries
+                if e.get("provider") not in TERRAFORM_PLATFORMS
+                and e.get("provider") != platform_id
+                and e.get("role") == role
+                and engine in e.get("engines", [])
+                and not any(x.get("provider") == e.get("provider") and x.get("role") == "hosting" for x in entries)
+            ),
+            None,
+        )
+        if match is None:
+            uncovered.append(f"{role} ({engine})")
+        elif match not in items:
+            items.append(match)
+    ci_engine = ci if ci in CI_TARGETS else None
+    if ci_engine:
+        ci_entry = next((e for e in entries if e.get("role") == "ci" and ci_engine in e.get("engines", [])), None)
+        if ci_entry is not None:
+            items.append(ci_entry)
+    providers = sorted({str(e.get("provider")) for e in items if e.get("role") != "ci"})
+    return {
+        "coverage": "partial" if uncovered else "full",
+        "uncovered": uncovered,
+        "providers": providers,
+        "items": [
+            {key: e.get(key) for key in ("provider", "service", "role", "limits", "caveats", "source", "checked")}
+            for e in items
+        ],
+    }
+
+
+def _codegraph_state(project_root: Path, config: Mapping, which=shutil.which) -> dict[str, object]:
+    from rapid_os.adapters.extras import project_extras, resolve_codegraph
+
+    return {
+        "cli": "installed" if resolve_codegraph(which_fn=which) else "missing",
+        "indexed": (Path(project_root) / ".codegraph").is_dir(),
+        "in_project_rules": "codegraph" in project_extras(config),
+    }
+
+
+def recommend(
+    *,
+    profile: str | None,
+    archetype: str | None,
+    workloads: Mapping,
+    services: Sequence[tuple[str, str]],
+    detected: Sequence[str],
+    docker: bool,
+    needs: Sequence[str],
+    templates_dir: Path,
+    codegraph: Mapping | None = None,
+) -> dict[str, object]:
+    """Pure: the ranked deployment options for these inputs (2-3 options, plus what was excluded and why)."""
+    profiles_data, free_data = load_deploy_data(templates_dir)
+    known_needs = profiles_data.get("needs", {})
+    unknown = [need for need in needs if need not in known_needs]
+    if unknown:
+        raise DeployError(
+            "RAPID1449", f"Necesidad desconocida: {', '.join(unknown)}. Válidas: {', '.join(known_needs)}."
+        )
+    chosen = profile or default_profile(archetype)
+    if chosen not in PROFILES:
+        raise DeployError("RAPID1449", f"Perfil desconocido '{chosen}'. Válidos: {', '.join(PROFILES)}.")
+    rules = profiles_data["profiles"][chosen]
+    platforms = profiles_data["platforms"]
+    detected_platforms = [d for d in detected if d in platforms]
+    detected_ci = [d for d in detected if d in DETECTED_CI]
+    detected_iac = [d for d in detected if d in DETECTED_IAC]
+
+    options: list[dict[str, object]] = []
+    excluded: list[dict[str, str]] = []
+    for order, platform_id in enumerate(rules["prefer"]):
+        platform = platforms[platform_id]
+        gap = _workload_gap(platform, workloads)
+        blocked = [need for need in needs if need in platform.get("unsupported_needs", [])]
+        if gap or blocked:
+            reason = gap or "no admite: " + ", ".join(known_needs[n] for n in blocked)
+            excluded.append({"platform": platform_id, "reason": reason})
+            continue
+        managed = {engine: ("platform" if engine in platform.get("managed", []) else "external") for _, engine in services}
+        if detected_ci:
+            ci = detected_ci[0]
+        elif chosen == "prototype":
+            ci = "none"
+        else:
+            ci = "github-actions"
+        if chosen == "corporate" and platform_id in TERRAFORM_PLATFORMS:
+            iac = "terraform"
+        elif "terraform" in detected_iac and platform_id in TERRAFORM_PLATFORMS and chosen != "prototype":
+            iac = "terraform"
+        else:
+            iac = "native"
+        reasons: list[str] = []
+        score = order * 10
+        if platform_id in detected_platforms:
+            score -= 1000
+            reasons.append("el repositorio ya tiene configuración para esta plataforma: se reutiliza")
+        external = [engine for engine, where in managed.items() if where == "external"]
+        if external and chosen != "prototype":
+            score += 5 * len(external)
+        if not external and services:
+            reasons.append("gestiona todos los servicios del proyecto: " + ", ".join(engine for _, engine in services))
+        option: dict[str, object] = {
+            "platform": platform_id,
+            "iac": iac,
+            "ci": ci,
+            "environments": list(rules["environments"]),
+            "managed": managed,
+            "effort": platform.get("effort", ""),
+            "lock_in": platform.get("lock_in", ""),
+            "reasons": reasons,
+        }
+        if chosen == "prototype":
+            free = _free_tier(platform_id, services, ci, free_data)
+            option["free_tier"] = free
+            if free["coverage"] == "full":
+                score -= 500 - 10 * len(free["providers"])
+                reasons.append("cabe entera en capas gratuitas (" + ", ".join(free["providers"]) + ")")
+            elif free["coverage"] == "partial":
+                score -= 200
+                reasons.append("capa gratuita parcial: falta " + ", ".join(free["uncovered"]))
+        if docker and platform_id in ("render", "railway", "gcp", "aws", "azure", "dokploy"):
+            reasons.append("ejecuta el Dockerfile que ya tiene el repositorio")
+        option["_score"] = score
+        options.append(option)
+    options.sort(key=lambda item: item["_score"])  # type: ignore[arg-type,return-value]
+    for item in options:
+        item.pop("_score")
+    return {
+        "schema_version": RECOMMEND_SCHEMA_VERSION,
+        "profile": chosen,
+        "profile_source": "chosen" if profile else ("archetype" if archetype else "default"),
+        "profiles": {pid: data["summary"] for pid, data in profiles_data["profiles"].items()},
+        "workloads": dict(workloads),
+        "services": [{"role": role, "engine": engine} for role, engine in services],
+        "needs": list(needs),
+        "detected": {"platforms": detected_platforms, "ci": detected_ci, "iac": detected_iac, "docker": docker},
+        "codegraph": dict(codegraph) if codegraph is not None else None,
+        "options": options[:3],
+        "excluded": excluded,
+        "note": (
+            "Rapid OS genera y verifica el despliegue; nunca despliega. Las capas gratuitas cambian: confirma los "
+            "límites en la fuente de cada una."
+        ),
+    }
+
+
+def recommend_for_project(
+    project_root: Path,
+    rapid_dir: Path,
+    templates_dir: Path,
+    *,
+    profile: str | None,
+    needs: Sequence[str],
+) -> dict[str, object]:
+    """`recommend` with the inputs read from the project: setup, config, scanner facts, CodeGraph."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.core.config import load_project_config
+    from rapid_os.domain.scanner import build_project_model
+
+    state, _error = read_setup_file(Path(rapid_dir))
+    facts = build_project_model(Path(project_root)).facts
+    workloads = workloads_from_setup(state, templates_dir)
+    if not any(workloads.values()):
+        workloads = workloads_from_facts(facts)
+    services = [
+        (choice.role, choice.engine)
+        for choice in (getattr(state, "services", None) or ())
+        if getattr(choice, "when", "now") == "now"
+    ]
+    detected = sorted({fact.value for fact in facts if fact.category == "deploy_provider"})
+    docker = any(fact.category == "docker" for fact in facts)
+    config = load_project_config(Path(rapid_dir) / "config.json")
+    return recommend(
+        profile=profile,
+        archetype=getattr(state, "archetype", None),
+        workloads=workloads,
+        services=services,
+        detected=detected,
+        docker=docker,
+        needs=needs,
+        templates_dir=templates_dir,
+        codegraph=_codegraph_state(project_root, config),
+    )
+
+
+def recommend_lines(result: Mapping) -> list[str]:
+    """The recommendation for a person: the profile, what was detected, and each option with its reasons."""
+    detected = result.get("detected", {}) or {}
+    lines = [f"Perfil: {result.get('profile')} ({result.get('profile_source')})"]
+    found = [*detected.get("platforms", []), *detected.get("ci", []), *detected.get("iac", [])]
+    if detected.get("docker"):
+        found.append("Dockerfile")
+    if found:
+        lines.append("Detectado en el repositorio: " + ", ".join(found))
+    codegraph = result.get("codegraph") or {}
+    if codegraph:
+        state = "indexado" if codegraph.get("indexed") else f"CLI {codegraph.get('cli')}, sin índice"
+        lines.append(f"CodeGraph: {state}")
+    for number, option in enumerate(result.get("options", []), start=1):
+        lines.append(
+            f"{number}. {option['platform']} · IaC {option['iac']} · CI/CD {option['ci']} · "
+            f"entornos {', '.join(option['environments'])} · esfuerzo {option.get('effort')} · "
+            f"dependencia {option.get('lock_in')}"
+        )
+        lines.extend(f"   - {reason}" for reason in option.get("reasons", []))
+        free = option.get("free_tier")
+        if free:
+            lines.append(f"   capa gratuita: {free['coverage']}")
+            for item in free.get("items", []):
+                caveats = "; ".join(item.get("caveats") or [])
+                lines.append(
+                    f"     {item.get('service')} ({item.get('role')}): {item.get('limits')}"
+                    + (f" — {caveats}" if caveats else "")
+                    + f" [{item.get('checked')}: {item.get('source')}]"
+                )
+    for item in result.get("excluded", []):
+        lines.append(f"Descartada {item['platform']}: {item['reason']}")
+    lines.append(str(result.get("note", "")))
+    return lines
+
+
+def terraform_plan_commands(plan: DeployPlan) -> list[str]:
+    if plan.iac != "terraform":
+        return []
+    return [
+        f"terraform -chdir={TERRAFORM_DIR} init",
+        f"terraform -chdir={TERRAFORM_DIR} plan -var-file=<entorno>.tfvars",
+    ]
+
+
+def deploy_handover(plan: DeployPlan) -> dict[str, object]:
+    """What the person needs at the approval: the plan, the commands they run, and who deploys after the merge."""
+    if plan.ci in CI_TARGETS:
+        deploys = f"El pipeline ({plan.ci}, {CI_TARGETS[plan.ci]}) despliega después del merge, con aprobación manual para producción."
+    else:
+        deploys = f"La integración con git de {plan.platform} (o su CLI, a mano) despliega después del merge."
+    return {
+        "plan": plan.to_dict(),
+        "person_commands": terraform_plan_commands(plan),
+        "who_deploys": deploys,
+        "never": "Rapid OS no ejecuta terraform apply ni el despliegue: los ejecuta el pipeline o la persona.",
+    }
+
+
+def deploy_handover_lines(handover: Mapping) -> list[str]:
+    plan = handover.get("plan", {})
+    lines = [
+        "Plan de despliegue:",
+        f"  Perfil: {plan.get('profile')} · Plataforma: {plan.get('platform')} · IaC: {plan.get('iac')} · CI/CD: {plan.get('ci')}",
+        f"  Entornos: {', '.join(plan.get('environments', []))}",
+        f"  Secretos: {plan.get('secrets_strategy')}",
+        f"  Reversión: {plan.get('rollback')}",
+        f"  Comprobación tras desplegar: {plan.get('smoke_check')}",
+    ]
+    if plan.get("cost"):
+        lines.append(f"  Coste: {plan.get('cost')}")
+    for fact in plan.get("code_facts", []) or []:
+        lines.append(f"  Del código: {fact.get('fact')} ({fact.get('source')})")
+    commands = handover.get("person_commands") or []
+    if commands:
+        lines.append("Antes del merge, con tus credenciales (Rapid OS no lo ejecuta):")
+        lines.extend(f"  {command}" for command in commands)
+    lines.append(str(handover.get("who_deploys", "")))
+    lines.append(str(handover.get("never", "")))
+    return lines

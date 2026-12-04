@@ -1,0 +1,62 @@
+variable "subscription_id" {
+  type = string
+}
+
+variable "location" {
+  type    = string
+  default = "westeurope"
+}
+
+variable "app_name" {
+  description = "Nombre del servicio (minúsculas, números y guiones)."
+  type        = string
+}
+
+variable "environment" {
+  description = "Entorno: staging, production..."
+  type        = string
+}
+
+variable "image" {
+  description = "Imagen a desplegar (la publica el pipeline en ACR). La primera vez puede ser una imagen de ejemplo."
+  type        = string
+}
+
+variable "port" {
+  type    = number
+  default = 8080
+}
+
+variable "health_path" {
+  description = "Ruta HTTP que responde 200 cuando la aplicación está sana."
+  type        = string
+  default     = "/health"
+}
+
+variable "min_replicas" {
+  type    = number
+  default = 0
+}
+
+variable "max_replicas" {
+  type    = number
+  default = 3
+}
+
+variable "secret_names" {
+  description = "Secretos de Key Vault que la aplicación recibe como variables de entorno (el valor se carga fuera de Terraform)."
+  type        = list(string)
+  default     = []
+}
+
+variable "postgres_version" {
+  description = "Azure Database for PostgreSQL flexible server: versión (por ejemplo 17). Vacío para no crear base de datos."
+  type        = string
+  default     = ""
+}
+
+variable "github_repository" {
+  description = "owner/repo que puede desplegar con identidad federada (sin claves). Vacío si el CI no es GitHub Actions."
+  type        = string
+  default     = ""
+}

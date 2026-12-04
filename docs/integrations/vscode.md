@@ -39,7 +39,7 @@ Canonical output:
 
 ## Main workflow: shortcuts
 
-The recommended way to work with VS Code and Copilot is with the `/rapid-<mode>` shortcuts. The 9 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
+The recommended way to work with VS Code and Copilot is with the `/rapid-<mode>` shortcuts. The 10 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
 
 ### Install
 
@@ -48,7 +48,7 @@ rapid init --shortcuts                                # when initializing the pr
 rapid shortcuts install --harness vscode              # in an already initialized project
 ```
 
-It generates `.github/prompts/rapid-*.prompt.md` (the 9 shortcuts as *prompt files*; [documentation](https://code.visualstudio.com/docs/copilot/customization/prompt-files)). After updating Rapid OS, run `rapid shortcuts install` again.
+It generates `.github/prompts/rapid-*.prompt.md` (the 10 shortcuts as *prompt files*; [documentation](https://code.visualstudio.com/docs/copilot/customization/prompt-files)). After updating Rapid OS, run `rapid shortcuts install` again.
 
 ### First step: `/rapid-init` (onboarding)
 

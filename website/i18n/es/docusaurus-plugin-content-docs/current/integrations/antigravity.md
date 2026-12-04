@@ -39,7 +39,7 @@ Capacidades declaradas:
 
 ## Flujo principal: shortcuts
 
-La forma recomendada de trabajar con Antigravity es con los shortcuts `/rapid-<modo>`. Los 9 shortcuts, el bucle que siguen, la aprobación humana y los errores frecuentes están en la [guía de shortcuts](../guides/shortcuts.md).
+La forma recomendada de trabajar con Antigravity es con los shortcuts `/rapid-<modo>`. Los 10 shortcuts, el bucle que siguen, la aprobación humana y los errores frecuentes están en la [guía de shortcuts](../guides/shortcuts.md).
 
 ### Instalación
 
@@ -48,7 +48,7 @@ rapid init --shortcuts                                # al inicializar el proyec
 rapid shortcuts install --harness antigravity         # en un proyecto ya inicializado
 ```
 
-Genera `.agents/skills/rapid-*/SKILL.md` (los 9 shortcuts; [documentación de skills de Antigravity](https://antigravity.google/docs/skills)). Es la misma carpeta que usa Codex: si seleccionas ambos, se escribe una sola vez. Tras actualizar Rapid OS, vuelve a ejecutar `rapid shortcuts install`.
+Genera `.agents/skills/rapid-*/SKILL.md` (los 10 shortcuts; [documentación de skills de Antigravity](https://antigravity.google/docs/skills)). Es la misma carpeta que usa Codex: si seleccionas ambos, se escribe una sola vez. Tras actualizar Rapid OS, vuelve a ejecutar `rapid shortcuts install`.
 
 ### Primer paso: `/rapid-init` (onboarding)
 
@@ -76,7 +76,7 @@ Se invocan con `/` en el chat:
 
 ## Extras de terceros (opcional)
 
-`rapid extras install ponytail codegraph --harness antigravity` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), las seis skills de ponytail en `~/.gemini/config/skills`, y CodeGraph registrado con su destino `antigravity`. En cada proyecto, `rapid extras use ponytail codegraph` añade al archivo del agente de Antigravity las reglas que le dicen a Antigravity cuándo usarlos, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+`rapid extras install ponytail codegraph --harness antigravity` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), las seis skills de ponytail en `~/.gemini/config/skills`, y CodeGraph registrado con su destino `antigravity` en `~/.gemini/config/mcp_config.json`. En cada proyecto, `rapid extras use ponytail codegraph` añade al archivo del agente de Antigravity las reglas que le dicen a Antigravity cuándo usarlos, y `codegraph init` construye el índice. Si después de instalarlo `rapid extras list` muestra CodeGraph como `missing` para `antigravity`, probablemente tu `mcp_config.json` es un enlace que CodeGraph borró: los límites de la guía explican cómo añadir la entrada a mano. Consulta [Extras de terceros](../guides/extras.md).
 
 ## Modo avanzado (comandos v3)
 

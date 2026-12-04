@@ -1,6 +1,14 @@
 # Despliegue
 
-Rapid OS no despliega: documenta el destino y deja el despliegue a la persona. El onboarding ofrece un documento opcional, `docs/DEPLOYMENT.md`, el último de la lista, con las secciones `Destino`, `Configuración y secretos`, `Servicios gestionados` y `Verificación y reversión`. La primera pregunta es la plataforma: `aws`, `azure`, `vercel`, `render`, `railway` o `dokploy`.
+Rapid OS genera y verifica los artefactos de despliegue; nunca despliega. El despliegue lo hace tu pipeline de CI/CD después del merge, o una persona. El onboarding ofrece un documento opcional, `docs/DEPLOYMENT.md`, el último de la lista, con las secciones `Destino`, `Configuración y secretos`, `Servicios gestionados` y `Verificación y reversión`. La primera pregunta es la plataforma: `aws`, `azure`, `gcp`, `vercel`, `cloudflare`, `netlify`, `firebase-hosting`, `render`, `railway` o `dokploy`.
+
+Para preparar el despliegue en sí (Terraform, el pipeline de CI/CD para GitHub Actions, GitLab CI o Jenkins, el Dockerfile o `wrangler.toml`), usa el [shortcut `/rapid-deploy`](./modes/deploy.md). Analiza el repositorio (con CodeGraph si el proyecto está indexado), pregunta tu perfil (prototipo, MVP o corporativo), recomienda 2-3 opciones (en capas gratuitas para un prototipo) y después genera y verifica los archivos en un run gobernado:
+
+```bash
+rapid deploy recommend --json   # solo lectura: opciones ordenadas para este repositorio
+rapid deploy scaffold           # en un run de despliegue: escribe los archivos en su workspace
+rapid deploy verify             # los comprueba; sale con 1 si falla una comprobación
+```
 
 Si la persona prefiere decidirlo después, lo omite (`rapid setup doc deployment --skip`) y lo retoma cuando quiera:
 
@@ -18,6 +26,7 @@ Las plantillas citan las páginas oficiales consultadas. Donde la documentación
 | Plataforma | Destino | database | cache | queue | stream |
 |---|---|---|---|---|---|
 | aws | ECS con Fargate (App Runner ya no admite clientes nuevos) | RDS (PostgreSQL, MySQL, MariaDB); DocumentDB es compatible con MongoDB | ElastiCache (Valkey, Redis OSS) | Amazon MQ (RabbitMQ) | MSK (Kafka) |
+| gcp | Cloud Run (desde el código en un prototipo; si no, imagen en Artifact Registry) | Cloud SQL (PostgreSQL, MySQL); Firestore | Memorystore | Pub/Sub o Cloud Tasks | fuera de Google Cloud (o Pub/Sub) |
 | azure | Container Apps o App Service | PostgreSQL y MySQL flexible server; Cosmos DB for MongoDB | Azure Managed Redis | Service Bus (no es RabbitMQ) | Event Hubs con endpoint Kafka |
 | vercel | Frontend y funciones; no una API con conexiones persistentes | Marketplace (Neon, Supabase, MongoDB Atlas...) | Marketplace (Upstash, Redis Cloud) | fuera de Vercel | fuera de Vercel |
 | cloudflare | Workers con Static Assets; API en Workers (Hono), FastAPI en Python Workers solo con acceso a datos síncrono | Hyperdrive hacia un PostgreSQL o MySQL externo; D1 para SQLite | KV (no es Redis) | Queues (no es RabbitMQ) | fuera de Cloudflare |

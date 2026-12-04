@@ -1067,9 +1067,16 @@ def scope_feature(args):
     return 0
 
 
+DEPLOY_ACTIONS = ("recommend", "scaffold", "verify")
+
+
 def deploy_assistant(args):
     """Print the deployment template of a platform. Writes nothing: the project document is
-    `docs/DEPLOYMENT.md`, which the onboarding (or `rapid setup doc deployment --reopen`) writes."""
+    `docs/DEPLOYMENT.md`, which the onboarding (or `rapid setup doc deployment --reopen`) writes.
+
+    `recommend`, `scaffold` and `verify` are the deploy run's subcommands (/rapid-deploy)."""
+    if getattr(args, "target", None) in DEPLOY_ACTIONS and not getattr(args, "target_option", None):
+        return deploy_action(args.target, args)
     available = sorted(p.stem for p in (TEMPLATES_DIR / "deploy").glob("*.md"))
     raw_target = getattr(args, "target_option", None) or getattr(args, "target", None)
     if not raw_target:
@@ -1089,6 +1096,53 @@ def deploy_assistant(args):
         sys.exit(1)
     print(read_text_best_effort(tpl).rstrip("\n"))
     print("\nPara dejar el documento del proyecto (docs/DEPLOYMENT.md): rapid setup doc deployment --reopen")
+    return 0
+
+
+def deploy_action(action, args):
+    """`rapid deploy recommend|scaffold|verify`. Rapid OS generates and verifies; it never deploys."""
+    from rapid_os.orchestration import deploy, deploy_artifacts
+
+    as_json = getattr(args, "json", False)
+    try:
+        if action == "recommend":
+            needs = [item.strip() for item in (getattr(args, "needs", None) or "").split(",") if item.strip()]
+            result = deploy.recommend_for_project(
+                CURRENT_DIR, PROJECT_RAPID_DIR, TEMPLATES_DIR, profile=getattr(args, "profile", None), needs=needs
+            )
+            if as_json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                for line in deploy.recommend_lines(result):
+                    print(line)
+            return 0
+        if in_rapid_home():
+            print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
+            sys.exit(1)
+        run = deploy_artifacts.active_deploy_run(CURRENT_DIR, PROJECT_RAPID_DIR)
+        if action == "scaffold":
+            result = deploy_artifacts.scaffold(run, TEMPLATES_DIR)
+            lines = deploy_artifacts.scaffold_lines(result)
+            exit_code = 0
+        else:
+            result = deploy_artifacts.verify(run, TEMPLATES_DIR)
+            lines = deploy_artifacts.verify_lines(result)
+            exit_code = 0 if result["passed"] else 1
+            for item in result["checks"]:
+                if item["status"] == "SKIPPED":
+                    print(f"WARNING {item['detail']} ({item['check']})", file=sys.stderr)
+    except deploy.DeployError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        for line in lines:
+            print(line)
+    if exit_code:
+        if as_json:
+            print(f"{deploy_artifacts.VERIFY_CODE} La verificación del despliegue falló.", file=sys.stderr)
+        sys.exit(exit_code)
     return 0
 
 
@@ -2106,6 +2160,9 @@ def _extract_non_interactive_spec_fields(args) -> dict[str, object]:
     raw_root_cause = getattr(args, "root_cause_json", None)
     if raw_root_cause is not None:
         fields["root_cause"] = json.loads(raw_root_cause)
+    raw_deploy_plan = getattr(args, "deploy_plan_json", None)
+    if raw_deploy_plan is not None:
+        fields["deploy_plan"] = json.loads(raw_deploy_plan)
     return fields
 
 
@@ -2113,7 +2170,7 @@ def _has_non_interactive_spec_flags(args, *, is_create: bool = False) -> bool:
     for name in SPEC_AUTHORING_SCALAR_FIELDS + SPEC_AUTHORING_LIST_FIELDS:
         if getattr(args, name, None) is not None:
             return True
-    if getattr(args, "finding_json", None) is not None or getattr(args, "root_cause_json", None) is not None:
+    if any(getattr(args, name, None) is not None for name in ("finding_json", "root_cause_json", "deploy_plan_json")):
         return True
     if is_create:
         if getattr(args, "status", None) is not None:
@@ -4839,6 +4896,7 @@ def next_command(args):
     acceptance: list[str] | None = None
     commands: list[dict[str, object]] = []
     bugfix: dict[str, object] | None = None
+    deploy: dict[str, object] | None = None
     if action.kind.value == "await_human_approval" and action.run_id:
         try:
             contract = RunRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_contract(action.run_id)
@@ -4851,6 +4909,10 @@ def next_command(args):
         commands = approval_commands(action.gate_ids or action.awaiting_human)
         if action.mode == "bugfix" and revision is not None and revision.root_cause is not None:
             bugfix = _bugfix_handover(action.run_id, revision.root_cause)
+        if action.mode == "deploy" and revision is not None and revision.deploy_plan is not None:
+            from rapid_os.orchestration.deploy import deploy_handover
+
+            deploy = deploy_handover(revision.deploy_plan)
     if getattr(args, "json", False):
         payload = action.to_dict()
         if findings:
@@ -4860,6 +4922,8 @@ def next_command(args):
             payload["action"]["commands"] = commands
         if bugfix is not None:
             payload["action"]["bugfix"] = bugfix
+        if deploy is not None:
+            payload["action"]["deploy"] = deploy
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
 
@@ -4882,6 +4946,11 @@ def next_command(args):
             from rapid_os.orchestration.reproduction import handover_lines
 
             for line in handover_lines(bugfix):
+                print(line)
+        if deploy is not None:
+            from rapid_os.orchestration.deploy import deploy_handover_lines
+
+            for line in deploy_handover_lines(deploy):
                 print(line)
     else:
         cmd_str = f" -> {' '.join(action.command)}" if action.command else ""
@@ -5528,7 +5597,7 @@ def _add_spec_authoring_arguments(subparser, *, is_create: bool = False):
     if is_create:
         subparser.add_argument("--id", dest="spec_id", help="Explicit spec slug ID (derived from --title if omitted).")
     subparser.add_argument("--title", help="Human-readable spec title.")
-    subparser.add_argument("--mode", help="Spec mode: feature, bugfix, refactor, hardening, or research.")
+    subparser.add_argument("--mode", help="Spec mode: feature, bugfix, refactor, hardening, research, or deploy.")
     subparser.add_argument(
         "--objective",
         "--business-objective",
@@ -5618,6 +5687,10 @@ def _add_spec_authoring_arguments(subparser, *, is_create: bool = False):
     subparser.add_argument(
         "--root-cause-json", dest="root_cause_json",
         help='Root cause of a bugfix spec as a JSON object: {"file", "symbol" or "line", "how_found", "explanation"}.',
+    )
+    subparser.add_argument(
+        "--deploy-plan-json", dest="deploy_plan_json",
+        help='Deployment plan of a deploy spec as a JSON object: {"profile", "platform", "iac", "ci", "environments", ...}.',
     )
     if is_create:
         subparser.add_argument(
@@ -6191,7 +6264,7 @@ def create_parser():
         description="Compile task-relevant context from ProjectModel, standards, and ready specs. Always read-only (never writes files).",
     )
     context.add_argument("action", choices=["compile"], nargs="?", help="Optional explicit 'compile' action.")
-    context.add_argument("--mode", default="general", help="Task mode: feature, bugfix, refactor, hardening, research, or general.")
+    context.add_argument("--mode", default="general", help="Task mode: feature, bugfix, refactor, hardening, research, deploy, or general.")
     context.add_argument("--harness", help="Target harness identifier (e.g. codex, claude, cursor, vscode, antigravity).")
     context.add_argument("--objective", help="Task objective for relevance ranking.")
     context.add_argument("--max-chars", type=int, help="Maximum character budget for compiled Markdown.")
@@ -6530,15 +6603,32 @@ def create_parser():
 
     deploy = subparsers.add_parser(
         "deploy",
-        help="Print the deployment template of a platform (read-only).",
-        description="Print templates/deploy/<target>.md and how to write docs/DEPLOYMENT.md. Writes nothing.",
+        help="Deployment: platform templates, and recommend/scaffold/verify for a deploy run. Never deploys.",
+        description=(
+            "rapid deploy <target> prints templates/deploy/<target>.md (read-only). "
+            "rapid deploy recommend ranks deployment options for this repository (read-only). "
+            "rapid deploy scaffold writes the deploy run's files into its workspace, never overwriting one. "
+            "rapid deploy verify checks them (exit 1 when a check fails). Rapid OS never deploys."
+        ),
     )
-    deploy.add_argument("target", nargs="?", help="Platform (same as --target).")
+    deploy.add_argument(
+        "target", nargs="?",
+        help="Platform (same as --target), or one of: recommend, scaffold, verify.",
+    )
     deploy.add_argument(
         "--target",
         dest="target_option",
-        help="Platform: aws, azure, vercel, netlify, cloudflare, firebase-hosting, render, railway or dokploy.",
+        help="Platform: aws, azure, gcp, vercel, netlify, cloudflare, firebase-hosting, render, railway or dokploy.",
     )
+    deploy.add_argument(
+        "--profile", choices=["prototype", "mvp", "corporate"],
+        help="recommend: deploy profile (default: from the setup archetype).",
+    )
+    deploy.add_argument(
+        "--needs",
+        help="recommend: comma-separated needs the code has (long-running, websockets, local-files, native-modules).",
+    )
+    deploy.add_argument("--json", action="store_true", help="recommend/scaffold/verify: print JSON.")
 
     vision = subparsers.add_parser(
         "vision",
@@ -6651,7 +6741,7 @@ def create_parser():
         help="Start or resume a governed intent workflow session.",
         description="Initialize session, compile or bind spec, evaluate contract, and execute initial baseline check.",
     )
-    start_p.add_argument("mode", nargs="?", choices=["feature", "bugfix", "refactor", "hardening", "research"], help="Engineering workflow mode (required unless --resume).")
+    start_p.add_argument("mode", nargs="?", choices=["feature", "bugfix", "refactor", "hardening", "research", "deploy"], help="Engineering workflow mode (required unless --resume).")
     start_p.add_argument("objective", nargs="?", help="Optional business objective or feature goal.")
     start_p.add_argument("--spec-file", dest="spec_file", help="Path to JSON spec authoring file (or '-' for stdin).")
     start_p.add_argument("--spec", dest="spec", help="Existing ready spec identifier.")

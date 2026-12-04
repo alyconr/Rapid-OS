@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from rapid_os.domain.project import normalize_evidence_path
+from rapid_os.domain.deploy_plan import DeployPlan
 from rapid_os.domain.root_cause import RootCause
 from rapid_os.domain.scope import (
     NOT_SPECIFIED,
@@ -51,6 +52,7 @@ CANONICAL_SPEC_REVISION_KEYS = frozenset(
         "acceptance_criteria",
         "findings",
         "root_cause",
+        "deploy_plan",
         "testing_strategy",
         "implementation_tasks",
         "tags",
@@ -237,6 +239,7 @@ class SpecMode(str, Enum):
     REFACTOR = "refactor"
     HARDENING = "hardening"
     RESEARCH = "research"
+    DEPLOY = "deploy"
 
     @classmethod
     def coerce(cls, value: object) -> "SpecMode":
@@ -265,6 +268,9 @@ class SpecMode(str, Enum):
                 "legacy hardening": cls.HARDENING,
                 "5": cls.RESEARCH,
                 "research": cls.RESEARCH,
+                "6": cls.DEPLOY,
+                "deploy": cls.DEPLOY,
+                "deployment": cls.DEPLOY,
             }
             if normalized in aliases:
                 return aliases[normalized]
@@ -279,6 +285,7 @@ LEGACY_SCOPE_MODE_BY_SPEC_MODE: Mapping[SpecMode, str] = {
     SpecMode.BUGFIX: "bugfix",
     SpecMode.HARDENING: "legacy hardening",
     SpecMode.RESEARCH: "new feature",
+    SpecMode.DEPLOY: "new feature",
 }
 
 
@@ -578,6 +585,9 @@ class SpecRevision:
     # Bugfix (H-67): where the defect lives and how it was found. Absent in other modes and in revisions stored
     # before it existed: then it is not part of the content, so their digests do not change.
     root_cause: RootCause | None = None
+    # Deploy: profile, platform, IaC, CI and how the deployment is verified and undone. Absent in other modes
+    # and in older revisions: then it is not part of the content, so their digests do not change.
+    deploy_plan: DeployPlan | None = None
     # Read from a revision.json written before `findings` existed (3.1, 3.2.0rc1): its content_digest was
     # computed without that key. Not part of the content, the digest or equality.
     stored_without_findings: bool = field(default=False, compare=False, repr=False)
@@ -658,6 +668,10 @@ class SpecRevision:
                 cleaned_root_cause = self.root_cause
             else:
                 cleaned_root_cause = RootCause.from_dict(self.root_cause)
+            if self.deploy_plan is None or isinstance(self.deploy_plan, DeployPlan):
+                cleaned_deploy_plan = self.deploy_plan
+            else:
+                cleaned_deploy_plan = DeployPlan.from_dict(self.deploy_plan)
         except ValueError as exc:
             raise InvalidRevisionManifestError(str(exc)) from exc
 
@@ -680,6 +694,7 @@ class SpecRevision:
         object.__setattr__(self, "tags", cleaned_tags)
         object.__setattr__(self, "findings", cleaned_findings)
         object.__setattr__(self, "root_cause", cleaned_root_cause)
+        object.__setattr__(self, "deploy_plan", cleaned_deploy_plan)
 
     @property
     def actors(self) -> tuple[str, ...]:
@@ -739,6 +754,8 @@ class SpecRevision:
         }
         if self.root_cause is not None:
             payload["root_cause"] = self.root_cause.to_dict()
+        if self.deploy_plan is not None:
+            payload["deploy_plan"] = self.deploy_plan.to_dict()
         return payload
 
     @property
@@ -844,6 +861,7 @@ class SpecRevision:
             tags=payload.get("tags", ()),  # type: ignore[arg-type]
             findings=payload.get("findings", ()),  # type: ignore[arg-type]
             root_cause=payload.get("root_cause"),  # type: ignore[arg-type]
+            deploy_plan=payload.get("deploy_plan"),  # type: ignore[arg-type]
             stored_without_findings="findings" not in payload,
         )
         recorded = payload.get("artifact_digests")
@@ -905,7 +923,33 @@ def render_requirements_artifact(revision: SpecRevision) -> str:
         f"## Affected Files / Modules\n{render_bullets(revision.affected_paths)}\n\n"
         f"## Data Impact\n{render_text(revision.data_impact)}\n"
         + render_root_cause_section(revision.root_cause)
+        + render_deploy_plan_section(revision.deploy_plan)
     )
+
+
+def render_deploy_plan_section(plan: "DeployPlan | None") -> str:
+    """`## Deploy Plan` of a deploy spec; nothing for a revision without one (its digests stay the same)."""
+    if plan is None:
+        return ""
+    lines = [
+        f"- Profile: {render_text(plan.profile)}",
+        f"- Platform: {render_text(plan.platform)}",
+        f"- IaC: {render_text(plan.iac)}",
+        f"- CI/CD: {render_text(plan.ci)}",
+        f"- Environments: {render_text(', '.join(plan.environments))}",
+    ]
+    if plan.registry:
+        lines.append(f"- Registry: {render_text(plan.registry)}")
+    if plan.cost:
+        lines.append(f"- Cost: {render_text(plan.cost)}")
+    lines.append(f"- Secrets: {render_text(plan.secrets_strategy)}")
+    lines.append(f"- Rollback: {render_text(plan.rollback)}")
+    lines.append(f"- Smoke check: {render_text(plan.smoke_check)}")
+    for artifact in plan.artifacts:
+        lines.append(f"- Artifact: {render_text(artifact)}")
+    for fact in plan.code_facts:
+        lines.append(f"- Code fact: {render_text(fact.fact)} ({render_text(fact.source)})")
+    return "\n## Deploy Plan\n" + "\n".join(lines) + "\n"
 
 
 def render_root_cause_section(cause: "RootCause | None") -> str:

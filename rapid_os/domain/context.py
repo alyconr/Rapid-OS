@@ -130,6 +130,7 @@ class ContextMode(str, Enum):
     REFACTOR = "refactor"
     HARDENING = "hardening"
     RESEARCH = "research"
+    DEPLOY = "deploy"
     GENERAL = "general"
 
     @classmethod
@@ -154,6 +155,8 @@ class ContextMode(str, Enum):
                 "legacy hardening": cls.HARDENING,
                 "security": cls.HARDENING,
                 "research": cls.RESEARCH,
+                "deploy": cls.DEPLOY,
+                "deployment": cls.DEPLOY,
             }
             if normalized in aliases:
                 return aliases[normalized]
@@ -207,6 +210,7 @@ DEFAULT_MODE_REQUIRED_KINDS: Mapping[ContextMode, tuple[ContextSourceKind, ...]]
     # Hardening cannot proceed without the security rules; a missing source is reported, never invented.
     ContextMode.HARDENING: (ContextSourceKind.SECURITY,),
     ContextMode.RESEARCH: (),
+    ContextMode.DEPLOY: (),
     ContextMode.GENERAL: (),
 }
 
@@ -259,6 +263,19 @@ DEFAULT_MODE_PREFERRED_KINDS: Mapping[ContextMode, tuple[ContextSourceKind, ...]
         ContextSourceKind.SECURITY,
         ContextSourceKind.SPEC,
         ContextSourceKind.TASKS,
+        ContextSourceKind.ACCEPTANCE,
+        ContextSourceKind.PROJECT_INTELLIGENCE,
+        ContextSourceKind.DATA_MODEL,
+    ),
+    # Deploy: the deployment document (a CUSTOM source) and what the code runs on decide the plan.
+    ContextMode.DEPLOY: (
+        ContextSourceKind.TASK_CONSTRAINTS,
+        ContextSourceKind.CUSTOM,
+        ContextSourceKind.TOPOLOGY,
+        ContextSourceKind.TECH_STACK,
+        ContextSourceKind.ARCHITECTURE,
+        ContextSourceKind.SECURITY,
+        ContextSourceKind.SPEC,
         ContextSourceKind.ACCEPTANCE,
         ContextSourceKind.PROJECT_INTELLIGENCE,
         ContextSourceKind.DATA_MODEL,
@@ -1010,6 +1027,17 @@ def select_relevant_project_facts(
             "testing",
             "docker",
             "deploy_provider",
+        }
+    elif mode == ContextMode.DEPLOY:
+        allowed_categories = {
+            "language",
+            "framework",
+            "database",
+            "testing",
+            "docker",
+            "deploy_provider",
+            "package_manager",
+            "monorepo",
         }
     elif mode == ContextMode.REFACTOR:
         allowed_categories = {

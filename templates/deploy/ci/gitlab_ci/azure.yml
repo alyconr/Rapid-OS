@@ -1,0 +1,44 @@
+# Generado por rapid deploy scaffold. Despliega en staging en cada push a la rama principal y en producción
+# tras una aprobación manual (when: manual + entorno protegido production).
+# La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
+#
+# Configura en Settings > CI/CD > Variables (protegidas y enmascaradas, con alcance por entorno):
+#   AZURE_ACR_NAME, AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (principal de servicio con AcrPush
+#   sobre el registro y Contributor sobre el grupo de recursos de ese entorno). La credencial federada de
+#   infra/terraform está configurada para GitHub Actions.
+# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+stages:
+  - staging
+  - production
+
+.deploy:
+  image: mcr.microsoft.com/azure-cli:2.67.0
+  script:
+    - az login --service-principal --username "$AZURE_CLIENT_ID" --password "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    # ACR construye la imagen con el Dockerfile del repositorio: el runner no necesita Docker.
+    - az acr build --registry "$AZURE_ACR_NAME" --image "<<APP_NAME>>:$CI_COMMIT_SHA" .
+    - >-
+      az containerapp update --name "ca-$NAME" --resource-group "rg-$NAME"
+      --image "$AZURE_ACR_NAME.azurecr.io/<<APP_NAME>>:$CI_COMMIT_SHA"
+    # Comprobación tras desplegar: <<SMOKE_CHECK>>
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy-staging:
+  extends: .deploy
+  stage: staging
+  environment: staging
+  variables:
+    NAME: <<APP_NAME>>-staging
+
+deploy-production:
+  extends: .deploy
+  stage: production
+  environment: production
+  needs: [deploy-staging]
+  variables:
+    NAME: <<APP_NAME>>-production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  # Reversión: az containerapp update --name "ca-$NAME" --resource-group "rg-$NAME" --image <imagen anterior>
