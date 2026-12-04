@@ -15,6 +15,8 @@ All of the following gates MUST be checked before creating tag `v3.1.1`:
 - [ ] declared Python versions (`3.10`, `3.11`, `3.12`, `3.13`) are green in CI
 - [ ] stable installer resolves exact `v3.1.1` tag (`install.sh` and `install.ps1`)
 - [ ] stable installation docs do not track `main`
+- [ ] `templates/deploy/free-tiers.json` revisado: los límites de cada entrada siguen coincidiendo con su `source`, con `checked` actualizado
+- [ ] las versiones fijadas de `templates/deploy/` están al día (Dependabot no revisa `templates/`): SHA de las acciones en `ci/github_actions/*.yml`, versiones de los proveedores en `terraform/*/versions.tf`, etiquetas de imagen en `ci/gitlab_ci/*.yml` y `docker/*.Dockerfile`
 
 ### Step-by-Step Verification Commands
 

@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "prototype": {
+      "summary": "Para probar la idea con usuarios reales cuanto antes: una plataforma que construye y publica desde git, sin Terraform ni contenedores propios, y si se puede en capas gratuitas.",
+      "prefer": [
+        "vercel",
+        "netlify",
+        "cloudflare",
+        "render",
+        "railway",
+        "firebase-hosting",
+        "gcp"
+      ],
+      "iac": [
+        "native",
+        "none"
+      ],
+      "ci": [
+        "none",
+        "github-actions",
+        "gitlab-ci",
+        "jenkins"
+      ],
+      "environments": [
+        "production"
+      ]
+    },
+    "mvp": {
+      "summary": "Producto con usuarios que pagan o dependen de él: staging y producción, un pipeline de CI/CD sencillo y servicios gestionados. Terraform es opcional.",
+      "prefer": [
+        "render",
+        "railway",
+        "gcp",
+        "vercel",
+        "netlify",
+        "cloudflare",
+        "aws",
+        "azure",
+        "dokploy",
+        "firebase-hosting"
+      ],
+      "iac": [
+        "native",
+        "terraform",
+        "none"
+      ],
+      "ci": [
+        "github-actions",
+        "gitlab-ci",
+        "jenkins",
+        "none"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ]
+    },
+    "corporate": {
+      "summary": "Organización con auditoría, varios equipos y cumplimiento: nube con Terraform, pipeline con identidad federada (OIDC/WIF) y aprobación manual para producción, y revisión de seguridad.",
+      "prefer": [
+        "aws",
+        "gcp",
+        "azure",
+        "cloudflare",
+        "vercel"
+      ],
+      "iac": [
+        "terraform",
+        "native"
+      ],
+      "ci": [
+        "github-actions",
+        "gitlab-ci",
+        "jenkins"
+      ],
+      "environments": [
+        "staging",
+        "production"
+      ]
+    }
+  },
+  "platforms": {
+    "vercel": {
+      "workloads": {
+        "static": "*",
+        "ssr": [
+          "TypeScript",
+          "JavaScript"
+        ],
+        "server": [
+          "TypeScript",
+          "JavaScript"
+        ]
+      },
+      "unsupported_needs": [
+        "long-running",
+        "websockets",
+        "local-files",
+        "native-modules"
+      ],
+      "managed": [],
+      "effort": "Conectar el repositorio y publicar: sin servidores ni contenedores.",
+      "lock_in": "Medio: funciones y middleware propios de la plataforma."
+    },
+    "netlify": {
+      "workloads": {
+        "static": "*",
+        "ssr": [
+          "TypeScript",
+          "JavaScript"
+        ],
+        "server": [
+          "TypeScript",
+          "JavaScript"
+        ]
+      },
+      "unsupported_needs": [
+        "long-running",
+        "websockets",
+        "local-files",
+        "native-modules"
+      ],
+      "managed": [],
+      "effort": "Conectar el repositorio y publicar.",
+      "lock_in": "Medio: Netlify Functions y su configuración."
+    },
+    "cloudflare": {
+      "workloads": {
+        "static": "*",
+        "ssr": [
+          "TypeScript",
+          "JavaScript"
+        ],
+        "server": [
+          "TypeScript",
+          "JavaScript"
+        ]
+      },
+      "unsupported_needs": [
+        "long-running",
+        "local-files",
+        "native-modules"
+      ],
+      "managed": [],
+      "effort": "wrangler.toml y `wrangler deploy`, o la integración con git de Pages.",
+      "lock_in": "Alto: runtime de Workers, D1, KV y R2 son propios de Cloudflare."
+    },
+    "render": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [],
+      "managed": [
+        "postgresql",
+        "redis",
+        "valkey"
+      ],
+      "effort": "render.yaml o el panel; construye desde git o desde un Dockerfile.",
+      "lock_in": "Bajo: contenedores y Postgres estándar."
+    },
+    "railway": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [],
+      "managed": [
+        "postgresql"
+      ],
+      "effort": "Conectar el repositorio; detecta el lenguaje o usa el Dockerfile.",
+      "lock_in": "Bajo: contenedores estándar."
+    },
+    "firebase-hosting": {
+      "workloads": {
+        "static": "*",
+        "ssr": [],
+        "server": []
+      },
+      "unsupported_needs": [
+        "long-running",
+        "websockets",
+        "local-files",
+        "native-modules"
+      ],
+      "managed": [],
+      "effort": "firebase.json y `firebase deploy`.",
+      "lock_in": "Alto: Firestore y Firebase Auth son propios de Google."
+    },
+    "dokploy": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [],
+      "managed": [
+        "postgresql",
+        "mysql",
+        "mariadb",
+        "mongodb",
+        "redis"
+      ],
+      "effort": "Un servidor propio con Dokploy: tú lo mantienes y lo actualizas.",
+      "lock_in": "Bajo: compose y contenedores en tu servidor."
+    },
+    "gcp": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [
+        "local-files"
+      ],
+      "managed": [
+        "postgresql",
+        "mysql",
+        "redis",
+        "valkey"
+      ],
+      "effort": "Cloud Run: `gcloud run deploy --source` para empezar, Terraform y un pipeline con WIF para crecer.",
+      "lock_in": "Bajo en cómputo (contenedores en Cloud Run), medio en datos gestionados."
+    },
+    "aws": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [],
+      "managed": [
+        "postgresql",
+        "mysql",
+        "mariadb",
+        "mongodb",
+        "redis",
+        "valkey",
+        "rabbitmq",
+        "kafka"
+      ],
+      "effort": "ECS Fargate con Terraform: red, balanceador, registro y roles. Más trabajo inicial.",
+      "lock_in": "Medio: contenedores estándar sobre servicios de AWS."
+    },
+    "azure": {
+      "workloads": {
+        "static": "*",
+        "ssr": "*",
+        "server": "*"
+      },
+      "unsupported_needs": [],
+      "managed": [
+        "postgresql",
+        "mysql",
+        "mongodb",
+        "redis",
+        "kafka"
+      ],
+      "effort": "Azure Container Apps con Terraform, registro y Key Vault.",
+      "lock_in": "Medio: contenedores estándar sobre servicios de Azure."
+    }
+  },
+  "needs": {
+    "long-running": "procesos largos, workers o cron en el mismo servicio",
+    "websockets": "conexiones WebSocket persistentes",
+    "local-files": "escribe archivos en el disco local y espera encontrarlos después",
+    "native-modules": "dependencias nativas (binarios compilados) en el runtime"
+  }
+}

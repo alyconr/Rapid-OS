@@ -993,6 +993,20 @@ def _detect_databases(files, root, package_manifests, text_cache):
     return facts
 
 
+# Deployment and CI configuration files, by name (`*.tf` is Terraform). `app.yaml` is App Engine's, but other tools
+# use that name too: it is a MEDIUM fact.
+DEPLOY_CONFIG_FILES = {
+    "Jenkinsfile": "jenkins",
+    ".gitlab-ci.yml": "gitlab-ci",
+    "app.yaml": "gcp",
+    "cloudbuild.yaml": "gcp",
+    "azure.yaml": "azure",
+    "render.yaml": "render",
+    "serverless.yml": "aws",
+    "cdk.json": "aws",
+}
+
+
 def _detect_deploy_providers(files, root):
     facts = []
     for path in files:
@@ -1047,6 +1061,18 @@ def _detect_deploy_providers(files, root):
                     "deploy_provider",
                     "fly",
                     Confidence.HIGH,
+                    path,
+                    path.name,
+                    source_type=SourceType.CONFIG,
+                )
+            )
+        value = DEPLOY_CONFIG_FILES.get(path.name) or ("terraform" if path.suffix == ".tf" else None)
+        if value:
+            facts.append(
+                _fact(
+                    "deploy_provider",
+                    value,
+                    Confidence.HIGH if value != "gcp" or path.name == "cloudbuild.yaml" else Confidence.MEDIUM,
                     path,
                     path.name,
                     source_type=SourceType.CONFIG,

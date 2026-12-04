@@ -41,6 +41,10 @@ Standard library only. It drives the `rapid` executable of a clean venv, in a te
    six bundled skills (with the marker) under it and nothing in the project; `rapid extras use ponytail` puts its
    rule in CLAUDE.md. CodeGraph is not installed (it is a global npm install); `--dry-run` must name the pinned
    package without running npm.
+14. Deploy mode: a deploy run (MVP, GCP, Terraform, GitHub Actions) in its worktree. `rapid deploy scaffold` of the
+   wheel writes the packaged Terraform, workflow and Dockerfile templates into the worktree, and `rapid deploy verify`
+   with only git and the shims on PATH exits 1 with RAPID1446 (the placeholders are still there), reports terraform
+   and docker as SKIPPED with RAPID1448, and its Spanish output arrives intact through the console code page.
 
 PYTHONUTF8 and PYTHONIOENCODING are removed from the environment, because either of them hides H-29: the point is to
 run with the console code page of a real Windows machine.
@@ -104,6 +108,18 @@ FEATURE_SPEC = {
     "tasks": ["T001: Implement availability control"],
 }
 FAKE_SUMMARY = "print('==== 31 passed ====')"
+DEPLOY_SPEC = {
+    "title": "Despliegue en Cloud Run",
+    "business_objective": "Publicar la API",
+    "problem_statement": "No se despliega",
+    "acceptance_criteria": ["rapid deploy verify pasa"],
+    "deploy_plan": {
+        "profile": "mvp", "platform": "gcp", "iac": "terraform", "ci": "github-actions",
+        "environments": ["staging", "production"], "secrets_strategy": "Secret Manager",
+        "rollback": "Revisión anterior", "smoke_check": "GET /health",
+    },
+    "tasks": ["T001: Generar los artefactos con rapid deploy scaffold"],
+}
 
 
 def fail(message: str) -> None:
@@ -530,6 +546,45 @@ def main(argv: list[str]) -> int:
         if dry.returncode != 0 or b"@colbymchenry/codegraph@" not in dry.stdout:
             fail(f"extras: codegraph --dry-run:\n{dry.stdout.decode('utf-8', 'replace')}{dry.stderr.decode('utf-8', 'replace')}")
         print("ok  extras: ponytail in the user folder (12 skills, marker), its rule in CLAUDE.md; codegraph dry-run")
+
+        # 14. Deploy mode: scaffold writes the packaged templates into the worktree; verify without tools fails on the
+        # placeholders, skips terraform and docker, and its Spanish output survives the console code page.
+        deployed = base / "deployed"
+        deployed.mkdir()
+        onboard(deployed)
+        (deployed / "app.py").write_text("x = 1\n", encoding="utf-8")
+        git(deployed, "add", "-A")
+        git(deployed, "commit", "-q", "-m", "base")
+        deploy_spec = base / "deploy-spec.json"
+        deploy_spec.write_text(json.dumps(DEPLOY_SPEC, ensure_ascii=False), encoding="utf-8")
+        rapid("start", "deploy", "--spec-file", str(deploy_spec), "--worktree", "--json", cwd=deployed)
+        scaffolded = json.loads(rapid("deploy", "scaffold", "--json", cwd=deployed))
+        workspace = Path(scaffolded["workspace"])
+        for relative in ("infra/terraform/main.tf", "infra/terraform/production.tfvars",
+                         ".github/workflows/rapid-deploy.yml", "Dockerfile"):
+            if not (workspace / relative).is_file():
+                fail(f"deploy: scaffold did not write {relative} in {workspace}: {scaffolded}")
+        if workspace.resolve() == deployed.resolve():
+            fail("deploy: scaffold wrote into the checkout instead of the run's worktree")
+        git_dir = Path(shutil.which("git", path=env["PATH"]) or "git").parent
+        no_tools = {**env, "PATH": os.pathsep.join([str(bin_dir), str(git_dir), os.environ.get("SystemRoot", "C:\\Windows") + "\\System32"])}
+        verified = subprocess.run(
+            [rapid_exe, "deploy", "verify"], cwd=deployed, env=no_tools, capture_output=True, timeout=120,
+            stdin=subprocess.DEVNULL,
+        )
+        out = verified.stdout.decode("utf-8", "replace")
+        err = verified.stderr.decode("utf-8", "replace")
+        if verified.returncode != 1 or "RAPID1446" not in out or "<<APP_NAME>>" not in out:
+            fail(f"deploy: verify should fail on the placeholders (exit {verified.returncode}):\n{out}\n{err}")
+        for skipped in ("SKIPPED terraform fmt/validate", "SKIPPED docker build"):
+            if skipped not in out:
+                fail(f"deploy: verify did not report {skipped!r}:\n{out}")
+        if "RAPID1448" not in err:
+            fail(f"deploy: verify did not warn RAPID1448:\n{err}")
+        altered = [mark for mark in MOJIBAKE if mark in out]
+        if altered or "marcadores" not in out:
+            fail(f"deploy: the Spanish output of verify was altered ({altered}):\n{out}")
+        print("ok  deploy: scaffold wrote the packaged templates in the worktree; verify -> RAPID1446, SKIPPED RAPID1448")
     print("Windows smoke test passed.")
     return 0
 

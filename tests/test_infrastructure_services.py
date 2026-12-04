@@ -336,7 +336,7 @@ class DeployCommandTests(Project):
         self.assertFalse((self.root / "DEPLOY.md").exists())
 
     def test_every_platform_has_a_template_with_official_sources(self):
-        for platform in ("aws", "azure", "vercel", "netlify", "firebase-hosting", "render", "railway", "dokploy"):
+        for platform in ("aws", "azure", "gcp", "vercel", "netlify", "firebase-hosting", "render", "railway", "dokploy"):
             text = (TEMPLATES / "deploy" / f"{platform}.md").read_text(encoding="utf-8")
             with self.subTest(platform=platform):
                 self.assertIn("## Fuentes oficiales", text)

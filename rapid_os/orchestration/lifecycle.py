@@ -99,6 +99,7 @@ EMPTY_REPO_REFUSED_VERBS = {
     "bugfix": "arreglar",
     "refactor": "refactorizar",
     "hardening": "endurecer",
+    "deploy": "desplegar",
 }
 _TASK_PREFIX_RE = re.compile(r"^T\d+\s*[:.\-]\s*")
 
@@ -263,7 +264,7 @@ def _stale_verification(project_root, project_rapid_dir, sess, contract, evidenc
 
 
 # Modes whose run declares a change to the code; research does not (H-70).
-CHANGE_MODES = frozenset({"feature", "bugfix", "refactor", "hardening"})
+CHANGE_MODES = frozenset({"feature", "bugfix", "refactor", "hardening", "deploy"})
 
 
 def _run_diff(project_root, sess) -> list[str] | None:
@@ -589,6 +590,13 @@ def execute_start(
                 cause_error = root_cause_error(spec_reg.get_revision(rec.id).root_cause, project_root)
                 if cause_error:
                     return 1, cause_error
+            if mode == "deploy":
+                from rapid_os.core.paths import TEMPLATES_DIR
+                from rapid_os.domain.deploy_plan import deploy_plan_error
+
+                plan_error = deploy_plan_error(spec_reg.get_revision(rec.id).deploy_plan, TEMPLATES_DIR)
+                if plan_error:
+                    return 1, plan_error
             if empty_repository and mode == "feature":
                 if has_scaffold_task(spec_reg.get_revision(rec.id).implementation_tasks):
                     baseline_waived = BASELINE_WAIVER_EMPTY_REPOSITORY
@@ -661,6 +669,15 @@ def execute_start(
                 cause_error = root_cause_error(spec_fields.get("root_cause"), project_root)
                 if cause_error:
                     return 1, cause_error
+
+            # Deploy: profile, platform, IaC and CI agreed with the person, and fitting the profile.
+            if mode == "deploy":
+                from rapid_os.core.paths import TEMPLATES_DIR
+                from rapid_os.domain.deploy_plan import deploy_plan_error
+
+                plan_error = deploy_plan_error(spec_fields.get("deploy_plan"), TEMPLATES_DIR)
+                if plan_error:
+                    return 1, plan_error
 
             existing = spec_reg.compare_existing(**spec_fields)
             if existing is None:
@@ -1492,7 +1509,7 @@ def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, g
         lines.append(f"Tareas: {finished}/{len(tasks)} terminadas")
         lines.extend(f"  {t['id']} [{t['status']}] {t['title']}{evidence_note(t)}" for t in tasks)
         for gate in progress["gates"]:
-            if gate["id"] in ("gate.tests", ARCHITECTURE_GATE_ID):
+            if gate["id"] in ("gate.tests", ARCHITECTURE_GATE_ID, "gate.deploy-verification"):
                 if gate.get("status") == "pending" and gate.get("last_evidence_result") == "PASS":
                     # A machine gate is acknowledged by `rapid finish` (step 3.b); approving already requires its
                     # last check to be on the current tree (RAPID1433/RAPID1432), so this PASS is what is approved.

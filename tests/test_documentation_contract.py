@@ -98,6 +98,11 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("any ancestor is an agent harness", boundaries)
         self.assertIn("hooks deny tools to the agent, but rapid os does not invoke agents", boundaries)
         self.assertIn("best-effort", boundaries)
+        # Deploy mode: Rapid OS generates and verifies deployment artifacts, never deploys, and says which tools
+        # `rapid deploy verify` runs.
+        self.assertIn("rapid os generates and verifies deployment artifacts; it never deploys", boundaries)
+        self.assertIn("never runs `terraform plan`, `terraform apply`", boundaries)
+        self.assertIn("`rapid deploy verify` (deploy mode) also runs", concept)
         self.assertIn("rapid start --worktree", concept)
         self.assertIn("rapid start --worktree", boundaries)
         self.assertIn("rapid abort` never removes it", boundaries)
@@ -410,7 +415,7 @@ class DocumentationContractTests(unittest.TestCase):
         "antigravity.md": ("antigravity", "/rapid-feature"),
         "vscode.md": ("vscode", "/rapid-feature"),
     }
-    MODE_NAMES = ("feature", "bugfix", "refactor", "hardening", "research")
+    MODE_NAMES = ("feature", "bugfix", "refactor", "hardening", "research", "deploy")
 
     def test_integration_pages_present_the_shortcuts_flow(self):
         """Every harness page (except index.md) installs and invokes its own shortcut, and keeps the v3 flow."""
@@ -458,6 +463,9 @@ class DocumentationContractTests(unittest.TestCase):
             "refactor": ("passing tests", "baseline"),
             "hardening": ("rapid start hardening --spec-file - --worktree", "rapid/<run-id>"),
             "research": ("rapid attach", "mandatory tests"),
+            "deploy": ("never deploys", "rapid deploy recommend --json", "codegraph_explore", "rapid deploy scaffold",
+                       "rapid check --gate gate.deploy-verification -- rapid deploy verify", "RAPID1445", "RAPID1447",
+                       "RAPID1448", "free_tier", "`.new`"),
         }
         for mode, needles in rules.items():
             text = (DOCS / "guides" / "modes" / f"{mode}.md").read_text(encoding="utf-8")
@@ -491,7 +499,7 @@ class DocumentationContractTests(unittest.TestCase):
 
         guide = (DOCS / "guides" / "shortcuts.md").read_text(encoding="utf-8")
         templates = load_templates(ROOT / "templates")
-        self.assertEqual(len(templates), 9)
+        self.assertEqual(len(templates), 10)
         for template in templates:
             self.assertIn(f"`{template.name}`", guide)
         for adapter in DEFAULT_AGENT_REGISTRY.adapters():

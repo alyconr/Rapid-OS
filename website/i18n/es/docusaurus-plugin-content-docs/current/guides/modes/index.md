@@ -1,6 +1,6 @@
 ---
 title: Modos de ingeniería
-description: Guía de modos de trabajo en RAPID OS (feature, bugfix, refactor, hardening, research).
+description: Guía de modos de trabajo en RAPID OS (feature, bugfix, refactor, hardening, research, deploy).
 ---
 
 # Modos de ingeniería
@@ -35,6 +35,7 @@ El flujo principal es el shortcut del modo: lo instalas una vez (`rapid init --s
 | `refactor` | `/rapid-refactor <alcance>` | Baseline obligatoria; se bloquea si bajan los tests que pasan respecto a ella. |
 | `hardening` | `/rapid-hardening <área>` | Worktree aislado con `rapid start --worktree`; `gate.review` dispensable. |
 | `research` | `/rapid-research <tema>` | Spike sin tests obligatorios; los hallazgos se adjuntan con `rapid attach`. |
+| `deploy` | `/rapid-deploy [plataforma]` | Analiza el repositorio, pregunta el perfil (prototipo, MVP, corporativo), genera y verifica los artefactos de despliegue; `gate.deploy-verification`. Nunca despliega. |
 
 Además existen `/rapid-next`, `/rapid-status` y `/rapid-approve` (este último no aprueba: te da el comando para tu terminal). Todo está en la [guía de shortcuts](../shortcuts.md).
 
@@ -42,7 +43,7 @@ Además existen `/rapid-next`, `/rapid-status` y `/rapid-approve` (este último 
 
 ## Modos disponibles
 
-RAPID OS soporta los siguientes cinco modos operativos canónicos:
+RAPID OS soporta los siguientes seis modos operativos canónicos:
 
 | Modo | Intención principal | Enfoque de contexto | Riesgo típico | Gates sugeridos |
 | :--- | :--- | :--- | :--- | :--- |
@@ -51,6 +52,7 @@ RAPID OS soporta los siguientes cinco modos operativos canónicos:
 | [`refactor`](./refactor.md) | Mejora de estructura sin alterar comportamiento | Arquitectura, contratos de interfaz, suite completa de tests | `medium` (50) a `high` (80) | Baseline estricto, suite de tests sin cambios de API, peer review |
 | [`hardening`](./hardening.md) | Seguridad, robustez, observabilidad, dependencias | Vulnerabilidades, políticas de seguridad, dependencias | `high` (80) a `critical` (100) | Security review, auditoría estática, verificación aislada |
 | [`research`](./research.md) | Spikes exploratorios y prototipos de viabilidad | Contexto abierto, documentación técnica, pruebas de concepto | `low` (10) (`ExecutionClass.SPIKE`) | Gates mínimos o waiveables, no altera código crítico |
+| [`deploy`](./deploy.md) | Artefactos de despliegue: IaC, pipeline de CI/CD, imagen de contenedor | Documento de despliegue, topología, stack, seguridad | `medium` (prototipo) a `high` (MVP, corporativo) | `gate.deploy-verification` (`rapid deploy verify`), revisión; revisión de seguridad en corporativo |
 
 ---
 
@@ -89,7 +91,7 @@ rapid run create --spec checkout-v2 --harness codex
 
 ## Cómo se entrega una historia para aprobar {#handing-over-for-approval}
 
-Cuando `gate.tests` y `gate.architecture` pasan, `rapid next` responde `await_human_approval` con los criterios de aceptación de la spec (`action.acceptance`) y los dos comandos que puede ejecutar la persona (`action.commands`). Los shortcuts de trabajo (`/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research`) no entregan la historia solo porque los gates pasaron:
+Cuando `gate.tests` y `gate.architecture` pasan, `rapid next` responde `await_human_approval` con los criterios de aceptación de la spec (`action.acceptance`) y los dos comandos que puede ejecutar la persona (`action.commands`). Los shortcuts de trabajo (`/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research`, `/rapid-deploy`) no entregan la historia solo porque los gates pasaron:
 
 1. **Revisa cada criterio con su evidencia:** el test que lo cubre y el id de evidencia de `rapid check`, o una comprobación que describe el agente.
 2. **Si algo no cumple, lo corrige en vez de entregar.** Un criterio que no se cumple, un test que falla (también los de integración: el agente no levanta sus servicios; si no están arriba, te pide que ejecutes `docker compose up -d` en tu terminal, espera a que se lo confirmes y después los corre con `rapid check`) o algo por lo que el propio agente aconsejaría no aprobar: lo corrige y vuelve a ejecutar lo que pida `rapid next`. Como el árbol cambió, `rapid next` repite `gate.tests` y `gate.architecture`.
@@ -109,3 +111,4 @@ Empieza por la [guía de shortcuts](../shortcuts.md) y explora la guía detallad
 - [Modo Refactor](./refactor.md)
 - [Modo Hardening](./hardening.md)
 - [Modo Research](./research.md)
+- [Modo Deploy](./deploy.md)

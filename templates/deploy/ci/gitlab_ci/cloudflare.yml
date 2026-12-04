@@ -1,0 +1,43 @@
+# Generado por rapid deploy scaffold. En cada merge request sube una versión de vista previa; en la rama
+# principal despliega en staging y, tras una aprobación manual, en producción.
+#
+# Configura en Settings > CI/CD > Variables (protegidas y enmascaradas):
+#   CLOUDFLARE_API_TOKEN (permiso solo para editar Workers), CLOUDFLARE_ACCOUNT_ID
+# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+# wrangler.toml define [env.staging]; el entorno de producción es el principal.
+stages:
+  - preview
+  - staging
+  - production
+
+default:
+  image: node:22
+  before_script:
+    - npm ci
+
+preview:
+  stage: preview
+  script:
+    - npx wrangler versions upload --env staging
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+deploy-staging:
+  stage: staging
+  environment: staging
+  script:
+    - npx wrangler deploy --env staging
+    # Comprobación tras desplegar: <<SMOKE_CHECK>>
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy-production:
+  stage: production
+  environment: production
+  needs: [deploy-staging]
+  script:
+    - npx wrangler deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  # Reversión: npx wrangler rollback (vuelve a la versión anterior del Worker)

@@ -201,6 +201,7 @@ class GateKind(str, Enum):
     BASELINE_CHECK = "baseline_check"
     IMPLEMENTATION_TESTS = "implementation_tests"
     ARCHITECTURE_CHECK = "architecture_check"
+    DEPLOY_VERIFICATION = "deploy_verification"
     PEER_REVIEW = "peer_review"
     SECURITY_REVIEW = "security_review"
     MIGRATION_REVIEW = "migration_review"
@@ -601,6 +602,11 @@ CANONICAL_GATE_CATALOG: Mapping[str, tuple[GateKind, GatePhase, str]] = {
         GatePhase.POST_EXECUTION,
         "The code must respect the project's modular-monolith architecture rule (rapid arch check).",
     ),
+    "gate.deploy-verification": (
+        GateKind.DEPLOY_VERIFICATION,
+        GatePhase.POST_EXECUTION,
+        "Deployment artifacts must pass `rapid deploy verify` (Rapid OS verifies, it never deploys).",
+    ),
     "gate.review": (
         GateKind.PEER_REVIEW,
         GatePhase.POST_EXECUTION,
@@ -623,12 +629,15 @@ CANONICAL_GATE_CATALOG: Mapping[str, tuple[GateKind, GatePhase, str]] = {
     ),
 }
 
+DEPLOY_GATE_ID = "gate.deploy-verification"
+
 CANONICAL_GATE_ORDER: tuple[str, ...] = (
     "gate.workspace-isolation",
     "gate.baseline",
     "gate.manual-approval",
     "gate.tests",
     "gate.architecture",
+    "gate.deploy-verification",
     "gate.review",
     "gate.security-review",
     "gate.migration-review",
@@ -1047,6 +1056,21 @@ class ExecutionPolicyEvaluator:
                 )
             )
             reasons.append("mode.hardening")
+        elif spec.mode == SpecMode.DEPLOY:
+            # A prototype must be quick (no isolated workspace, no review); an MVP or a corporate deployment
+            # touches infrastructure, credentials and pipelines, so it is architectural work.
+            profile = spec.deploy_plan.profile if spec.deploy_plan is not None else "mvp"
+            prototype = profile == "prototype"
+            base_class = ExecutionClass.BOUNDED if prototype else ExecutionClass.ARCHITECTURAL
+            signals.append(
+                RiskSignal(
+                    id="mode.deploy",
+                    level=RiskLevel.MEDIUM if prototype else RiskLevel.HIGH,
+                    reason=f"Spec mode is 'deploy' (profile '{profile}').",
+                    source="spec.mode",
+                )
+            )
+            reasons.append(f"mode.deploy:{profile}")
         else:
             base_class = ExecutionClass.BOUNDED
             reasons.append(f"mode.{spec.mode.value}")
@@ -1327,6 +1351,11 @@ class ExecutionPolicyEvaluator:
             selected_gate_ids.add("gate.security-review")
         if "scope.database-migration" in signal_ids:
             selected_gate_ids.add("gate.migration-review")
+        if spec.mode == SpecMode.DEPLOY:
+            selected_gate_ids.add(DEPLOY_GATE_ID)
+            # Corporate: roles, OIDC trust and secrets get a dedicated security review.
+            if spec.deploy_plan is not None and spec.deploy_plan.profile == "corporate":
+                selected_gate_ids.add("gate.security-review")
 
         selected_gate_ids.update(policy.extra_required_gate_ids)
 
@@ -1344,6 +1373,7 @@ class ExecutionPolicyEvaluator:
                     required=True,
                     waivable=(
                         gate_id in waivable_set
+                        and gate_id != DEPLOY_GATE_ID
                         and calculated_risk < RiskLevel.CRITICAL
                     ),
                     reason=gate_reason,

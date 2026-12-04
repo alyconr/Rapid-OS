@@ -175,10 +175,21 @@ rapid vision path/to/mockup.png
 ```
 
 ### `rapid deploy`
-Print the deployment template of a platform (`aws`, `azure`, `vercel`, `cloudflare`, `netlify`, `firebase-hosting`, `render`, `railway` or `dokploy`, from `templates/deploy/<target>.md`) and the command that reopens the project document, `rapid setup doc deployment --reopen`. Read-only: it no longer writes `DEPLOY.md`; the project document is `docs/DEPLOYMENT.md`, the optional last document of the onboarding. An unknown platform is `RAPID1413`. See the [deployment guide](guides/deployment.md).
+Rapid OS genera y verifica los artefactos de despliegue; nunca despliega.
+
+`rapid deploy <plataforma>` (o `--target <plataforma>`) imprime la plantilla de despliegue de una plataforma (`aws`, `azure`, `gcp`, `vercel`, `cloudflare`, `netlify`, `firebase-hosting`, `render`, `railway` o `dokploy`, de `templates/deploy/<plataforma>.md`) y el comando que reabre el documento del proyecto, `rapid setup doc deployment --reopen`. Solo lectura: el documento del proyecto es `docs/DEPLOYMENT.md`, el último documento opcional del onboarding. Una plataforma desconocida es `RAPID1413`. Ver la [guía de despliegue](guides/deployment.md).
+
+Las palabras `recommend`, `scaffold` y `verify` son subcomandos del [modo deploy](guides/modes/deploy.md):
+
+- `rapid deploy recommend [--profile prototype|mvp|corporate] [--needs <lista>] [--json]`: solo lectura. Ordena 2-3 opciones de despliegue para el repositorio a partir del perfil (por defecto, el del arquetipo del setup), los stacks y servicios del setup, los hechos del scanner (`vercel.json`, `wrangler.toml`, `Jenkinsfile`, `.gitlab-ci.yml`, `*.tf`… que ya existan) y `templates/deploy/profiles.json`. `--needs` recibe las necesidades del código separadas por comas (`long-running`, `websockets`, `local-files`, `native-modules`) y descarta las plataformas que no las cumplen. Con `prototype`, cada opción dice si cabe entera en capas gratuitas (`free_tier`, de `templates/deploy/free-tiers.json`, con la fuente de cada entrada y la fecha en que se comprobó). El JSON trae también `codegraph` (`cli`, `indexed`, `in_project_rules`). Un perfil o una necesidad desconocidos son `RAPID1449`.
+- `rapid deploy scaffold [--json]`: escribe los archivos del `deploy_plan` del run de despliegue activo en su workspace (el worktree, o el proyecto): `infra/terraform/*.tf` y un `<entorno>.tfvars` por entorno, el pipeline (`.github/workflows/rapid-deploy.yml`, `.gitlab-ci.yml` o `Jenkinsfile`, para `aws`, `azure`, `gcp` y `cloudflare`), el `Dockerfile` y `wrangler.toml`. Nunca sobrescribe: un archivo que existe recibe `<archivo>.new` a su lado, y un `Dockerfile` o `wrangler.*` que el proyecto ya tiene se reutiliza. Sin un run activo con `deploy_plan` es `RAPID1447`.
+- `rapid deploy verify [--json]`: comprueba esos archivos (todos presentes, ningún `.new` pendiente, ningún `<<MARCADOR>>` fuera de comentarios, ningún secreto en claro, Dockerfile con `USER` sin privilegios y `HEALTHCHECK`, acciones del workflow fijadas por SHA, aprobación manual antes de `production`, TOML válido) y, si están en el `PATH`, ejecuta `terraform fmt -check`, `terraform init -backend=false`, `terraform validate`, `docker build`, `actionlint` y `npx wrangler deploy --dry-run`. Una herramienta que falta queda `SKIPPED` con el aviso `RAPID1448`; cualquier `FAIL` sale con 1 y `RAPID1446`. Nunca ejecuta `terraform plan` ni `apply`: imprime el comando del plan para la persona. `gate.deploy-verification` solo cuenta `rapid check --gate gate.deploy-verification -- rapid deploy verify`.
 
 ```bash
 rapid deploy --target railway
+rapid deploy recommend --profile prototype --json
+rapid deploy scaffold
+rapid check --gate gate.deploy-verification -- rapid deploy verify
 ```
 
 ### `rapid refine` & `rapid prompt`
@@ -234,7 +245,7 @@ rapid spec status <spec-id> {draft,ready,archived} [--json]
 rapid spec export-legacy <spec-id> [--revision <n>]
 ```
 
-Authoring flags of `create` and `revise` (list fields can be repeated): `--title`, `--mode`, `--objective` (`--business-objective`), `--problem` (`--problem-statement`), `--scope`, `--out-of-scope`, `--actor` (`--actors-users`), `--main-flow` (`--flow`), `--edge-case`, `--business-rule` (`--rule`), `--technical-constraint` (`--constraint`), `--affected-path`, `--data-impact`, `--acceptance` (`--acceptance-criteria`), `--testing` (`--testing-strategy`), `--task` (`--implementation-task`) and `--tag`, and `--root-cause-json '<JSON object>'` (the `root_cause` of a bugfix spec). `create` also takes `--id`, `--status` and `--export-legacy`.
+Authoring flags of `create` and `revise` (list fields can be repeated): `--title`, `--mode`, `--objective` (`--business-objective`), `--problem` (`--problem-statement`), `--scope`, `--out-of-scope`, `--actor` (`--actors-users`), `--main-flow` (`--flow`), `--edge-case`, `--business-rule` (`--rule`), `--technical-constraint` (`--constraint`), `--affected-path`, `--data-impact`, `--acceptance` (`--acceptance-criteria`), `--testing` (`--testing-strategy`), `--task` (`--implementation-task`) and `--tag`, and `--root-cause-json '<JSON object>'` (the `root_cause` of a bugfix spec) and `--deploy-plan-json '<JSON object>'` (the `deploy_plan` of a deploy spec). `create` also takes `--id`, `--status` and `--export-legacy`.
 
 ---
 
@@ -391,7 +402,7 @@ Manage end-to-end intent porcelain sessions (`.rapid-os/session.json`).
 Initialize or resume a governed intent workflow session. Mode is mandatory when creating a new run, and optional when `--resume` is passed (loaded from `.rapid-os/session.json`).
 
 ```bash
-rapid start [{feature,bugfix,refactor,hardening,research}] [<objective>] [--spec-file <path>|-] [--spec <id>] [--harness <harness-id>] [--resume] [--worktree] [--json]
+rapid start [{feature,bugfix,refactor,hardening,research,deploy}] [<objective>] [--spec-file <path>|-] [--spec <id>] [--harness <harness-id>] [--resume] [--worktree] [--json]
 ```
 
 A new run needs a git repository, because Rapid OS observes the run's changes with git: in a folder that is not a work tree (or without git installed) `rapid start` fails first with `RAPID1416` (before the empty-repository refusal) and writes nothing to `.rapid-os/runs` or `session.json`. `rapid setup finish` and `rapid init` create the repository, so this only happens in a folder where it was removed.
@@ -405,6 +416,7 @@ Each mode has its own playbook in `templates/modes/` (`spec_template` and per-ac
 | `refactor` | The baseline is mandatory. Once all tasks are terminal, if the latest `test_result` has fewer passed tests than the baseline, `rapid next` returns `blocked` with the difference (a Conductor rule, not an evaluator rule). |
 | `hardening` | Risk is `high`, so the contract requires an isolated workspace (see `--worktree`) and a `gate.review`. |
 | `research` | Spike: low risk, no baseline and no mandatory tests. Findings are recorded with `rapid attach`. |
+| `deploy` | The spec requires `deploy_plan` (profile, platform, IaC, CI, environments, secrets, rollback, smoke check); an invalid plan is `RAPID1445`. `mvp` and `corporate` are risk `high` with an isolated workspace, `prototype` is `medium`; `corporate` adds `gate.security-review`. Every deploy run has `gate.deploy-verification` (not waivable), satisfied only by `rapid deploy verify`. In `await_human_approval`, `rapid next` shows the plan, the commands the person runs (`terraform plan`) and who deploys after the merge (`action.deploy` in JSON). See the [deploy mode](guides/modes/deploy.md). |
 
 A **brand-new repository** (no source code outside `docs/` and hidden folders, and no tests: `pyproject.toml` or `package.json` alone are configuration, not code) changes `rapid start`:
 
@@ -619,7 +631,7 @@ Generated files:
 | VS Code / Copilot | `.github/prompts/<name>.prompt.md` | `/<name>` | https://code.visualstudio.com/docs/copilot/customization/prompt-files |
 
 Behavior:
-- Shortcuts: `rapid-feature`, `rapid-bugfix`, `rapid-refactor`, `rapid-hardening`, `rapid-research`, `rapid-next`, `rapid-status`, `rapid-approve`. `rapid-approve` sets `disable-model-invocation` where the harness supports it (Claude Code, Cursor); it shows pending human gates and the exact `rapid approve <gate>` command for the person's own terminal.
+- Shortcuts: `rapid-init`, `rapid-feature`, `rapid-bugfix`, `rapid-refactor`, `rapid-hardening`, `rapid-research`, `rapid-deploy`, `rapid-next`, `rapid-status`, `rapid-approve`. `rapid-approve` sets `disable-model-invocation` where the harness supports it (Claude Code, Cursor); it shows pending human gates and the exact `rapid approve <gate>` command for the person's own terminal.
 - Only Claude Code runs the `` !`rapid next --json` `` line before the prompt is sent (a failing command aborts the skill); the other harnesses get the instruction "ejecuta `rapid next --json`" as plain text.
 - Mode shortcuts are generated only for modes with a playbook in `templates/modes/`. `list` and `install` report the omitted ones with `RAPID1315`; running `rapid shortcuts install` again after a playbook is added creates the missing ones.
 - Codex and Antigravity share `.agents/skills`; when both are selected each file is written once.

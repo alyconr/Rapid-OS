@@ -384,6 +384,16 @@ BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
 DEFAULT_BEHAVIORAL_RULESET: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3
 
 
+def is_deploy_verify_label(label: object) -> bool:
+    """Whether a check's command label is `rapid deploy verify` (`rapid.exe` on Windows, any extra flags)."""
+    if not isinstance(label, str):
+        return False
+    tokens = label.split()
+    if len(tokens) < 3 or tokens[0].lower() not in ("rapid", "rapid.exe"):
+        return False
+    return tokens[1:3] == ["deploy", "verify"]
+
+
 def contract_ruleset_version(contract: object) -> int:
     """The ruleset a run is evaluated with: the one its contract records, or 2 for older runs."""
     recorded = getattr(contract, "ruleset_version", None)
@@ -1592,6 +1602,21 @@ class BehavioralEvaluator:
             if self.ruleset_version >= 2 and evidence.payload.get("expectation") == "fail":
                 return None
             if evidence.kind != EvidenceKind.COMMAND_RESULT:
+                return None
+            if int(evidence.payload["exit_code"]) != 0:  # type: ignore[arg-type]
+                return EvalAssertionStatus.FAIL
+            return EvalAssertionStatus.PASS if len(evidence.artifacts) >= 1 else EvalAssertionStatus.UNVERIFIED
+
+        if gate_kind == GateKind.DEPLOY_VERIFICATION:
+            # Only `rapid check --gate gate.deploy-verification -- rapid deploy verify` counts: any other command
+            # that exits 0 says nothing about the deployment artifacts.
+            if self.ruleset_version >= 2 and evidence.payload.get("expectation") == "fail":
+                return None
+            if (
+                evidence.kind != EvidenceKind.COMMAND_RESULT
+                or evidence.producer != CHECK_PRODUCER
+                or not is_deploy_verify_label(evidence.payload.get("label"))
+            ):
                 return None
             if int(evidence.payload["exit_code"]) != 0:  # type: ignore[arg-type]
                 return EvalAssertionStatus.FAIL

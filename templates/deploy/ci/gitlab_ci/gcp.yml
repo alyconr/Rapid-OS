@@ -1,0 +1,48 @@
+# Generado por rapid deploy scaffold. Despliega en staging en cada push a la rama principal y en producción
+# tras una aprobación manual (when: manual + entorno protegido production).
+# La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
+#
+# Configura en Settings > CI/CD > Variables (protegidas, con alcance por entorno staging / production):
+#   GCP_PROJECT_ID, GCP_REGION
+#   GCP_CREDENTIALS: variable de tipo File con las credenciales de una cuenta de servicio con
+#     roles/run.developer, roles/cloudbuild.builds.editor y roles/iam.serviceAccountUser sobre la del servicio.
+#     La federación sin claves de infra/terraform está configurada para GitHub Actions; para GitLab, adapta
+#     el emisor (https://gitlab.com) y la condición antes de usarla.
+# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+stages:
+  - staging
+  - production
+
+.deploy:
+  image: google/cloud-sdk:502.0.0-slim
+  script:
+    - gcloud auth activate-service-account --key-file "$GCP_CREDENTIALS"
+    - gcloud config set project "$GCP_PROJECT_ID"
+    - IMAGE="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$SERVICE/<<APP_NAME>>:$CI_COMMIT_SHA"
+    # Cloud Build construye la imagen con el Dockerfile del repositorio: el runner no necesita Docker.
+    - gcloud builds submit --tag "$IMAGE" .
+    - gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$GCP_REGION" --quiet
+    # Comprobación tras desplegar: <<SMOKE_CHECK>>
+    - URL=$(gcloud run services describe "$SERVICE" --region "$GCP_REGION" --format 'value(status.url)')
+    - curl --fail --retry 5 --retry-delay 5 "$URL<<HEALTH_PATH>>"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy-staging:
+  extends: .deploy
+  stage: staging
+  environment: staging
+  variables:
+    SERVICE: <<APP_NAME>>-staging
+
+deploy-production:
+  extends: .deploy
+  stage: production
+  environment: production
+  needs: [deploy-staging]
+  variables:
+    SERVICE: <<APP_NAME>>-production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  # Reversión: gcloud run services update-traffic "$SERVICE" --to-revisions <revisión anterior>=100

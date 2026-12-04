@@ -1,0 +1,58 @@
+# Generado por rapid deploy scaffold. Despliega en staging en cada push a la rama principal y en producción
+# tras una aprobación manual (when: manual + entorno protegido production).
+# La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
+#
+# Configura en Settings > CI/CD > Variables (protegidas y enmascaradas, con alcance por entorno):
+#   AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (usuario de despliegue con permisos solo sobre
+#   ECR y ECS de ese entorno). El rol OIDC de infra/terraform está configurado para GitHub Actions.
+# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+stages:
+  - staging
+  - production
+
+.deploy:
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - apk add --no-cache aws-cli jq
+  script:
+    - REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com
+    - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+    - IMAGE="$REGISTRY/$NAME:$CI_COMMIT_SHA"
+    - docker build -t "$IMAGE" .
+    - docker push "$IMAGE"
+    # Registra una revisión de la tarea con la imagen nueva y actualiza el servicio (el circuit breaker de ECS
+    # vuelve a la revisión anterior si la nueva no arranca).
+    - aws ecs describe-task-definition --task-definition "$NAME" --query taskDefinition > task.json
+    - >-
+      jq --arg image "$IMAGE" '.containerDefinitions[0].image = $image
+      | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)'
+      task.json > task-new.json
+    - ARN=$(aws ecs register-task-definition --cli-input-json file://task-new.json --query taskDefinition.taskDefinitionArn --output text)
+    - aws ecs update-service --cluster "$NAME" --service "$NAME" --task-definition "$ARN"
+    - aws ecs wait services-stable --cluster "$NAME" --services "$NAME"
+    # Comprobación tras desplegar: <<SMOKE_CHECK>>
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy-staging:
+  extends: .deploy
+  stage: staging
+  environment: staging
+  variables:
+    NAME: <<APP_NAME>>-staging
+
+deploy-production:
+  extends: .deploy
+  stage: production
+  environment: production
+  needs: [deploy-staging]
+  variables:
+    NAME: <<APP_NAME>>-production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  # Reversión: aws ecs update-service --cluster "$NAME" --service "$NAME" --task-definition <revisión anterior>

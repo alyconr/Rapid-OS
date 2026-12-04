@@ -1,0 +1,113 @@
+---
+title: Modo Deploy
+description: Prepara un despliegue limpio con un run gobernado. Rapid OS analiza el repositorio, acuerda contigo el perfil, la plataforma, la IaC y el CI/CD, y genera y verifica los artefactos. Nunca despliega.
+---
+
+# Modo Deploy
+
+El modo **Deploy** prepara el despliegue de tu proyecto dentro de un run gobernado. Analiza el repositorio, recomienda dónde y cómo desplegarlo según tu perfil (prototipo, MVP o corporativo) y genera los artefactos: Terraform, el pipeline de CI/CD, el Dockerfile o `wrangler.toml`. Después los verifica. **Rapid OS genera y verifica los artefactos de despliegue; nunca despliega.** Nunca ejecuta `terraform apply`, `terraform plan`, `gcloud run deploy` ni `wrangler deploy`. Despliega el pipeline después del merge, o lo haces tú.
+
+---
+
+## Con el shortcut `/rapid-deploy`
+
+```text
+/rapid-deploy
+/rapid-deploy gcp con staging y producción
+```
+
+(En Codex: `$rapid-deploy …`.) El shortcut conduce el run completo; la instalación y la invocación por harness están en la [guía de shortcuts](../shortcuts.md).
+
+Qué hace su playbook (`templates/modes/deploy.json` y las reglas del Conductor):
+
+1. **Analiza el repositorio.** El agente ejecuta `rapid deploy recommend --json` y `rapid scan --json`, y lee `docs/DEPLOYMENT.md` si existe. Después lee el código para responder las preguntas que deciden un despliegue: el punto de entrada del servidor y su puerto, las variables de entorno que lee, la ruta de salud, los jobs en segundo plano o cron, los SDK externos, las migraciones, las escrituras en el disco local, los websockets. Si el proyecto está indexado con [CodeGraph](../extras.md) (`codegraph.indexed` en la salida de `recommend`), el agente le hace esas preguntas a `codegraph_explore`. Si la CLI de CodeGraph está instalada pero el proyecto no tiene índice, te ofrece `codegraph init` una vez. Si no, lee los archivos. Cada hallazgo entra en el plan como una entrada de `code_facts` con su `archivo:línea`.
+2. **Te pregunta primero el perfil** y te explica qué implica cada uno:
+
+   | Perfil | Plataformas que recomienda | IaC | CI/CD | Entornos |
+   | :--- | :--- | :--- | :--- | :--- |
+   | `prototype` | Plataformas que construyen desde git: Vercel, Netlify, Cloudflare, Render, Railway, Firebase Hosting, Cloud Run desde el código | El archivo propio de la plataforma (`native`) o ninguno. **Nunca Terraform** | La integración con git de la plataforma, o un workflow mínimo | Uno |
+   | `mvp` | Un PaaS o contenedores gestionados (Cloud Run, ECS, Container Apps, Render, Railway) | `native`; Terraform opcional | GitHub Actions, GitLab CI o Jenkins | `staging` + `production` |
+   | `corporate` | AWS, Azure o GCP | **Terraform obligatorio** | Obligatorio, con OIDC/WIF y aprobación manual para `production` | `staging` + `production` |
+
+   El perfil por defecto sale del arquetipo del setup (`corporate` → `corporate`; si no, `mvp`); `prototype` solo existe en el plan de despliegue.
+3. **Presenta 2-3 opciones** de `recommend`, cada una con sus razones, su esfuerzo, su dependencia de la plataforma y lo que el repositorio ya tiene. La configuración que existe se reutiliza, no se duplica: un `vercel.json`, `wrangler.toml`, `Jenkinsfile` o `*.tf` va primero. Una necesidad del código (`--needs long-running,websockets,local-files,native-modules`) descarta las plataformas que no la cumplen, y dice por qué.
+4. **En un prototipo, capas gratuitas.** `recommend` dice si cada opción cubre todos los servicios del proyecto (hosting, base de datos, caché…) enteramente en capas gratuitas (`free_tier.coverage`: `full`, `partial` o `none`), con sus límites, sus advertencias (se duerme tras inactividad, caduca, pide tarjeta) y la página oficial y la fecha en que se comprobó. Las capas gratuitas cambian: confirma los límites en la fuente. Un prototipo nunca recibe un servicio de pago sin que el agente te lo pregunte.
+5. **Redacta la spec** con su `deploy_plan` (abajo) e inicia el run. Después `rapid deploy scaffold` escribe los archivos en el workspace del run; el agente rellena cada `<<MARCADOR>>` y actualiza `docs/DEPLOYMENT.md`; y `rapid check --gate gate.deploy-verification -- rapid deploy verify` tiene que pasar.
+6. **Entrega.** En `await_human_approval`, `rapid next` trae `action.deploy`: el plan, los comandos que ejecutas con tus credenciales (`terraform -chdir=infra/terraform plan -var-file=<entorno>.tfvars`), quién despliega después del merge y el recordatorio de que Rapid OS no lo hace. El agente lista cada comprobación que `verify` omitió porque faltaba una herramienta.
+
+El resto de esta guía describe el mismo ciclo con comandos (**Modo avanzado**), útil para CI, depuración y auditoría.
+
+---
+
+## El plan de despliegue
+
+Una spec de despliegue lleva `deploy_plan`; `rapid start deploy` rechaza una spec sin un plan válido (`RAPID1445`).
+
+```json
+{
+  "profile": "mvp",
+  "platform": "gcp",
+  "iac": "terraform",
+  "ci": "github-actions",
+  "environments": ["staging", "production"],
+  "secrets_strategy": "Secret Manager por entorno; CI sin claves con Workload Identity Federation",
+  "rollback": "Dirigir el tráfico a la revisión anterior de Cloud Run",
+  "smoke_check": "GET /health devuelve 200 tras cada despliegue",
+  "registry": "Artifact Registry",
+  "cost": "paid",
+  "code_facts": [{"fact": "El servidor escucha en el puerto de PORT (8000 por defecto)", "source": "src/app/main.py:12"}]
+}
+```
+
+- `profile`: `prototype`, `mvp` o `corporate`. `platform`: una guía de `templates/deploy/` (`aws`, `azure`, `gcp`, `cloudflare`, `vercel`, `netlify`, `firebase-hosting`, `render`, `railway`, `dokploy`).
+- `iac`: `terraform` (solo `aws`, `azure` y `gcp`), `native` o `none`. `ci`: `github-actions`, `gitlab-ci`, `jenkins` o `none`.
+- Las reglas del perfil: un `prototype` con Terraform se rechaza; un plan `corporate` en `aws`, `azure` o `gcp` necesita Terraform y un CI.
+- `environments` (al menos uno, sin repetir), `secrets_strategy`, `rollback` y `smoke_check` son obligatorios. `artifacts` lista archivos adicionales que `verify` comprueba (rutas relativas, nunca bajo `.rapid-os/`). `cost` (`free-tier`, `paid`, `unknown`) y `code_facts` son opcionales.
+
+## Política y gate
+
+- `mvp` y `corporate`: riesgo `high`, clase `architectural`. El run necesita un worktree aislado (`rapid start deploy --spec-file - --worktree`), la baseline, los tests, la revisión y la verificación final.
+- `prototype`: riesgo `medium`, clase `bounded`. Sigue siendo rápido, sin workspace aislado ni revisión.
+- `corporate` añade `gate.security-review`.
+- Todo run de despliegue tiene `gate.deploy-verification`, que no se puede dispensar. Solo pasa con un `rapid check` cuyo comando es `rapid deploy verify` y que sale en 0; otro comando que salga en 0 no cuenta.
+
+## Qué escribe `rapid deploy scaffold`
+
+Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un archivo existe, la versión nueva se escribe a su lado como `<archivo>.new`, que el agente integra y borra (`verify` falla mientras quede uno). Un `Dockerfile` o un `wrangler.*` que el proyecto ya tiene se reutiliza tal cual. Sin un run de despliegue activo con plan es `RAPID1447`.
+
+| Plan | Archivos |
+| :--- | :--- |
+| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` y un `<entorno>.tfvars` por entorno. El backend del estado va comentado: configúralo antes del primer `terraform init`. |
+| `ci: github-actions` | `.github/workflows/rapid-deploy.yml`: un job por entorno, sin claves (OIDC/WIF), acciones fijadas por SHA y `production` tras los revisores obligatorios del entorno. |
+| `ci: gitlab-ci` | `.gitlab-ci.yml`: `production` con `when: manual` en un entorno protegido. |
+| `ci: jenkins` | `Jenkinsfile`: un paso `input` antes de `production`. |
+| Una plataforma de contenedores (aws, azure; gcp, render, railway, dokploy por encima de `prototype`) | `Dockerfile` para Python, TypeScript/JavaScript, Go o Java/Kotlin: multi-stage, `USER` sin privilegios, `HEALTHCHECK`. |
+| `platform: cloudflare`, `iac: native` | `wrangler.toml` con `[env.staging]` y los bindings de D1, KV, R2, Hyperdrive y Queues comentados. |
+
+Se generan pipelines para `aws`, `azure`, `gcp` y `cloudflare`. En las demás plataformas despliega su propia integración con git, y `scaffold` lo dice.
+
+## Qué comprueba `rapid deploy verify`
+
+Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla alguna (`RAPID1446`):
+
+- existe cada archivo del plan y no queda ningún `.new` pendiente;
+- no queda ningún `<<MARCADOR>>` fuera de los comentarios, ni secretos en claro (claves de nube, claves privadas, tokens);
+- el Dockerfile corre con un `USER` sin privilegios y tiene `HEALTHCHECK`;
+- cada `uses:` del workflow está fijado a un SHA de 40 caracteres con su versión en un comentario;
+- `production` tiene una aprobación manual en el CI elegido;
+- `wrangler.toml` es TOML válido.
+
+Con las herramientas en el `PATH` también ejecuta `terraform fmt -check`, `terraform init -backend=false` y `terraform validate`, `docker build` (si el daemon responde), `actionlint` y `npx wrangler deploy --dry-run` (si el proyecto depende de `wrangler`). Una herramienta que falta queda `SKIPPED` con el aviso `RAPID1448`. El gate pasa con comprobaciones omitidas, por eso el agente las nombra una a una en la entrega. `verify` nunca ejecuta `terraform plan` ni `apply`: te imprime el comando del plan.
+
+## Modo avanzado
+
+```bash
+rapid deploy recommend --profile prototype --json      # solo lectura: opciones, capas gratuitas, estado de CodeGraph
+rapid start deploy --json                              # la plantilla de la spec (action.spec_template)
+rapid start deploy --spec-file spec.json --worktree    # el run, con su worktree aislado
+rapid deploy scaffold                                  # los archivos, en el workspace del run
+rapid check --gate gate.deploy-verification -- rapid deploy verify
+rapid next                                             # la entrega con el plan
+```
+
+`rapid deploy <plataforma>` sigue imprimiendo la guía de la plataforma sin escribir nada; ver [Despliegue](../deployment.md).

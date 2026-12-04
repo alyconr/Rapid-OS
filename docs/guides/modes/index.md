@@ -1,6 +1,6 @@
 ---
 title: Engineering Modes
-description: Rapid OS modes for features, bug fixes, refactoring, hardening, and research.
+description: Rapid OS modes for features, bug fixes, refactoring, hardening, research, and deployment.
 ---
 
 # Engineering Modes
@@ -32,12 +32,13 @@ The main workflow is the mode shortcut: install shortcuts once (`rapid init --sh
 | `refactor` | `/rapid-refactor <scope>` | Required baseline; blocks if the passing test count drops below it. |
 | `hardening` | `/rapid-hardening <area>` | Isolated worktree with `rapid start --worktree`; `gate.review` can be waived. |
 | `research` | `/rapid-research <topic>` | Spike with no required tests; attach findings with `rapid attach`. |
+| `deploy` | `/rapid-deploy [platform]` | Analyzes the repository, asks the profile (prototype, MVP, corporate), generates and verifies the deployment artifacts; `gate.deploy-verification`. Never deploys. |
 
 There are also `/rapid-next`, `/rapid-status`, and `/rapid-approve` (the last one does not approve; it gives you the command to run in your terminal). See the [shortcuts guide](../shortcuts.md).
 
 ## Available modes
 
-Rapid OS supports these five canonical operating modes:
+Rapid OS supports these six canonical operating modes:
 
 | Mode | Main intent | Context focus | Typical risk | Suggested gates |
 |---|---|---|---|---|
@@ -46,6 +47,7 @@ Rapid OS supports these five canonical operating modes:
 | [Refactor](./refactor.md) | Improve structure without changing behavior | Architecture, interface contracts, full test suite | `medium` (50) to `high` (80) | Strict baseline, unchanged API, peer review |
 | [Hardening](./hardening.md) | Security, robustness, observability, dependencies | Vulnerabilities, security policies, dependencies | `high` (80) to `critical` (100) | Security review, static audit, isolated verification |
 | [Research](./research.md) | Exploratory spikes and feasibility prototypes | Open context, technical documentation, proofs of concept | `low` (10), `ExecutionClass.SPIKE` | Minimal or waivable gates; no critical code changes |
+| [Deploy](./deploy.md) | Deployment artifacts: IaC, CI/CD pipeline, container image | Deployment document, topology, stack, security | `medium` (prototype) to `high` (MVP, corporate) | `gate.deploy-verification` (`rapid deploy verify`), review; security review for corporate |
 
 ## How the mode affects Rapid OS commands
 
@@ -85,7 +87,7 @@ rapid run create --spec checkout-v2 --harness codex
 
 ## How a story is handed over for approval {#handing-over-for-approval}
 
-When `gate.tests` and `gate.architecture` pass, `rapid next` returns `await_human_approval` with the acceptance criteria of the spec (`action.acceptance`) and the two commands the person can run (`action.commands`). The work shortcuts (`/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research`) do not hand the story over just because the gates passed:
+When `gate.tests` and `gate.architecture` pass, `rapid next` returns `await_human_approval` with the acceptance criteria of the spec (`action.acceptance`) and the two commands the person can run (`action.commands`). The work shortcuts (`/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research`, `/rapid-deploy`) do not hand the story over just because the gates passed:
 
 1. **Review every criterion with its evidence:** the test that covers it and the evidence id of `rapid check`, or a check the agent describes.
 2. **If something does not hold, fix it instead of handing it over.** A criterion not met, a failing test (integration tests too: the agent does not start their services; if they are not up, it asks you to run `docker compose up -d` in your terminal, waits for you to confirm and then runs them through `rapid check`), or anything the agent itself would advise against approving: the agent fixes it and runs what `rapid next` asks for again. Since the tree changed, `rapid next` repeats `gate.tests` and `gate.architecture`.
@@ -103,3 +105,4 @@ Start with the [shortcuts guide](../shortcuts.md), then explore the detailed gui
 - [Refactor mode](./refactor.md)
 - [Hardening mode](./hardening.md)
 - [Research mode](./research.md)
+- [Deploy mode](./deploy.md)

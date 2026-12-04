@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "note": "Capas gratuitas leídas de las páginas oficiales en la fecha de `checked`. Cambian sin aviso: Rapid OS nunca promete que algo sea gratis, muestra los límites y la fuente para que la persona los confirme. Un proveedor que no se pudo verificar no aparece aquí.",
+  "entries": [
+    {
+      "provider": "cloudflare",
+      "service": "Workers",
+      "role": "hosting",
+      "engines": ["*"],
+      "limits": "100.000 peticiones al día; 10 ms de CPU por invocación; 128 MB de memoria",
+      "caveats": ["Por encima del límite diario las peticiones fallan (error 1027) hasta las 00:00 UTC", "10 ms de CPU se queda corto para SSR pesado o autenticación costosa"],
+      "source": "https://developers.cloudflare.com/workers/platform/limits/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "cloudflare",
+      "service": "Pages",
+      "role": "hosting",
+      "engines": ["*"],
+      "limits": "500 builds al mes, 1 build a la vez, 20.000 archivos por sitio",
+      "caveats": ["Las Pages Functions consumen los límites de Workers Free"],
+      "source": "https://developers.cloudflare.com/pages/platform/limits/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "cloudflare",
+      "service": "D1",
+      "role": "database",
+      "engines": ["sqlite"],
+      "limits": "5 millones de filas leídas y 100.000 escritas al día; 5 GB en total; 10 bases de datos",
+      "caveats": ["Es SQLite, no PostgreSQL ni MySQL: el código y las migraciones tienen que ser para D1"],
+      "source": "https://developers.cloudflare.com/d1/platform/pricing/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "cloudflare",
+      "service": "R2",
+      "role": "storage",
+      "engines": ["s3"],
+      "limits": "10 GB-mes de almacenamiento; 1 millón de operaciones de clase A y 10 millones de clase B al mes; salida gratis",
+      "caveats": ["Solo almacenamiento Standard, no Infrequent Access"],
+      "source": "https://developers.cloudflare.com/r2/pricing/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "cloudflare",
+      "service": "Queues",
+      "role": "queue",
+      "engines": ["cloudflare-queues"],
+      "limits": "10.000 operaciones al día; retención de mensajes de 24 horas",
+      "caveats": ["No es RabbitMQ ni Kafka: entrega al menos una vez, en lotes; un mensaje entregado cuesta unas 3 operaciones"],
+      "source": "https://developers.cloudflare.com/queues/platform/pricing/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "vercel",
+      "service": "Hobby",
+      "role": "hosting",
+      "engines": ["*"],
+      "limits": "100 GB de transferencia, 1 millón de invocaciones de funciones y 4 horas de CPU activa al mes",
+      "caveats": ["Al superar un límite hay que esperar 30 días; Hobby no permite comprar uso adicional", "Un solo miembro: revisa los términos de uso de Hobby antes de usarlo para un producto"],
+      "source": "https://vercel.com/docs/plans/hobby",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "netlify",
+      "service": "Free",
+      "role": "hosting",
+      "engines": ["*"],
+      "limits": "300 créditos; un despliegue a producción cuesta 15 créditos y cada GB de ancho de banda 20",
+      "caveats": ["300 créditos dan para unos 20 despliegues a producción o unos 15 GB de transferencia si se gastan en una sola cosa"],
+      "source": "https://www.netlify.com/pricing/",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "render",
+      "service": "Free web service",
+      "role": "hosting",
+      "engines": ["*"],
+      "limits": "750 horas de instancia al mes por workspace; 0,1 CPU y 512 MB",
+      "caveats": ["Se duerme tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar", "El disco local se pierde al dormirse, redesplegar o reiniciar"],
+      "source": "https://render.com/docs/free",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "render",
+      "service": "Free Postgres",
+      "role": "database",
+      "engines": ["postgresql"],
+      "limits": "Una base por workspace, 1 GB",
+      "caveats": ["Caduca a los 30 días de crearla (14 días de gracia antes de borrarla)", "Sin copias de seguridad"],
+      "source": "https://render.com/docs/free",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "render",
+      "service": "Free Key Value",
+      "role": "cache",
+      "engines": ["redis", "valkey"],
+      "limits": "Una instancia por workspace",
+      "caveats": ["Solo en memoria: los datos se pierden en cada reinicio"],
+      "source": "https://render.com/docs/free",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "supabase",
+      "service": "Free",
+      "role": "database",
+      "engines": ["postgresql"],
+      "limits": "500 MB de base de datos por proyecto, 1 GB de archivos, 5 GB de salida, 2 proyectos activos",
+      "caveats": ["El proyecto se pausa tras 1 semana sin actividad (se reanuda a mano)", "Sin copias de seguridad automáticas"],
+      "source": "https://supabase.com/pricing",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "upstash",
+      "service": "Redis Free",
+      "role": "cache",
+      "engines": ["redis"],
+      "limits": "250 MB de datos, 500.000 comandos y 10 GB de transferencia al mes; 1 base de datos",
+      "caveats": ["Para pasar a pago por uso hay que registrar una tarjeta"],
+      "source": "https://upstash.com/pricing",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "github",
+      "service": "GitHub Actions",
+      "role": "ci",
+      "engines": ["github-actions"],
+      "limits": "Repositorios públicos: runners estándar gratis. Privados (plan Free): 12 USD de cómputo incluido al mes, unos 2.000 minutos en Linux",
+      "caveats": ["Sin método de pago, al agotar lo incluido los workflows se bloquean"],
+      "source": "https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions",
+      "checked": "2026-12-04"
+    },
+    {
+      "provider": "gitlab",
+      "service": "GitLab CI (Free)",
+      "role": "ci",
+      "engines": ["gitlab-ci"],
+      "limits": "400 minutos de cómputo al mes por grupo en los runners compartidos",
+      "caveats": ["GitLab.com pide una tarjeta para usar los runners compartidos"],
+      "source": "https://about.gitlab.com/pricing/",
+      "checked": "2026-12-04"
+    }
+  ]
+}

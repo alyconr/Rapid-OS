@@ -76,6 +76,7 @@ const sidebars: SidebarsConfig = {
         'guides/modes/refactor',
         'guides/modes/hardening',
         'guides/modes/research',
+        'guides/modes/deploy',
       ],
     },
     {

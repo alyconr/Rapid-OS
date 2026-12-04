@@ -65,6 +65,17 @@ packages = [
     "rapid_os.templates.archetypes.corporate",
     "rapid_os.templates.archetypes.mvp",
     "rapid_os.templates.deploy",
+    "rapid_os.templates.deploy.ci",
+    "rapid_os.templates.deploy.ci.github_actions",
+    "rapid_os.templates.deploy.ci.gitlab_ci",
+    "rapid_os.templates.deploy.ci.jenkins",
+    "rapid_os.templates.deploy.docker",
+    "rapid_os.templates.deploy.native",
+    "rapid_os.templates.deploy.native.cloudflare",
+    "rapid_os.templates.deploy.terraform",
+    "rapid_os.templates.deploy.terraform.aws",
+    "rapid_os.templates.deploy.terraform.azure",
+    "rapid_os.templates.deploy.terraform.gcp",
     "rapid_os.templates.extras",
     "rapid_os.templates.extras.codegraph",
     "rapid_os.templates.extras.ponytail",
@@ -93,6 +104,17 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.archetypes.corporate" = "templates/archetypes/corporate"
 "rapid_os.templates.archetypes.mvp" = "templates/archetypes/mvp"
 "rapid_os.templates.deploy" = "templates/deploy"
+"rapid_os.templates.deploy.ci" = "templates/deploy/ci"
+"rapid_os.templates.deploy.ci.github_actions" = "templates/deploy/ci/github_actions"
+"rapid_os.templates.deploy.ci.gitlab_ci" = "templates/deploy/ci/gitlab_ci"
+"rapid_os.templates.deploy.ci.jenkins" = "templates/deploy/ci/jenkins"
+"rapid_os.templates.deploy.docker" = "templates/deploy/docker"
+"rapid_os.templates.deploy.native" = "templates/deploy/native"
+"rapid_os.templates.deploy.native.cloudflare" = "templates/deploy/native/cloudflare"
+"rapid_os.templates.deploy.terraform" = "templates/deploy/terraform"
+"rapid_os.templates.deploy.terraform.aws" = "templates/deploy/terraform/aws"
+"rapid_os.templates.deploy.terraform.azure" = "templates/deploy/terraform/azure"
+"rapid_os.templates.deploy.terraform.gcp" = "templates/deploy/terraform/gcp"
 "rapid_os.templates.extras" = "templates/extras"
 "rapid_os.templates.extras.codegraph" = "templates/extras/codegraph"
 "rapid_os.templates.extras.ponytail" = "templates/extras/ponytail"
@@ -117,6 +139,14 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.archetypes.corporate" = ["*.md", "*.json"]
 "rapid_os.templates.archetypes.mvp" = ["*.md", "*.json"]
 "rapid_os.templates.deploy" = ["*.md", "*.json"]
+"rapid_os.templates.deploy.ci.github_actions" = ["*.yml"]
+"rapid_os.templates.deploy.ci.gitlab_ci" = ["*.yml"]
+"rapid_os.templates.deploy.ci.jenkins" = ["*.Jenkinsfile"]
+"rapid_os.templates.deploy.docker" = ["*.Dockerfile"]
+"rapid_os.templates.deploy.native.cloudflare" = ["*.toml"]
+"rapid_os.templates.deploy.terraform.aws" = ["*.tf", "*.tfvars"]
+"rapid_os.templates.deploy.terraform.azure" = ["*.tf", "*.tfvars"]
+"rapid_os.templates.deploy.terraform.gcp" = ["*.tf", "*.tfvars"]
 "rapid_os.templates.extras.codegraph" = ["*.md", "*.json"]
 "rapid_os.templates.extras.ponytail" = ["*.md", "*.json"]
 "rapid_os.templates.mcp" = ["*.md", "*.json"]

@@ -39,7 +39,7 @@ Declarative profile:
 
 ## Main workflow: shortcuts
 
-The recommended way to work with Claude Code is through the `/rapid-<mode>` shortcuts. The 9 shortcuts, the loop they follow, human approval, and common errors are covered in the [shortcuts guide](../guides/shortcuts.md).
+The recommended way to work with Claude Code is through the `/rapid-<mode>` shortcuts. The 10 shortcuts, the loop they follow, human approval, and common errors are covered in the [shortcuts guide](../guides/shortcuts.md).
 
 ### Install
 
@@ -49,7 +49,7 @@ rapid shortcuts install --harness claude              # in an already initialize
 rapid shortcuts install --harness claude --hooks      # also install the hooks (section 6)
 ```
 
-This generates `.claude/skills/rapid-*/SKILL.md` (the 9 shortcuts; [skills documentation](https://code.claude.com/docs/en/skills)). After updating Rapid OS, run `rapid shortcuts install` again.
+This generates `.claude/skills/rapid-*/SKILL.md` (the 10 shortcuts; [skills documentation](https://code.claude.com/docs/en/skills)). After updating Rapid OS, run `rapid shortcuts install` again.
 
 ### First step: `/rapid-init` (onboarding)
 
