@@ -6009,6 +6009,12 @@ def extras_command(args):
                 with quiet:
                     regenerate_context()
             notes = []
+            if not off and "codegraph" in names:
+                from rapid_os.orchestration.setup_apply import update_gitignore
+
+                # The index is local SQLite rebuilt by `codegraph init`; it never belongs in the repository.
+                if ".codegraph/" in update_gitignore(CURRENT_DIR, [".codegraph/"]):
+                    notes.append("Añadido .codegraph/ a .gitignore.")
             if not off and "codegraph" in names and not (CURRENT_DIR / ".codegraph").is_dir():
                 notes.append(
                     f"{extras.EXTRA_REQUEST_CODE} Este proyecto no está indexado: ejecuta 'codegraph init' en su raíz "

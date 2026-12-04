@@ -113,12 +113,12 @@ if (-not $HasGlobal) {
 $HasExtras = $HasGlobal -and ((& (Join-Path $BinDir "rapid.exe") extras --help 2>$null | Out-String) -match "ponytail")
 if ($HasExtras -and $HarnessArgs.Count -gt 0) {
     $Chosen = (($HarnessArgs | Where-Object { $_ -ne "--harness" }) -join ",")
-    $Answer = Read-Host "¿Instalar la skill ponytail para $Chosen? [s/N]"
+    $Answer = Read-Host "¿Instalar la skill ponytail para ${Chosen}? [s/N]"
     if ($Answer.Trim() -eq "s") {
         & (Join-Path $BinDir "rapid.exe") extras install ponytail @HarnessArgs
         if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install ponytail; run 'rapid extras install ponytail --harness <id>' later." }
     }
-    $Answer = Read-Host "¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para $Chosen? [s/N]"
+    $Answer = Read-Host "¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para ${Chosen}? [s/N]"
     if ($Answer.Trim() -eq "s") {
         & (Join-Path $BinDir "rapid.exe") extras install codegraph @HarnessArgs
         if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph --harness <id>' later." }
