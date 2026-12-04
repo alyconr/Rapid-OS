@@ -240,6 +240,18 @@ def _run_tool(name: str, argv: Sequence[str], cwd: Path, runner: Callable, timeo
     return {"check": name, "status": "FAIL", "detail": " | ".join(output[-5:]) or f"salió con {proc.returncode}"}
 
 
+def _docker_os_type(cwd: Path, runner: Callable) -> str | None:
+    """The daemon's OSType ("linux" or "windows"), or None when it does not answer."""
+    try:
+        proc = runner(["docker", "info", "--format", "{{.OSType}}"], cwd=str(cwd), stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=30)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return (proc.stdout or "").strip().lower()
+
+
 def _has_wrangler_dependency(workspace: Path) -> bool:
     try:
         manifest = json.loads((workspace / "package.json").read_text(encoding="utf-8"))
@@ -306,9 +318,14 @@ def verify(
     if dockerfiles and "Dockerfile" in present:
         if not which("docker"):
             checks.append(_skipped("docker build", "docker"))
-        elif _run_tool("docker info", ["docker", "info"], workspace, runner, 30)["status"] != "PASS":
+        elif (os_type := _docker_os_type(workspace, runner)) is None:
             checks.append({"check": "docker build", "status": "SKIPPED",
                            "detail": f"{TOOL_MISSING_CODE} docker está instalado pero su daemon no responde."})
+        elif os_type == "windows":
+            # A daemon in Windows-container mode cannot build the Linux images the templates describe.
+            checks.append({"check": "docker build", "status": "SKIPPED",
+                           "detail": f"{TOOL_MISSING_CODE} el daemon de docker usa contenedores Windows; "
+                                     "el Dockerfile es de Linux."})
         else:
             checks.append(_run_tool("docker build", ["docker", "build", "-f", "Dockerfile", "."], workspace, runner,
                                     DOCKER_BUILD_TIMEOUT))

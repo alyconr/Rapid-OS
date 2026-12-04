@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import sys
+import tempfile
 
 from tests.test_intent_loop import LabScenarioBase
 
@@ -33,12 +34,30 @@ SPEC = {
     "deploy_plan": PLAN,
     "tasks": ["T001: Generar los artefactos con rapid deploy scaffold", "T002: Verificar con rapid deploy verify"],
 }
-# Only Python and git on PATH: terraform, docker, actionlint and npx are not found.
-ONLY_PYTHON_AND_GIT = os.pathsep.join(sorted({str(Path(sys.executable).parent), str(Path(shutil.which("git")).parent)}))
+
+
+def _only_python_and_git(bin_dir: Path) -> str:
+    """A PATH where terraform, docker, actionlint and npx are not found.
+
+    On POSIX, python and git often share /usr/bin with docker, so the PATH is a folder of links to just those two.
+    On Windows their folders do not hold those tools and links need privileges, so the folders themselves are used."""
+    git = Path(shutil.which("git"))
+    if os.name == "nt":
+        return os.pathsep.join(sorted({str(Path(sys.executable).parent), str(git.parent)}))
+    for name, target in (("git", git), ("python", Path(sys.executable)), ("python3", Path(sys.executable))):
+        (bin_dir / name).symlink_to(target)
+    return str(bin_dir)
 
 
 class DeployModeScenarioTests(LabScenarioBase):
     LAB = "feature"
+
+    def setUp(self):
+        # Before the base setUp: it already runs rapid with this environment.
+        bin_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(bin_dir.cleanup)
+        self.only_python_and_git = _only_python_and_git(Path(bin_dir.name))
+        super().setUp()
 
     def _work(self) -> Path:
         session = json.loads((self.project / ".rapid-os" / "session.json").read_text(encoding="utf-8"))
@@ -46,7 +65,7 @@ class DeployModeScenarioTests(LabScenarioBase):
 
     def _env(self, extra=None):
         env = super()._env(extra)
-        env["PATH"] = ONLY_PYTHON_AND_GIT
+        env["PATH"] = self.only_python_and_git
         return env
 
     def _deploy(self, *args):

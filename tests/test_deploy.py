@@ -348,6 +348,21 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
         self.assertFalse(result["passed"])  # the placeholders are still there
         self.assertEqual(result["skipped"], [])
 
+    def test_a_windows_container_daemon_skips_the_linux_build(self):
+        scaffold(self.run_for(plan()), TEMPLATES)
+        calls = []
+
+        def runner(argv, **kwargs):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, "windows\n" if argv[:2] == ["docker", "info"] else "", "")
+
+        result = verify(self.run_for(plan()), TEMPLATES, which=lambda name: name if name == "docker" else None,
+                        runner=runner)
+        build = next(item for item in result["checks"] if item["check"] == "docker build")
+        self.assertEqual(build["status"], "SKIPPED")
+        self.assertIn("RAPID1448", build["detail"])
+        self.assertNotIn(["docker", "build", "-f", "Dockerfile", "."], calls)
+
     def test_a_tool_that_times_out_fails(self):
         scaffold(self.run_for(plan()), TEMPLATES)
 
