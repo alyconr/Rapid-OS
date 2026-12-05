@@ -28,6 +28,7 @@ from rapid_os.domain.architecture_profiles import (
     RuleSpec,
     with_baas_sdk,
 )
+from rapid_os.domain.layout import component_roots
 from rapid_os.domain.topology_guide import SSR_FRONTENDS
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
 
@@ -101,8 +102,8 @@ def rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSpec, str]]
         if provider in BAAS_RULES:
             frontend_spec = with_baas_sdk(frontend_spec, provider, server_rendered=frontend_id in SSR_FRONTENDS)
         found.append(("frontend", frontend_id, frontend_spec))
-    separate = len(found) == 2 and found[0][1] != found[1][1]
-    rules = [(c, sid, spec, c if separate else "") for c, sid, spec in found]
+    roots = component_roots({c: sid for c, sid, _spec in found})
+    rules = [(c, sid, spec, roots[c]) for c, sid, spec in found]
     if provider in BAAS_RULES:
         # The provider's folders (`supabase/`, `functions/`) sit at the project root, whatever the frontend does.
         rules.append(("baas", provider, BAAS_RULES[provider], ""))
