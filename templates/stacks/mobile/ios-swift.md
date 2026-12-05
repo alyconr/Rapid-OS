@@ -1,0 +1,13 @@
+# 📱 TECH STACK: iOS (SWIFT)
+- **Runtime:** iOS with Swift 6 (Swift 6 language mode: the compiler rejects data races). Xcode 27 with Swift 6.4 on macOS Tahoe 26.6 or later; Xcode 27 accepts iOS 15 to 27 as the deployment target. Since April 28, 2026 App Store uploads must be built with Xcode 26 or later and the iOS 26 SDK. Sources: https://developer.apple.com/support/xcode/, https://developer.apple.com/news/upcoming-requirements/.
+- **Framework:** SwiftUI. The Xcode app target (`App/`) starts the app and assembles the navigation; the code lives in a local Swift package, `Modules/`, with one target per feature in `Modules/Sources/<F>/` and a `Shared` target. Source: https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages.
+- **Navigation:** `NavigationStack` in the app target, which imports the features; a feature never imports another feature, and what they share goes in `Shared`.
+- **State:** `@Observable` models (Observation) in `State/`, owned by the views that need them; repositories in `Data/`; plain types in `Model/`. Source: https://developer.apple.com/documentation/observation.
+- **Networking:** `URLSession` with async/await to the backend over HTTPS, called only from `Data/`. No secret ships in the app: anyone can unpack it.
+- **Secure storage:** tokens and passwords in the Keychain (Keychain Services). Never `UserDefaults` for secrets. Source: https://developer.apple.com/documentation/security/keychain-services.
+- **Testing:** Swift Testing (`@Test`, from Xcode 16) and XCTest in `Modules/Tests/<F>Tests/`, run with `swift test --package-path Modules` on macOS. Code that needs UIKit runs its tests with `xcodebuild test` against an iOS simulator. Source: https://developer.apple.com/documentation/testing.
+- **Linting:** the compiler's warnings as errors in CI; add SwiftLint if the team wants style rules.
+- **Build & signing:** Xcode archives the app on a Mac (or a macOS CI runner) and TestFlight distributes betas (up to 10,000 external testers) before the App Store. Certificates, provisioning profiles and the App Store Connect API key live in the CI secret store, never in the repository. Rapid OS never builds, signs or submits. Source: https://developer.apple.com/testflight/.
+- **Package manager:** Swift Package Manager (`Modules/Package.swift`); commit `Package.resolved` so the versions are pinned. With CocoaPods, commit `Podfile.lock`.
+- **Version Control:** Git. `xcuserdata/`, `.build/` and the archives (`*.ipa`, `*.dSYM`) are not committed.
+- **BaaS:** on Supabase (supabase-swift) or Firebase, build the client once in `Shared` (`SupabaseClient.swift` or `FirebaseClient.swift`); features reach the SDK only from `Data/`.

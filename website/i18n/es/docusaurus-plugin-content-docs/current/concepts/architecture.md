@@ -96,6 +96,7 @@ El documento `docs/ARCHITECTURE.md` del onboarding exige las secciones **Módulo
 | Rust | `use` (con `crate::`, `super::` y `self::`) |
 | PHP | `use` |
 | Dart | `import` y `export` (relativos y `package:`; `package:<namespace_root>/...` es `lib/...`) |
+| Swift | `import` (también `@testable import` e `import struct M.T`): nombra un módulo entero, así que solo se comprueban los targets, no las capas dentro de uno (`public_policy: none`: ninguna funcionalidad importa otra) |
 | Ruby | no hay imports que leer: delega en `bin/packwerk check` |
 
 Las violaciones son:

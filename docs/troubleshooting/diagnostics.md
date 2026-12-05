@@ -193,7 +193,7 @@ When you run `rapid validate`, `rapid scan`, or governance commands, RAPID OS em
 | `RAPID1338` | ERROR | `.claude/settings.json` cannot be merged: invalid JSON, a root that is not an object, `hooks` or `hooks.<Event>` with an unexpected type, or an error writing it. The file is not modified. | Fix the file by hand (or restore the `.bak`) and repeat the command. |
 | `RAPID1339` | WARNING | `rapid doctor`: Claude Code hooks are installed but `rapid` does not resolve on the `PATH`; Claude Code treats the failure as a non-blocking error and the run stops being enforced. | Install Rapid OS where Claude Code can see it (e.g. `pipx install git+https://github.com/alyconr/Rapid-OS.git`) or add its scripts directory to the `PATH`. |
 
-## 10. Stack catalog, onboarding, architecture, security, and evidence integrity (`RAPID1400–RAPID1450`)
+## 10. Stack catalog, onboarding, architecture, security, and evidence integrity (`RAPID1400–RAPID1451`)
 
 | Code | Level | Meaning | Action |
 |---|---|---|---|
@@ -244,6 +244,7 @@ When you run `rapid validate`, `rapid scan`, or governance commands, RAPID OS em
 | `RAPID1448` | WARNING | `rapid deploy verify`: a tool for a check is not on the `PATH` (`terraform`, `docker` or its daemon, `actionlint`, `npx` with `wrangler` in the project's dependencies), or the Docker daemon runs Windows containers and cannot build the Linux image. That check is `SKIPPED`; the gate can still pass. | Install the tool and run `verify` again, or review that part by hand: the agent lists each skipped check at the hand-over. |
 | `RAPID1449` | ERROR | `rapid deploy recommend` with an unknown `--profile` or `--needs` value. | Use `prototype`, `mvp` or `corporate`, and needs among `long-running`, `websockets`, `local-files` and `native-modules`. |
 | `RAPID1450` | ERROR | `rapid start` or `rapid next` ran in a linked git worktree (`git rev-parse --git-dir` differs from `--git-common-dir`) that is not the worktree of a Rapid OS run, such as one a harness created for itself (Codex does). The run state would live outside the person's checkout and the run's worktree would be created next to the harness's one. Nothing was written. The run's own worktree (the `workspace_path` of the active run, or `../<repo>-<run-id>` on branch `rapid/<run-id>`) is not refused. | Run the command from the main checkout the message names (the first line of `git worktree list`). When the run requires an isolated workspace, let `rapid start --resume --worktree` create it; do not use the harness's own worktree. |
+| `RAPID1451` | WARNING | `rapid setup set stack ios-swift` (as a `NOTE`) and `rapid doctor`: the project has an iOS stack and this system is not macOS. Its tests (`swift test`) and its builds need macOS with Xcode. Nothing is blocked. | Write the code here and run the tests on a Mac, or on a macOS runner of the CI. |
 
 ---
 

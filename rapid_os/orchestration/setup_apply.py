@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -72,6 +73,7 @@ from rapid_os.domain.catalog import (
     Catalog,
     SetupDocBank,
     build_generic_stack,
+    macos_note,
     missing_custom_stack_sections,
 )
 from rapid_os.domain.project import ProjectModel
@@ -259,6 +261,9 @@ def set_decision(
         notes.extend(resolution.notes)
         topology = state.topology
         ids = {choice.id for choice in stacks.values()}
+        macos = macos_note({choice.id for choice in taken.values()}, sys.platform)
+        if macos:
+            notes.append(macos)
         if topology is not None and not all(topology in allowed_topologies(catalog, sid) for sid in ids):
             notes.append(f"Topology '{topology}' does not fit stack '{stack_id}'; it is undecided again.")
             topology = None

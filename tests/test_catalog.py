@@ -66,7 +66,7 @@ for _stack in ("supabase", "firebase"):
 # A mobile app fits every mobile topology and no other.
 _MOBILE = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": ["RAPID404"],
            "fullstack-separated": ["RAPID404"], **{t: _NO for t in _MOBILE_TOPOLOGIES}}
-for _stack in ("expo", "flutter", "android-kotlin"):
+for _stack in ("expo", "flutter", "android-kotlin", "ios-swift"):
     for _topology, _codes in _MOBILE.items():
         EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
 EXPECTED_STACK_TOPOLOGY.update(

@@ -62,6 +62,18 @@ KARMA_SKIPPED_RE = re.compile(r"\(skipped\s+(\d+)\)")
 # Gradle (`./gradlew testDebugUnitTest`), only when a test fails: `5 tests completed, 1 failed, 2 skipped`
 # (TestCountLogger; failed and skipped appear only when they are not 0). A passing run prints no counts.
 GRADLE_LINE_RE = re.compile(r"\b(\d+) tests? completed(?:, (\d+) failed)?(?:, (\d+) skipped)?\s*$")
+# XCTest (`swift test`, `xcodebuild test`): `Executed 5 tests, with 1 test skipped and 2 failures (0 unexpected) in
+# 0.1 (0.2) seconds` (swift-corelibs-xctest PrintObserver); the last one is the whole run.
+XCTEST_LINE_RE = re.compile(
+    r"Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures? \(\d+ unexpected\) in "
+)
+# Swift Testing: `✔ Test run with 5 tests in 2 suites passed after 0.003 seconds.` or `✘ Test run with 5 tests in
+# 2 suites failed after 0.004 seconds with 2 issues (including 1 warning).` The count includes skipped tests and
+# the line counts issues, not failed tests: each error issue is taken as one failed test.
+SWIFT_TESTING_LINE_RE = re.compile(
+    r"Test run with (\d+) tests?(?: in \d+ suites?)? (passed|failed) after [\d.]+ seconds?(.*)$"
+)
+SWIFT_TESTING_ISSUES_RE = re.compile(r"with (\d+) issues?(?: \(including (\d+) warnings?\))?")
 # `flutter test` / `dart test` (package:test reporters): the last line is
 # `00:02 +11 ~1 -1: Some tests failed.` (+passed, ~skipped, -failed; zero counts are left out).
 DART_LINE_RE = re.compile(
@@ -376,6 +388,19 @@ def parse_test_summaries(output: str) -> list[dict[str, object]]:
         failed = int(failed_match.group(1)) if failed_match else 0
         found.append(_counts(max(0, int(karma.group(1)) - failed), failed,
                              int(skipped_match.group(1)) if skipped_match else 0, "karma"))
+    xctest = _last(XCTEST_LINE_RE, lines)
+    if xctest:
+        executed, skipped, failed = int(xctest.group(1)), int(xctest.group(2) or 0), int(xctest.group(3))
+        found.append(_counts(max(0, executed - skipped - failed), failed, skipped, "xctest"))
+    swift_testing = _last(SWIFT_TESTING_LINE_RE, lines)
+    if swift_testing:
+        total = int(swift_testing.group(1))
+        failed = 0
+        if swift_testing.group(2) == "failed":
+            issues = SWIFT_TESTING_ISSUES_RE.search(swift_testing.group(3))
+            errors = int(issues.group(1)) - int(issues.group(2) or 0) if issues else 1
+            failed = min(total, max(1, errors))
+        found.append(_counts(total - failed, failed, 0, "swift testing"))
     gradle = _last(GRADLE_LINE_RE, lines)
     if gradle:
         total, failed, skipped = (int(gradle.group(i) or 0) for i in (1, 2, 3))
@@ -401,7 +426,7 @@ def sum_summaries(summaries: Sequence[Mapping[str, object]]) -> dict[str, int] |
 
 
 def parse_test_summary(output: str) -> dict[str, int] | None:
-    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `flutter test`, Gradle (when a test fails), `cargo test` or `go test -v`,
+    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `flutter test`, XCTest, Swift Testing, Gradle (when a test fails), `cargo test` or `go test -v`,
     added up when the output has the summaries of several runners (`parse_test_summaries`).
 
     None when the output has no summary that can be read (a command that is not a test runner, or a

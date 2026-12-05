@@ -62,6 +62,20 @@ MOBILE_FACTOR_KEYS = (
 HOSTING_FITS = ("serverless", "containers", "PaaS", "edge")
 # An app is not hosted: it is distributed through the stores (`hosting_fit` of a mobile stack).
 DISTRIBUTION_FITS = ("app-store", "google-play")
+# Stacks whose tests and builds need macOS with Xcode (RAPID1451 on any other system).
+MACOS_ONLY_STACKS = frozenset({"ios-swift"})
+MACOS_CODE = "RAPID1451"
+
+
+def macos_note(stack_ids, platform: str) -> str | None:
+    """The warning for a project with an iOS stack on a system that is not macOS (`platform` is `sys.platform`)."""
+    needs = sorted(set(stack_ids) & MACOS_ONLY_STACKS)
+    if not needs or platform == "darwin":
+        return None
+    return (
+        f"{MACOS_CODE} {', '.join(needs)} necesita macOS con Xcode: aquí no corren sus tests (swift test) ni su "
+        "compilación. Escribe el código aquí y ejecuta los tests en un Mac o en un runner de macOS del CI."
+    )
 # Where a data access option runs (`data_access.options[].runtimes`).
 RUNTIMES = (
     "node", "bun", "deno", "workers", "python", "python-workers", "jvm", "dotnet", "go", "rust", "php", "ruby",

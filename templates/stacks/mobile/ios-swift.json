@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "id": "ios-swift",
+  "component": "mobile",
+  "covers": [
+    "mobile"
+  ],
+  "summary": "App nativa de iOS en Swift con SwiftUI.",
+  "language": "Swift",
+  "fits": [
+    "una app solo para iPhone y iPad que aprovecha todo lo que ofrece la plataforma",
+    "equipos que ya conocen Swift",
+    "acceso directo a las APIs de Apple sin una capa intermedia"
+  ],
+  "avoid_if": [
+    "la app debe salir también en Android con un solo equipo: Expo o Flutter comparten el código",
+    "el equipo no tiene un Mac: Xcode solo funciona en macOS",
+    "hace falta publicar cambios sin pasar por la revisión de la App Store"
+  ],
+  "suggested_services": [],
+  "package_manager": "swiftpm",
+  "default_test_command": [
+    "swift",
+    "test",
+    "--package-path",
+    "Modules"
+  ],
+  "test_commands": {
+    "root": [
+      "swift",
+      "test",
+      "--package-path",
+      "Modules"
+    ],
+    "subdir": [
+      "swift",
+      "test",
+      "--package-path",
+      "{root}/Modules"
+    ]
+  },
+  "gitignore": [
+    "xcuserdata/",
+    ".build/",
+    "*.ipa",
+    "*.dSYM",
+    "*.dSYM.zip",
+    "fastlane/report.xml",
+    "fastlane/Preview.html",
+    "fastlane/screenshots/**/*.png",
+    "fastlane/test_output",
+    "*.jks",
+    "*.keystore",
+    "*.p8",
+    "*.p12",
+    "*.key",
+    "*.mobileprovision",
+    "key.properties"
+  ],
+  "architecture": "ios-swift",
+  "default_topology": "mobile-only",
+  "factors": {
+    "performance": "muy alto: código nativo compilado por Swift, sin motor ni puente",
+    "memory_footprint": "bajo: la app usa los frameworks del sistema, sin runtime añadido",
+    "cold_start": "rápido: código nativo y frameworks del sistema",
+    "concurrency_model": "async/await, tareas y actores; el modo de lenguaje Swift 6 impide las carreras de datos al compilar",
+    "typing": "Swift con tipos estáticos y opcionales en el sistema de tipos",
+    "productivity": "alto: SwiftUI declarativo, el framework Observation (@Observable) y paquetes locales de Swift para modularizar",
+    "learning_curve": "media: Swift, SwiftUI y las reglas de la App Store; todo el trabajo pasa por Xcode en un Mac",
+    "maintainability": "alta: cada funcionalidad es un target de un paquete local y el compilador impone lo que es `public`",
+    "ecosystem_maturity": "muy alto: Xcode 27 con Swift 6.4, SwiftUI y los frameworks de Apple",
+    "hiring_pool": "medio: Swift lo usa el 5,7 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "hosting_fit": "app-store",
+    "platforms": "solo iPhone y iPad (y las demás plataformas de Apple); Xcode 27 admite iOS 15 a 27 como versión mínima",
+    "native_access": "total: todas las APIs de Apple, sin puente",
+    "build_requirements": "un Mac con macOS Tahoe 26.6 o posterior y Xcode 27; desde el 28 de abril de 2026 la App Store exige compilar con Xcode 26 o posterior y el SDK de iOS 26",
+    "ota_updates": "no: la guía 2.5.2 de la App Store prohíbe descargar código que añada o cambie funcionalidades; cada cambio pasa por la revisión",
+    "app_size": "pequeño: sin motor añadido; la App Store limita el tamaño de las apps que se descargan por datos móviles",
+    "ui_fidelity": "nativa: SwiftUI dibuja con los componentes del sistema"
+  },
+  "sources": {
+    "performance": [
+      "https://developer.apple.com/swiftui/"
+    ],
+    "memory_footprint": [
+      "https://developer.apple.com/swiftui/"
+    ],
+    "cold_start": [
+      "https://developer.apple.com/documentation/xcode/reducing-your-app-s-size"
+    ],
+    "concurrency_model": [
+      "https://github.com/swiftlang/swift-migration-guide/blob/main/Guide.docc/DataRaceSafety.md"
+    ],
+    "typing": [
+      "https://github.com/swiftlang/swift-migration-guide/blob/main/Guide.docc/MigrationGuide.md"
+    ],
+    "productivity": [
+      "https://developer.apple.com/swiftui/",
+      "https://developer.apple.com/documentation/observation",
+      "https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages"
+    ],
+    "learning_curve": [
+      "https://developer.apple.com/support/xcode/"
+    ],
+    "maintainability": [
+      "https://developer.apple.com/documentation/xcode/organizing-your-code-with-local-packages"
+    ],
+    "ecosystem_maturity": [
+      "https://developer.apple.com/support/xcode/"
+    ],
+    "hiring_pool": [
+      "https://survey.stackoverflow.co/2025/technology"
+    ],
+    "hosting_fit": [
+      "https://developer.apple.com/testflight/"
+    ],
+    "platforms": [
+      "https://developer.apple.com/support/xcode/"
+    ],
+    "native_access": [
+      "https://developer.apple.com/swiftui/"
+    ],
+    "build_requirements": [
+      "https://developer.apple.com/support/xcode/",
+      "https://developer.apple.com/news/upcoming-requirements/"
+    ],
+    "ota_updates": [
+      "https://developer.apple.com/app-store/review/guidelines/"
+    ],
+    "app_size": [
+      "https://developer.apple.com/documentation/xcode/reducing-your-app-s-size"
+    ],
+    "ui_fidelity": [
+      "https://developer.apple.com/swiftui/"
+    ]
+  },
+  "supported_services": {},
+  "service_roles": []
+}

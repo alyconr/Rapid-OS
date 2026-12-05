@@ -189,7 +189,7 @@ Cuando ejecutas `rapid validate`, `rapid scan`, o comandos de gobernanza, RAPID 
 | `RAPID1338` | ERROR | `.claude/settings.json` no se puede fusionar: JSON inválido, raíz que no es un objeto, `hooks` o `hooks.<Evento>` con un tipo inesperado, o error al escribirlo. El archivo no se modifica. | Corregir el archivo a mano (o restaurar el `.bak`) y repetir el comando. |
 | `RAPID1339` | WARNING | `rapid doctor`: hay hooks de Claude Code instalados pero `rapid` no se resuelve en el `PATH`; Claude Code trata el fallo como error no bloqueante y el run deja de reforzarse. | Instalar Rapid OS donde lo vea Claude Code (p. ej. `pipx install git+https://github.com/alyconr/Rapid-OS.git`) o añadir su directorio de scripts al `PATH`. |
 
-## 10. Catálogo de stacks, onboarding, arquitectura, seguridad e integridad de la evidencia (`RAPID1400–RAPID1450`)
+## 10. Catálogo de stacks, onboarding, arquitectura, seguridad e integridad de la evidencia (`RAPID1400–RAPID1451`)
 
 | Código | Nivel | Significado | Acción |
 |---|---|---|---|
@@ -240,6 +240,7 @@ Cuando ejecutas `rapid validate`, `rapid scan`, o comandos de gobernanza, RAPID 
 | `RAPID1448` | WARNING | `rapid deploy verify`: falta en el `PATH` la herramienta de una comprobación (`terraform`, `docker` o su daemon, `actionlint`, `npx` con `wrangler` en las dependencias del proyecto), o el daemon de Docker usa contenedores Windows y no puede construir la imagen Linux. Esa comprobación queda `SKIPPED`; el gate puede pasar igualmente. | Instala la herramienta y vuelve a ejecutar `verify`, o revisa esa parte a mano: el agente lista cada comprobación omitida en la entrega. |
 | `RAPID1449` | ERROR | `rapid deploy recommend` con un valor de `--profile` o `--needs` desconocido. | Usa `prototype`, `mvp` o `corporate`, y necesidades entre `long-running`, `websockets`, `local-files` y `native-modules`. |
 | `RAPID1450` | ERROR | `rapid start` o `rapid next` se ejecutó en un worktree enlazado de git (`git rev-parse --git-dir` distinto de `--git-common-dir`) que no es el worktree de un run de Rapid OS, por ejemplo uno que un harness creó para sí (lo hace Codex). El estado del run quedaría fuera del checkout de la persona y el worktree del run se crearía junto al del harness. No se escribió nada. El worktree del propio run (el `workspace_path` del run activo, o `../<repo>-<run-id>` en la rama `rapid/<run-id>`) no se rechaza. | Ejecuta el comando desde el checkout principal que nombra el mensaje (la primera línea de `git worktree list`). Si el run exige un workspace aislado, deja que lo cree `rapid start --resume --worktree`; no uses el worktree del harness. |
+| `RAPID1451` | WARNING | `rapid setup set stack ios-swift` (como `NOTE`) y `rapid doctor`: el proyecto tiene un stack de iOS y este sistema no es macOS. Sus tests (`swift test`) y su compilación necesitan macOS con Xcode. No se bloquea nada. | Escribe el código aquí y ejecuta los tests en un Mac, o en un runner de macOS del CI. |
 
 ---
 
