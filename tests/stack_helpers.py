@@ -7,7 +7,7 @@ before the component catalog (`python-api`, `web-modern`...).
 
 from __future__ import annotations
 
-from rapid_os.domain.setup import STACK_COMPONENTS, StackChoice
+from rapid_os.domain.setup import LEGACY_COMPONENTS, StackChoice
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
 
 # `generic` has no language of its own: it adds neither a second CI workflow nor an architecture rule.
@@ -25,7 +25,7 @@ def with_baas(stacks: dict[str, StackChoice], topology: str | None, provider: st
 def complete_stacks(stack_id: str, source: str = "catalog") -> dict[str, StackChoice]:
     if stack_id in ("generic", "custom"):
         choice = StackChoice(stack_id, "generic" if stack_id == "generic" else "custom")
-        return {c: choice for c in STACK_COMPONENTS}
+        return {c: choice for c in LEGACY_COMPONENTS}  # what a single generic or custom stack fills
     if stack_id == "docs-modern":
         return {"docs": StackChoice(stack_id, source)}
     legacy = LEGACY_STACKS.get(stack_id)

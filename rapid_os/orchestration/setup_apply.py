@@ -96,6 +96,7 @@ from rapid_os.orchestration.session import git_trust_command, git_work_tree_stat
 from rapid_os.domain.setup import (
     ARCHETYPES,
     DECIDED_BY,
+    COMPONENT_ORDER,
     STACK_COMPONENTS,
     DocState,
     SetupAction,
@@ -742,7 +743,7 @@ def _services_text(text: str, stack_id: str, state: SetupState, catalog: Catalog
 
 def choice_component(state: SetupState, stack_id: str) -> str | None:
     """The first component the stack was chosen for."""
-    return next((c for c in ("backend", "frontend", "baas", "docs") if (s := state.stacks.get(c)) and s.id == stack_id), None)
+    return next((c for c in COMPONENT_ORDER if (s := state.stacks.get(c)) and s.id == stack_id), None)
 
 
 def _has_separate_backend(state: SetupState, stack_id: str) -> bool:
@@ -794,7 +795,7 @@ def render_tech_stack_file(
     blocks: list[str] = []
     primary = state.stack.id if state.stack else None
     for stack_id in state.stack_ids:
-        choice = next(c for comp in ("backend", "frontend", "baas", "docs") if (c := state.stacks.get(comp)) and c.id == stack_id)
+        choice = next(c for comp in COMPONENT_ORDER if (c := state.stacks.get(comp)) and c.id == stack_id)
         if stack_id == CUSTOM_STACK_ID:
             return None
         entry = catalog.stacks.get(stack_id)
@@ -827,7 +828,7 @@ def render_tech_stack_file(
                 block = _services_text(block, stack_id, state, catalog)
         else:
             raise _fail("RAPID1413", f"Template de stack no encontrado: {stack_id}")
-        components = [c for c in ("backend", "frontend", "baas", "docs") if state.stacks.get(c) and state.stacks[c].id == stack_id]
+        components = [c for c in COMPONENT_ORDER if state.stacks.get(c) and state.stacks[c].id == stack_id]
         marker = " ".join(f"{c}={stack_id}" for c in components)
         by_agent = [c for c in components if state.stacks[c].decided_by == "agent"]
         if by_agent:

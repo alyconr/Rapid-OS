@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Mobile apps: the `mobile` component and four topologies.** `mobile-only`, `mobile-backend`, `mobile-baas` and `web-mobile-backend`, with a page each that names itself (`<!-- rapid-topology: <id> -->`). With an app and other code, each component gets its own folder: `mobile/`, `backend/`, `frontend/`, or `web/` for a framework that is both the web app and the API. Old setups with a single stack keep their components (`LEGACY_COMPONENTS`).
+- **The `expo` stack** (React Native with Expo SDK 58 and Expo Router, tested with Jest and `jest-expo`). A mobile stack describes `platforms`, `native_access`, `build_requirements`, `ota_updates`, `app_size` and `ui_fidelity`, and its `hosting_fit` names the stores. Its architecture rule is the feature rule, and `model/` imports neither React Native nor the modules of Expo (a forbidden import can end in `*`: `expo-*`).
+- **The scanner detects Expo apps** and suggests the mobile topology from what sits beside the app; an `expo` or `react-native` dependency is no longer read as a React web frontend.
+- **`security.md` of a project with an app has an OWASP MASVS 2.1.0 section,** with resilience (Play Integrity, App Attest) for corporate.
+- **The onboarding questions** include `mobile-app` and `web-and-mobile` products, and Dart and Swift.
+- New guide: [Mobile apps](docs/guides/mobile.md).
+
 ### Changed
 
 - **One rule for where each component lives.** The architecture rules, the test command of each component and the folders of the security workflow now share `layout.component_roots`. Nothing changes for existing projects. This prepares the mobile component of 3.3.

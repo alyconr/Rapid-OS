@@ -102,6 +102,24 @@ Estas reglas son obligatorias para todo código nuevo y todo cambio. Cada regla 
 <!-- Fuentes verificadas (MongoDB): https://www.mongodb.com/docs/manual/administration/security-checklist/ , https://www.mongodb.com/docs/manual/core/security-mongodb-configuration/ -->
 <!-- endif -->
 
+<!-- if mobile -->
+## App móvil (OWASP MASVS 2.1.0)
+
+- Almacenamiento: los tokens, las credenciales y los datos personales van solo en el almacenamiento seguro de la plataforma (Keychain en iOS, Keystore en Android, `expo-secure-store` en Expo); nunca en preferencias, archivos sin cifrar, logs ni capturas de pantalla. [MASVS-STORAGE-1, MASVS-STORAGE-2, CWE-922]
+- Nada del binario es secreto: cualquiera puede desempaquetar la app. Las claves de terceros que deben ser secretas viven en el servidor; en la app solo van claves públicas por diseño (la clave publicable del proveedor). [MASVS-CRYPTO-2, MASVS-CODE-2, CWE-798]
+- La criptografía usa las APIs de la plataforma y algoritmos actuales; las claves se generan y guardan en el almacén de claves del sistema, nunca escritas en el código. [MASVS-CRYPTO-1, MASVS-CRYPTO-2, CWE-321]
+- Autenticación: el servidor (o las reglas del proveedor) decide cada acceso; la app no confía en un rol ni en un id que ella misma guarda. Inicio de sesión con OAuth 2.0 y PKCE o con el SDK del proveedor, y biometría solo para desbloquear una credencial guardada en el almacén seguro. [MASVS-AUTH-1, MASVS-AUTH-2, MASVS-AUTH-3, OWASP A07:2025]
+- Red: todo el tráfico va por TLS; nada de excepciones de ATS en iOS ni `cleartextTrafficPermitted` en Android fuera del desarrollo local. [MASVS-NETWORK-1, CWE-319]
+- Plataforma: los enlaces profundos (deep links, universal links, app links) validan su entrada como cualquier petición externa y no ejecutan acciones privilegiadas sin confirmación; los WebView no cargan contenido no confiable con JavaScript habilitado ni exponen puentes nativos a él; la app pide solo los permisos que usa. [MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-PLATFORM-3, CWE-939]
+- Código: las dependencias se fijan por lockfile y se auditan en CI; la app sabe cuál es la versión mínima soportada y pide actualizar cuando el servidor la rechaza. [MASVS-CODE-1, MASVS-CODE-2, MASVS-CODE-3, OWASP A03:2025]
+- Privacidad: la app recoge solo los datos que usa; el manifiesto de privacidad de iOS (`PrivacyInfo.xcprivacy`) y la sección de seguridad de los datos de Google Play declaran lo que la app y sus SDK recogen, y coinciden con lo que hace el código. [MASVS-PRIVACY-1, MASVS-PRIVACY-3]
+<!-- if corporate -->
+- Resiliencia: la app comprueba su integridad con la plataforma (Play Integrity en Android, App Attest en iOS) y el servidor valida esa atestación antes de las operaciones sensibles; la compilación de producción no lleva código ni menús de depuración. [MASVS-RESILIENCE-1, MASVS-RESILIENCE-2, MASVS-RESILIENCE-4]
+<!-- endif -->
+
+<!-- Fuentes verificadas (MASVS): https://mas.owasp.org/MASVS/ , https://github.com/OWASP/masvs/releases , https://developer.apple.com/documentation/bundleresources/privacy-manifest-files , https://support.google.com/googleplay/android-developer/answer/10787469 , https://developer.android.com/google/play/integrity , https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity -->
+
+<!-- endif -->
 <!-- if api -->
 ## OWASP API Security Top 10:2023
 

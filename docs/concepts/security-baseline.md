@@ -39,6 +39,10 @@ With `supabase` or `firebase` as the `baas` stack, `security.md` adds a section 
 
 A document database, Firestore or the service `database:mongodb`, adds a section on NoSQL injection [OWASP A05:2025, CWE-943, OWASP ASVS V1]: never pass an object, an operator (`$where`, `$gt`, `$ne`...) or a field name taken from the input to a query, check the type of each value first, and validate the shape of each document when it is written. With MongoDB, a section requires authentication in every environment (also locally) and the port on `127.0.0.1` only, as the `compose.yaml` Rapid OS writes. Changing the provider or the database engine rewrites a `security.md` that Rapid OS wrote.
 
+## Mobile apps
+
+A project with a `mobile` stack gets a section based on [OWASP MASVS 2.1.0](https://mas.owasp.org/MASVS/), with the control of each rule in brackets (`MASVS-STORAGE-1`...): tokens and personal data only in the platform's secure storage (Keychain, Keystore, `expo-secure-store`); nothing secret in the binary; cryptography from the platform with keys in its key store; access decided by the server, OAuth 2.0 with PKCE, and biometrics only to unlock a stored credential; TLS without App Transport Security or cleartext exceptions; deep links and WebViews treated as external input, and only the permissions the app uses; locked dependencies and a minimum supported version; and the privacy manifest of iOS and the Data safety section of Google Play matching what the code does. Corporate adds resilience: Play Integrity and App Attest, verified by the server before sensitive operations, and no debug code in production builds.
+
 ## Does the product use AI?
 
 After archetype selection, onboarding asks `rapid setup set ai yes|no`: *Will the product use AI models or agents (for example, an assistant that replies over WhatsApp)?* With `yes`, `security.md` includes **AI Security** rules: treat model output as untrusted input; defend against prompt injection; allow-list tools with least privilege; require human approval for irreversible actions (payments, deletions, customer messages); keep secrets out of prompts and memory; and set cost and iteration limits. Each rule cites the relevant OWASP LLM 2025 and OWASP Agentic 2026 item.
@@ -58,7 +62,7 @@ Actions are pinned by full commit SHA, with the version in a comment. Rapid OS n
 
 ### What the dependencies job audits, per component
 
-The manifest and the lockfile live in the folder of each component. With topology `fullstack-separated` (a backend and a frontend with different stacks) that is `backend/` and `frontend/`; any other topology keeps the whole project in the root. The dependencies job runs once per folder of its language (a matrix over `dir`, named `Dependencias (...) · <folder>`), with that folder as the working directory:
+The manifest and the lockfile live in the folder of each component. With topology `fullstack-separated` (a backend and a frontend with different stacks) that is `backend/` and `frontend/`. A project with a mobile app and other code has `mobile/` beside `backend/` and `frontend/` (or `web/` for a framework that is both); see [Mobile apps](../guides/mobile.md#where-each-part-lives). Any other topology keeps the whole project in the root. The dependencies job runs once per folder of its language (a matrix over `dir`, named `Dependencias (...) · <folder>`), with that folder as the working directory:
 
 | Language | What it reads in the folder | Command |
 | --- | --- | --- |

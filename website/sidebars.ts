@@ -128,6 +128,7 @@ const sidebars: SidebarsConfig = {
         'guides/project-layout',
         'guides/ci-cd-integration',
         'guides/deployment',
+        'guides/mobile',
         'guides/setup-json-migration',
         'guides/undo-approval',
       ],

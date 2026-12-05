@@ -43,8 +43,12 @@ LEGACY_CONTENT = {
 
 # Diagnostics (non-informational codes) of each stack with each topology.
 _NO = []
-_BACKEND = {"backend-only": _NO, "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": ["RAPID404"], "fullstack-separated": _NO}
-_FRONTEND = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": _NO, "fullstack-baas": _NO, "fullstack-separated": _NO}
+# The mobile topologies: a backend fits the two with a backend of their own, a web frontend only the one with a web app.
+_MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-backend")
+_BACKEND = {"backend-only": _NO, "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": ["RAPID404"], "fullstack-separated": _NO,
+            "mobile-only": ["RAPID404"], "mobile-backend": _NO, "mobile-baas": ["RAPID404"], "web-mobile-backend": _NO}
+_FRONTEND = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": _NO, "fullstack-baas": _NO, "fullstack-separated": _NO,
+             "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": ["RAPID404"], "web-mobile-backend": _NO}
 EXPECTED_STACK_TOPOLOGY = {}
 for _stack in ("python-fastapi", "python-django", "node-nestjs", "node-fastify", "hono", "go", "rust-axum", "ruby-rails",
                "dotnet-aspnetcore", "java-spring-boot", "kotlin-spring-boot", "php-laravel"):
@@ -54,9 +58,16 @@ for _stack in ("react-vite", "nextjs", "angular", "vue-vite", "nuxt", "svelte-vi
     for _topology, _codes in _FRONTEND.items():
         EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
 # A BaaS provider only fits the topology that has a baas component.
-_BAAS = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": _NO, "fullstack-separated": ["RAPID404"]}
+_BAAS = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": _NO, "fullstack-separated": ["RAPID404"],
+         "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": _NO, "web-mobile-backend": ["RAPID404"]}
 for _stack in ("supabase", "firebase"):
     for _topology, _codes in _BAAS.items():
+        EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
+# A mobile app fits every mobile topology and no other.
+_MOBILE = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": ["RAPID404"],
+           "fullstack-separated": ["RAPID404"], **{t: _NO for t in _MOBILE_TOPOLOGIES}}
+for _stack in ("expo",):
+    for _topology, _codes in _MOBILE.items():
         EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
 EXPECTED_STACK_TOPOLOGY.update(
     {
@@ -65,6 +76,7 @@ EXPECTED_STACK_TOPOLOGY.update(
         ("docs-modern", "front-end-only"): ["RAPID402"],
         ("docs-modern", "fullstack-baas"): ["RAPID402"],
         ("docs-modern", "fullstack-separated"): ["RAPID402"],
+        **{("docs-modern", t): ["RAPID402"] for t in _MOBILE_TOPOLOGIES},
     }
 )
 # The ids of before the component catalog keep validating an existing project as they always did
@@ -95,6 +107,9 @@ EXPECTED_LEGACY_STACK_TOPOLOGY = {
     ("web-modern", "front-end-only"): [],
     ("web-modern", "fullstack-baas"): [],
     ("web-modern", "fullstack-separated"): [],
+    # The ids of before the component catalog never had a mobile component.
+    **{(s, t): ["RAPID404"] for s in ("frontend-creative", "nodejs-ai", "python-ai", "python-api", "web-modern")
+       for t in _MOBILE_TOPOLOGIES},
 }
 
 
@@ -195,7 +210,9 @@ class DefaultTopologyTests(unittest.TestCase):
     def test_matches_legacy_function_for_every_stack_and_suggestion(self):
         catalog = load_catalog(TEMPLATES)
         # The oracle knows the stacks and topologies that existed in 7cf4878; later ones have their own test.
-        topologies = [name for name in sorted(catalog.topologies) if name != "backend-only"]
+        topologies = [
+            name for name in sorted(catalog.topologies) if name != "backend-only" and name not in _MOBILE_TOPOLOGIES
+        ]
         for stack in sorted(LEGACY_DEFAULT_TOPOLOGY_BY_STACK):
             for suggestion in [None, *topologies]:
                 with self.subTest(stack=stack, suggestion=suggestion):
@@ -209,13 +226,16 @@ class DefaultTopologyTests(unittest.TestCase):
         topologies = sorted(catalog.topologies)
         for suggestion in [None, *topologies]:
             with self.subTest(suggestion=suggestion):
-                # Only a backend topology fits; a suggestion it does not fit is not followed.
+                # Only a topology with a backend fits; a suggestion it does not fit is not followed.
+                followed = ("backend-only", "mobile-backend", "web-mobile-backend")
                 self.assertEqual(
                     catalog.default_topology_for_stack("python-fastapi", suggestion, topologies),
-                    "backend-only" if suggestion == "backend-only" else "fullstack-separated",
+                    suggestion if suggestion in followed else "fullstack-separated",
                 )
         entry = catalog.stacks["python-fastapi"]
-        self.assertEqual(entry.compatible_topologies, ("backend-only", "fullstack-separated"))
+        self.assertEqual(
+            entry.compatible_topologies, ("backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend")
+        )
         self.assertEqual(entry.default_topology, "fullstack-separated")
         text = (TEMPLATES / "stacks" / "backend" / "python-fastapi.md").read_text(encoding="utf-8")
         for name in ("FastAPI", "Pydantic V2", "SQLAlchemy 2", "Alembic", "PostgreSQL", "pytest", "httpx"):
@@ -352,7 +372,11 @@ class CatalogSidecarTests(unittest.TestCase):
         self.assertIn("requires backend/database capabilities", message("go", "front-end-only"))
         generic = message("go", "fullstack-baas")
         self.assertNotIn("requires backend/database capabilities", generic)
-        self.assertEqual(generic, "go is not compatible with fullstack-baas (compatible: backend-only, fullstack-separated).")
+        self.assertEqual(
+            generic,
+            "go is not compatible with fullstack-baas "
+            "(compatible: backend-only, fullstack-separated, mobile-backend, web-mobile-backend).",
+        )
 
     def test_broken_sidecars_raise_rapid1401(self):
         cases = {

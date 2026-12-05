@@ -24,6 +24,7 @@ from rapid_os.domain.architecture_profiles import (
     BACKEND_RULES,
     CANONICAL,
     FRONTEND_RULES,
+    MOBILE_RULES,
     ROLE_TEXT,
     RuleSpec,
     with_baas_sdk,
@@ -102,6 +103,12 @@ def rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSpec, str]]
         if provider in BAAS_RULES:
             frontend_spec = with_baas_sdk(frontend_spec, provider, server_rendered=frontend_id in SSR_FRONTENDS)
         found.append(("frontend", frontend_id, frontend_spec))
+    mobile_id = stacks.get("mobile")
+    if mobile_id in MOBILE_RULES:
+        mobile_spec = MOBILE_RULES[mobile_id]
+        if provider in BAAS_RULES:
+            mobile_spec = with_baas_sdk(mobile_spec, provider, server_rendered=False)
+        found.append(("mobile", mobile_id, mobile_spec))
     roots = component_roots({c: sid for c, sid, _spec in found})
     rules = [(c, sid, spec, roots[c]) for c, sid, spec in found]
     if provider in BAAS_RULES:
@@ -527,7 +534,15 @@ def _restricted_violations(
 
 def _forbidden(config: ArchitectureConfig, top: str) -> bool:
     spelled = _split(top)
-    return any(spelled[: len(lib)] == lib for lib in (_split(item) for item in config.domain_forbidden_imports) if lib)
+    for item in config.domain_forbidden_imports:
+        if item.endswith("*"):  # `expo-*`: every package whose name starts with `expo-`
+            if top.startswith(item[:-1]):
+                return True
+            continue
+        lib = _split(item)
+        if lib and spelled[: len(lib)] == lib:
+            return True
+    return False
 
 
 # --- the check -----------------------------------------------------------------------------

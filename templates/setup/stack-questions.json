@@ -7,6 +7,8 @@
       "text": "¿Qué tipo de producto es?",
       "options": [
         "web-app",
+        "mobile-app",
+        "web-and-mobile",
         "landing-or-portfolio",
         "documentation",
         "api-or-agent",
@@ -26,6 +28,8 @@
         "php",
         "ruby",
         "rust",
+        "dart",
+        "swift",
         "other"
       ]
     },

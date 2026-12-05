@@ -6865,7 +6865,7 @@ def create_parser():
     )
     _sp.add_argument(
         "--component",
-        choices=["frontend", "backend", "baas", "docs"],
+        choices=["frontend", "backend", "mobile", "baas", "docs"],
         help="With 'stack <id>': fill only this component of the topology (a stack that covers several fills them all). With 'data-access': the component (default backend).",
     )
     _sp.add_argument(

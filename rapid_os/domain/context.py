@@ -1192,6 +1192,11 @@ _TOPOLOGY_TOKEN_MAP = (
             re.IGNORECASE,
         ),
     ),
+    # The mobile topologies are claimed by their id (their pages carry `<!-- rapid-topology: <id> -->`).
+    ("mobile-only", re.compile(r"\bmobile-only\b", re.IGNORECASE)),
+    ("mobile-backend", re.compile(r"(?<!web-)\bmobile-backend\b", re.IGNORECASE)),
+    ("mobile-baas", re.compile(r"\bmobile-baas\b", re.IGNORECASE)),
+    ("web-mobile-backend", re.compile(r"\bweb-mobile-backend\b", re.IGNORECASE)),
 )
 
 

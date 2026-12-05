@@ -18,7 +18,7 @@ SSR_FRONTENDS = frozenset({"nextjs", "nuxt", "sveltekit"})
 # are the only barrier. A frontend the catalog does not know is read as the stricter case.
 SPA_FRONTENDS = frozenset({"react-vite", "vue-vite", "svelte-vite", "angular", "astro"})
 BAAS_PROVIDERS = ("supabase", "firebase")
-DYNAMIC_TOPOLOGIES = frozenset({"fullstack-baas"})
+DYNAMIC_TOPOLOGIES = frozenset({"fullstack-baas", "mobile-baas"})
 
 
 def topology_conditions(stacks: Mapping[str, str]) -> frozenset[str]:
