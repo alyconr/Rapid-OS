@@ -97,7 +97,7 @@ Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla a
 - `production` tiene una aprobación manual en el CI elegido;
 - `wrangler.toml` es TOML válido.
 
-Con las herramientas en el `PATH` también ejecuta `terraform fmt -check`, `terraform init -backend=false` y `terraform validate`, `docker build` (si el daemon responde), `actionlint` y `npx wrangler deploy --dry-run` (si el proyecto depende de `wrangler`). Una herramienta que falta queda `SKIPPED` con el aviso `RAPID1448`. El gate pasa con comprobaciones omitidas, por eso el agente las nombra una a una en la entrega. `verify` nunca ejecuta `terraform plan` ni `apply`: te imprime el comando del plan.
+Con las herramientas en el `PATH` también ejecuta `terraform fmt -check`, `terraform init -backend=false` y `terraform validate`, `docker build` (si el daemon responde y usa contenedores Linux: un Docker Desktop en modo de contenedores Windows no puede construir las imágenes Linux de las plantillas, así que la construcción queda `SKIPPED`), `actionlint` y `npx wrangler deploy --dry-run` (si el proyecto depende de `wrangler`). Una herramienta que falta queda `SKIPPED` con el aviso `RAPID1448`. El gate pasa con comprobaciones omitidas, por eso el agente las nombra una a una en la entrega. `verify` nunca ejecuta `terraform plan` ni `apply`: te imprime el comando del plan.
 
 ## Modo avanzado
 
