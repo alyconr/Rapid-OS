@@ -35,23 +35,23 @@ git --version
 
 ## 2. Method A: Shell installer (recommended)
 
-The installer clones the repository into `~/.rapid-os`, pins stable version `v3.1.1`, and installs a `rapid` executable in `~/.local/bin`:
+The installer clones the repository into `~/.rapid-os`, pins stable version `v3.2.0`, and installs a `rapid` executable in `~/.local/bin`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
 ```
 
 ### What does the installer do?
 1. Checks for `python3` (3.10+) and `git`.
 2. Clones the repository into `$HOME/.rapid-os`.
-3. Checks out stable version `v3.1.1`.
+3. Checks out stable version `v3.2.0`.
 4. Creates a dedicated Python environment in `$HOME/.rapid-os/.venv` and installs Rapid OS into it (Debian/Ubuntu also requires the `python3-venv` package).
 5. Links `~/.local/bin/rapid` to that environment and adds `~/.local/bin` to `~/.bashrc` or `~/.zshrc` if it is not already on PATH.
 6. Removes an `alias rapid=` left in that file by an older installer, saving a `.rapid-os.bak` copy.
 7. Open a new terminal, or run `source ~/.bashrc` (or `source ~/.zshrc`).
 
 :::note Global shortcuts (since 3.2.0)
-At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available across projects. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only when the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Stable version `v3.1.1` does not support `--global`, so it does not prompt; install shortcuts in each project with `rapid init --shortcuts` instead.
+At the end, the installer asks which agents should receive shortcuts in your user directory. Enter yours (for example, `claude`) to make `/rapid-init`, `/rapid-feature`, and the other shortcuts available across projects. This is equivalent to `rapid shortcuts install --global --harness <id>`. The prompt appears only when the installed `rapid` supports `--global` and the terminal is interactive; nothing is installed without your response. Versions before 3.2.0 do not support `--global`, so they do not prompt; with them, install shortcuts in each project with `rapid init --shortcuts` instead.
 :::
 
 :::note Third-party extras (since 3.2.0)
@@ -78,7 +78,7 @@ python3 -m venv ~/.venvs/rapid-env
 source ~/.venvs/rapid-env/bin/activate
 
 # 3. Install Rapid OS from GitHub
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 
 # 4. Check the installation
 rapid --version
@@ -118,7 +118,7 @@ If you selected your agent in the installer's final prompt, open it in your proj
 /rapid-init
 ```
 
-If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, stable version `v3.1.1`, or if you want to version shortcuts with the repository, install them at the project root:
+If you skipped the prompt, run `rapid shortcuts install --global --harness claude` once (replace `claude` with your agent). With VS Code, a version before 3.2.0, or if you want to version shortcuts with the repository, install them at the project root:
 ```bash
 rapid init --shortcuts
 ```

@@ -8,12 +8,63 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
+---
+
+## [3.2.0] - 2026-12-05
+
+Stable release of 3.2 (git tag `v3.2.0`, version `3.2.0`). It is 3.2.0rc7 plus the changes listed under "Changes since 3.2.0rc7" below. The installers, the README and the installation docs now point to `v3.2.0`. If you come from 3.1.x, this is what the 3.2 line brings (the detail is in the 3.2.0rc1 to rc7 entries below):
+
+- **Engineering modes from shortcuts in Claude Code and Codex.** `/rapid-init` and `/rapid-<mode>` (`$rapid-<mode>` in the Codex CLI), installed once for all your projects with `rapid shortcuts install --global`. `rapid next` guides each step: the agent runs `rapid start`, `rapid check` and `rapid finish`, and you run `rapid approve`.
+- **Human gates in your terminal.** `rapid approve`, rejecting, waiving and `rapid finish --merge` show what is decided and ask `[s/N]`. From an agent they are refused with `RAPID1310`, by the missing TTY and by the process tree, which recognizes Claude Code and Codex.
+- **`gate.tests` proves what ran.** Only the `test_command` that Rapid OS runs itself satisfies it (`rapid check --gate gate.tests`, without a command); a combined backend and frontend command is counted per component.
+- **No PASS without the change.** A run whose tree does not differ from where it started does not get PASS (`RAPID1441`).
+- **Bugfix fixes the cause.** A bugfix spec requires `root_cause`, and closing the fix task checks that the run's tests reproduce the bug on the baseline (`RAPID1438`, `RAPID1439`).
+- **Worktrees.** Rapid OS creates the run's worktree and refuses one it did not create (`RAPID1450`); `rapid finish --merge` commits on `rapid/<run>` and merges after your `[s/N]`.
+- **Conversational onboarding.** `rapid setup` and `/rapid-init`: one stack per component, data access, infrastructure services, per-stack architecture with `gate.architecture`, and documents you confirm or leave as assumptions.
+- **Security standards.** `security.md` follows OWASP ASVS 5.0.0, the OWASP Top 10, NIST SSDF and SLSA, with supply-chain settings for pnpm, npm, Yarn and uv; it carries a stamp, `rapid doctor` reports an outdated one (`RAPID1444`) and `rapid setup standards --regenerate` updates it.
+- **`/rapid-deploy`: a deploy mode that generates and verifies, and never deploys.** The agent analyzes the repository, asks your profile (prototype, MVP or corporate), and agrees with you on the platform (AWS, Azure, GCP, Cloudflare and PaaS), the IaC (Terraform) and the CI/CD (GitHub Actions, GitLab CI or Jenkins). `rapid deploy scaffold` writes the artifacts in the run's workspace and `rapid deploy verify` checks them; the pipeline or you deploy after the merge.
+- **Third-party extras, only if you accept them.** The ponytail skill and the CodeGraph MCP (`rapid extras`). With `rapid extras use`, the agent files and the instructions of each engineering mode say what to use them for.
+- **Security workflows per component.** One `rapid-security-<language>.yml` per language, which audits the dependencies in the folder of each component, with each scanner in a job of its own; `rapid setup ci --regenerate` updates them (`RAPID1443`).
+
+### Upgrading from 3.1.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0` (see the README). At the end the installer offers to install the shortcuts for your user; if you accept, do not install them in the project as well (`RAPID1321` reports the duplicates).
+- In each project, run `rapid doctor` and follow what it reports, then `rapid setup standards --regenerate`, `rapid setup ci --regenerate` and `rapid shortcuts install`.
+- A project initialized with 3.1.x has no archetype recorded, so `rapid setup standards --regenerate` has nothing to regenerate, and `rapid doctor` reports `security.md` without ASVS (`RAPID1421`): run `rapid setup set archetype <mvp|corporate> --refresh` first (the previous copies go to `.rapid-os/backups/`).
+- `rapid setup ci --regenerate` writes the workflow of the stacks the project declares: check `.rapid-os/standards/tech-stack.md` first (`rapid init --yes` in 3.1 chose `web-modern` when the scanner suggested nothing).
+- Add `.rapid-os/** -text` to `.gitattributes` (`rapid doctor` warns with `RAPID1436`; `rapid setup finish` adds it once the onboarding has no open decisions). If `.rapid-os/` is already in commits, run `git add --renormalize .rapid-os/` and commit in the copy where `rapid evidence verify` passes.
+- Approving: `rapid approve <gate>` in your own terminal shows what you approve and asks `¿Apruebas <gate>? [s/N]`; only `s` approves, any other answer changes nothing. Rejecting is `rapid approve <gate> --reject --reason "<motivo>"` and waiving `--waive --reason "<motivo>"`, each with its own `[s/N]`; there are no phrases to type.
+- A run still open from 3.1.x keeps its rules. If its `gate.tests` was recorded with a command other than `test_command`, run `rapid check --gate gate.tests` again before `rapid approve`.
+- Existing bugfix specs without `root_cause` stay valid for their run; new ones need it.
+- A project whose `tools` lists several agents and has no `default_harness` no longer falls back to `cursor`: it takes the first one of `tools`, with `RAPID1300`. Set `default_harness` in `.rapid-os/config.json` if you want another one.
+- A project that uses pnpm, npm, Yarn, uv or Bundler adds the settings the stack templates ask for (see 3.2.0rc4, Upgrading from rc3), or semgrep `p/owasp-top-ten` fails the security workflow.
+
+- To get `/rapid-deploy`, run `rapid shortcuts install` again (with `--global` if you installed them that way): there are now 10 shortcuts.
+
+### Upgrading from 3.2.0rc7
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0`.
+- Projects that use extras need nothing else: `rapid next` adds the mode's instructions from their `.rapid-os/config.json`. To get the new CodeGraph rule in the agent files (the worktree has no index, and that is expected), run `rapid extras use codegraph` again.
+
+### Known issues
+- Outside Claude Code there are no hooks, so nothing stops an agent with a shell from writing to `.rapid-os/` directly. In Claude Code the hooks block it on a best-effort basis.
+- Evidence is not signed: records written directly under `.rapid-os/` can look valid.
+- Research during onboarding arrives in 3.3 (H-37).
+- `rapid finish` does not clean up the session (H-35, H-75).
+- The tree fingerprint counts git's LF to CRLF conversion as a code change (H-76).
+- `gate.tests` passes with the integration tests skipped, because `rapid check` does not load `.env` (H-87).
+- The change of a run includes the tracked files that were already modified when it started: they count for `RAPID1441` and `RAPID1442` (H-89). Commit or stash them before `rapid start`.
+- `rapid deploy verify` never runs `terraform plan`: you run it with your credentials. A check whose tool is not on `PATH` is `SKIPPED` and the gate can still pass; the agent lists each one at the hand-over.
+- Keyless CI (OIDC/WIF) in the Terraform templates is wired for GitHub Actions only.
+- `rapid mcp --ide <cursor|antigravity> --scope global` replaces the whole `mcp.json` and drops the `codegraph` entry (the previous file is kept as `.bak`): run `codegraph install` again afterwards.
+- There are no mobile stacks or topologies yet (React Native/Expo, Flutter, native iOS and Android): a mobile project can use the governed modes with the `generic` stack, and `backend-only` for its API.
+
+### Changes since 3.2.0rc7
+
+#### Added
 
 - **The engineering modes use the extras the project has turned on.** With `rapid extras use`, the instructions of `rapid next` in `/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research` and `/rapid-deploy` say what to use CodeGraph and ponytail for in that mode. Examples: the call path to the root cause in a bugfix, the trust boundaries and the callers of sensitive functions in hardening, and a `ponytail-review` of the diff before verifying. In hardening, ponytail never removes a validation or an access control to make the diff smaller. Without `extras` the instructions do not change. Playbooks carry these texts in an optional `extras` block.
 - **CodeGraph in a run's worktree.** The worktree has no index (`.codegraph/` is not versioned). The agent now uses the main checkout's index for the starting code instead of asking you to index the worktree.
 
-### Documentation
+#### Documentation
 
 - The deploy mode guide, the CLI reference and `RAPID1448` say that `rapid deploy verify` skips `docker build` when the Docker daemon runs Windows containers. The Spanish CLI reference translates the `rapid setup standards` entry.
 

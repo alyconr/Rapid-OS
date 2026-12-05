@@ -14,24 +14,24 @@ If you installed Rapid OS with the official script in `$HOME/.rapid-os`:
 ### Windows (PowerShell)
 Run the official installer again. It detects the existing directory and updates the Git tags:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
 ```
 
 Or update manually from the installation directory:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.1.1
+git -C "$HOME\.rapid-os" checkout --detach v3.2.0
 ```
 
 ### Linux and macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.1.1/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
 ```
 
 Or update manually:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.1.1
+git -C "$HOME/.rapid-os" checkout --detach v3.2.0
 ```
 
 ## 2. Upgrade with `pip`
@@ -43,7 +43,7 @@ If Rapid OS is installed in a virtual environment:
 source .venv/bin/activate  # or .venv\Scripts\Activate.ps1 on Windows
 
 # Upgrade from the desired tag
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 ```
 
 ## 3. Upgrade a development installation
@@ -93,3 +93,19 @@ Rapid OS 3.1 adds the intent layer (`rapid start|next|check|...`), `/rapid-<mode
 6. Verify with `rapid doctor`.
 
 See the [Rapid OS v3.1.1 release notes](../release-v3.1.1.md) for details and known limitations.
+
+## 6. From 3.1 to 3.2
+
+1. Reinstall with the official installer from the tag `v3.2.0` (section 1) and check that `rapid --version` says `Rapid OS 3.2.0`.
+2. In each project, run `rapid doctor` and follow what it reports. A project initialized with 3.1 has no archetype recorded: start with `rapid setup set archetype <mvp|corporate> --refresh`, which brings `security.md` and `coding-rules.md` up to date (`RAPID1421`).
+3. Then:
+   ```bash
+   rapid setup standards --regenerate
+   rapid setup ci --regenerate
+   rapid shortcuts install
+   ```
+4. Add `.rapid-os/** -text` to `.gitattributes` if `rapid doctor` reports `RAPID1436`.
+5. Human gates are decided in your own terminal with `[s/N]`: `rapid approve <gate>` approves only with `s`, and rejecting is `rapid approve <gate> --reject --reason "<motivo>"`.
+6. Optional: the installer offers the ponytail skill and the CodeGraph MCP (`[s/N]`). If you install them, turn them on per project with `rapid extras use ponytail codegraph`; see [Third-party extras](../guides/extras.md).
+
+The 3.2.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.2 brings, every upgrade step ("Upgrading from 3.1.x") and the known issues.

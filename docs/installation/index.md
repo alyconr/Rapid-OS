@@ -43,14 +43,14 @@ python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
 
 # Install from the repository or package
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 ```
 
 ---
 
 ## Shortcuts in your user folder
 
-Since version 3.2.0, `rapid shortcuts install --global --harness <id>` installs `/rapid-init` and the other `/rapid-*` shortcuts once for all your projects (Claude Code, Codex, Cursor, and Antigravity; VS Code does not support it: `RAPID1413`), and the installers ask about it at the end if the installed `rapid` supports it. The stable `v3.1.1` version does not have it and its installer does not offer it. Check the result in [Verification](./verification.md) (`RAPID1414` if `rapid` is not on the `PATH`).
+Since version 3.2.0, `rapid shortcuts install --global --harness <id>` installs `/rapid-init` and the other `/rapid-*` shortcuts once for all your projects (Claude Code, Codex, Cursor, and Antigravity; VS Code does not support it: `RAPID1413`), and the installers ask about it at the end if the installed `rapid` supports it. Versions before 3.2.0 do not have it and their installers do not offer it. Check the result in [Verification](./verification.md) (`RAPID1414` if `rapid` is not on the `PATH`).
 
 ## Third-party extras
 
@@ -59,7 +59,7 @@ Since 3.2.0 the installers can also install, only if you answer `s`, the **ponyt
 ## Difference between Stable and Development versions
 
 :::info Installation channels
-- **Stable version (`v3.1.1`):** Pinned to the official tag [`v3.1.1`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.1.1). Recommended for production and development teams.
+- **Stable version (`v3.2.0`):** Pinned to the official tag [`v3.2.0`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.2.0). Recommended for production and development teams.
 - **Development version (`main`):** Obtained by checking out the `main` branch under active development. Contains the latest features before formal packaging.
 :::
 

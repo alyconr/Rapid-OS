@@ -43,14 +43,14 @@ python -m venv .venv
 source .venv/bin/activate  # En Windows: .venv\Scripts\Activate.ps1
 
 # Instalar desde el repositorio o paquete
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.1.1
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
 ```
 
 ---
 
 ## Shortcuts en tu carpeta de usuario
 
-Desde la versión 3.2.0, `rapid shortcuts install --global --harness <id>` instala `/rapid-init` y los demás `/rapid-*` una vez para todos tus proyectos (Claude Code, Codex, Cursor y Antigravity; VS Code no lo admite: `RAPID1413`), y los instaladores lo preguntan al terminar si el `rapid` instalado lo tiene. La versión estable `v3.1.1` no lo tiene y su instalador no lo ofrece. Comprueba el resultado en [Verificación](./verification.md) (`RAPID1414` si `rapid` no está en el `PATH`).
+Desde la versión 3.2.0, `rapid shortcuts install --global --harness <id>` instala `/rapid-init` y los demás `/rapid-*` una vez para todos tus proyectos (Claude Code, Codex, Cursor y Antigravity; VS Code no lo admite: `RAPID1413`), y los instaladores lo preguntan al terminar si el `rapid` instalado lo tiene. Las versiones anteriores a 3.2.0 no lo tienen y sus instaladores no lo ofrecen. Comprueba el resultado en [Verificación](./verification.md) (`RAPID1414` si `rapid` no está en el `PATH`).
 
 ## Extras de terceros
 
@@ -59,7 +59,7 @@ Desde 3.2.0 los instaladores también pueden instalar, solo si respondes `s`, la
 ## Diferencia entre versión Estable y Desarrollo
 
 :::info Canales de instalación
-- **Versión Estable (`v3.1.1`):** Pinned al tag oficial [`v3.1.1`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.1.1). Recomendada para producción y equipos de desarrollo.
+- **Versión Estable (`v3.2.0`):** Pinned al tag oficial [`v3.2.0`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.2.0). Recomendada para producción y equipos de desarrollo.
 - **Versión de Desarrollo (`main`):** Obtenida mediante checkout de la rama `main` en desarrollo activo. Contiene las últimas características antes de su empaquetado formal.
 :::
 
