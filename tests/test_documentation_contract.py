@@ -674,6 +674,11 @@ class DocumentationContractTests(unittest.TestCase):
                 self.assertIn("extras install ponytail", script)
                 self.assertIn("extras install codegraph", script)
                 self.assertNotIn("extras install ponytail codegraph", script)  # one question, one command
+                # A failed step repeats the harnesses chosen, not a literal placeholder to fill in.
+                self.assertNotIn("<id>' later", script)
+        self.assertIn('is_yes "$RAPID_ANSWER"', install_sh)
+        self.assertIn("[sS]|[sS][iI]|[yY]|[yY][eE][sS]", install_sh)
+        self.assertEqual(install_ps1.count('-match "^(s|si|y|yes)$"'), 2)
         self.assertIn('[ "$HAS_TTY" -eq 1 ] && [ -n "$HARNESS_ARGS" ]', install_sh)
         self.assertIn("$HasExtras -and $HarnessArgs.Count -gt 0", install_ps1)
         # PowerShell reads "$Chosen?" as a variable named `Chosen?` (empty), so the prompt said "para  [s/N]".

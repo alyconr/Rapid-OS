@@ -27,16 +27,16 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (Test-Path (Join-Path $InstallDir ".git")) {
-    Write-Host "🔄 Fetching tags and checking out Rapid OS $RapidVersion in $InstallDir..."
-    git -C $InstallDir fetch --tags --force origin; Assert-LastExit "git fetch"
-    git -C $InstallDir checkout --detach $RapidVersion; Assert-LastExit "git checkout $RapidVersion"
+    Write-Host "🔄 Fetching and checking out Rapid OS $RapidVersion in $InstallDir..."
+    git -C $InstallDir fetch --quiet --force --no-tags origin "refs/tags/${RapidVersion}:refs/tags/${RapidVersion}"; Assert-LastExit "git fetch"
+    git -C $InstallDir -c advice.detachedHead=false checkout --detach $RapidVersion --quiet; Assert-LastExit "git checkout $RapidVersion"
 } elseif (Test-Path $InstallDir) {
     Write-Error "$InstallDir already exists and is not a Git repository. Remove or rename it, or install via 'pip install .'."
 } else {
     Write-Host "⬇️ Cloning Rapid OS repository and checking out $RapidVersion..."
-    git clone $RepoUrl $InstallDir; Assert-LastExit "git clone"
-    git -C $InstallDir fetch --tags --force origin; Assert-LastExit "git fetch"
-    git -C $InstallDir checkout --detach $RapidVersion; Assert-LastExit "git checkout $RapidVersion"
+    git clone --quiet $RepoUrl $InstallDir; Assert-LastExit "git clone"
+    git -C $InstallDir fetch --quiet --force --no-tags origin "refs/tags/${RapidVersion}:refs/tags/${RapidVersion}"; Assert-LastExit "git fetch"
+    git -C $InstallDir -c advice.detachedHead=false checkout --detach $RapidVersion --quiet; Assert-LastExit "git checkout $RapidVersion"
 }
 
 # Keep the private environment and the launcher folder out of `git status` in the checkout.
@@ -86,7 +86,7 @@ if ($ProfilePath -and (Test-Path $ProfilePath) -and (Select-String -Path $Profil
 
 $Installed = & (Join-Path $BinDir "rapid.exe") --version; Assert-LastExit "rapid --version"
 Write-Host "✅ $Installed installed at $BinDir\rapid.exe" -ForegroundColor Green
-Write-Host "👉 Open a new terminal before using 'rapid'. Launch your coding agent (claude, codex, cursor...) from a terminal where 'rapid --version' works."
+Write-Host "👉 Terminals and coding agents that were already open do not see the new PATH: open a new terminal (and restart your agent: claude, codex, cursor...) and check 'rapid --version' there."
 
 # Opt-in, never by default and never without a terminal: /rapid-init and the /rapid-<mode>
 # shortcuts in your user-level skills folder, so they work in every project without a per-project
@@ -101,7 +101,7 @@ if (-not $HasGlobal) {
     if ($Harnesses -and $Harnesses.Trim()) {
         foreach ($H in ($Harnesses -split "[,\s]+" | Where-Object { $_ })) { $HarnessArgs += @("--harness", $H) }
         & (Join-Path $BinDir "rapid.exe") shortcuts install --global @HarnessArgs
-        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install the shortcuts; run 'rapid shortcuts install --global --harness <id>' later." }
+        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install the shortcuts; run 'rapid shortcuts install --global $($HarnessArgs -join ' ')' later." }
     }
 } else {
     Write-Host "Tip: 'rapid shortcuts install --global --harness claude' installs /rapid-init and the /rapid-* shortcuts for all your projects."
@@ -114,14 +114,14 @@ $HasExtras = $HasGlobal -and ((& (Join-Path $BinDir "rapid.exe") extras --help 2
 if ($HasExtras -and $HarnessArgs.Count -gt 0) {
     $Chosen = (($HarnessArgs | Where-Object { $_ -ne "--harness" }) -join ",")
     $Answer = Read-Host "¿Instalar la skill ponytail para ${Chosen}? [s/N]"
-    if ($Answer.Trim() -eq "s") {
+    if ($Answer.Trim() -match "^(s|si|y|yes)$") {
         & (Join-Path $BinDir "rapid.exe") extras install ponytail @HarnessArgs
-        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install ponytail; run 'rapid extras install ponytail --harness <id>' later." }
+        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install ponytail; run 'rapid extras install ponytail $($HarnessArgs -join ' ')' later." }
     }
     $Answer = Read-Host "¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para ${Chosen}? [s/N]"
-    if ($Answer.Trim() -eq "s") {
+    if ($Answer.Trim() -match "^(s|si|y|yes)$") {
         & (Join-Path $BinDir "rapid.exe") extras install codegraph @HarnessArgs
-        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph --harness <id>' later." }
+        if ($LASTEXITCODE -ne 0) { Write-Host "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph $($HarnessArgs -join ' ')' later." }
     }
 } elseif ($HasExtras -and ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected)) {
     Write-Host "Tip: 'rapid extras install ponytail --harness claude' and 'rapid extras install codegraph --harness claude' add the ponytail skill and the CodeGraph MCP (optional)."

@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`rapid extras install codegraph` failed on Windows when CodeGraph was already installed.** npm reinstalled the same version and could not replace files that the CodeGraph MCP server of an open agent holds (`EBUSY`). Rapid OS now skips npm when `codegraph --version` reports the pinned version, and only registers the targets.
+- **A failed npm step showed `exit 4294963214`.** Windows exit codes are shown signed (`-4082`), and an `EBUSY`/`EPERM` exit says to close the agents that run the CodeGraph MCP server.
+- **The installers' retry hints said `--harness <id>`.** They repeat the harnesses you chose.
+- **The installers listed every tag of the repository.** They fetch only the pinned tag, quietly, and the checkout no longer prints Git's detached-HEAD advice.
+- **The extras questions of the installers accepted only `s`.** They accept `s`, `si`, `y` and `yes`, in any case.
+- **`install.ps1` said to open a new terminal even when `rapid` already worked in that window.** It now says that terminals and agents opened before the install do not see the new `PATH`.
+
 ---
 
 ## [3.2.0] - 2026-12-05
