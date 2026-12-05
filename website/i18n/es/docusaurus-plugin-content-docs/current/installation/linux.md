@@ -39,16 +39,16 @@ git --version
 
 ## 2. Método A: Instalador automático Shell (Recomendado)
 
-El script de instalación clona el repositorio en `~/.rapid-os`, fija la versión estable `v3.2.0` e instala un ejecutable `rapid` en `~/.local/bin`:
+El script de instalación clona el repositorio en `~/.rapid-os`, fija la versión estable `v3.2.1` e instala un ejecutable `rapid` en `~/.local/bin`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.1/install.sh | bash
 ```
 
 ### ¿Qué realiza el instalador?
 1. Verifica la existencia de `python3` (3.10+) y `git`.
 2. Clona el repositorio en `$HOME/.rapid-os`.
-3. Hace checkout seguro de la versión `v3.2.0`.
+3. Hace checkout seguro de la versión `v3.2.1`.
 4. Crea un entorno de Python propio en `$HOME/.rapid-os/.venv` e instala Rapid OS en él (en Debian/Ubuntu necesita el paquete `python3-venv`).
 5. Enlaza `~/.local/bin/rapid` a ese entorno y, si `~/.local/bin` no está en tu PATH, lo añade a `~/.bashrc` o `~/.zshrc`.
 6. Si un instalador anterior dejó un `alias rapid=` en ese archivo, lo quita (con copia `.rapid-os.bak`).
@@ -84,7 +84,7 @@ python3 -m venv ~/.venvs/rapid-env
 source ~/.venvs/rapid-env/bin/activate
 
 # 3. Instalar Rapid OS desde GitHub
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.2.1
 
 # 4. Comprobar instalación
 rapid --version
