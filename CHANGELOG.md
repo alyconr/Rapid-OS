@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.2.1] - 2026-12-05
+
+Patch release of 3.2 (git tag `v3.2.1`, version `3.2.1`): fixes for the installers and for `rapid extras install codegraph` on Windows. The installers, the README and the installation docs now point to `v3.2.1`.
+
+### Upgrading from 3.2.0
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.1`. Nothing changes in projects.
+- If CodeGraph 1.6.7 is already installed, `rapid extras install codegraph` no longer runs npm, so you do not need to close your agents first.
+
 ### Fixed
 
 - **`rapid extras install codegraph` failed on Windows when CodeGraph was already installed.** npm reinstalled the same version and could not replace files that the CodeGraph MCP server of an open agent holds (`EBUSY`). Rapid OS now skips npm when `codegraph --version` reports the pinned version, and only registers the targets.

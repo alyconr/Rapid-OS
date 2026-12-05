@@ -14,24 +14,24 @@ If you installed Rapid OS with the official script in `$HOME/.rapid-os`:
 ### Windows (PowerShell)
 Run the official installer again. It detects the existing directory and updates the Git tags:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.1/install.ps1 | iex
 ```
 
 Or update manually from the installation directory:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.2.0
+git -C "$HOME\.rapid-os" checkout --detach v3.2.1
 ```
 
 ### Linux and macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.2.1/install.sh | bash
 ```
 
 Or update manually:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.2.0
+git -C "$HOME/.rapid-os" checkout --detach v3.2.1
 ```
 
 ## 2. Upgrade with `pip`
@@ -43,7 +43,7 @@ If Rapid OS is installed in a virtual environment:
 source .venv/bin/activate  # or .venv\Scripts\Activate.ps1 on Windows
 
 # Upgrade from the desired tag
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.2.0
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.2.1
 ```
 
 ## 3. Upgrade a development installation
@@ -96,7 +96,7 @@ See the [Rapid OS v3.1.1 release notes](../release-v3.1.1.md) for details and kn
 
 ## 6. From 3.1 to 3.2
 
-1. Reinstall with the official installer from the tag `v3.2.0` (section 1) and check that `rapid --version` says `Rapid OS 3.2.0`.
+1. Reinstall with the official installer from the tag `v3.2.1` (section 1) and check that `rapid --version` says `Rapid OS 3.2.1`.
 2. In each project, run `rapid doctor` and follow what it reports. A project initialized with 3.1 has no archetype recorded: start with `rapid setup set archetype <mvp|corporate> --refresh`, which brings `security.md` and `coding-rules.md` up to date (`RAPID1421`).
 3. Then:
    ```bash
