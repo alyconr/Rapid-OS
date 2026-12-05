@@ -41,5 +41,14 @@
     "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y muestra la tabla de findings con id, CWE, vector CVSS v4.0, severidad y regla standard_ref.",
     "done": "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar.",
     "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree."
+  },
+  "extras": {
+    "codegraph": {
+      "author_spec": "Con CodeGraph: usa codegraph_explore para mapear las fronteras de confianza: las entradas (rutas HTTP, CLI, colas, archivos subidos), dónde se validan, y quién llama a las funciones sensibles (autenticación y autorización, consultas a la base de datos, ejecución de comandos, deserialización, criptografía, lectura de secretos). Cita cada hallazgo con su archivo:línea.",
+      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Comprueba que el control llega a todos los llamadores de la función sensible, no solo al del hallazgo. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+    },
+    "ponytail": {
+      "implement_task": "Con ponytail: en hardening el cambio mínimo es el que cierra el hallazgo completo, con su test; nunca quites ni simplifiques una validación, un control de acceso o un manejo de errores para que el diff sea menor. Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+    }
   }
 }

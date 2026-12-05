@@ -87,6 +87,21 @@ The rules state that Rapid OS's specs, gates, tests and evidence win over ponyta
 
 `codegraph init` builds the project's index in `.codegraph/`. Rapid OS never runs it: indexing your code is your decision. The index is local and is rebuilt by `codegraph init`, so `rapid extras use codegraph` adds `.codegraph/` to the project's `.gitignore`. If the project has no `.gitignore`, Rapid OS does not create one; add the line yourself.
 
+### In the engineering modes
+
+The section above applies to everything the agent does. Each governed mode also adds, in the instructions of `rapid next`, what to use each extra for in that mode. It only does that when the project lists the extra in `extras`:
+
+| Mode | CodeGraph (`codegraph_explore`) | ponytail |
+| :--- | :--- | :--- |
+| `/rapid-feature` | Where the feature fits (modules, symbols, callers) for `affected_paths`; the code and callers of a symbol before editing it. | Review the run's diff with `ponytail-review` before verifying. |
+| `/rapid-bugfix` | The call path from the symptom to the cause, cited in `root_cause`; the other callers the fix must not break. | Same review with `ponytail-review`. |
+| `/rapid-refactor` | Who calls what you refactor and whether tests cover it; a task to cover it first if they do not. | `ponytail-audit` to find what is left over, then the `ponytail-review` review. |
+| `/rapid-hardening` | The trust boundaries: inputs, where they are validated, and who calls the sensitive functions (auth, database queries, commands, deserialization, crypto, secrets); the control must reach every caller. | The minimal change is the one that closes the whole finding, with its test. It never removes or simplifies a validation, an access control or error handling to make the diff smaller. Then the `ponytail-review` review. |
+| `/rapid-research` | Answers about the code, each cited with its `file:line`. | — |
+| `/rapid-deploy` | The code facts of the plan (it already used CodeGraph without `extras`). | Only the artifacts and resources the plan asks for. |
+
+Runs with an isolated workspace work in a worktree beside the project (`<project>-<run-id>`). `.codegraph/` is not versioned, so the worktree has no index, and that is expected. The agent queries the main checkout's index (`projectPath`) to understand the starting code and reads the files it changes in the worktree, because the index does not see those changes.
+
 ## Updating and removing
 
 - A new version of Rapid OS can bring a newer copy of ponytail or a newer CodeGraph version. `rapid doctor` reports an outdated ponytail with `RAPID1324`, and `rapid extras list` shows the CodeGraph CLI as `outdated`. Run `rapid extras install <extra> --harness <id>` again.

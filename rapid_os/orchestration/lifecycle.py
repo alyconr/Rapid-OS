@@ -18,6 +18,7 @@ from typing import Any, Sequence
 from rapid_os.adapters.architecture_files import has_architecture_rule
 from rapid_os.adapters.architecture_files import load_config as load_architecture_rules
 from rapid_os.adapters.eval_registry import EvalRegistry
+from rapid_os.adapters.extras import project_extras
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
 from rapid_os.adapters.project_snapshot import resolve_project_snapshot_path, write_project_snapshot
 from rapid_os.adapters.run_registry import RunRegistry
@@ -437,6 +438,12 @@ def _unconfirmed_docs(project_root: Path, project_rapid_dir: Path, templates_dir
     return tuple({"id": doc.id, "file": doc.bank.file} for doc in docs.managed.values() if doc.unconfirmed_draft)
 
 
+def _playbook(mode: str, project_rapid_dir: Path, templates_dir: Path | None, config_file: Path | None = None):
+    """The mode's playbook with the instructions of the third-party extras the project uses."""
+    config = load_project_config(config_file or (project_rapid_dir / "config.json"))
+    return load_playbook(mode, templates_dir=templates_dir, extras=project_extras(config))
+
+
 def _reports_unconfirmed_docs(execute):
     """Every action of `rapid start` and `rapid next` says which drafts no person has confirmed."""
 
@@ -521,7 +528,7 @@ def execute_start(
             except Exception:
                 pass
 
-    playbook = load_playbook(mode, templates_dir=templates_dir)
+    playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
 
     # A run's changes are observed with git: without it the run could never pass.
     if not resume:
@@ -980,7 +987,7 @@ def execute_next(
 
     if not sess or not sess.active_run_id:
         mode = "feature"
-        playbook = load_playbook(mode, templates_dir=templates_dir)
+        playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
         action = _author_spec_action(mode, playbook, project_root, project_rapid_dir, templates_dir)
         return 0, action
 
@@ -992,11 +999,11 @@ def execute_next(
         current_state = run_reg.get_state(sess.active_run_id)
     except Exception:
         mode = sess.mode or "feature"
-        playbook = load_playbook(mode, templates_dir=templates_dir)
+        playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
         action = _author_spec_action(mode, playbook, project_root, project_rapid_dir, templates_dir)
         return 0, action
 
-    playbook = load_playbook(sess.mode, templates_dir=templates_dir)
+    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file)
     ev_records = evidence_reg.list(sess.active_run_id)
     evaluator = run_evaluator(contract)
 
@@ -1050,7 +1057,7 @@ def execute_next(
     if action.kind == ActionKind.DONE:
         # The session still points at the run that ended: the next thing is the next open story of
         # the brief (the same `author_spec` + `seed` a project without a session gets).
-        offered = _author_spec_action("feature", load_playbook("feature", templates_dir=templates_dir),
+        offered = _author_spec_action("feature", _playbook("feature", project_rapid_dir, templates_dir, config_file),
                                       project_root, project_rapid_dir, templates_dir)
         if offered.seed:
             return 0, replace(
@@ -1090,7 +1097,7 @@ def execute_finish(
     contract = run_reg.get_contract(run_id)
     evaluator = run_evaluator(contract)
     current_state = run_reg.get_state(run_id)
-    playbook = load_playbook(sess.mode, templates_dir=templates_dir)
+    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file)
 
     cfg = config_file or (project_rapid_dir / "config.json")
     project_cfg = load_project_config(cfg)

@@ -31,5 +31,15 @@
     "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
     "done": "El ciclo de ejecución ha concluido.",
     "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento."
+  },
+  "extras": {
+    "codegraph": {
+      "author_spec": "Con CodeGraph: usa codegraph_explore con los símbolos a refactorizar para ver quién los llama (cada llamador es un comportamiento que el refactor debe conservar) y si hay tests que los cubran; si el radio de impacto no tiene tests, añade una tarea para cubrirlo antes de cambiarlo.",
+      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+    },
+    "ponytail": {
+      "author_spec": "Con ponytail: si el alcance lo pide, usa la skill ponytail-audit para encontrar lo que sobra (código muerto, duplicado o capas sin uso) y llévalo a scope.",
+      "implement_task": "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+    }
   }
 }
