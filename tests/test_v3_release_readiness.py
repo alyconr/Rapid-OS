@@ -18,9 +18,10 @@ from rapid_os.cli.main import create_parser
 from rapid_os.core.paths import resolve_paths
 from rapid_os.domain.validation import validate_project
 
-VERSION = "3.1.1"  # latest stable release: installers, README, release notes
-PACKAGE_VERSION = "3.2.0rc7"  # rapid_os.__version__ on the release candidate
-INSTALLER_TAG = "v3.2.0-rc.7"  # tag the installers pin; README and docs keep the stable VERSION until the final release
+VERSION = "3.2.0"  # latest stable release: README and installation docs
+PACKAGE_VERSION = "3.2.0"  # rapid_os.__version__
+INSTALLER_TAG = "v3.2.0"  # tag the installers pin
+NOTES_VERSION = "3.1.1"  # last release with its own notes page and checklist in docs/; 3.2.0's notes are its CHANGELOG entry
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -626,7 +627,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             REPO_ROOT / "docs" / "architecture" / "rapid-os-v3.md",
             REPO_ROOT / "docs" / "architecture" / "rapid-os-v2.md",
             REPO_ROOT / "docs" / "release-v3.0.0.md",
-            REPO_ROOT / "docs" / f"release-v{VERSION}.md",
+            REPO_ROOT / "docs" / f"release-v{NOTES_VERSION}.md",
             REPO_ROOT / "docs" / "release-checklist.md",
         ]
         for doc_path in required_docs:
@@ -717,7 +718,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
         self.assertNotRegex(getting_started_text, r"\bv?\d+\.\d+\.\d+\b", "getting-started must not pin a version")
 
         # 5. Release notes do not claim zero optional network/runtime dependencies
-        for notes_name in ("release-v3.0.0.md", f"release-v{VERSION}.md"):
+        for notes_name in ("release-v3.0.0.md", f"release-v{NOTES_VERSION}.md"):
             release_notes_text = (REPO_ROOT / "docs" / notes_name).read_text(encoding="utf-8")
             self.assertNotIn("No Network or External Runtime Dependencies", release_notes_text, notes_name)
             self.assertIn("Node.js", release_notes_text, notes_name)
@@ -729,18 +730,18 @@ class V3ReleaseReadinessTests(unittest.TestCase):
         )
         self.assertIn(
             "The governance core still uses only the Python standard library",
-            (REPO_ROOT / "docs" / f"release-v{VERSION}.md").read_text(encoding="utf-8"),
+            (REPO_ROOT / "docs" / f"release-v{NOTES_VERSION}.md").read_text(encoding="utf-8"),
         )
 
         # 6. Release checklist enforces pre-tag build, wheel/sdist, CI matrix, and installer gates
         checklist_text = (REPO_ROOT / "docs" / "release-checklist.md").read_text(encoding="utf-8")
         for required_gate in (
             "python -m build",
-            f"dist/rapid_os-{VERSION}-py3-none-any.whl",
-            f"dist/rapid_os-{VERSION}.tar.gz",
+            f"dist/rapid_os-{NOTES_VERSION}-py3-none-any.whl",
+            f"dist/rapid_os-{NOTES_VERSION}.tar.gz",
             "clean wheel installation succeeds",
             "declared Python versions (`3.10`, `3.11`, `3.12`, `3.13`) are green in CI",
-            f"stable installer resolves exact `v{VERSION}` tag",
+            f"stable installer resolves exact `v{NOTES_VERSION}` tag",
             "stable installation docs do not track `main`",
         ):
             self.assertIn(required_gate, checklist_text)
@@ -751,7 +752,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             "--spec-file -",
         ):
             self.assertIn(smoke, checklist_text)
-        self.assertIn(f"Release Version**: `{VERSION}`", (REPO_ROOT / "docs" / f"release-v{VERSION}.md").read_text(encoding="utf-8"))
+        self.assertIn(f"Release Version**: `{NOTES_VERSION}`", (REPO_ROOT / "docs" / f"release-v{NOTES_VERSION}.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

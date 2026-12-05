@@ -158,7 +158,7 @@ class DocumentationContractTests(unittest.TestCase):
     def test_stable_vs_development_installation_distinct(self):
         """Installation docs clearly distinguish stable release from development checkout."""
         install_index = (DOCS / "installation" / "index.md").read_text(encoding="utf-8")
-        self.assertIn("v3.1.1", install_index)
+        self.assertIn("v3.2.0", install_index)
         self.assertIn("main", install_index)
         self.assertIn("Stable", install_index)
         self.assertIn("Development", install_index)
