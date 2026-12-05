@@ -52,5 +52,13 @@
     "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y recuerda a la persona los secretos que debe cargar y los comandos de action.deploy.person_commands antes del primer despliegue.",
     "done": "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar. El despliegue lo hace el pipeline tras el merge, o la persona.",
     "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree."
+  },
+  "extras": {
+    "codegraph": {
+      "implement_task": "Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+    },
+    "ponytail": {
+      "implement_task": "Con ponytail: genera solo los artefactos y recursos que pide el plan; no añadas servicios, entornos ni pasos de pipeline que el plan no nombra."
+    }
   }
 }

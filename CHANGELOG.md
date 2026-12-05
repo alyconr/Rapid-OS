@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The engineering modes use the extras the project has turned on.** With `rapid extras use`, the instructions of `rapid next` in `/rapid-feature`, `/rapid-bugfix`, `/rapid-refactor`, `/rapid-hardening`, `/rapid-research` and `/rapid-deploy` say what to use CodeGraph and ponytail for in that mode. Examples: the call path to the root cause in a bugfix, the trust boundaries and the callers of sensitive functions in hardening, and a `ponytail-review` of the diff before verifying. In hardening, ponytail never removes a validation or an access control to make the diff smaller. Without `extras` the instructions do not change. Playbooks carry these texts in an optional `extras` block.
+- **CodeGraph in a run's worktree.** The worktree has no index (`.codegraph/` is not versioned). The agent now uses the main checkout's index for the starting code instead of asking you to index the worktree.
+
 ### Documentation
 
 - The deploy mode guide, the CLI reference and `RAPID1448` say that `rapid deploy verify` skips `docker build` when the Docker daemon runs Windows containers. The Spanish CLI reference translates the `rapid setup standards` entry.

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Sequence
 
 from rapid_os.core.paths import resolve_paths
 from rapid_os.orchestration.actions import ActionKind
@@ -57,8 +57,11 @@ def _find_mode_file(mode: str, templates_dir: Path | None = None) -> Path | None
     return None
 
 
-def load_playbook(mode: str, templates_dir: Path | None = None) -> Playbook:
-    """Load and validate an orchestration playbook from templates/modes/<mode>.json."""
+def load_playbook(mode: str, templates_dir: Path | None = None, extras: Sequence[str] = ()) -> Playbook:
+    """Load and validate an orchestration playbook from templates/modes/<mode>.json.
+
+    `extras` are the third-party extras the project uses: their texts in the playbook's `extras` are appended
+    to the instructions of each action."""
     if not isinstance(mode, str) or not mode.strip():
         raise PlaybookError("Mode identifier must be a non-empty string.")
 
@@ -112,6 +115,25 @@ def load_playbook(mode: str, templates_dir: Path | None = None) -> Playbook:
         )
 
     norm_instructions = {str(k): str(v) for k, v in instructions.items()}
+
+    # `extras`: per third-party extra (codegraph, ponytail), text appended to an action's instructions only
+    # when the project uses that extra (`extras` in .rapid-os/config.json, see `rapid extras use`).
+    extra_texts = data.get("extras", {})
+    if not isinstance(extra_texts, Mapping) or not all(
+        isinstance(by_kind, Mapping) and all(isinstance(text, str) for text in by_kind.values())
+        for by_kind in extra_texts.values()
+    ):
+        raise PlaybookError("Playbook 'extras' must map each extra to a mapping of action kind to text.", path=path)
+    for name, by_kind in extra_texts.items():
+        for kind in by_kind:
+            try:
+                ActionKind.coerce(kind)
+            except ValueError as exc:
+                raise PlaybookError(f"Playbook 'extras.{name}': {exc}", path=path) from exc
+    for name in extras:
+        for kind, text in extra_texts.get(name, {}).items():
+            base = norm_instructions.get(kind, "")
+            norm_instructions[kind] = f"{base} {text}".strip()
 
     return Playbook(
         schema_version=int(schema_version),

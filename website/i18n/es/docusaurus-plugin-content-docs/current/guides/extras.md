@@ -87,6 +87,21 @@ Las reglas dicen que las specs, gates, tests y evidencia de Rapid OS mandan sobr
 
 `codegraph init` construye el índice del proyecto en `.codegraph/`. Rapid OS nunca lo ejecuta: indexar tu código lo decides tú. El índice es local y `codegraph init` lo reconstruye, así que `rapid extras use codegraph` añade `.codegraph/` al `.gitignore` del proyecto. Si el proyecto no tiene `.gitignore`, Rapid OS no lo crea; añade tú la línea.
 
+### En los modos de ingeniería
+
+La sección anterior vale para todo lo que hace el agente. Además, cada modo gobernado añade en las instrucciones de `rapid next` para qué usar cada extra en ese modo. Solo lo hace si el proyecto incluye el extra en `extras`:
+
+| Modo | CodeGraph (`codegraph_explore`) | ponytail |
+| :--- | :--- | :--- |
+| `/rapid-feature` | Dónde encaja la funcionalidad (módulos, símbolos, llamadores) para `affected_paths`; el código y los llamadores de un símbolo antes de editarlo. | Revisar el diff del run con `ponytail-review` antes de verificar. |
+| `/rapid-bugfix` | El camino de llamadas del síntoma a la causa, citado en `root_cause`; los demás llamadores que la corrección no debe romper. | La misma revisión con `ponytail-review`. |
+| `/rapid-refactor` | Quién llama a lo que refactorizas y si hay tests que lo cubran; si no los hay, una tarea para cubrirlo antes. | `ponytail-audit` para encontrar lo que sobra, y después la revisión con `ponytail-review`. |
+| `/rapid-hardening` | Las fronteras de confianza: las entradas, dónde se validan y quién llama a las funciones sensibles (autenticación, consultas, comandos, deserialización, criptografía, secretos); el control debe llegar a todos los llamadores. | El cambio mínimo es el que cierra el hallazgo completo, con su test. Nunca quita ni simplifica una validación, un control de acceso o un manejo de errores para que el diff sea menor. Después, la revisión con `ponytail-review`. |
+| `/rapid-research` | Respuestas sobre el código, cada una citada con su `archivo:línea`. | — |
+| `/rapid-deploy` | Los hechos del código del plan (ya usaba CodeGraph sin `extras`). | Solo los artefactos y recursos que pide el plan. |
+
+Los runs con workspace aislado trabajan en un worktree junto al proyecto (`<proyecto>-<run-id>`). `.codegraph/` no se versiona, así que el worktree no tiene índice, y es lo esperado. El agente consulta el índice del checkout principal (`projectPath`) para entender el código de partida y lee en el worktree los archivos que cambia, porque el índice no ve esos cambios.
+
 ## Actualizar y quitar
 
 - Una versión nueva de Rapid OS puede traer una copia más reciente de ponytail o una versión más reciente de CodeGraph. `rapid doctor` informa un ponytail desactualizado con `RAPID1324`, y `rapid extras list` muestra la CLI de CodeGraph como `outdated`. Vuelve a ejecutar `rapid extras install <extra> --harness <id>`.
