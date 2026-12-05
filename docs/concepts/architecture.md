@@ -95,6 +95,7 @@ The onboarding's `docs/ARCHITECTURE.md` document requires the **Modules**, **Dep
 | C# | `using` and the `.csproj` references (`ProjectReference` and `PackageReference`) |
 | Rust | `use` (with `crate::`, `super::`, and `self::`) |
 | PHP | `use` |
+| Dart | `import` and `export` (relative and `package:`; `package:<namespace_root>/...` is `lib/...`) |
 | Ruby | there are no imports to read: it delegates to `bin/packwerk check` |
 
 The violations are:

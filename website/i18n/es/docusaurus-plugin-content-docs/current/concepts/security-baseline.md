@@ -71,8 +71,9 @@ El manifiesto y el lockfile están en la carpeta de cada componente. Con la topo
 | Python | `pyproject.toml` sin lock | `pip install .` y después `pip-audit --skip-editable` |
 | TypeScript | `pnpm-lock.yaml`, `package-lock.json` o `yarn.lock` | `pnpm audit --audit-level high`, `npm audit --audit-level=high` o `yarn npm audit --all --recursive --severity high`, tras instalar con el lockfile. La versión de pnpm sale de `packageManager` en el `package.json` de esa carpeta (pnpm 10 si no lo tiene). |
 | Go, Rust, Ruby, .NET, PHP | `go.mod`, `Cargo.lock`, `Gemfile.lock`, un `.sln`/`.slnx`/`.csproj`, `composer.lock` | `govulncheck`, `cargo audit`, `bundle-audit`, `dotnet package list --vulnerable`, `composer audit` |
+| Dart (Flutter) | `pubspec.lock` | `osv-scanner scan -L pubspec.lock` (OSV-Scanner 2.7.1, descargado con su suma de comprobación verificada) |
 
-Java y Kotlin usan la revisión de dependencias de GitHub en los pull requests, que cubre todo el repositorio.
+Java y Kotlin usan la revisión de dependencias de GitHub en los pull requests, que cubre todo el repositorio. El grafo de dependencias de GitHub no cubre pub, así que Dart usa OSV-Scanner.
 
 En Python, pip-audit escribe su resultado en JSON y el paso siguiente, `Avisos de pip-audit (cada uno una vez)`, muestra cada aviso una sola vez, en el log y en el resumen del job (paquete, versión, aviso, alias, corregido en). pip-audit 2.10.1 con su servicio por defecto (PyPI) devuelve el mismo aviso más de una vez: con starlette 0.50.0 su JSON trae `PYSEC-2026-161` dos veces, con los mismos alias, y dice `Found 10 known vulnerabilities` para 5 avisos distintos (H-86). El resumen dice cuántos contó pip-audit. El job sigue fallando ante cualquier vulnerabilidad, con el código de salida de pip-audit.
 

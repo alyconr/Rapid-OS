@@ -64,6 +64,7 @@ CI_LANGUAGE_BY_STACK: Mapping[str, str] = {
     "kotlin-spring-boot": "kotlin",
     "php-laravel": "php",
     "expo": "typescript",
+    "flutter": "dart",
     # The language of the provider's functions and of the tests of its rules.
     "supabase": "typescript",
     "firebase": "typescript",
@@ -80,9 +81,10 @@ _SCANNED_CI_LANGUAGES: Mapping[str, str] = {
     "java": "java",
     "kotlin": "kotlin",
     "php": "php",
+    "dart": "dart",
 }
 # The stacks of the `mobile` component: their projects get the mobile region of the baseline (OWASP MASVS).
-MOBILE_STACKS = frozenset({"expo"})
+MOBILE_STACKS = frozenset({"expo", "flutter"})
 # A workflow per language: `rapid-security-<language>.yml`, named `rapid-security (<language>)`.
 CI_WORKFLOW_PREFIX = ".github/workflows/rapid-security"
 # The path of before the language was part of it: a project that has it is left as it is.
@@ -281,7 +283,7 @@ def ci_language(stack_id: str | None, scanned_languages: Collection[str] = ()) -
         return CI_LANGUAGE_BY_STACK[stack_id]
     if stack_id == "generic":
         lowered = {value.lower() for value in scanned_languages}
-        for scanned in ("python", "typescript", "javascript", "go", "rust", "ruby", "csharp", "c#", "java", "kotlin", "php"):
+        for scanned in ("python", "typescript", "javascript", "go", "rust", "ruby", "csharp", "c#", "java", "kotlin", "php", "dart"):
             if scanned in lowered:
                 return _SCANNED_CI_LANGUAGES[scanned]
     return None

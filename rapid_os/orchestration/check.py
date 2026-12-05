@@ -59,6 +59,12 @@ JEST_LINE_RE = re.compile(r"^\s*Tests:\s+(.*?)\d+\s+total\s*$")
 KARMA_LINE_RE = re.compile(r"Executed\s+(\d+)\s+of\s+(\d+)\b(.*)$")
 KARMA_FAILED_RE = re.compile(r"\((\d+)\s+FAILED\)")
 KARMA_SKIPPED_RE = re.compile(r"\(skipped\s+(\d+)\)")
+# `flutter test` / `dart test` (package:test reporters): the last line is
+# `00:02 +11 ~1 -1: Some tests failed.` (+passed, ~skipped, -failed; zero counts are left out).
+DART_LINE_RE = re.compile(
+    r"^\s*\d+(?::\d+)+\s+(?:\+(\d+))?\s*(?:~(\d+))?\s*(?:-(\d+))?:\s+"
+    r"(?:All tests passed!|Some tests failed\.|All tests skipped\.)\s*$"
+)
 # Modes whose tasks are verified with tests; a research spike is not.
 MODES_WITHOUT_TESTS = frozenset({"research"})
 
@@ -367,6 +373,10 @@ def parse_test_summaries(output: str) -> list[dict[str, object]]:
         failed = int(failed_match.group(1)) if failed_match else 0
         found.append(_counts(max(0, int(karma.group(1)) - failed), failed,
                              int(skipped_match.group(1)) if skipped_match else 0, "karma"))
+    dart = _last(DART_LINE_RE, lines)
+    if dart:
+        found.append(_counts(int(dart.group(1) or 0), int(dart.group(3) or 0),
+                             int(dart.group(2) or 0), "flutter test"))
     unittest_summary = _unittest_summary(output)
     if unittest_summary:
         found.append(unittest_summary)
@@ -384,7 +394,7 @@ def sum_summaries(summaries: Sequence[Mapping[str, object]]) -> dict[str, int] |
 
 
 def parse_test_summary(output: str) -> dict[str, int] | None:
-    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `cargo test` or `go test -v`,
+    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `flutter test`, `cargo test` or `go test -v`,
     added up when the output has the summaries of several runners (`parse_test_summaries`).
 
     None when the output has no summary that can be read (a command that is not a test runner, or a

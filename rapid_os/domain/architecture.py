@@ -38,7 +38,7 @@ ARCHITECTURE_SCHEMA_VERSION = 1
 # (or from the ones above) earns the stack's note on where the dependencies are assembled.
 COMPOSITION_TARGET_LAYERS = ("infrastructure", "data-access")
 ARCHITECTURE_CODE = "RAPID1420"
-LANGUAGES = ("python", "typescript", "go", "java", "kotlin", "csharp", "rust", "php", "ruby")
+LANGUAGES = ("python", "typescript", "go", "java", "kotlin", "csharp", "rust", "php", "ruby", "dart")
 LAYER_NAMES = ("api", "application", "domain", "infrastructure")
 SOURCE_SUFFIXES: Mapping[str, tuple[str, ...]] = {
     "python": (".py",),
@@ -50,6 +50,7 @@ SOURCE_SUFFIXES: Mapping[str, tuple[str, ...]] = {
     "rust": (".rs",),
     "php": (".php",),
     "ruby": (".rb",),
+    "dart": (".dart",),
 }
 _ALL_SUFFIXES = tuple(sorted({s for suffixes in SOURCE_SUFFIXES.values() for s in suffixes}, key=len, reverse=True))
 PUBLIC_POLICIES = ("entry", "root")
@@ -476,11 +477,12 @@ def _is_public(config: ArchitectureConfig, module: str, rest: tuple[str, ...]) -
     return first in {_stem(item.replace("{m}", module).replace("{M}", module)) for item in config.public_entry.split("|")}
 
 
-_RUNTIME_SCHEMES = ("npm:", "jsr:", "node:")
+# Deno writes `npm:@supabase/supabase-js@2` and Dart `package:flutter/material.dart`: the library is what follows.
+_RUNTIME_SCHEMES = ("npm:", "jsr:", "node:", "package:")
 
 
 def _split(name: str) -> tuple[str, ...]:
-    for scheme in _RUNTIME_SCHEMES:  # Deno writes `npm:@supabase/supabase-js@2`: the library is what follows
+    for scheme in _RUNTIME_SCHEMES:
         if name.startswith(scheme):
             name = name[len(scheme):]
             break
@@ -712,6 +714,8 @@ def _references(config: ArchitectureConfig, path: str, text: str) -> Iterable[_R
         return _rust_uses(config, path, text)
     if language == "php":
         return _php_uses(config, path, text)
+    if language == "dart":
+        return _dart_imports(config, path, text)
     return ()
 
 
@@ -958,6 +962,45 @@ def _jvm_imports(config: ArchitectureConfig, path: str, text: str) -> Iterable[_
         if package and parts[: len(package)] == package:
             target = modules_root + parts[len(package):]
         yield _line_of(clean, match.start(1)), spec, target, spec
+
+
+# --- Dart -------------------------------------------------------------------------------------
+
+# `import 'package:app/features/auth/auth.dart' as auth;`, `export 'src/x.dart';`, also `import 'a.dart' if (...) 'b.dart';`
+# (the first URI counts). `part` files belong to the library that names them, so they are no dependency.
+_DART_DIRECTIVE = re.compile(r"""^[ \t]*(?:import|export)[ \t]+(['"])([^'"\n]+)\1""", re.MULTILINE)
+
+
+def _dart_imports(config: ArchitectureConfig, path: str, text: str) -> Iterable[_Ref]:
+    """`package:<app>/<rest>` is `lib/<rest>` of the app; a relative URI is resolved against the file's folder.
+
+    The app's package is `namespace_root` (the `name` of pubspec.yaml). Without it, a `package:` URI whose path
+    starts with the modules or shared folder under `lib/` is taken as the app's own."""
+    clean = _strip_c_comments(text)
+    lib = config.root_segments + ("lib",)
+    own_roots = [
+        tuple(folder.split("/"))[len(lib):]
+        for folder in (config.modules_root, config.shared_root)
+        if tuple(folder.split("/"))[: len(lib)] == lib
+    ]
+    for match in _DART_DIRECTIVE.finditer(clean):
+        spec = match.group(2)
+        line = _line_of(clean, match.start(2))
+        target = None
+        if spec.startswith("package:"):
+            name, _, rest = spec[len("package:"):].partition("/")
+            parts = tuple(part for part in rest.split("/") if part)
+            if config.namespace_root:
+                own = name == config.namespace_root
+            else:
+                own = any(root and parts[: len(root)] == root for root in own_roots)
+            if own:
+                target = lib + parts
+        elif ":" not in spec:  # `dart:io` is the SDK; anything else without a scheme is relative
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+            if not resolved.startswith(".."):
+                target = tuple(part for part in resolved.split("/") if part and part != ".")
+        yield line, spec, target, spec
 
 
 # --- C# -----------------------------------------------------------------------------------------
