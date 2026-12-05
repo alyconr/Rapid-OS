@@ -184,9 +184,11 @@ class ConductorTests(unittest.TestCase):
     def test_choose_topology_lists_only_compatible_ones(self):
         cases = {
             "docs-modern": {"doc-site"},
-            "python-ai": {"backend-only", "fullstack-separated"},
-            "web-modern": {"front-end-only", "fullstack-baas", "fullstack-separated"},
-            "generic": {"backend-only", "front-end-only", "fullstack-baas", "fullstack-separated"},
+            # The mobile topologies with a backend or a web app of their own fit these stacks too.
+            "python-ai": {"backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend"},
+            "web-modern": {"front-end-only", "fullstack-baas", "fullstack-separated", "web-mobile-backend"},
+            "generic": {"backend-only", "front-end-only", "fullstack-baas", "fullstack-separated",
+                        "mobile-backend", "mobile-baas", "mobile-only", "web-mobile-backend"},
         }
         for stack, topologies in cases.items():
             with self.subTest(stack=stack):
