@@ -288,8 +288,13 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
             stacks["backend"] = frontends[0][1]
 
     # --- mobile: the app of the repository (React Native without Expo has no catalog stack)
+    mobiles = []
     if "expo" in frameworks:
-        stacks["mobile"] = suggestion("expo", Confidence.HIGH, "Expo (React Native) app detected.", "framework", "expo")
+        mobiles.append(suggestion("expo", Confidence.HIGH, "Expo (React Native) app detected.", "framework", "expo"))
+    if "flutter" in frameworks:
+        mobiles.append(suggestion("flutter", Confidence.HIGH, "Flutter app detected.", "framework", "flutter"))
+    if len(mobiles) == 1:
+        stacks["mobile"] = mobiles[0]
 
     # A BaaS provider with a frontend (and no backend of its own) is the fullstack-baas topology; two providers
     # in one repository are ambiguous and suggest nothing.
@@ -628,6 +633,10 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
     return facts
 
 
+# `dependencies:` -> `flutter:` -> `sdk: flutter` in pubspec.yaml (a plain Dart package has no such entry).
+_FLUTTER_SDK_DEPENDENCY = re.compile(r"^[ \t]+flutter:[ \t]*\n[ \t]+sdk:[ \t]*flutter[ \t]*$", re.MULTILINE)
+
+
 def _detect_ecosystems(files, root, text_cache):
     """Languages and frameworks of the other ecosystems, read from their manifests (never run)."""
     facts = []
@@ -635,7 +644,19 @@ def _detect_ecosystems(files, root, text_cache):
     def add(category, value, confidence, path, reason, source_type=SourceType.MANIFEST):
         facts.append(_fact(category, value, confidence, path, reason, source_type=source_type))
 
+    # A Flutter app carries the `android/` and `ios/` projects that host it: their Gradle and Xcode files
+    # belong to the app, not to a Kotlin or Swift project of their own.
+    hosts = []
     for path in files:
+        if path.name == "pubspec.yaml":
+            add("language", "dart", Confidence.HIGH, path, "pubspec.yaml")
+            if _FLUTTER_SDK_DEPENDENCY.search(_read_text(path, text_cache)):
+                add("framework", "flutter", Confidence.HIGH, path, "flutter SDK dependency", SourceType.DEPENDENCY)
+                hosts.extend((path.parent / "android", path.parent / "ios"))
+
+    for path in files:
+        if any(host in path.parents for host in hosts):
+            continue
         name = path.name
         lowered = name.lower()
         if name == "angular.json":

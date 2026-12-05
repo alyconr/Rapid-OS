@@ -66,6 +66,10 @@ PHP_FORBIDDEN = ["Illuminate", "Symfony\\Component\\HttpFoundation"]
 UI_FORBIDDEN = ["react", "react-dom", "vue", "svelte", "@angular/core", "next", "nuxt", "@sveltejs/kit", "astro"]
 # A trailing `*` matches every package that starts with the text before it (`expo-*`: expo-camera...).
 EXPO_FORBIDDEN = ["react", "react-native", "expo", "expo-*", "@expo/*", "@react-navigation/*"]
+# model/ of a Flutter feature is plain Dart: no widgets, no engine, no I/O and no HTTP client.
+FLUTTER_FORBIDDEN = ["flutter", "dart:ui", "dart:io", "http", "dio"]
+# Effective Dart names folders lowercase_with_underscores: the data-access layer lives in data/.
+FLUTTER_ROLE_DIRS = {"ui": ("ui",), "state": ("state",), "data-access": ("data",), "model": ("model",)}
 
 
 @dataclass(frozen=True)
@@ -456,11 +460,29 @@ BAAS_SDK = {
         "server_files": ("firebase-server",),
     },
 }
+# The same SDKs for a Dart app (pub.dev packages); file names follow Effective Dart (snake_case).
+BAAS_SDK_BY_LANGUAGE = {
+    "dart": {
+        "supabase": {
+            "libraries": ("supabase_flutter", "supabase"),
+            "client_files": ("supabase_client",),
+            "server_files": (),
+        },
+        "firebase": {
+            "libraries": (
+                "firebase_core", "firebase_auth", "cloud_firestore", "firebase_database", "firebase_storage",
+                "cloud_functions", "firebase_messaging", "firebase_app_check",
+            ),
+            "client_files": ("firebase_client",),
+            "server_files": (),
+        },
+    },
+}
 
 
 def with_baas_sdk(spec: RuleSpec, provider: str, *, server_rendered: bool) -> RuleSpec:
     """The frontend rule of a project on a BaaS: the SDK is imported from `data-access` and from one client in `shared`."""
-    sdk = BAAS_SDK.get(provider)
+    sdk = BAAS_SDK_BY_LANGUAGE.get(spec.language, BAAS_SDK).get(provider)
     if sdk is None:
         return spec
     files = (*sdk["client_files"], *(sdk["server_files"] if server_rendered else ()))
@@ -557,6 +579,33 @@ MOBILE_RULES: Mapping[str, RuleSpec] = {
             forbidden=EXPO_FORBIDDEN,
         ),
         composition=FRONTEND_COMPOSITION,
+    ),
+    "flutter": RuleSpec(
+        component="mobile", language="dart", modules_root="lib/features", shared_root="lib/shared",
+        public_entry="{m}.dart", roles=FLUTTER_ROLE_DIRS, forbidden=tuple(FLUTTER_FORBIDDEN),
+        tree=(
+            "lib/\n"
+            "  main.dart                    # arranque: monta la app y sus dependencias\n"
+            "  shared/                      # widgets y utilidades mínimas, sin importar funcionalidades\n"
+            "  features/\n"
+            "    <f>/\n"
+            "      <f>.dart                 # único punto público de la funcionalidad (exports)\n"
+            "      ui/                      # pantallas y widgets\n"
+            "      state/                   # estado (notifiers, blocs, controllers)\n"
+            "      data/                    # repositorios y llamadas a la API o al dispositivo\n"
+            "      model/                   # tipos y reglas en Dart puro\n"
+        ),
+        module_pattern="lib/features/<f>/", public_contract="<f>.dart",
+        layers=FRONTEND_LAYERS, pure_layer="model",
+        notes=(
+            "Otra funcionalidad importa solo `lib/features/<f>/<f>.dart`, que exporta lo público. "
+            "model/ es Dart puro: no importa Flutter, `dart:ui`, `dart:io` ni el cliente HTTP. "
+            "Pon en `namespace_root` el `name` de pubspec.yaml para que los imports `package:` se resuelvan exactos."
+        ),
+        composition=(
+            "ui/ no importa data/: conecta el acceso a datos desde state/ (notifiers, blocs o controllers de la "
+            "funcionalidad) y deja que ui/ consuma ese estado"
+        ),
     ),
 }
 

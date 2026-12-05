@@ -1,0 +1,13 @@
+# 📱 TECH STACK: FLUTTER (DART)
+- **Runtime:** Flutter 3.50 stable with Dart 3 (sound null safety). Supported targets: iOS 15 or later and Android 7 (API 24) or later. Source: https://docs.flutter.dev/reference/supported-platforms.
+- **Framework:** Flutter. The app code lives in `lib/`: `main.dart` starts the app, `lib/features/<f>/` holds each feature and `lib/shared/` the minimal shared widgets and utilities.
+- **Navigation:** routes are declared in one place (`lib/app/` or `main.dart`) and only import the public file `<f>.dart` of each feature.
+- **State:** MVVM as in Flutter's architecture guide: views in `ui/`, view models in `state/` (`ChangeNotifier`), repositories and services in `data/`, and `provider` for dependency injection. Sources: https://docs.flutter.dev/app-architecture/guide, https://docs.flutter.dev/app-architecture/recommendations.
+- **Networking:** the `http` package to the backend over HTTPS, called only from `data/`. No secret ships in the app: anyone can unpack it.
+- **Secure storage:** `flutter_secure_storage` (Keychain on iOS, encrypted storage backed by the Android Keystore) for tokens. Never `shared_preferences` for secrets.
+- **Testing:** unit and widget tests with `flutter_test`, run with `flutter test` from the app's folder; integration tests with `integration_test`. Source: https://docs.flutter.dev/testing/overview.
+- **Linting:** `flutter_lints` in `analysis_options.yaml`, checked with `flutter analyze`.
+- **Build & signing:** `flutter build appbundle` for Google Play and `flutter build ipa` for the App Store (iOS needs macOS with Xcode). The upload keystore and `key.properties` stay out of the repository; signing material lives in the CI secret store. Rapid OS never builds, signs or submits: the person runs those commands. Sources: https://docs.flutter.dev/deployment/android, https://docs.flutter.dev/deployment/ios.
+- **Package manager:** pub (`flutter pub add <package>`). Commit `pubspec.lock`: the app's dependencies are audited from it.
+- **Version Control:** Git. The `android/` and `ios/` host folders are part of the project and are committed; their build output (`build/`, `.dart_tool/`) is not.
+- **BaaS:** on Supabase or Firebase, initialize the SDK in the single client of `lib/shared/` (`supabase_client.dart` or `firebase_client.dart`) and call it from `main.dart`; features reach the SDK only from `data/`.

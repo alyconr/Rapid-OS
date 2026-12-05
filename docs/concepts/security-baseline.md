@@ -71,8 +71,9 @@ The manifest and the lockfile live in the folder of each component. With topolog
 | Python | `pyproject.toml` without a lock | `pip install .`, then `pip-audit --skip-editable` |
 | TypeScript | `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` | `pnpm audit --audit-level high`, `npm audit --audit-level=high` or `yarn npm audit --all --recursive --severity high`, after installing with the lockfile. The pnpm version comes from `packageManager` in that folder's `package.json` (pnpm 10 without it). |
 | Go, Rust, Ruby, .NET, PHP | `go.mod`, `Cargo.lock`, `Gemfile.lock`, a `.sln`/`.slnx`/`.csproj`, `composer.lock` | `govulncheck`, `cargo audit`, `bundle-audit`, `dotnet package list --vulnerable`, `composer audit` |
+| Dart (Flutter) | `pubspec.lock` | `osv-scanner scan -L pubspec.lock` (OSV-Scanner 2.7.1, downloaded with its checksum verified) |
 
-Java and Kotlin use GitHub's dependency review on pull requests, which covers the whole repository.
+Java and Kotlin use GitHub's dependency review on pull requests, which covers the whole repository. GitHub's dependency graph does not cover pub, so Dart uses OSV-Scanner.
 
 In Python, pip-audit writes its result as JSON and the next step, `Avisos de pip-audit (cada uno una vez)`, prints each advisory once, in the log and in the job summary (package, version, advisory, aliases, fixed in). pip-audit 2.10.1 with its default service (PyPI) returns the same advisory more than once: with starlette 0.50.0 its JSON has `PYSEC-2026-161` twice, with the same aliases, and it says `Found 10 known vulnerabilities` for 5 distinct advisories (H-86). The summary says how many pip-audit counted. The job still fails on any vulnerability, with pip-audit's exit code.
 

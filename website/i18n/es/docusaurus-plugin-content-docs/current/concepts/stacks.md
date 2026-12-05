@@ -66,6 +66,7 @@ Cada stack son dos archivos en `templates/stacks/<componente>/`: `<id>.json` (la
 | Stack | Lenguaje | Cubre | Distribución | Gestor de paquetes | Tests |
 |---|---|---|---|---|---|
 | `expo` | TypeScript | mobile | app-store, google-play | pnpm | `pnpm exec jest` |
+| `flutter` | Dart | mobile | app-store, google-play | pub | `flutter test` (en la carpeta de la app) |
 
 Un stack móvil encaja en las cuatro topologías móviles. Consulta [Apps móviles](../guides/mobile.md) para las carpetas, la regla de arquitectura y la sección de seguridad de una app.
 
