@@ -79,7 +79,7 @@ class InFolderTestCommandTests(unittest.TestCase):
 
     def test_existing_stacks_run_from_the_root(self):
         catalog = load_catalog(TEMPLATES)
-        in_folder = {"flutter"}  # tools that only run from their own folder
+        in_folder = {"flutter", "android-kotlin"}  # tools that only run from their own folder
         for stack in catalog.stacks.values():
             with self.subTest(stack=stack.id):
                 self.assertEqual(stack.test_dir("backend"), "backend" if stack.id in in_folder else "")

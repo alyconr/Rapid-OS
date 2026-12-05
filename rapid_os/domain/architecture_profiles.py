@@ -70,6 +70,12 @@ EXPO_FORBIDDEN = ["react", "react-native", "expo", "expo-*", "@expo/*", "@react-
 FLUTTER_FORBIDDEN = ["flutter", "dart:ui", "dart:io", "http", "dio"]
 # Effective Dart names folders lowercase_with_underscores: the data-access layer lives in data/.
 FLUTTER_ROLE_DIRS = {"ui": ("ui",), "state": ("state",), "data-access": ("data",), "model": ("model",)}
+# Android's architecture guide: the UI layer depends on the (optional) domain layer and on the data layer, and
+# the domain layer on the data layer. The data layer is called data-access, like in the other clients.
+ANDROID_LAYERS: Mapping[str, list[str]] = {"ui": ["domain", "data-access"], "domain": ["data-access"], "data-access": []}
+ANDROID_ROLE_DIRS = {"ui": ("ui",), "domain": ("domain",), "data-access": ("data",)}
+# The use cases of domain/ are plain Kotlin: no Android framework, no UI toolkit, no HTTP client or database.
+ANDROID_FORBIDDEN = ["android", "androidx.compose", "androidx.lifecycle", "androidx.room", "retrofit2", "okhttp3"]
 
 
 @dataclass(frozen=True)
@@ -460,8 +466,14 @@ BAAS_SDK = {
         "server_files": ("firebase-server",),
     },
 }
-# The same SDKs for a Dart app (pub.dev packages); file names follow Effective Dart (snake_case).
+# The same SDKs for a Dart app (pub.dev packages, file names in snake_case) and a Kotlin app (packages: supabase-kt
+# 3.x is `io.github.jan.supabase`, renamed `io.supabase` on its main branch; the Firebase Android SDK is
+# `com.google.firebase`; the single client is a Kotlin file in PascalCase).
 BAAS_SDK_BY_LANGUAGE = {
+    "kotlin": {
+        "supabase": {"libraries": ("io.github.jan.supabase", "io.supabase"), "client_files": ("SupabaseClient",), "server_files": ()},
+        "firebase": {"libraries": ("com.google.firebase",), "client_files": ("FirebaseClient",), "server_files": ()},
+    },
     "dart": {
         "supabase": {
             "libraries": ("supabase_flutter", "supabase"),
@@ -608,5 +620,30 @@ MOBILE_RULES: Mapping[str, RuleSpec] = {
         ),
     ),
 }
+
+MOBILE_RULES["android-kotlin"] = RuleSpec(
+    component="mobile", language="kotlin", modules_root="app/src/main/java/com/example/app/feature",
+    shared_root="app/src/main/java/com/example/app/core", public_entry="(paquete raíz de la funcionalidad)",
+    roles=ANDROID_ROLE_DIRS, forbidden=tuple(ANDROID_FORBIDDEN),
+    tree=(
+        "app/src/main/java/com/example/app/\n"
+        "  MainActivity.kt               # arranque: la actividad y la navegación\n"
+        "  core/                         # diseño, red y utilidades mínimas, sin importar funcionalidades\n"
+        "  feature/\n"
+        "    <f>/\n"
+        "      <F>Navigation.kt          # contrato público: lo que está en el paquete raíz de la funcionalidad\n"
+        "      ui/                       # pantallas de Compose y su ViewModel\n"
+        "      domain/                   # casos de uso en Kotlin puro (capa opcional)\n"
+        "      data/                     # repositorios y fuentes de datos (Room, Retrofit, DataStore)\n"
+    ),
+    module_pattern="app/src/main/java/com/example/app/feature/<f>/",
+    public_contract="los tipos del paquete raíz de la funcionalidad",
+    layers=ANDROID_LAYERS, pure_layer="domain", public_policy="root", namespace_root="com.example.app.feature",
+    notes=(
+        "Cambia `com.example.app` por el `namespace` de tu app en `architecture.json` (`namespace_root`, `modules_root`, "
+        "`shared_root`); si el código vive en `src/main/kotlin/`, cambia también esa parte de las rutas. "
+        "domain/ no importa Android, Compose, ViewModel, Room, Retrofit ni OkHttp."
+    ),
+)
 
 # Stacks that get no rule: `generic`, `docs-modern` and a stack the person wrote themselves.

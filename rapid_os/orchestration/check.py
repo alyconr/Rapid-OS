@@ -59,6 +59,9 @@ JEST_LINE_RE = re.compile(r"^\s*Tests:\s+(.*?)\d+\s+total\s*$")
 KARMA_LINE_RE = re.compile(r"Executed\s+(\d+)\s+of\s+(\d+)\b(.*)$")
 KARMA_FAILED_RE = re.compile(r"\((\d+)\s+FAILED\)")
 KARMA_SKIPPED_RE = re.compile(r"\(skipped\s+(\d+)\)")
+# Gradle (`./gradlew testDebugUnitTest`), only when a test fails: `5 tests completed, 1 failed, 2 skipped`
+# (TestCountLogger; failed and skipped appear only when they are not 0). A passing run prints no counts.
+GRADLE_LINE_RE = re.compile(r"\b(\d+) tests? completed(?:, (\d+) failed)?(?:, (\d+) skipped)?\s*$")
 # `flutter test` / `dart test` (package:test reporters): the last line is
 # `00:02 +11 ~1 -1: Some tests failed.` (+passed, ~skipped, -failed; zero counts are left out).
 DART_LINE_RE = re.compile(
@@ -373,6 +376,10 @@ def parse_test_summaries(output: str) -> list[dict[str, object]]:
         failed = int(failed_match.group(1)) if failed_match else 0
         found.append(_counts(max(0, int(karma.group(1)) - failed), failed,
                              int(skipped_match.group(1)) if skipped_match else 0, "karma"))
+    gradle = _last(GRADLE_LINE_RE, lines)
+    if gradle:
+        total, failed, skipped = (int(gradle.group(i) or 0) for i in (1, 2, 3))
+        found.append(_counts(max(0, total - failed - skipped), failed, skipped, "gradle"))
     dart = _last(DART_LINE_RE, lines)
     if dart:
         found.append(_counts(int(dart.group(1) or 0), int(dart.group(3) or 0),
@@ -394,7 +401,7 @@ def sum_summaries(summaries: Sequence[Mapping[str, object]]) -> dict[str, int] |
 
 
 def parse_test_summary(output: str) -> dict[str, int] | None:
-    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `flutter test`, `cargo test` or `go test -v`,
+    """Test counts from the summary of pytest, unittest, vitest, jest, karma, `flutter test`, Gradle (when a test fails), `cargo test` or `go test -v`,
     added up when the output has the summaries of several runners (`parse_test_summaries`).
 
     None when the output has no summary that can be read (a command that is not a test runner, or a
