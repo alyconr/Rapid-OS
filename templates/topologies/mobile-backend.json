@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "mobile-backend",
+  "summary": "A mobile app with an API of its own.",
+  "fits": [
+    "apps with accounts, shared data or business logic on a server",
+    "teams that want control of the backend"
+  ],
+  "avoid_if": [
+    "a managed backend (BaaS) covers auth and data",
+    "the product also needs a web app (use web-mobile-backend)"
+  ],
+  "components": [
+    "mobile",
+    "backend"
+  ]
+}

@@ -63,6 +63,7 @@ CI_LANGUAGE_BY_STACK: Mapping[str, str] = {
     "java-spring-boot": "java",
     "kotlin-spring-boot": "kotlin",
     "php-laravel": "php",
+    "expo": "typescript",
     # The language of the provider's functions and of the tests of its rules.
     "supabase": "typescript",
     "firebase": "typescript",
@@ -80,6 +81,8 @@ _SCANNED_CI_LANGUAGES: Mapping[str, str] = {
     "kotlin": "kotlin",
     "php": "php",
 }
+# The stacks of the `mobile` component: their projects get the mobile region of the baseline (OWASP MASVS).
+MOBILE_STACKS = frozenset({"expo"})
 # A workflow per language: `rapid-security-<language>.yml`, named `rapid-security (<language>)`.
 CI_WORKFLOW_PREFIX = ".github/workflows/rapid-security"
 # The path of before the language was part of it: a project that has it is left as it is.
@@ -133,10 +136,13 @@ def render_conditionals(text: str, active: Collection[str]) -> str:
 
 def security_regions(stack_id: "str | Iterable[str] | None", engines: Iterable[str] = ()) -> frozenset[str]:
     """The regions of the baseline that depend on the data store: the BaaS provider, `documents` for a
-    document database (Firestore, or the service `database:mongodb`) and `mongodb` for that engine."""
+    document database (Firestore, or the service `database:mongodb`) and `mongodb` for that engine; and
+    `mobile` for a project with an app (OWASP MASVS)."""
     ids = {stack_id} if isinstance(stack_id, str) else set(stack_id or ())
     engine_ids = set(engines)
     regions = {provider for provider in BAAS_PROVIDERS if provider in ids}
+    if ids & MOBILE_STACKS:
+        regions.add("mobile")
     if ids & DOCUMENT_STACKS or engine_ids & DOCUMENT_ENGINES:
         regions.add("documents")
     regions.update(engine_ids & DOCUMENT_ENGINES)

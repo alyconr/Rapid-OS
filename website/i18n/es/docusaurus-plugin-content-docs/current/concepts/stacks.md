@@ -12,6 +12,10 @@ La topología dice qué piezas tiene el proyecto, y cada pieza necesita su stack
 | `fullstack-separated` | `frontend`, `backend` | uno de cada |
 | `fullstack-baas` | `frontend`, `baas` | un stack de frontend y un proveedor BaaS (`supabase` o `firebase`), elegidos como cualquier otro stack |
 | `doc-site` | `docs` | `docs-modern` |
+| `mobile-only` | `mobile` | un stack de app móvil |
+| `mobile-backend` | `mobile`, `backend` | un stack de app y uno de backend |
+| `mobile-baas` | `mobile`, `baas` | un stack de app y un proveedor BaaS |
+| `web-mobile-backend` | `frontend`, `mobile`, `backend` | uno de cada (un framework que cubre frontend y backend llena ambos) |
 
 `rapid setup next` emite `choose_stack` una vez por componente, en el orden de la topología (`frontend` antes que `backend`). Si la persona todavía no decidió la topología, la primera decisión puede ser el stack de cualquier componente: la topología se pregunta después, con solo las opciones compatibles, y el resto de componentes se pregunta al final.
 
@@ -57,6 +61,14 @@ Cada stack son dos archivos en `templates/stacks/<componente>/`: `<id>.json` (la
 | `sveltekit` | TypeScript | frontend, backend | containers, PaaS, serverless | pnpm | `pnpm exec vitest run` |
 | `astro` | TypeScript | frontend | serverless, PaaS, containers | pnpm | `pnpm exec vitest run` |
 
+### Móvil
+
+| Stack | Lenguaje | Cubre | Distribución | Gestor de paquetes | Tests |
+|---|---|---|---|---|---|
+| `expo` | TypeScript | mobile | app-store, google-play | pnpm | `pnpm exec jest` |
+
+Un stack móvil encaja en las cuatro topologías móviles. Consulta [Apps móviles](../guides/mobile.md) para las carpetas, la regla de arquitectura y la sección de seguridad de una app.
+
 `generic` (la convención del repositorio, construida con lo que detecta el escáner) y `custom` (el `tech-stack.md` que escribe el agente con `rapid setup stack --custom --file -`) cubren todos los componentes. `docs-modern` cubre `docs`.
 
 ### Los factores
@@ -64,6 +76,8 @@ Cada stack son dos archivos en `templates/stacks/<componente>/`: `<id>.json` (la
 Cada ficha trae `factors`, cualitativos (nunca puntajes inventados), y `sources` con las URL oficiales de cada uno:
 
 `performance`, `memory_footprint`, `cold_start`, `concurrency_model`, `typing`, `productivity`, `learning_curve`, `maintainability`, `ecosystem_maturity`, `hiring_pool` y `hosting_fit` (`serverless`, `containers`, `PaaS` o `edge`).
+
+Una ficha `mobile` añade `platforms`, `native_access`, `build_requirements`, `ota_updates`, `app_size` y `ui_fidelity`, y su `hosting_fit` lista las tiendas donde se distribuye (`app-store`, `google-play`).
 
 Los factores de popularidad (`hiring_pool`) citan los porcentajes de desarrolladores profesionales de la encuesta de Stack Overflow 2025; los demás, la documentación oficial del lenguaje o del framework. La ficha también trae `fits`, `avoid_if`, `default_test_command`, `package_manager` y `supported_services` (los motores de [servicios de infraestructura](./infrastructure-services.md) con su driver).
 

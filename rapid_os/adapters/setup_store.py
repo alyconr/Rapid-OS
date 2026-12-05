@@ -26,6 +26,7 @@ from rapid_os.domain.security import security_has_ai_section
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
 from rapid_os.domain.setup import (
     ARCHETYPES,
+    LEGACY_COMPONENTS,
     STACK_COMPONENTS,
     DocState,
     SetupState,
@@ -204,9 +205,9 @@ def _derive_stacks(content: str | None, catalog: Catalog) -> dict[str, StackChoi
 
     stack_id = infer_stack(content)
     if stack_id is None:
-        return {component: StackChoice("custom", "custom") for component in STACK_COMPONENTS}
+        return {component: StackChoice("custom", "custom") for component in LEGACY_COMPONENTS}
     if stack_id == "generic":
-        return {component: StackChoice("generic", "generic") for component in STACK_COMPONENTS}
+        return {component: StackChoice("generic", "generic") for component in LEGACY_COMPONENTS}
     legacy = LEGACY_STACKS.get(stack_id)
     if legacy is not None:
         return {
@@ -216,7 +217,7 @@ def _derive_stacks(content: str | None, catalog: Catalog) -> dict[str, StackChoi
     if stack_id == "docs-modern":
         return {"docs": StackChoice(stack_id, "catalog")}
     source = "catalog" if stack_id in catalog.stacks else "custom"
-    return {component: StackChoice(stack_id, source) for component in STACK_COMPONENTS}
+    return {component: StackChoice(stack_id, source) for component in LEGACY_COMPONENTS}
 
 
 def _derive_topology(content: str | None) -> str | None:

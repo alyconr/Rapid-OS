@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "expo",
+  "component": "mobile",
+  "covers": [
+    "mobile"
+  ],
+  "summary": "App móvil para iOS y Android con React Native y Expo, en TypeScript.",
+  "language": "TypeScript",
+  "fits": [
+    "una sola base de código para iOS y Android",
+    "equipos que ya conocen React y TypeScript",
+    "compilar y publicar para iOS sin un Mac, con EAS Build"
+  ],
+  "avoid_if": [
+    "la app depende sobre todo de APIs nativas que no tienen módulo de Expo ni de la comunidad",
+    "se exige la interfaz nativa de cada plataforma al detalle",
+    "el equipo ya domina Swift y Kotlin y solo se publica en una plataforma"
+  ],
+  "suggested_services": [],
+  "package_manager": "pnpm",
+  "default_test_command": [
+    "pnpm",
+    "exec",
+    "jest"
+  ],
+  "test_commands": {
+    "root": [
+      "pnpm",
+      "exec",
+      "jest"
+    ],
+    "subdir": [
+      "pnpm",
+      "--dir",
+      "{root}",
+      "exec",
+      "jest"
+    ]
+  },
+  "gitignore": [
+    "node_modules/",
+    ".expo/",
+    "dist/",
+    "web-build/",
+    "expo-env.d.ts",
+    "coverage/",
+    ".env*.local",
+    "*.jks",
+    "*.keystore",
+    "*.p8",
+    "*.p12",
+    "*.key",
+    "*.mobileprovision",
+    "key.properties"
+  ],
+  "architecture": "expo",
+  "default_topology": "mobile-only",
+  "factors": {
+    "performance": "alto para apps de negocio: la Nueva Arquitectura de React Native (activa por defecto desde el SDK 52) y Hermes; las animaciones exigentes van con Reanimated en el hilo de UI",
+    "memory_footprint": "medio: un motor de JavaScript (Hermes) además de los componentes nativos",
+    "cold_start": "medio: Hermes compila el JavaScript a bytecode en la compilación, lo que acorta el arranque",
+    "concurrency_model": "hilo de JavaScript con trabajo asíncrono mediante promesas; la interfaz se dibuja en el hilo nativo",
+    "typing": "TypeScript estricto con la configuración base de Expo (expo/tsconfig.base)",
+    "productivity": "alto: Expo Router, módulos del SDK para cámara, notificaciones, almacenamiento seguro y actualización en caliente durante el desarrollo",
+    "learning_curve": "media: React más las particularidades del móvil (navegación, permisos, compilación y firma)",
+    "maintainability": "media a alta: un SDK por año marca qué versiones de React Native y de cada módulo van juntas; la regla de funcionalidades de Rapid OS aporta los límites",
+    "ecosystem_maturity": "muy alto: Expo SDK 58 con React Native 0.88 y React 19.3; React Native recomienda empezar con un framework como Expo",
+    "hiring_pool": "alto: lo cubre cualquier desarrollador de React; React lo usa el 46,9 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "hosting_fit": "app-store, google-play",
+    "platforms": "iOS (16.4 o posterior) y Android (7 o posterior) desde el mismo código, y web con React Native Web",
+    "native_access": "módulos del SDK de Expo y de la comunidad; el código nativo propio va en un módulo de Expo (Swift y Kotlin) y una compilación de desarrollo",
+    "build_requirements": "EAS Build compila iOS y Android en la nube desde macOS, Linux o Windows; compilar iOS en local necesita macOS con Xcode",
+    "ota_updates": "EAS Update publica cambios de JavaScript y recursos sin pasar por la tienda; un cambio nativo necesita una compilación nueva",
+    "app_size": "medio: el motor de JavaScript y los módulos nativos incluidos se suman al código de la app",
+    "ui_fidelity": "alta: React Native dibuja componentes nativos de cada plataforma"
+  },
+  "sources": {
+    "performance": [
+      "https://docs.expo.dev/guides/new-architecture/",
+      "https://reactnative.dev/docs/hermes"
+    ],
+    "memory_footprint": [
+      "https://reactnative.dev/docs/hermes"
+    ],
+    "cold_start": [
+      "https://reactnative.dev/docs/hermes"
+    ],
+    "concurrency_model": [
+      "https://reactnative.dev/architecture/threading-model"
+    ],
+    "typing": [
+      "https://docs.expo.dev/guides/typescript/"
+    ],
+    "productivity": [
+      "https://docs.expo.dev/router/introduction/",
+      "https://docs.expo.dev/versions/latest/"
+    ],
+    "learning_curve": [
+      "https://docs.expo.dev/get-started/introduction/"
+    ],
+    "maintainability": [
+      "https://docs.expo.dev/versions/latest/"
+    ],
+    "ecosystem_maturity": [
+      "https://docs.expo.dev/versions/latest/",
+      "https://reactnative.dev/docs/environment-setup"
+    ],
+    "hiring_pool": [
+      "https://survey.stackoverflow.co/2025/technology"
+    ],
+    "hosting_fit": [
+      "https://docs.expo.dev/submit/introduction/"
+    ],
+    "platforms": [
+      "https://docs.expo.dev/versions/latest/"
+    ],
+    "native_access": [
+      "https://docs.expo.dev/modules/overview/",
+      "https://docs.expo.dev/develop/development-builds/introduction/"
+    ],
+    "build_requirements": [
+      "https://docs.expo.dev/build/introduction/",
+      "https://docs.expo.dev/submit/testflight/"
+    ],
+    "ota_updates": [
+      "https://docs.expo.dev/eas-update/introduction/"
+    ],
+    "app_size": [
+      "https://reactnative.dev/docs/hermes"
+    ],
+    "ui_fidelity": [
+      "https://reactnative.dev/docs/intro-react-native-components"
+    ]
+  },
+  "supported_services": {},
+  "service_roles": []
+}

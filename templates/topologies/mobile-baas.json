@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "mobile-baas",
+  "summary": "A mobile app on a managed backend (BaaS).",
+  "fits": [
+    "MVPs with accounts and shared data",
+    "apps that can rely on managed auth, database and push"
+  ],
+  "avoid_if": [
+    "heavy custom backend logic",
+    "strict control of infrastructure"
+  ],
+  "components": [
+    "mobile",
+    "baas"
+  ]
+}

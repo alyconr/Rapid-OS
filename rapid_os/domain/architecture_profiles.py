@@ -10,7 +10,7 @@ machine-readable rule (`architecture.json`) and the text the agent reads (`archi
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Mapping
+from typing import Iterable, Mapping
 
 BACKEND_LAYERS: Mapping[str, list[str]] = {
     "api": ["application", "domain"],
@@ -64,13 +64,15 @@ JAVA_FORBIDDEN = ["org.springframework", "jakarta.persistence", "jakarta.servlet
 CSHARP_FORBIDDEN = ["Microsoft.AspNetCore", "Microsoft.EntityFrameworkCore", "Npgsql"]
 PHP_FORBIDDEN = ["Illuminate", "Symfony\\Component\\HttpFoundation"]
 UI_FORBIDDEN = ["react", "react-dom", "vue", "svelte", "@angular/core", "next", "nuxt", "@sveltejs/kit", "astro"]
+# A trailing `*` matches every package that starts with the text before it (`expo-*`: expo-camera...).
+EXPO_FORBIDDEN = ["react", "react-native", "expo", "expo-*", "@expo/*", "@react-navigation/*"]
 
 
 @dataclass(frozen=True)
 class RuleSpec:
     """One rule of `architecture.json` plus the text that explains it."""
 
-    component: str  # backend | frontend
+    component: str  # backend | frontend | mobile
     language: str
     modules_root: str
     shared_root: str
@@ -146,7 +148,15 @@ def _roles(api, application, domain, infrastructure) -> dict[str, tuple[str, ...
 FRONTEND_ROLE_DIRS = {"ui": ("ui",), "state": ("state",), "data-access": ("data-access",), "model": ("model",)}
 
 
-def _feature_rule(features: str, shared: str, aliases: Mapping[str, str], extra_tree: str = "", notes: str = "") -> RuleSpec:
+def _feature_rule(
+    features: str,
+    shared: str,
+    aliases: Mapping[str, str],
+    extra_tree: str = "",
+    notes: str = "",
+    component: str = "frontend",
+    forbidden: Iterable[str] = UI_FORBIDDEN,
+) -> RuleSpec:
     base = features.rsplit("/", 1)[0]
     tree = (
         f"{base}/\n"
@@ -160,8 +170,8 @@ def _feature_rule(features: str, shared: str, aliases: Mapping[str, str], extra_
         f"      model/                   # tipos y reglas de presentación\n"
     ) + extra_tree
     return RuleSpec(
-        component="frontend", language="typescript", modules_root=features, shared_root=shared,
-        public_entry="index.ts", roles=FRONTEND_ROLE_DIRS, forbidden=tuple(UI_FORBIDDEN),
+        component=component, language="typescript", modules_root=features, shared_root=shared,
+        public_entry="index.ts", roles=FRONTEND_ROLE_DIRS, forbidden=tuple(forbidden),
         tree=tree, module_pattern=f"{features}/<f>/", public_contract="index.ts",
         layers=FRONTEND_LAYERS, pure_layer="model", aliases=aliases, notes=notes,
     )
@@ -532,5 +542,22 @@ FRONTEND_COMPOSITION = (
 )
 BACKEND_RULES = {k: replace(v, composition=BACKEND_COMPOSITION.get(k, "")) for k, v in BACKEND_RULES.items()}
 FRONTEND_RULES = {k: replace(v, composition=FRONTEND_COMPOSITION) for k, v in FRONTEND_RULES.items()}
+
+# The app of the `mobile` component: always a client, like a frontend, with its own folder next to the others.
+MOBILE_RULES: Mapping[str, RuleSpec] = {
+    "expo": replace(
+        _feature_rule(
+            "src/features", "src/shared", {"@/": "src/"},
+            extra_tree="  app/                         # rutas de Expo Router: solo importan el index.ts de cada funcionalidad\n",
+            notes=(
+                "`src/app/` contiene las rutas de Expo Router y solo importa el `index.ts` de cada funcionalidad. "
+                "model/ no importa React Native ni los módulos de Expo: lo que toca el dispositivo vive en data-access/."
+            ),
+            component="mobile",
+            forbidden=EXPO_FORBIDDEN,
+        ),
+        composition=FRONTEND_COMPOSITION,
+    ),
+}
 
 # Stacks that get no rule: `generic`, `docs-modern` and a stack the person wrote themselves.

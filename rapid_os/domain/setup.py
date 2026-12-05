@@ -10,7 +10,12 @@ from rapid_os.domain.stack_aliases import LEGACY_STACKS
 
 SETUP_SCHEMA_VERSION = 1
 # The components a project can ask a stack for (`rapid_os.domain.catalog.COMPONENTS`).
-STACK_COMPONENTS = ("frontend", "backend", "baas", "docs")
+STACK_COMPONENTS = ("frontend", "backend", "mobile", "baas", "docs")
+# The order the components are listed in (`rapid_os.domain.catalog.COMPONENT_ORDER`).
+COMPONENT_ORDER = ("backend", "frontend", "mobile", "baas", "docs")
+# The components a single stack of an old setup (`stack`, `--stack` without `--component`) filled:
+# a project from before the mobile component never had one.
+LEGACY_COMPONENTS = ("frontend", "backend", "baas", "docs")
 ARCHETYPES = ("mvp", "corporate")
 STACK_SOURCES = ("catalog", "custom", "generic")
 DOC_STATUSES = ("pending", "provided", "drafted", "skipped")
@@ -117,7 +122,7 @@ class SetupState:
     @property
     def stack(self) -> StackChoice | None:
         """The stack that stands for the project where one is enough: the backend's, else the first."""
-        for component in ("backend", "frontend", "baas", "docs"):
+        for component in COMPONENT_ORDER:
             if component in self.stacks:
                 return self.stacks[component]
         return next(iter(self.stacks.values()), None)
@@ -129,7 +134,7 @@ class SetupState:
     def stack_ids(self) -> tuple[str, ...]:
         """Distinct stack ids, in component order."""
         seen: list[str] = []
-        for component in ("backend", "frontend", "baas", "docs"):
+        for component in COMPONENT_ORDER:
             choice = self.stacks.get(component)
             if choice is not None and choice.id not in seen:
                 seen.append(choice.id)
@@ -316,7 +321,7 @@ def _read_stacks(data: dict) -> dict[str, StackChoice]:
         }
     if choice.id == "docs-modern":
         return {"docs": choice}
-    return {component: choice for component in STACK_COMPONENTS}
+    return {component: choice for component in LEGACY_COMPONENTS}
 
 
 class SetupActionKind(str, Enum):

@@ -14,13 +14,18 @@
     "backend-only",
     "front-end-only",
     "fullstack-baas",
-    "fullstack-separated"
+    "fullstack-separated",
+    "mobile-backend",
+    "mobile-baas",
+    "mobile-only",
+    "web-mobile-backend"
   ],
   "default_topology": "fullstack-separated",
   "suggested_services": [],
   "covers": [
     "frontend",
     "backend",
+    "mobile",
     "baas",
     "docs"
   ]
