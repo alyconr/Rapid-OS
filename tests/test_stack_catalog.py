@@ -33,7 +33,7 @@ from rapid_os.domain.catalog import (
 from rapid_os.domain.project import ProjectModel
 from rapid_os.domain.scanner import scan_project, suggest_init_choices
 from rapid_os.domain.security import ci_language, ci_languages, render_ci_workflow
-from rapid_os.domain.setup import DocState, SetupActionKind, SetupState, StackChoice
+from rapid_os.domain.setup import LEGACY_COMPONENTS, DocState, SetupActionKind, SetupState, StackChoice
 from rapid_os.orchestration.arch_delegate import PACKWERK_MISSING, run_delegate
 from rapid_os.orchestration.setup_conductor import next_setup_action
 from tests.stack_helpers import complete_stacks
@@ -175,7 +175,10 @@ class ConductorTests(unittest.TestCase):
         self.assertTrue({"go", "react-vite", "generic"} <= ids)
         after = next_action(SetupState(stacks={"backend": StackChoice("go", "catalog")})).to_dict()
         self.assertEqual(after["kind"], "choose_topology")
-        self.assertEqual([o["id"] for o in after["options"]], ["backend-only", "fullstack-separated"])
+        self.assertEqual(
+            [o["id"] for o in after["options"]],
+            ["backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend"],
+        )
 
 
 class LegacyStateTests(unittest.TestCase):
@@ -214,7 +217,8 @@ class LegacyStateTests(unittest.TestCase):
         self.assertEqual({c: s.id for c, s in self.read("docs-modern").stacks.items()}, {"docs": "docs-modern"})
         generic = self.read("generic")
         self.assertEqual({s.id for s in generic.stacks.values()}, {"generic"})
-        self.assertEqual(set(generic.stacks), set(COMPONENTS))
+        # A single stack of an old setup filled the components of before the mobile one.
+        self.assertEqual(set(generic.stacks), set(LEGACY_COMPONENTS))
 
     def test_a_finished_project_is_not_reopened_by_the_component_it_never_decided(self):
         state = self.read(

@@ -16,6 +16,10 @@ Each topology component selects its technology from a broad catalog. The agent m
 | `fullstack-separated` | `frontend`, `backend` | One stack for each |
 | `fullstack-baas` | `frontend`, `baas` | One frontend stack and one BaaS provider (`supabase` or `firebase`), chosen like any other stack |
 | `doc-site` | `docs` | `docs-modern` |
+| `mobile-only` | `mobile` | One mobile app stack |
+| `mobile-backend` | `mobile`, `backend` | One app stack and one backend stack |
+| `mobile-baas` | `mobile`, `baas` | One app stack and one BaaS provider |
+| `web-mobile-backend` | `frontend`, `mobile`, `backend` | One stack for each (a framework that covers frontend and backend fills both) |
 
 `rapid setup next` asks for `choose_stack` once per component, in topology order (`frontend` before `backend`). If topology has not yet been chosen, the first stack decision can be for any component; topology is then selected from compatible options, and remaining components are chosen afterward.
 
@@ -61,6 +65,14 @@ Each stack has two files under `templates/stacks/<component>/`: `<id>.json` (the
 | `sveltekit` | TypeScript | frontend, backend | containers, PaaS, serverless | pnpm | `pnpm exec vitest run` |
 | `astro` | TypeScript | frontend | serverless, PaaS, containers | pnpm | `pnpm exec vitest run` |
 
+### Mobile
+
+| Stack | Language | Covers | Distribution | Package manager | Tests |
+|---|---|---|---|---|---|
+| `expo` | TypeScript | mobile | app-store, google-play | pnpm | `pnpm exec jest` |
+
+A mobile stack fits the four mobile topologies. See [Mobile apps](../guides/mobile.md) for the folders, the architecture rule and the security section of an app.
+
 ### BaaS providers
 
 The `baas` component of `fullstack-baas` is filled by `supabase` or `firebase` (`templates/stacks/baas/`). A provider cannot fill another component, and it only fits `fullstack-baas`. Besides the factors above, each profile describes `data_model` (Postgres relational against Firestore documents), `auth`, `realtime`, `server_functions` (Edge Functions or Cloud Functions), `local_development` and `exit_strategy` (self-hosting Supabase against Firebase lock-in), each with its official `sources`.
@@ -86,7 +98,7 @@ The person runs the local commands, as with `docker compose up -d`: `rapid setup
 
 ## Stack factors
 
-Each profile includes qualitative (not invented numerical) `factors` and official `sources`: `performance`, `memory_footprint`, `cold_start`, `concurrency_model`, `typing`, `productivity`, `learning_curve`, `maintainability`, `ecosystem_maturity`, `hiring_pool`, and `hosting_fit` (`serverless`, `containers`, `PaaS`, or `edge`). Popularity factors cite professional developer percentages from the 2025 Stack Overflow survey; other factors cite official language or framework documentation. A `baas` profile adds `data_model`, `auth`, `realtime`, `server_functions`, `local_development` and `exit_strategy`. Profiles also include `fits`, `avoid_if`, `default_test_command`, `package_manager`, and `supported_services` (infrastructure service engines and their drivers).
+Each profile includes qualitative (not invented numerical) `factors` and official `sources`: `performance`, `memory_footprint`, `cold_start`, `concurrency_model`, `typing`, `productivity`, `learning_curve`, `maintainability`, `ecosystem_maturity`, `hiring_pool`, and `hosting_fit` (`serverless`, `containers`, `PaaS`, or `edge`). Popularity factors cite professional developer percentages from the 2025 Stack Overflow survey; other factors cite official language or framework documentation. A `baas` profile adds `data_model`, `auth`, `realtime`, `server_functions`, `local_development` and `exit_strategy`. A `mobile` profile adds `platforms`, `native_access`, `build_requirements`, `ota_updates`, `app_size` and `ui_fidelity`, and its `hosting_fit` lists the stores it is distributed in (`app-store`, `google-play`). Profiles also include `fits`, `avoid_if`, `default_test_command`, `package_manager`, and `supported_services` (infrastructure service engines and their drivers).
 
 ## How the agent recommends a stack
 

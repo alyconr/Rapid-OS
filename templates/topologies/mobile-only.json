@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "mobile-only",
+  "summary": "A mobile app with no backend of its own.",
+  "fits": [
+    "apps whose data lives on the device",
+    "offline-first tools and utilities"
+  ],
+  "avoid_if": [
+    "users share data or sign in",
+    "the app needs secrets or logic that must not ship in the binary"
+  ],
+  "components": [
+    "mobile"
+  ]
+}

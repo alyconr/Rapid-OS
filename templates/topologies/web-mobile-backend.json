@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "web-mobile-backend",
+  "summary": "A web app and a mobile app on one API of your own.",
+  "fits": [
+    "products used from the browser and from phones",
+    "one backend that serves two clients"
+  ],
+  "avoid_if": [
+    "only one of the two clients is needed",
+    "a managed backend (BaaS) covers auth and data"
+  ],
+  "components": [
+    "frontend",
+    "mobile",
+    "backend"
+  ]
+}

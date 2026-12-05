@@ -39,6 +39,10 @@ Con `supabase` o `firebase` como stack `baas`, `security.md` añade una sección
 
 Una base de datos de documentos, Firestore o el servicio `database:mongodb`, añade una sección sobre inyección NoSQL [OWASP A05:2025, CWE-943, OWASP ASVS V1]: nunca pases a una consulta un objeto, un operador (`$where`, `$gt`, `$ne`...) ni un nombre de campo tomados de la entrada, comprueba antes el tipo de cada valor y valida la forma de cada documento al escribirlo. Con MongoDB, una sección exige autenticación en todo entorno (también en local) y el puerto solo en `127.0.0.1`, como el `compose.yaml` que escribe Rapid OS. Cambiar de proveedor o de motor de base de datos reescribe un `security.md` que escribió Rapid OS.
 
+## Apps móviles
+
+Un proyecto con un stack `mobile` recibe una sección basada en [OWASP MASVS 2.1.0](https://mas.owasp.org/MASVS/), con el control de cada regla entre corchetes (`MASVS-STORAGE-1`...): tokens y datos personales solo en el almacenamiento seguro de la plataforma (Keychain, Keystore, `expo-secure-store`); nada secreto en el binario; criptografía de la plataforma con las claves en su almacén; el acceso lo decide el servidor, OAuth 2.0 con PKCE, y biometría solo para desbloquear una credencial guardada; TLS sin excepciones de App Transport Security ni tráfico en claro; enlaces profundos y WebViews tratados como entrada externa, y solo los permisos que la app usa; dependencias fijadas y una versión mínima soportada; y el manifiesto de privacidad de iOS y la sección de seguridad de los datos de Google Play coincidiendo con lo que hace el código. Corporate añade resiliencia: Play Integrity y App Attest, verificados por el servidor antes de las operaciones sensibles, y nada de código de depuración en las compilaciones de producción.
+
 ## ¿Usa IA?
 
 El onboarding hace una pregunta después del arquetipo, `rapid setup set ai yes|no`: *¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?* Con `yes`, `security.md` incluye la sección **Seguridad de IA**: la salida del modelo es entrada no confiable, defensa contra la inyección de instrucciones, herramientas en lista permitida con mínimo privilegio, aprobación humana para las acciones irreversibles (pagos, borrados, mensajes a clientes), sin secretos en prompts ni en memoria y límites de costo y de iteraciones. Cada regla cita su ítem de OWASP LLM 2025 y de OWASP Agentic 2026.
@@ -58,7 +62,7 @@ Todas las acciones están fijadas por SHA completo del commit, con su versión e
 
 ### Qué audita el job de dependencias, por componente
 
-El manifiesto y el lockfile están en la carpeta de cada componente. Con la topología `fullstack-separated` (un backend y un frontend con stacks distintos) son `backend/` y `frontend/`; cualquier otra topología tiene todo el proyecto en la raíz. El job de dependencias corre una vez por carpeta de su lenguaje (una matriz sobre `dir`, con el nombre `Dependencias (...) · <carpeta>`), con esa carpeta como directorio de trabajo:
+El manifiesto y el lockfile están en la carpeta de cada componente. Con la topología `fullstack-separated` (un backend y un frontend con stacks distintos) son `backend/` y `frontend/`. Un proyecto con una app móvil y más código tiene `mobile/` junto a `backend/` y `frontend/` (o `web/` para un framework que es ambos); consulta [Apps móviles](../guides/mobile.md#dónde-vive-cada-parte). Cualquier otra topología tiene todo el proyecto en la raíz. El job de dependencias corre una vez por carpeta de su lenguaje (una matriz sobre `dir`, con el nombre `Dependencias (...) · <carpeta>`), con esa carpeta como directorio de trabajo:
 
 | Lenguaje | Qué lee en la carpeta | Comando |
 | --- | --- | --- |

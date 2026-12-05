@@ -287,12 +287,26 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
         if frontends[0][0] in ("nextjs", "nuxt", "sveltekit") and "backend" not in stacks:
             stacks["backend"] = frontends[0][1]
 
+    # --- mobile: the app of the repository (React Native without Expo has no catalog stack)
+    if "expo" in frameworks:
+        stacks["mobile"] = suggestion("expo", Confidence.HIGH, "Expo (React Native) app detected.", "framework", "expo")
+
     # A BaaS provider with a frontend (and no backend of its own) is the fullstack-baas topology; two providers
     # in one repository are ambiguous and suggest nothing.
     providers = [name for name in ("supabase", "firebase") if name in database_values]
     provider = providers[0] if len(providers) == 1 else None
     own_backend = "backend" in stacks and ("frontend" not in stacks or stacks["backend"].value != stacks["frontend"].value)
-    if provider and "frontend" in stacks and not own_backend:
+    mobile_topology = _mobile_topology(stacks, provider)
+    if "mobile" in stacks:
+        if mobile_topology is not None:
+            topology_id, reason = mobile_topology
+            if topology_id == "mobile-baas":
+                stacks["baas"] = InitSuggestion(
+                    "stack", provider, Confidence.MEDIUM, f"{provider.capitalize()} project detected.",
+                    _first_evidence(model, "database", provider),
+                )
+            topology = InitSuggestion("topology", topology_id, Confidence.MEDIUM, reason, stacks["mobile"].evidence)
+    elif provider and "frontend" in stacks and not own_backend:
         frontend = stacks["frontend"]
         label = {"nextjs": "Next.js", "nuxt": "Nuxt", "sveltekit": "SvelteKit"}.get(frontend.value, frontend.value)
         names = {"supabase": "Supabase", "firebase": "Firebase"}
@@ -336,8 +350,23 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
             evidence,
         )
 
-    primary = stacks.get("backend") or stacks.get("frontend") or stacks.get("docs")
+    primary = stacks.get("backend") or stacks.get("frontend") or stacks.get("mobile") or stacks.get("docs")
     return InitSuggestions(stack=primary, topology=topology, stacks=stacks or None)
+
+
+def _mobile_topology(stacks: dict, provider: str | None) -> tuple[str, str] | None:
+    """The mobile topology of the suggested stacks, or None when the app sits beside something none covers."""
+    if "mobile" not in stacks:
+        return None
+    if "backend" in stacks and "frontend" in stacks:
+        return "web-mobile-backend", "A web app, a mobile app and a backend were detected."
+    if "backend" in stacks:
+        return "mobile-backend", "A mobile app and a backend were detected."
+    if "frontend" in stacks:
+        return None  # a web app without a backend next to the app: no topology covers it yet
+    if provider:
+        return "mobile-baas", "A mobile app on a managed backend was detected."
+    return "mobile-only", "A mobile app without a backend was detected."
 
 
 def _collect_files(root: Path):
@@ -544,9 +573,13 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
             "@nestjs/core": "nestjs",
             "fastify": "fastify",
             "hono": "hono",
+            "expo": "expo",
+            "react-native": "react-native",
         }
+        # A React Native app also depends on `react`: it is an app, not a web frontend.
+        native = "expo" in dependencies or "react-native" in dependencies
         for dependency, framework in dependency_map.items():
-            if dependency in dependencies:
+            if dependency in dependencies and not (native and dependency == "react"):
                 facts.append(
                     _fact(
                         "framework",
@@ -1208,6 +1241,8 @@ def _has_node_ai_hints(scan: ProjectModel | ProjectScan):
 def _has_frontend_without_backend(scan: ProjectModel | ProjectScan):
     frontend_frameworks = {"react", "vite"}
     backend_frameworks = {"nextjs", "fastapi"}
+    if {"expo", "react-native"} & set(scan.values("framework")):  # an app, not a web frontend
+        return False
     return (
         bool(frontend_frameworks & set(scan.values("framework")))
         and not bool(backend_frameworks & set(scan.values("framework")))

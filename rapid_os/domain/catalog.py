@@ -22,7 +22,9 @@ class CatalogError(ValueError):
     code = "RAPID1401"
 
 
-COMPONENTS = ("frontend", "backend", "baas", "docs")
+COMPONENTS = ("frontend", "backend", "mobile", "baas", "docs")
+# The order in which a project's components are listed and the one that stands for the project.
+COMPONENT_ORDER = ("backend", "frontend", "mobile", "baas", "docs")
 # The qualitative factors every catalog stack of a component describes, each with its sources.
 FACTOR_KEYS = (
     "performance",
@@ -47,7 +49,19 @@ BAAS_FACTOR_KEYS = (
     "local_development",
     "exit_strategy",
 )
+# What a mobile stack describes besides the factors above: the platforms it builds for, its access to native
+# APIs, what building it needs (macOS for iOS...), over-the-air updates, the size of the app and its UI.
+MOBILE_FACTOR_KEYS = (
+    "platforms",
+    "native_access",
+    "build_requirements",
+    "ota_updates",
+    "app_size",
+    "ui_fidelity",
+)
 HOSTING_FITS = ("serverless", "containers", "PaaS", "edge")
+# An app is not hosted: it is distributed through the stores (`hosting_fit` of a mobile stack).
+DISTRIBUTION_FITS = ("app-store", "google-play")
 # Where a data access option runs (`data_access.options[].runtimes`).
 RUNTIMES = (
     "node", "bun", "deno", "workers", "python", "python-workers", "jvm", "dotnet", "go", "rust", "php", "ruby",
@@ -546,7 +560,8 @@ def _load_component_stack(
     if unknown or component not in covers:
         raise _fail(path, "covers must list known components and include the stack's own component.")
     raw_factors = data.get("factors")
-    factor_keys = (*FACTOR_KEYS, *BAAS_FACTOR_KEYS) if component == "baas" else FACTOR_KEYS
+    extra_keys = {"baas": BAAS_FACTOR_KEYS, "mobile": MOBILE_FACTOR_KEYS}.get(component, ())
+    factor_keys = (*FACTOR_KEYS, *extra_keys)
     if not isinstance(raw_factors, dict) or set(raw_factors) != set(factor_keys):
         raise _fail(path, f"field 'factors' must have exactly: {', '.join(factor_keys)}.")
     factors: dict[str, str] = {}
@@ -556,8 +571,9 @@ def _load_component_stack(
             raise _fail(path, f"factor '{key}' must be a non-empty text.")
         factors[key] = value
     hosting = [token.strip() for token in factors["hosting_fit"].split(",")]
-    if not all(token in HOSTING_FITS for token in hosting):
-        raise _fail(path, f"factor 'hosting_fit' must list values of: {', '.join(HOSTING_FITS)}.")
+    fits = DISTRIBUTION_FITS if component == "mobile" else HOSTING_FITS
+    if not all(token in fits for token in hosting):
+        raise _fail(path, f"factor 'hosting_fit' must list values of: {', '.join(fits)}.")
     raw_sources = data.get("sources")
     if not isinstance(raw_sources, dict) or set(raw_sources) != set(factor_keys):
         raise _fail(path, "field 'sources' must give the sources of every factor.")
