@@ -4280,7 +4280,8 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
                     "The catalog has no test command for the stacks decided so far; use "
                     "'rapid setup set test-command <cmd>'.",
                 )
-            command = combine_test_commands([item["command"] for item in items])
+            command = combine_test_commands([item["command"] for item in items],
+                                            [item.get("dir", "") for item in items])
             value, shown = shlex.join(command), display_command(command)
         new_state, notes = apply.set_decision(
             state,

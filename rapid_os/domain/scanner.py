@@ -33,6 +33,14 @@ IGNORED_DIRS = {
     ".docusaurus",
     "coverage",
     ".rapid-os",
+    # Build output and dependencies of mobile toolchains: never the project's own code.
+    "Pods",
+    ".gradle",
+    ".dart_tool",
+    ".expo",
+    "DerivedData",
+    ".build",
+    ".swiftpm",
 }
 
 DETECTION_CATEGORIES = FACT_CATEGORIES
@@ -239,7 +247,7 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
     if "aspnetcore" in frameworks:
         backends.append(("dotnet-aspnetcore", suggestion("dotnet-aspnetcore", Confidence.HIGH, "ASP.NET Core project detected.", "framework", "aspnetcore")))
     if "spring-boot" in frameworks:
-        stack_id = "kotlin-spring-boot" if "kotlin" in languages else "java-spring-boot"
+        stack_id = "kotlin-spring-boot" if _spring_in_kotlin(model) else "java-spring-boot"
         backends.append((stack_id, suggestion(stack_id, Confidence.HIGH, "Spring Boot project detected.", "framework", "spring-boot")))
     if "laravel" in frameworks:
         backends.append(("php-laravel", suggestion("php-laravel", Confidence.HIGH, "Laravel project detected.", "framework", "laravel")))
@@ -1177,6 +1185,16 @@ def _first_evidence(scan: ProjectModel | ProjectScan, category, value):
     if matched is not None:
         return matched.evidence
     return ()
+
+
+def _spring_in_kotlin(model: ProjectModel) -> bool:
+    """Spring Boot is in Kotlin when a build file that declares Spring Boot is itself Kotlin.
+
+    The language of the whole repository is not enough: an Android app in Kotlin beside a Java Spring backend
+    would make the backend Kotlin."""
+    spring = {e.path for e in _first_evidence(model, "framework", "spring-boot")}
+    kotlin = {e.path for e in _first_evidence(model, "language", "kotlin")}
+    return bool(spring & kotlin)
 
 
 def _has_node_ai_hints(scan: ProjectModel | ProjectScan):

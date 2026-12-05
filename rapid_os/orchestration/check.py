@@ -176,43 +176,67 @@ def refused_gate_message(argv: Sequence[str], gates: Sequence[str], evidence: Ru
     )
 
 
-def combined_components(argv: Sequence[str]) -> list[list[str]] | None:
-    """The commands of a test command Rapid OS combined (`COMBINED_TEST_RUNNER`), or None for any other argv.
-
-    `rapid setup set test-command --recommended` joins the backend and frontend commands in one `python -c`
-    argv; `rapid check` runs each one by itself to count each summary (H-66)."""
-    from rapid_os.orchestration.setup_conductor import COMBINED_TEST_RUNNER
-
+def _runner_payload(argv: Sequence[str], runner: str):
+    """The literal `{commands!r}` of `runner` inside a `python -c` argv, or None when argv is not that runner."""
     if len(argv) != 3 or argv[1] != "-c":
         return None
-    head, _, tail = COMBINED_TEST_RUNNER.partition("{commands!r}")
+    head, _, tail = runner.partition("{commands!r}")
     code = str(argv[2])
     if not (code.startswith(head) and code.endswith(tail)) or len(code) <= len(head) + len(tail):
         return None
     try:
-        commands = ast.literal_eval(code[len(head):len(code) - len(tail)])
+        return ast.literal_eval(code[len(head):len(code) - len(tail)])
     except (ValueError, SyntaxError):
         return None
+
+
+def _is_argv(value) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(a, str) for a in value)
+
+
+def combined_component_dirs(argv: Sequence[str]) -> list[tuple[list[str], str]] | None:
+    """`(command, folder)` of each command of a test command Rapid OS combined, or None for any other argv.
+
+    `folder` is the working directory relative to the project root (`""`: the root). Two runners exist:
+    `COMBINED_TEST_RUNNER` (several commands, all from the root) and `COMBINED_TEST_RUNNER_IN_DIRS` (one or
+    more commands, each in its component's folder)."""
+    from rapid_os.orchestration.setup_conductor import COMBINED_TEST_RUNNER, COMBINED_TEST_RUNNER_IN_DIRS
+
+    commands = _runner_payload(argv, COMBINED_TEST_RUNNER)
+    if isinstance(commands, list) and len(commands) >= 2 and all(_is_argv(c) for c in commands):
+        return [(list(c), "") for c in commands]
+    pairs = _runner_payload(argv, COMBINED_TEST_RUNNER_IN_DIRS)
     if (
-        not isinstance(commands, list) or len(commands) < 2
-        or not all(isinstance(c, list) and c and all(isinstance(a, str) for a in c) for c in commands)
+        isinstance(pairs, list) and pairs
+        and all(isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and _is_argv(p[1]) for p in pairs)
+        and all(not Path(p[0]).is_absolute() and ".." not in Path(p[0]).parts for p in pairs)
     ):
-        return None
-    return [list(c) for c in commands]
+        return [(list(p[1]), p[0]) for p in pairs]
+    return None
+
+
+def combined_components(argv: Sequence[str]) -> list[list[str]] | None:
+    """The commands of a test command Rapid OS combined, or None for any other argv.
+
+    `rapid setup set test-command --recommended` joins the backend and frontend commands in one `python -c`
+    argv; `rapid check` runs each one by itself to count each summary (H-66)."""
+    found = combined_component_dirs(argv)
+    return None if found is None else [command for command, _folder in found]
 
 
 def _run_combined(components, cwd, child_env, timeout) -> tuple[str, int, list[dict[str, object]]]:
-    """Run each component like `COMBINED_TEST_RUNNER` does (in order, all of them, exit 1 if any fails) and keep
-    the output, exit code and summary of each one."""
+    """Run each `(command, folder)` like the combined runners do (in order, all of them, exit 1 if any fails)
+    and keep the output, exit code and summary of each one. `folder` is relative to `cwd` (`""`: `cwd`)."""
     deadline = time.monotonic() + timeout
     parts: list[str] = []
     breakdown: list[dict[str, object]] = []
-    for command in components:
+    for command, folder in components:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise subprocess.TimeoutExpired(command, timeout)
+        run_dir = str(Path(cwd) / folder) if folder else cwd
         proc = subprocess.run(
-            resolve_executable(command), env=child_env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            resolve_executable(command, run_dir if folder else None), env=child_env, cwd=run_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace", check=False, shell=False, timeout=remaining,
         )
         out = proc.stdout or ""
@@ -231,13 +255,17 @@ def _run_combined(components, cwd, child_env, timeout) -> tuple[str, int, list[d
     return "\n".join(parts), exit_code, breakdown
 
 
-def resolve_executable(argv: Sequence[str]) -> list[str]:
+def resolve_executable(argv: Sequence[str], folder: str | None = None) -> list[str]:
     """`argv` with its first element replaced by the path `shutil.which` finds (`pnpm` -> `...\\pnpm.cmd`).
 
+    With `folder`, a relative executable (`./gradlew`) is looked up there first (`gradlew.bat` on Windows).
     Left as typed when it cannot be found: running it then fails with the usual "command not found"."""
     resolved = list(argv)
     if resolved:
-        found = shutil.which(resolved[0])
+        found = None
+        if folder and resolved[0].startswith("."):
+            found = shutil.which(os.path.join(folder, resolved[0]))
+        found = found or shutil.which(resolved[0])
         if found:
             resolved[0] = found
     return resolved
@@ -488,7 +516,7 @@ def run_test_command(
     counted and kept apart (H-66): `components` has one entry per command, with `counted` False when it printed no
     test summary. Any other argv runs as typed (`exec_argv`, or `argv` with its executable resolved) and
     `components` is None. The reproduction check of a bugfix runs `test_command` through here too (H-67)."""
-    components = combined_components(argv)
+    components = combined_component_dirs(argv)
     if components is not None:
         return _run_combined(components, str(cwd), child_env, timeout)
     output, exit_code = _run_single(
