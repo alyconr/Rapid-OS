@@ -8,6 +8,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.2.0rc7] - 2026-12-04 (pre-release)
+
+Seventh release candidate for 3.2.0 (git tag `v3.2.0-rc.7`, PEP 440 version `3.2.0rc7`). It is rc6 plus one feature, a deploy mode, and the fixes found in the rc6 extras. The latest stable release is still `v3.1.1`: the README and the installation docs keep documenting it until the final 3.2.0 release, while the installers pin this tag. If you tried rc6, this is what changes:
+
+- **`/rapid-deploy` prepares a clean deployment, and never deploys.** The agent analyzes the repository (with CodeGraph when the project is indexed), asks your profile (prototype, MVP or corporate) and then the platform, the CI/CD and the environments. `rapid deploy scaffold` writes the Terraform, the pipeline (GitHub Actions, GitLab CI or Jenkins), the Dockerfile or `wrangler.toml` into the run's workspace, and `rapid deploy verify` checks them. The deployment itself is done by the pipeline after the merge, or by you.
+- **GCP (Cloud Run) joins AWS and Azure**, and a prototype gets platforms that fit on free tiers.
+- **The rc6 extras work as documented:** the PowerShell installer names the agents in its prompts, `rapid extras use codegraph` adds `.codegraph/` to `.gitignore`, and `rapid extras list` checks CodeGraph on Antigravity.
+
+### Upgrading from rc6
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.2.0-rc.7`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get `/rapid-deploy`: there are now 10 shortcuts.
+- Existing projects and runs do not change. Specs without `deploy_plan` keep their digest.
+- With CodeGraph in a project, run `rapid extras use codegraph` again if you want `.codegraph/` added to `.gitignore`.
+
+### Known issues
+- `rapid deploy verify` never runs `terraform plan`: you run it with your credentials (the hand-over gives you the command), and the generated pipeline runs it before deploying.
+- A check whose tool is not on `PATH` (`terraform`, `docker`, `actionlint`, `wrangler`) is `SKIPPED` and the gate can still pass; the agent lists each skipped check at the hand-over for you to review. `docker build` is also skipped when the Docker daemon runs Windows containers.
+- Keyless CI (OIDC/WIF) in the Terraform templates is wired for GitHub Actions only; GitLab CI and Jenkins read their credentials from the CI credential store.
+- The free tiers in `templates/deploy/free-tiers.json` change without notice: each entry carries its source and the date it was checked, and the agent asks you to confirm them. Railway, Firebase, Neon and the Google Cloud free tier are not listed yet.
+- Generated CD covers AWS, Azure, GCP and Cloudflare; the other PaaS platforms deploy through their own git integration.
+- Outside Claude Code there are no hooks, so nothing stops an agent with a shell from writing to `.rapid-os/` directly. In Claude Code the hooks block it on a best-effort basis.
+- Evidence is not signed: records written directly under `.rapid-os/` can look valid.
+- Research during onboarding arrives in 3.3 (H-37).
+- `rapid finish` does not clean up the session (H-35, H-75).
+- The tree fingerprint counts git's LF to CRLF conversion as a code change (H-76).
+- `gate.tests` passes with the integration tests skipped, because `rapid check` does not load `.env` (H-87).
+- The change of a run includes the tracked files that were already modified when it started: they count for `RAPID1441` and `RAPID1442` (H-89). Commit or stash them before `rapid start`.
+- `rapid mcp --ide <cursor|antigravity> --scope global` replaces the whole `mcp.json` and drops the `codegraph` entry (the previous file is kept as `.bak`): run it before `rapid extras install codegraph`, or run `codegraph install` again afterwards.
+- Only ponytail's skills are bundled, not its hooks; VS Code gets CodeGraph but not ponytail (it has no user-level skills folder).
+
+### Detailed changes
+
 ### Added
 
 - **`/rapid-deploy`: a governed deploy mode that generates and verifies, and never deploys.** The new `deploy` mode (`rapid start deploy`) and its shortcut prepare a clean deployment of the project:
