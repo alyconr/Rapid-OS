@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- The deploy mode guide, the CLI reference and `RAPID1448` say that `rapid deploy verify` skips `docker build` when the Docker daemon runs Windows containers. The Spanish CLI reference translates the `rapid setup standards` entry.
+
 ---
 
 ## [3.2.0rc7] - 2026-12-04 (pre-release)

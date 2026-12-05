@@ -97,7 +97,7 @@ It prints `PASS`, `FAIL` or `SKIPPED` per check and exits 1 when one fails (`RAP
 - `production` has a manual approval in the chosen CI;
 - `wrangler.toml` parses as TOML.
 
-With the tools on `PATH` it also runs `terraform fmt -check`, `terraform init -backend=false` and `terraform validate`, `docker build` (when the daemon answers), `actionlint`, and `npx wrangler deploy --dry-run` (when the project depends on `wrangler`). A missing tool is `SKIPPED` with the warning `RAPID1448`. The gate passes with skipped checks, so the agent names each one at the hand-over. `verify` never runs `terraform plan` or `apply`: it prints the plan command for you.
+With the tools on `PATH` it also runs `terraform fmt -check`, `terraform init -backend=false` and `terraform validate`, `docker build` (when the daemon answers and runs Linux containers: a Docker Desktop in Windows-container mode cannot build the Linux images of the templates, so the build is `SKIPPED`), `actionlint`, and `npx wrangler deploy --dry-run` (when the project depends on `wrangler`). A missing tool is `SKIPPED` with the warning `RAPID1448`. The gate passes with skipped checks, so the agent names each one at the hand-over. `verify` never runs `terraform plan` or `apply`: it prints the plan command for you.
 
 ## Advanced mode
 
