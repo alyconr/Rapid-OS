@@ -12,6 +12,8 @@ import json
 import re
 from typing import Collection, Iterable, Mapping, Sequence
 
+from rapid_os.domain.layout import component_roots
+
 # Stacks whose product is built around models or agents: no question, the AI section applies.
 # (Only the ids of before the component catalog: now a project answers `ai`.)
 AI_STACKS = frozenset({"python-ai", "nodejs-ai"})
@@ -207,8 +209,6 @@ def render_ci_workflow(
 
 # The matrix of folders of the jobs that read a manifest or a lockfile.
 COMPONENT_DIRS_TOKEN = "{RAPID_COMPONENT_DIRS}"
-# Components that can live in a folder of their own (fullstack-separated: backend/ and frontend/).
-_FOLDER_COMPONENTS = ("backend", "frontend")
 
 
 def ci_component_dirs(
@@ -216,10 +216,9 @@ def ci_component_dirs(
 ) -> dict[str, list[str]]:
     """The folders of each CI language, from the components of the topology (setup.json).
 
-    A backend and a frontend with different stacks live in `backend/` and `frontend/`, the same rule as
-    the test command of each component; any other project lives in the root (`.`)."""
-    chosen = {c: s for c, s in component_stacks.items() if c in _FOLDER_COMPONENTS}
-    separate = len(chosen) == 2 and len(set(chosen.values())) == 2
+    Each component's folder comes from `layout.component_roots`, the same rule as the test command of each
+    component and the architecture rules; a component at the project root is `.`."""
+    roots = component_roots(component_stacks)
     found: dict[str, list[str]] = {}
     ordered = [c for c in ("backend", "frontend") if c in component_stacks] + [
         c for c in component_stacks if c not in ("backend", "frontend")
@@ -228,7 +227,7 @@ def ci_component_dirs(
         language = ci_language(component_stacks[component], scanned_languages)
         if not language:
             continue
-        folder = component if separate and component in chosen else "."
+        folder = roots.get(component) or "."
         dirs = found.setdefault(language, [])
         if folder not in dirs:
             dirs.append(folder)

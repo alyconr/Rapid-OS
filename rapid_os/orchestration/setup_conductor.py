@@ -20,6 +20,7 @@ from rapid_os.domain.catalog import (
     SetupQuestion,
     StackEntry,
 )
+from rapid_os.domain.layout import CODE_COMPONENTS, component_roots
 from rapid_os.domain.project import ProjectModel
 from rapid_os.domain.scanner import suggest_init_choices
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
@@ -168,7 +169,8 @@ def next_setup_action(
         extra = {}
         recommended = list(proposed_test_command) if proposed_test_command else None
         if recommended is None and per_component:
-            recommended = combine_test_commands([item["command"] for item in per_component])
+            recommended = combine_test_commands([item["command"] for item in per_component],
+                                                [item.get("dir", "") for item in per_component])
         if per_component:
             extra["components"] = per_component
         provider = state.stacks.get("baas")
@@ -425,22 +427,26 @@ def _choose_services(state: SetupState, catalog: Catalog) -> SetupAction:
 def catalog_test_commands(state: SetupState, catalog: Catalog) -> list[dict]:
     """`{component, stack, root, command}` for each component that has tests, from the stack catalog.
 
-    Two components in their own folders (`backend/`, `frontend/`) run from the project root with the
-    folder in the command (`uv run --directory backend pytest`), so they work outside the agent's shell."""
-    chosen = {c: choice.id for c, choice in state.stacks.items() if c in ("backend", "frontend")}
-    separate = len(chosen) == 2 and len(set(chosen.values())) == 2
+    Components in their own folders (`backend/`, `frontend/`, see `layout.component_roots`) run from the
+    project root with the folder in the command (`uv run --directory backend pytest`), so they work outside the
+    agent's shell. A stack whose command must run inside its folder adds `dir`, its working directory."""
+    chosen = {c: choice.id for c, choice in state.stacks.items() if c in CODE_COMPONENTS}
+    roots = component_roots(chosen)
     items: list[dict] = []
     seen: set[str] = set()
-    for component in ("backend", "frontend"):
+    for component in CODE_COMPONENTS:
         stack_id = chosen.get(component)
         entry = catalog.stacks.get(stack_id or "")
         if entry is None or stack_id in seen:
             continue
         seen.add(stack_id)
-        root = component if separate else ""
+        root = roots[component]
         command = entry.test_command(root)
         if command:  # `generic` knows no test command
-            items.append({"component": component, "stack": stack_id, "root": root, "command": command})
+            item = {"component": component, "stack": stack_id, "root": root, "command": command}
+            if entry.test_dir(root):
+                item["dir"] = entry.test_dir(root)
+            items.append(item)
     # A BaaS provider adds nothing: its policies or rules tests need Docker or Java, and gate.tests must pass
     # without them. They run in CI and are a person action (`rules_test` of `set_test_command`).
     return items
@@ -449,6 +455,14 @@ def catalog_test_commands(state: SetupState, catalog: Catalog) -> list[dict]:
 COMBINED_TEST_RUNNER = (
     "import shutil, subprocess, sys; "
     "codes = [subprocess.call([shutil.which(c[0]) or c[0], *c[1:]]) for c in {commands!r}]; "
+    "sys.exit(1 if any(code != 0 for code in codes) else 0)"
+)
+# The same runner when a command runs inside its component's folder: `{commands!r}` is a list of
+# `[folder, argv]` (`""` is the project root). A relative executable (`./gradlew`) is looked up in that folder.
+COMBINED_TEST_RUNNER_IN_DIRS = (
+    "import os, shutil, subprocess, sys; "
+    "codes = [subprocess.call([(shutil.which(os.path.join(d, c[0])) if d and c[0].startswith('.') else None) "
+    "or shutil.which(c[0]) or c[0], *c[1:]], cwd=d or None) for d, c in {commands!r}]; "
     "sys.exit(1 if any(code != 0 for code in codes) else 0)"
 )
 
@@ -461,11 +475,15 @@ def _interpreter() -> str:
     return sys.executable
 
 
-def combine_test_commands(commands: Sequence[Sequence[str]]) -> list[str]:
+def combine_test_commands(commands: Sequence[Sequence[str]], dirs: Sequence[str] | None = None) -> list[str]:
     """One argv for several test commands: it runs them all and fails when any fails (no shell needed).
 
     Each executable is resolved with the PATH (`pnpm` is `pnpm.cmd` on Windows) and the result is 0 or 1: a
     process killed by a signal returns a negative code on POSIX, which `max()` would have hidden."""
+    if dirs and any(dirs):
+        # A command that runs inside its folder needs the wrapper even alone: the argv carries no working dir.
+        pairs = [[d or "", list(c)] for d, c in zip(dirs, commands)]
+        return [_interpreter(), "-c", COMBINED_TEST_RUNNER_IN_DIRS.format(commands=pairs)]
     if len(commands) == 1:
         return list(commands[0])
     return [_interpreter(), "-c", COMBINED_TEST_RUNNER.format(commands=[list(c) for c in commands])]

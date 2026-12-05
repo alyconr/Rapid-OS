@@ -143,6 +143,9 @@ class StackEntry:
     # (`{root}` is the folder). Empty: `default_test_command` serves for the root.
     test_command_root: tuple[str, ...] = ()
     test_command_subdir: tuple[str, ...] = ()
+    # True when the command must run inside the component's folder (`flutter test`, `./gradlew`): the folder
+    # becomes its working directory instead of an argument (`test_commands: {"cwd": "{root}"}`).
+    test_command_in_folder: bool = False
     # What the stack generates or installs and the repository should not track (`node_modules/`, `.next/`...).
     gitignore: tuple[str, ...] = ()
     package_manager: str = ""
@@ -158,10 +161,17 @@ class StackEntry:
     service_alternatives: dict[str, str] = field(default_factory=dict)
 
     def test_command(self, root: str = "") -> list[str]:
-        """The test command for this stack, run from the project root: `root` is the component's folder."""
+        """The test command for this stack, run from the project root: `root` is the component's folder.
+
+        A stack that runs inside its folder (`test_command_in_folder`) keeps its command: `test_dir` gives the
+        folder to run it in."""
         if root and self.test_command_subdir:
             return [token.replace("{root}", root) for token in self.test_command_subdir]
         return list(self.test_command_root or self.default_test_command)
+
+    def test_dir(self, root: str = "") -> str:
+        """The working directory of the test command, relative to the project root (`""`: the root)."""
+        return root if root and self.test_command_in_folder else ""
 
     @property
     def monolith(self) -> bool:
@@ -564,9 +574,15 @@ def _load_component_stack(
     test_commands = data.get("test_commands")
     command_root: tuple[str, ...] = ()
     command_subdir: tuple[str, ...] = ()
-    if test_commands is not None:
+    in_folder = False
+    if isinstance(test_commands, dict) and set(test_commands) == {"cwd"}:
+        # The command runs in the component's folder, unchanged: nothing to rewrite with {root}.
+        if test_commands["cwd"] != "{root}":
+            raise _fail(path, 'test_commands.cwd must be "{root}" (the component folder).')
+        in_folder = True
+    elif test_commands is not None:
         if not isinstance(test_commands, dict) or set(test_commands) != {"root", "subdir"}:
-            raise _fail(path, "field 'test_commands' must have exactly: root, subdir.")
+            raise _fail(path, "field 'test_commands' must have exactly: root, subdir (or only cwd).")
         command_root = _text_list(path, test_commands, "root", non_empty=True)
         command_subdir = _text_list(path, test_commands, "subdir", non_empty=True)
         if not any("{root}" in token for token in command_subdir):
@@ -615,6 +631,7 @@ def _load_component_stack(
         default_test_command=tuple(command),
         test_command_root=tuple(command_root),
         test_command_subdir=tuple(command_subdir),
+        test_command_in_folder=in_folder,
         gitignore=tuple(gitignore),
         package_manager=_text(path, data, "package_manager"),
         supported_services={engine: dict(item) for engine, item in supported.items()},

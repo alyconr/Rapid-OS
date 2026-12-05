@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **One rule for where each component lives.** The architecture rules, the test command of each component and the folders of the security workflow now share `layout.component_roots`. Nothing changes for existing projects. This prepares the mobile component of 3.3.
+- **A stack's test command can run inside its folder.** A stack sidecar can declare `test_commands: {"cwd": "{root}"}` for tools that only run from their own folder (`flutter test`, `./gradlew`). The combined test command and `rapid check` run each command in its folder.
+- **A topology page can name itself.** A `<!-- rapid-topology: <id> -->` comment in `topology.md` decides the topology before any phrase in the page.
+
+### Fixed
+
+- **A Java Spring backend next to a Kotlin app was suggested as `kotlin-spring-boot`.** The scanner now takes the language of Spring Boot from its own build file, not from the whole repository.
+- **The scanner skips mobile build folders** (`Pods`, `.gradle`, `.dart_tool`, `.expo`, `DerivedData`, `.build`, `.swiftpm`).
+
 ---
 
 ## [3.2.1] - 2026-12-05

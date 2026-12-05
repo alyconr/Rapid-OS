@@ -2484,7 +2484,15 @@ def infer_stack(content: str):
     return None
 
 
+# A topology page names itself (`<!-- rapid-topology: mobile-backend -->`): read before any phrase, so a page
+# that mentions "BaaS" or "backend only" in passing is not taken for another topology.
+_TOPOLOGY_MARKER = re.compile(r"<!--\s*rapid-topology:\s*([a-z0-9-]+)\s*-->")
+
+
 def infer_topology(content: str):
+    marker = _TOPOLOGY_MARKER.search(content)
+    if marker:
+        return marker.group(1)
     normalized = content.lower()
     if "documentation site" in normalized or "docusaurus.config" in normalized:
         return "doc-site"
