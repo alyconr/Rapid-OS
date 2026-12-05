@@ -197,6 +197,7 @@ class CodegraphTests(TempDirs):
         with mock.patch.object(extras, "resolve_npm", return_value="npm"), \
              mock.patch.object(extras, "npm_global_prefix", return_value=None), \
              mock.patch.object(extras, "resolve_codegraph", return_value="codegraph"), \
+             mock.patch.object(extras, "codegraph_version", return_value=None), \
              mock.patch.object(extras, "run_codegraph_step") as step:
             files, warnings, commands = main._extras_install(
                 ("codegraph",), ("claude", "vscode"), dry_run=False, home=self.home, templates_dir=TEMPLATES,
@@ -207,6 +208,45 @@ class CodegraphTests(TempDirs):
         self.assertEqual(commands[0][:4], ["npm", "install", "-g", "--ignore-scripts"])
         self.assertEqual(commands[1], ["codegraph", "install", "--target=claude,copilot-vscode", "--location=global", "--yes"])
         self.assertEqual([c.args[0] for c in step.call_args_list], commands)  # both ran, npm first
+
+    def _install_with(self, version, *, dry_run=False, npm="npm"):
+        from rapid_os.cli import main
+
+        with mock.patch.object(extras, "resolve_npm", return_value=npm), \
+             mock.patch.object(extras, "npm_global_prefix", return_value=None), \
+             mock.patch.object(extras, "resolve_codegraph", return_value="codegraph"), \
+             mock.patch.object(extras, "codegraph_version", return_value=version), \
+             mock.patch.object(extras, "run_codegraph_step") as step:
+            _files, _warnings, commands = main._extras_install(
+                ("codegraph",), ("claude",), dry_run=dry_run, home=self.home, templates_dir=TEMPLATES,
+                out=open(os.devnull, "w", encoding="utf-8"),
+            )
+        return commands, [c.args[0] for c in step.call_args_list]
+
+    def test_the_pinned_version_already_installed_skips_npm(self):
+        # npm cannot replace CodeGraph's files on Windows while an agent runs its MCP server (EBUSY).
+        for dry_run in (False, True):
+            commands, ran = self._install_with(self.pin.version, dry_run=dry_run)
+            self.assertEqual(commands, [["codegraph", "install", "--target=claude", "--location=global", "--yes"]])
+            self.assertEqual(ran, [] if dry_run else commands)
+        commands, _ran = self._install_with(self.pin.version, npm=None)
+        self.assertEqual(len(commands), 1)  # without npm it still registers the installed CodeGraph
+
+    def test_another_installed_version_runs_npm(self):
+        commands, ran = self._install_with("1.0.0")
+        self.assertEqual(commands[0][:2], ["npm", "install"])
+        self.assertEqual(ran, commands)
+
+    def test_a_windows_exit_code_is_shown_signed_with_the_locked_files_hint(self):
+        runner = mock.Mock(return_value=SimpleNamespace(returncode=4294963214, stdout=""))
+        with self.assertRaises(extras.ExtrasError) as ctx:
+            extras.run_codegraph_step(["npm", "install"], "npm install", runner=runner, os_name="nt")
+        self.assertIn("exit -4082", str(ctx.exception))
+        self.assertIn(extras.LOCKED_FILES_HINT, str(ctx.exception))
+        runner = mock.Mock(return_value=SimpleNamespace(returncode=1, stdout=""))
+        with self.assertRaises(extras.ExtrasError) as ctx:
+            extras.run_codegraph_step(["npm", "install"], "npm install", runner=runner, os_name="nt")
+        self.assertNotIn(extras.LOCKED_FILES_HINT, str(ctx.exception))
 
     def test_a_failing_step_is_rapid1326(self):
         runner = mock.Mock(return_value=SimpleNamespace(returncode=1, stdout=""))

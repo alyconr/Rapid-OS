@@ -696,6 +696,11 @@ class V3ReleaseReadinessTests(unittest.TestCase):
         self.assertIn("checkout --detach $RapidVersion", install_ps1)
         self.assertNotIn("origin main", install_ps1)
 
+        # Only the pinned tag is fetched: `--tags` printed every tag of the repository on each install.
+        for script in (install_sh, install_ps1):
+            self.assertNotIn("fetch --tags", script)
+            self.assertEqual(script.count("--no-tags origin"), 2)
+
         # A release-candidate tag must not be announced as a stable release; the label comes from the tag.
         for script in (install_sh, install_ps1):
             self.assertIn("release candidate", script)

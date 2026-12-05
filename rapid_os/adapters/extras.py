@@ -326,14 +326,28 @@ def codegraph_registered_in(path: Path, *, json_file: bool) -> bool:
     return isinstance(servers, dict) and "codegraph" in servers
 
 
-def run_codegraph_step(argv: Sequence[str], what: str, runner=subprocess.run) -> None:
+# libuv's EBUSY and EPERM: on Windows npm cannot replace files that a running process holds open.
+_WINDOWS_LOCKED_CODES = (-4082, -4048)
+LOCKED_FILES_HINT = (
+    "An open agent (Claude Code, Codex, Cursor, Antigravity) runs the CodeGraph MCP server and locks its files: "
+    "close them and run the command again."
+)
+
+
+def run_codegraph_step(argv: Sequence[str], what: str, runner=subprocess.run, os_name: str | None = None) -> None:
     try:
         completed = run_command(list(argv), check=False, runner=runner)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise ExtrasError(CODEGRAPH_FAILED_CODE, f"{what} could not run: {exc}") from exc
     code = getattr(completed, "returncode", 0)
+    windows = (os_name or os.name) == "nt"
+    if windows and isinstance(code, int) and code > 0x7FFFFFFF:
+        code -= 1 << 32  # Windows exit codes are unsigned 32-bit: show npm's -4082, not 4294963214
     if code != 0:
-        raise ExtrasError(CODEGRAPH_FAILED_CODE, f"{what} failed (exit {code}): {' '.join(argv)}")
+        message = f"{what} failed (exit {code}): {' '.join(argv)}"
+        if windows and code in _WINDOWS_LOCKED_CODES:
+            message += f". {LOCKED_FILES_HINT}"
+        raise ExtrasError(CODEGRAPH_FAILED_CODE, message)
 
 
 # --------------------------------------------------------------------------- project rules

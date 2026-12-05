@@ -32,20 +32,20 @@ esac
 echo "🚀 Installing Rapid OS ${RAPID_VERSION} (${RELEASE_KIND})..."
 
 if [ -d "$INSTALL_DIR/.git" ]; then
-    echo "🔄 Fetching tags and checking out Rapid OS ${RAPID_VERSION} in $INSTALL_DIR..."
+    echo "🔄 Fetching and checking out Rapid OS ${RAPID_VERSION} in $INSTALL_DIR..."
     # Installers before v3.1.1 ran `chmod +x rapid.py`; ignore that mode change so checkout works.
     git -C "$INSTALL_DIR" config core.fileMode false
-    git -C "$INSTALL_DIR" fetch --tags --force origin
-    git -C "$INSTALL_DIR" checkout --detach "$RAPID_VERSION"
+    git -C "$INSTALL_DIR" fetch --quiet --force --no-tags origin "refs/tags/${RAPID_VERSION}:refs/tags/${RAPID_VERSION}"
+    git -C "$INSTALL_DIR" -c advice.detachedHead=false checkout --detach "$RAPID_VERSION" --quiet
 elif [ -e "$INSTALL_DIR" ]; then
     echo "❌ Error: $INSTALL_DIR already exists and is not a Git repository."
     echo "   Remove or rename $INSTALL_DIR, or install via 'pip install .' from a checkout."
     exit 1
 else
     echo "⬇️  Cloning Rapid OS repository and checking out ${RAPID_VERSION}..."
-    git clone "$REPO_URL" "$INSTALL_DIR"
-    git -C "$INSTALL_DIR" fetch --tags --force origin
-    git -C "$INSTALL_DIR" checkout --detach "$RAPID_VERSION"
+    git clone --quiet "$REPO_URL" "$INSTALL_DIR"
+    git -C "$INSTALL_DIR" fetch --quiet --force --no-tags origin "refs/tags/${RAPID_VERSION}:refs/tags/${RAPID_VERSION}"
+    git -C "$INSTALL_DIR" -c advice.detachedHead=false checkout --detach "$RAPID_VERSION" --quiet
 fi
 
 # Keep the private environment out of `git status` in the checkout.
@@ -125,7 +125,7 @@ elif [ -r /dev/tty ] && (: < /dev/tty) 2>/dev/null; then
             HARNESS_ARGS="$HARNESS_ARGS --harness $H"
         done
         # shellcheck disable=SC2086
-        "$BIN_DIR/rapid" shortcuts install --global $HARNESS_ARGS || echo "WARNING: Could not install the shortcuts; run 'rapid shortcuts install --global --harness <id>' later."
+        "$BIN_DIR/rapid" shortcuts install --global $HARNESS_ARGS || echo "WARNING: Could not install the shortcuts; run 'rapid shortcuts install --global${HARNESS_ARGS}' later."
     fi
 else
     echo "👉 Tip: 'rapid shortcuts install --global --harness claude' installs /rapid-init and the /rapid-* shortcuts for all your projects."
@@ -134,20 +134,21 @@ fi
 # Opt-in third-party extras for the agents chosen above, one question each, never by default and never
 # without a terminal: the ponytail skill (a copy bundled with Rapid OS) and the CodeGraph MCP (npm, pinned
 # version). Only offered when the installed version has `rapid extras`.
+is_yes() { case "$1" in [sS]|[sS][iI]|[yY]|[yY][eE][sS]) return 0 ;; *) return 1 ;; esac; }
 if "$BIN_DIR/rapid" extras --help 2>/dev/null | grep -q 'ponytail'; then
     if [ "$HAS_TTY" -eq 1 ] && [ -n "$HARNESS_ARGS" ]; then
         CHOSEN=$(echo "$RAPID_INIT_HARNESSES" | tr ' ' ',' | tr -s ',')
         printf '%s' "👉 ¿Instalar la skill ponytail para $CHOSEN? [s/N] "
         read -r RAPID_ANSWER < /dev/tty || RAPID_ANSWER=""
-        if [ "$RAPID_ANSWER" = "s" ] || [ "$RAPID_ANSWER" = "S" ]; then
+        if is_yes "$RAPID_ANSWER"; then
             # shellcheck disable=SC2086
-            "$BIN_DIR/rapid" extras install ponytail $HARNESS_ARGS || echo "WARNING: Could not install ponytail; run 'rapid extras install ponytail --harness <id>' later."
+            "$BIN_DIR/rapid" extras install ponytail $HARNESS_ARGS || echo "WARNING: Could not install ponytail; run 'rapid extras install ponytail${HARNESS_ARGS}' later."
         fi
         printf '%s' "👉 ¿Instalar CodeGraph (MCP; npm @colbymchenry/codegraph en versión fijada, necesita Node.js) para $CHOSEN? [s/N] "
         read -r RAPID_ANSWER < /dev/tty || RAPID_ANSWER=""
-        if [ "$RAPID_ANSWER" = "s" ] || [ "$RAPID_ANSWER" = "S" ]; then
+        if is_yes "$RAPID_ANSWER"; then
             # shellcheck disable=SC2086
-            "$BIN_DIR/rapid" extras install codegraph $HARNESS_ARGS || echo "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph --harness <id>' later."
+            "$BIN_DIR/rapid" extras install codegraph $HARNESS_ARGS || echo "WARNING: Could not install CodeGraph; run 'rapid extras install codegraph${HARNESS_ARGS}' later."
         fi
     elif [ "$HAS_TTY" -eq 0 ]; then
         echo "👉 Tip: 'rapid extras install ponytail --harness claude' and 'rapid extras install codegraph --harness claude' add the ponytail skill and the CodeGraph MCP (optional)."

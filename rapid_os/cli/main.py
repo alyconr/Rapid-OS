@@ -5981,18 +5981,26 @@ def _extras_install(names, harness_ids, *, dry_run, home, templates_dir, out):
         warnings.extend(f"{extras.EXTRA_REQUEST_CODE} codegraph: no target for {h}; skipped." for h in without)
         if targets:
             npm = extras.resolve_npm()
-            if npm is None and not dry_run:
-                raise extras.ExtrasError(
-                    "RAPID906", "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando."
-                )
-            npm_argv = extras.npm_install_argv(npm or "npm", pin)
-            commands.append(npm_argv)
-            if dry_run:
-                commands.append(extras.codegraph_install_argv("codegraph", targets))
+            codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm) if npm else None)
+            if extras.codegraph_version(codegraph) == pin.version:
+                # Reinstalling the same version fails on Windows while an agent runs the CodeGraph MCP server
+                # (its files are locked), and changes nothing anyway.
+                print(f"CodeGraph {pin.version} ya está instalado; se omite npm install.", file=out)
             else:
-                print(f"$ {' '.join(npm_argv)}", file=out)
-                extras.run_codegraph_step(npm_argv, "npm install")
-                codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm))
+                if npm is None and not dry_run:
+                    raise extras.ExtrasError(
+                        "RAPID906", "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando."
+                    )
+                npm_argv = extras.npm_install_argv(npm or "npm", pin)
+                commands.append(npm_argv)
+                codegraph = None
+                if not dry_run:
+                    print(f"$ {' '.join(npm_argv)}", file=out)
+                    extras.run_codegraph_step(npm_argv, "npm install")
+                    codegraph = extras.resolve_codegraph(npm_prefix=extras.npm_global_prefix(npm))
+            if dry_run:
+                commands.append(extras.codegraph_install_argv(codegraph or "codegraph", targets))
+            else:
                 if codegraph is None:
                     raise extras.ExtrasError(
                         extras.CODEGRAPH_FAILED_CODE,
