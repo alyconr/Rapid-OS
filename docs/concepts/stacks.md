@@ -71,6 +71,7 @@ Each stack has two files under `templates/stacks/<component>/`: `<id>.json` (the
 |---|---|---|---|---|---|
 | `expo` | TypeScript | mobile | app-store, google-play | pnpm | `pnpm exec jest` |
 | `flutter` | Dart | mobile | app-store, google-play | pub | `flutter test` (in the app's folder) |
+| `android-kotlin` | Kotlin | mobile | google-play | gradle | `./gradlew testDebugUnitTest` (in the app's folder) |
 
 A mobile stack fits the four mobile topologies. See [Mobile apps](../guides/mobile.md) for the folders, the architecture rule and the security section of an app.
 

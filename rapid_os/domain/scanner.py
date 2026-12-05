@@ -293,6 +293,8 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
         mobiles.append(suggestion("expo", Confidence.HIGH, "Expo (React Native) app detected.", "framework", "expo"))
     if "flutter" in frameworks:
         mobiles.append(suggestion("flutter", Confidence.HIGH, "Flutter app detected.", "framework", "flutter"))
+    if "android" in frameworks:
+        mobiles.append(suggestion("android-kotlin", Confidence.HIGH, "Android app detected.", "framework", "android"))
     if len(mobiles) == 1:
         stacks["mobile"] = mobiles[0]
 
@@ -633,6 +635,11 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
     return facts
 
 
+# The Android application plugin: `id("com.android.application")`, `apply plugin: 'com.android.application'`, or its
+# version-catalog alias `alias(libs.plugins.android.application)`. A library module (`com.android.library`) is no app.
+_ANDROID_APPLICATION_PLUGIN = re.compile(r"""com\.android\.application\b|\blibs\.plugins\.android\.application\b""")
+# An `expo` or `react-native` dependency in package.json.
+_REACT_NATIVE_DEPENDENCY = re.compile(r""""(?:expo|react-native)"\s*:""")
 # `dependencies:` -> `flutter:` -> `sdk: flutter` in pubspec.yaml (a plain Dart package has no such entry).
 _FLUTTER_SDK_DEPENDENCY = re.compile(r"^[ \t]+flutter:[ \t]*\n[ \t]+sdk:[ \t]*flutter[ \t]*$", re.MULTILINE)
 
@@ -644,8 +651,8 @@ def _detect_ecosystems(files, root, text_cache):
     def add(category, value, confidence, path, reason, source_type=SourceType.MANIFEST):
         facts.append(_fact(category, value, confidence, path, reason, source_type=source_type))
 
-    # A Flutter app carries the `android/` and `ios/` projects that host it: their Gradle and Xcode files
-    # belong to the app, not to a Kotlin or Swift project of their own.
+    # A Flutter, Expo or React Native app carries the `android/` and `ios/` projects that host it: their Gradle
+    # and Xcode files belong to the app, not to an Android or iOS app of their own.
     hosts = []
     for path in files:
         if path.name == "pubspec.yaml":
@@ -653,6 +660,8 @@ def _detect_ecosystems(files, root, text_cache):
             if _FLUTTER_SDK_DEPENDENCY.search(_read_text(path, text_cache)):
                 add("framework", "flutter", Confidence.HIGH, path, "flutter SDK dependency", SourceType.DEPENDENCY)
                 hosts.extend((path.parent / "android", path.parent / "ios"))
+        elif path.name == "package.json" and _REACT_NATIVE_DEPENDENCY.search(_read_text(path, text_cache)):
+            hosts.extend((path.parent / "android", path.parent / "ios"))
 
     for path in files:
         if any(host in path.parents for host in hosts):
@@ -680,6 +689,8 @@ def _detect_ecosystems(files, root, text_cache):
             add("language", "kotlin" if kotlin and "kotlin" in content.lower() else "java", Confidence.HIGH, path, name)
             if "spring-boot" in content or "org.springframework.boot" in content:
                 add("framework", "spring-boot", Confidence.HIGH, path, "spring-boot dependency", SourceType.DEPENDENCY)
+            if _ANDROID_APPLICATION_PLUGIN.search(content):
+                add("framework", "android", Confidence.HIGH, path, "Android application plugin", SourceType.DEPENDENCY)
         elif name == "Cargo.toml":
             if re.search(r"^\s*axum\s*=", _read_text(path, text_cache), re.MULTILINE):
                 add("framework", "axum", Confidence.HIGH, path, "axum dependency", SourceType.DEPENDENCY)
