@@ -98,7 +98,9 @@ CI_PLANNED_NOTE = "Rapid OS añadirá este workflow al cerrar el onboarding; rev
 AI_SECTION_HEADING = "## Seguridad de IA"
 ASVS_LEVEL_TOKEN = "{ASVS_LEVEL}"
 
-_MARKER = re.compile(r"^\s*(?:<!--\s*(?P<md>if\s+\w+|endif)\s*-->|#\s*(?P<yml>if\s+\w+|endif))\s*$")
+_MARKER = re.compile(
+    r"^\s*(?:<!--\s*(?P<md>if\s+[\w-]+|endif)\s*-->|#\s*(?P<yml>if\s+[\w-]+|endif)|//\s*(?P<js>if\s+[\w-]+|endif))\s*$"
+)
 
 
 def is_ai_stack(stack_id: "str | Iterable[str] | None") -> bool:
@@ -128,7 +130,7 @@ def render_conditionals(text: str, active: Collection[str]) -> str:
     for line in text.splitlines(keepends=True):
         marker = _MARKER.match(line.rstrip("\r\n"))
         if marker is not None:
-            directive = (marker.group("md") or marker.group("yml")).split()
+            directive = (marker.group("md") or marker.group("yml") or marker.group("js")).split()
             if directive[0] == "if":
                 stack.append(directive[1] in active)
             elif stack:

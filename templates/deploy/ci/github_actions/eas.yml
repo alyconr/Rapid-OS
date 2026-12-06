@@ -1,0 +1,101 @@
+# Generado por rapid deploy scaffold. En main, EAS Build construye la app (también la de iOS, en los servidores de
+# Expo); cada subida a una pista de las tiendas (eas submit) espera la aprobación de su entorno.
+#
+# Configura en Settings > Environments:
+#   store-internal, store-beta y production: required reviewers (la aprobación manual de cada subida).
+# Y en Settings > Secrets and variables > Actions:
+#   EXPO_TOKEN: un token de acceso de Expo (expo.dev > Account settings > Access tokens).
+# La firma y las claves de las tiendas (App Store Connect, cuenta de servicio de Google Play) viven en EAS:
+# las configura la persona con `eas credentials`. Nunca en el repositorio.
+name: rapid-release-mobile
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rapid-release-mobile
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: <<APP_DIR>>
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: eas build --platform <<EAS_PLATFORM>> --profile production --non-interactive --wait
+# if internal
+
+  submit-internal:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: store-internal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: eas submit --platform <<EAS_PLATFORM>> --profile internal --latest --non-interactive
+      # Comprobación tras publicar: <<SMOKE_CHECK>>
+# endif
+# if beta
+
+  submit-beta:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: store-beta
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: eas submit --platform <<EAS_PLATFORM>> --profile beta --latest --non-interactive
+# endif
+# if production
+
+  submit-production:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: eas submit --platform <<EAS_PLATFORM>> --profile production --latest --non-interactive
+      # Reversión: <<ROLLBACK>>
+# endif

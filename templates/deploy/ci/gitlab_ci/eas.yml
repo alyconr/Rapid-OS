@@ -1,0 +1,66 @@
+# Generado por rapid deploy scaffold. Inclúyelo desde .gitlab-ci.yml y añade sus dos stages a los de ese archivo:
+#   include:
+#     - local: .gitlab/ci/rapid-mobile.yml
+#   stages: [..., mobile-build, mobile-release]
+# En la rama principal, EAS Build construye la app (también la de iOS, en los servidores de Expo); cada subida a una
+# pista de las tiendas (eas submit) es un job manual: la aprobación de una persona.
+#
+# Configura en Settings > CI/CD > Variables (protegida y enmascarada):
+#   EXPO_TOKEN: un token de acceso de Expo (expo.dev > Account settings > Access tokens).
+# La firma y las claves de las tiendas (App Store Connect, cuenta de servicio de Google Play) viven en EAS:
+# las configura la persona con `eas credentials`. Nunca en el repositorio.
+.rapid-eas:
+  image: node:22
+  before_script:
+    - cd <<APP_DIR>>
+    - npm ci
+    - npm install --global eas-cli
+
+mobile-build:
+  extends: .rapid-eas
+  stage: mobile-build
+  script:
+    - eas build --platform <<EAS_PLATFORM>> --profile production --non-interactive --wait
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+# if internal
+
+mobile-submit-internal:
+  extends: .rapid-eas
+  stage: mobile-release
+  needs: [mobile-build]
+  environment: store-internal
+  script:
+    - eas submit --platform <<EAS_PLATFORM>> --profile internal --latest --non-interactive
+    # Comprobación tras publicar: <<SMOKE_CHECK>>
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+# endif
+# if beta
+
+mobile-submit-beta:
+  extends: .rapid-eas
+  stage: mobile-release
+  needs: [mobile-build]
+  environment: store-beta
+  script:
+    - eas submit --platform <<EAS_PLATFORM>> --profile beta --latest --non-interactive
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+# endif
+# if production
+
+mobile-submit-production:
+  extends: .rapid-eas
+  stage: mobile-release
+  needs: [mobile-build]
+  environment: production
+  script:
+    - eas submit --platform <<EAS_PLATFORM>> --profile production --latest --non-interactive
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  # Reversión: <<ROLLBACK>>
+# endif

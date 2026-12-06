@@ -134,10 +134,10 @@ class StoreCiTargetTests(unittest.TestCase):
                 self.assertEqual(deploy.ci_target(hosting), deploy.CI_TARGETS[ci])
         self.assertIsNone(deploy.ci_target(store_plan(ci="none")))
 
-    def test_scaffold_has_no_store_template_yet_and_says_so(self):
-        items, notes = scaffold_items(store_plan(), TEMPLATES, "TypeScript")
+    def test_scaffold_without_a_template_says_so(self):
+        items, notes = scaffold_items(store_plan(platform="fastlane"), TEMPLATES, "TypeScript")
         self.assertEqual(items, [])
-        self.assertTrue(any("eas" in note for note in notes))
+        self.assertTrue(any("fastlane" in note for note in notes))
 
 
 class StoreRecommendTests(unittest.TestCase):
