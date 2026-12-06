@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.3.1] - 2026-12-06
+
+Patch release of 3.3 (git tag `v3.3.1`, version `3.3.1`): the `web-mobile-baas` topology, the last of the mobile topologies planned for 3.3. The installers, the README and the installation docs now point to `v3.3.1`.
+
+### Upgrading from 3.3.0
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.3.1`. Nothing changes in existing projects.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get the new `/rapid-init` text.
+- A project with a web app and a mobile app on Supabase or Firebase can move to `web-mobile-baas` with `/rapid-init`, or with `rapid setup set topology web-mobile-baas` and the stack of each component up to `rapid setup finish`. The web app then lives in `frontend/` and the app in `mobile/`.
+
+### Known issues
+- The known issues of 3.3.0 still apply, except the one about `web-mobile-baas`.
+
 ### Added
 
 - **The `web-mobile-baas` topology: a web app and a mobile app on Supabase or Firebase,** with no server of your own (`frontend`, `mobile` and `baas`). Its `topology.md` follows the provider and the web framework: the access rules are the only barrier for both clients, and with Next.js, Nuxt or SvelteKit the web app's writes run on its server. The web app lives in `frontend/` and the app in `mobile/`, and each keeps the provider SDK in its data-access layer. The scanner suggests it for a web app and a mobile app with one provider and no backend of their own.
@@ -18,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [3.3.0] - 2026-12-07
+## [3.3.0] - 2026-12-06
 
 Minor release (git tag `v3.3.0`, version `3.3.0`): mobile apps. The installers, the README and the installation docs now point to `v3.3.0`. This is what 3.3 brings:
 
