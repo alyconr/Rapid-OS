@@ -8,11 +8,17 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 from rapid_os.orchestration.git import run_git
 
 from rapid_os.orchestration.session import load_session
+
+# Directories a test run needs that git does not check out (dependencies, virtualenvs).
+DEPENDENCY_DIRS = ("node_modules", ".venv", "venv")
+# Local files git ignores that tests read (DATABASE_URL...): a worktree or a baseline gets a copy (H-87).
+LOCAL_FILES = (".env", ".env.local")
 
 
 class WorkspaceError(ValueError):
@@ -78,7 +84,52 @@ def create_run_worktree(project_root: Path, run_id: str) -> Path:
                 else ""
             ),
         )
+    copy_local_files(root, target)
     return target
+
+
+def _local_file_folders(source: Path) -> list[Path]:
+    """`source` and its first level of folders (the component roots), without dependencies or the ledger."""
+    folders = [source]
+    try:
+        folders += sorted(
+            d for d in source.iterdir()
+            if d.is_dir() and not d.is_symlink() and d.name not in DEPENDENCY_DIRS and d.name not in (".git", ".rapid-os")
+        )
+    except OSError:
+        pass
+    return folders
+
+
+def copy_local_files(source: Path, worktree: Path) -> list[str]:
+    """Copy the `LOCAL_FILES` of `source` into `worktree` (H-87): the relative paths copied.
+
+    `git worktree add` checks out only tracked files, so a test that reads `.env` skips in the worktree. Only a
+    file git ignores in the worktree is copied, and never over one the worktree already has: the worktree is
+    committed by `rapid finish --merge`, and a secret must not reach a commit."""
+    source = Path(source)
+    worktree = Path(worktree)
+    copied: list[str] = []
+    for folder in _local_file_folders(source):
+        mirror = worktree / folder.relative_to(source)
+        if not mirror.is_dir():
+            continue
+        for name in LOCAL_FILES:
+            relative = (folder / name).relative_to(source).as_posix()
+            if not (folder / name).is_file() or (mirror / name).exists():
+                continue
+            try:
+                ignored = _git(worktree, "check-ignore", "-q", "--", relative).returncode == 0
+            except OSError:
+                ignored = False
+            if not ignored:
+                continue
+            try:
+                shutil.copy2(folder / name, mirror / name)
+            except OSError:
+                continue
+            copied.append(relative)
+    return copied
 
 
 def resolve_workspace_cwd(project_root: Path, project_rapid_dir: Path) -> Path:

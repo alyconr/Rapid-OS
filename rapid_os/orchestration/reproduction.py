@@ -26,15 +26,12 @@ from rapid_os.orchestration.check import (
 )
 from rapid_os.orchestration.git import run_git
 from rapid_os.orchestration.session import Session, observed_changes
-from rapid_os.orchestration.workspace import REPRODUCTION_WORKTREE_PREFIX
+from rapid_os.orchestration.workspace import DEPENDENCY_DIRS, LOCAL_FILES, REPRODUCTION_WORKTREE_PREFIX
 
 REPRODUCTION_LABEL = "reproduction_holds"
 REPRODUCTION_CODE = "RAPID1439"
 
-# Directories a test run needs that git does not check out (dependencies, virtualenvs): linked, never copied.
-DEPENDENCY_DIRS = ("node_modules", ".venv", "venv")
-# Local files git ignores that integration tests read (DATABASE_URL...): copied.
-LOCAL_FILES = (".env",)
+# `DEPENDENCY_DIRS` (linked, never copied) and `LOCAL_FILES` (copied) are the ones the run's worktree uses.
 
 _TEST_DIRS = {"test", "tests", "__tests__", "spec", "specs", "testing", "e2e", "integration_tests", "test_integration"}
 _TEST_SUFFIX = re.compile(r"[_.-](test|tests|spec|specs)\.[A-Za-z0-9]+$", re.IGNORECASE)
