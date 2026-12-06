@@ -6869,7 +6869,7 @@ def create_parser():
         help="Record a decision: stack, topology, archetype, ai, services, data-access, agents or test-command (writes state).",
         description=(
             "Record one onboarding decision in .rapid-os/setup.json. Standards are written by 'rapid setup finish'. "
-            "Keys: stack <id> [--component frontend|backend|baas] [--decided-by person|agent], topology <id>, archetype <mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
+            "Keys: stack <id> [--component frontend|backend|mobile|baas] [--decided-by person|agent], topology <id>, archetype <mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
             "data-access <id> [--component backend] [--recommended] [--decided-by person|agent], agents <id,id>, "
             "test-command '<cmd>' ('none' for no command)."
         ),

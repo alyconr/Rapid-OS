@@ -8,6 +8,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.3.0] - 2026-12-07
+
+Minor release (git tag `v3.3.0`, version `3.3.0`): mobile apps. The installers, the README and the installation docs now point to `v3.3.0`. This is what 3.3 brings:
+
+- **Mobile apps as a component.** The `mobile` component, four topologies (`mobile-only`, `mobile-backend`, `mobile-baas`, `web-mobile-backend`) and four stacks: `expo`, `flutter`, `android-kotlin` and `ios-swift`, each with its architecture rule, its test command and its security workflow. With an app and other code, each component gets its own folder.
+- **The scanner recognizes Expo, Flutter, Android and iOS apps** and suggests the mobile topology from what sits beside the app.
+- **`security.md` follows OWASP MASVS 2.1.0** in a project with an app.
+- **`/rapid-deploy` prepares store releases, and never publishes.** It plans the App Store and Google Play tracks with EAS or fastlane, `rapid deploy scaffold` writes `eas.json` or the Fastfile and a release pipeline where every upload waits for an approval, and `rapid deploy verify` checks them. You or the pipeline build, sign and upload.
+
+### Upgrading from 3.2.1
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.3.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get the new `/rapid-deploy` text.
+- Projects without a mobile app need nothing else.
+- A mobile project that used the `generic` stack can choose its mobile topology and stack with `/rapid-init`, or with `rapid setup set topology <id>` and `rapid setup set stack <id> --component mobile` up to `rapid setup finish`, and then `rapid setup ci --regenerate`. See [Upgrade](docs/installation/upgrade.md), section 7.
+
+### Known issues
+- An iOS app is tested and built only on macOS with Xcode (`RAPID1451`); on Windows or Linux, run its tests on a Mac or on a macOS CI runner.
+- Swift imports name whole modules, so `rapid arch check` does not see layers inside one Swift target.
+- Nothing audits the Swift dependencies in `Package.resolved` and `Podfile.lock`: the security workflow only checks that they are committed.
+- A web app and a mobile app on Supabase or Firebase (`web-mobile-baas`) arrive in a later 3.3 release.
+- The store checks of `rapid deploy verify` read the shape of the generated pipelines: a pipeline written another way can pass or fail them wrongly.
+- `rapid deploy scaffold` writes no Fastfile for an Expo app: use EAS, or run `npx expo prebuild` first.
+- The GitLab CI and Jenkins release pipelines leave the runners as placeholders (`<<MACOS_RUNNER_TAG>>`, `<<MACOS_AGENT_LABEL>>`, `<<ANDROID_AGENT_LABEL>>`) that you replace with your own.
+- The known issues of 3.2.0 still apply.
+
 ### Added
 
 - **Mobile apps: the `mobile` component and four topologies.** `mobile-only`, `mobile-backend`, `mobile-baas` and `web-mobile-backend`, with a page each that names itself (`<!-- rapid-topology: <id> -->`). With an app and other code, each component gets its own folder: `mobile/`, `backend/`, `frontend/`, or `web/` for a framework that is both the web app and the API. Old setups with a single stack keep their components (`LEGACY_COMPONENTS`).
