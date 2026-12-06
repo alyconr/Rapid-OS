@@ -18,6 +18,12 @@ CI_SYSTEMS = ("github-actions", "gitlab-ci", "jenkins", "none")
 COSTS = ("free-tier", "paid", "unknown")
 # The clouds Rapid OS has Terraform modules for: every other platform deploys with its own file (`native`).
 TERRAFORM_PLATFORMS = ("aws", "azure", "gcp")
+# The platforms that take a mobile app to the stores: their environments are store tracks, not servers.
+STORE_PLATFORMS = ("eas", "fastlane")
+STORES = ("app-store", "google-play")
+# internal: Play internal testing / TestFlight internal; beta: a closed track / TestFlight external;
+# production: the public release, staged on Play and phased on the App Store.
+STORE_TRACKS = ("internal", "beta", "production")
 
 DEPLOY_PLAN_KEYS = (
     "profile",
@@ -32,12 +38,14 @@ DEPLOY_PLAN_KEYS = (
     "artifacts",
     "cost",
     "code_facts",
+    "stores",
 )
 DEPLOY_PLAN_SHAPE = (
     '"deploy_plan": {"profile": "prototype|mvp|corporate", "platform": "<rapid deploy recommend>", '
     '"iac": "terraform|native|none", "ci": "github-actions|gitlab-ci|jenkins|none", '
     '"environments": ["production"], "secrets_strategy": "...", "rollback": "...", "smoke_check": "...", '
-    '"artifacts": ["<ruta relativa>"]}'
+    '"artifacts": ["<ruta relativa>"]}; con platform eas o fastlane añade "stores": ["app-store", "google-play"] '
+    '(y "environments" son pistas: internal, beta, production)'
 )
 
 
@@ -102,6 +110,7 @@ class DeployPlan:
     artifacts: tuple[str, ...] = ()
     cost: str = ""
     code_facts: tuple[CodeFact, ...] = ()
+    stores: tuple[str, ...] = ()
 
     def __post_init__(self):
         for name, allowed in (("profile", PROFILES), ("iac", IAC_TOOLS), ("ci", CI_SYSTEMS)):
@@ -135,6 +144,13 @@ class DeployPlan:
             item if isinstance(item, CodeFact) else _code_fact(item) for item in _items(self.code_facts, "code_facts")
         )
         object.__setattr__(self, "code_facts", facts)
+        stores = tuple(_text(item, "stores[]").lower() for item in _items(self.stores, "stores"))
+        for store in stores:
+            if store not in STORES:
+                raise ValueError(f"deploy_plan.stores '{store}' must be one of: {', '.join(STORES)}")
+        if len(stores) != len(set(stores)):
+            raise ValueError("deploy_plan.stores must not repeat a store")
+        object.__setattr__(self, "stores", stores)
 
     def to_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {
@@ -155,6 +171,8 @@ class DeployPlan:
             payload["cost"] = self.cost
         if self.code_facts:
             payload["code_facts"] = [fact.to_dict() for fact in self.code_facts]
+        if self.stores:
+            payload["stores"] = list(self.stores)
         return payload
 
     @classmethod
@@ -177,6 +195,7 @@ class DeployPlan:
             artifacts=payload.get("artifacts", ()),  # type: ignore[arg-type]
             cost=payload.get("cost", "") or "",  # type: ignore[arg-type]
             code_facts=payload.get("code_facts", ()),  # type: ignore[arg-type]
+            stores=payload.get("stores", ()) or (),  # type: ignore[arg-type]
         )
 
 
@@ -193,6 +212,13 @@ def deploy_platforms(templates_dir: Path) -> tuple[str, ...]:
 
 def profile_rule_error(plan: DeployPlan) -> str | None:
     """Which profile rule the plan breaks, in words; None when it fits its profile."""
+    if plan.platform in STORE_PLATFORMS:
+        return _store_rule_error(plan)
+    if plan.stores:
+        return (
+            f"stores solo se usa con una plataforma de tiendas ({', '.join(STORE_PLATFORMS)}); "
+            f"'{plan.platform}' aloja servidores o archivos."
+        )
     cloud = plan.platform in TERRAFORM_PLATFORMS
     if plan.iac == "terraform" and not cloud:
         return (
@@ -209,6 +235,36 @@ def profile_rule_error(plan: DeployPlan) -> str | None:
             return f"un despliegue corporate en {plan.platform} necesita iac 'terraform'."
         if plan.ci == "none":
             return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
+    return None
+
+
+def _store_rule_error(plan: DeployPlan) -> str | None:
+    """The rules of a store release: stores, tracks as environments, a native file, a test track first."""
+    if not plan.stores:
+        return (
+            f"un despliegue a tiendas con {plan.platform} necesita stores "
+            f"({', '.join(STORES)}): a qué tiendas se sube la app."
+        )
+    if plan.iac != "native":
+        return (
+            f"un despliegue a tiendas usa iac 'native': la configuración es el archivo de {plan.platform} "
+            "(eas.json o el Fastfile), sin Terraform."
+        )
+    unknown = [env for env in plan.environments if env not in STORE_TRACKS]
+    if unknown:
+        return (
+            f"los entornos de un despliegue a tiendas son pistas ({', '.join(STORE_TRACKS)}); "
+            f"{', '.join(unknown)} no lo es."
+        )
+    if plan.profile == "prototype" and "production" in plan.environments:
+        return (
+            "un prototipo no sale a producción en las tiendas: usa la pista internal o beta, o cambia el "
+            "perfil a 'mvp' o 'corporate'."
+        )
+    if "production" in plan.environments and not {"internal", "beta"} & set(plan.environments):
+        return "producción en las tiendas necesita antes una pista de prueba: añade internal o beta."
+    if plan.profile == "corporate" and plan.ci == "none":
+        return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
     return None
 
 

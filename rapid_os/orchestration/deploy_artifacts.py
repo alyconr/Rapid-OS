@@ -17,7 +17,7 @@ from typing import Callable, Mapping, Sequence
 
 from rapid_os.domain import deploy_checks
 from rapid_os.domain.deploy_plan import DeployPlan
-from rapid_os.orchestration.deploy import CI_TARGETS, TERRAFORM_DIR, DeployError, terraform_plan_commands
+from rapid_os.orchestration.deploy import TERRAFORM_DIR, DeployError, ci_target, terraform_plan_commands
 
 SCAFFOLD_CODE = "RAPID1447"
 VERIFY_CODE = "RAPID1446"
@@ -122,10 +122,11 @@ def scaffold_items(plan: DeployPlan, templates_dir: Path, language: str | None) 
         for environment in plan.environments:
             items.append(ScaffoldItem(tf_dir / "environment.tfvars", f"{TERRAFORM_DIR}/{environment}.tfvars",
                                       {"<<ENVIRONMENT>>": environment}))
-    if plan.ci in CI_TARGETS:
+    target = ci_target(plan)
+    if target:
         source = deploy_dir / "ci" / plan.ci.replace("-", "_") / f"{plan.platform}{CI_TEMPLATE_SUFFIX[plan.ci]}"
         if plan.platform in CI_PLATFORMS and source.is_file():
-            items.append(ScaffoldItem(source, CI_TARGETS[plan.ci]))
+            items.append(ScaffoldItem(source, target))
         else:
             notes.append(
                 f"No hay plantilla de {plan.ci} para {plan.platform}: escribe el pipeline a partir de la guía "
@@ -293,7 +294,7 @@ def verify(
         checks.append(_check("acciones fijadas por SHA", [
             f"{path}: {problem}" for path in workflows for problem in deploy_checks.unpinned_actions(texts[path])
         ]))
-    ci_file = CI_TARGETS.get(plan.ci)
+    ci_file = ci_target(plan)
     if ci_file and "production" in plan.environments and ci_file in texts:
         checks.append(_check("aprobación manual de producción",
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))

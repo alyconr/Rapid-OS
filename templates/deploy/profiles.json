@@ -24,6 +24,13 @@
       ],
       "environments": [
         "production"
+      ],
+      "mobile_prefer": [
+        "eas",
+        "fastlane"
+      ],
+      "store_environments": [
+        "internal"
       ]
     },
     "mvp": {
@@ -54,6 +61,14 @@
       "environments": [
         "staging",
         "production"
+      ],
+      "mobile_prefer": [
+        "eas",
+        "fastlane"
+      ],
+      "store_environments": [
+        "internal",
+        "production"
       ]
     },
     "corporate": {
@@ -77,11 +92,21 @@
       "environments": [
         "staging",
         "production"
+      ],
+      "mobile_prefer": [
+        "eas",
+        "fastlane"
+      ],
+      "store_environments": [
+        "internal",
+        "beta",
+        "production"
       ]
     }
   },
   "platforms": {
     "vercel": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": [
@@ -104,6 +129,7 @@
       "lock_in": "Medio: funciones y middleware propios de la plataforma."
     },
     "netlify": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": [
@@ -126,6 +152,7 @@
       "lock_in": "Medio: Netlify Functions y su configuración."
     },
     "cloudflare": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": [
@@ -147,6 +174,7 @@
       "lock_in": "Alto: runtime de Workers, D1, KV y R2 son propios de Cloudflare."
     },
     "render": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -162,6 +190,7 @@
       "lock_in": "Bajo: contenedores y Postgres estándar."
     },
     "railway": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -175,6 +204,7 @@
       "lock_in": "Bajo: contenedores estándar."
     },
     "firebase-hosting": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": [],
@@ -191,6 +221,7 @@
       "lock_in": "Alto: Firestore y Firebase Auth son propios de Google."
     },
     "dokploy": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -208,6 +239,7 @@
       "lock_in": "Bajo: compose y contenedores en tu servidor."
     },
     "gcp": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -226,6 +258,7 @@
       "lock_in": "Bajo en cómputo (contenedores en Cloud Run), medio en datos gestionados."
     },
     "aws": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -246,6 +279,7 @@
       "lock_in": "Medio: contenedores estándar sobre servicios de AWS."
     },
     "azure": {
+      "kind": "hosting",
       "workloads": {
         "static": "*",
         "ssr": "*",
@@ -261,6 +295,27 @@
       ],
       "effort": "Azure Container Apps con Terraform, registro y Key Vault.",
       "lock_in": "Medio: contenedores estándar sobre servicios de Azure."
+    },
+    "eas": {
+      "kind": "store",
+      "stacks": [
+        "expo"
+      ],
+      "needs_macos": "No: EAS construye también la app de iOS en sus servidores.",
+      "effort": "eas.json con perfiles de build y de submit; EAS construye y sube, sin runner propio.",
+      "lock_in": "Medio: los builds (y las credenciales, si las gestiona EAS) viven en EAS; la app sigue siendo un proyecto Expo."
+    },
+    "fastlane": {
+      "kind": "store",
+      "stacks": [
+        "expo",
+        "flutter",
+        "android-kotlin",
+        "ios-swift"
+      ],
+      "needs_macos": "Sí para la App Store: el build de iOS corre en un runner macOS.",
+      "effort": "Fastfile con lanes beta y release por plataforma; tu CI construye y fastlane sube.",
+      "lock_in": "Bajo: herramienta de código abierto que corre en tu CI."
     }
   },
   "needs": {

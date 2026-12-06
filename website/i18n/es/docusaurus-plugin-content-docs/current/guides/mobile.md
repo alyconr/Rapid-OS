@@ -66,7 +66,7 @@ El workflow de seguridad de una app Expo es el de TypeScript, ejecutado en la ca
 
 ## Compilar y publicar
 
-Rapid OS nunca compila, firma ni publica una app. `tech-stack.md` dice cómo se compila (EAS Build en Expo; `flutter build appbundle` y `flutter build ipa` en Flutter; `./gradlew bundleRelease` en Android, con Play App Signing; un archivo de Xcode y TestFlight en iOS), y la persona ejecuta esos comandos. El material de firma (keystores, claves `.p8` y `.p12`, perfiles de aprovisionamiento, `key.properties`) está en las entradas de `.gitignore` del stack y vive en el almacén de secretos del CI. Generar y verificar el pipeline de las tiendas en `/rapid-deploy` llega más adelante en la 3.3.
+Rapid OS nunca compila, firma ni publica una app. `tech-stack.md` dice cómo se compila (EAS Build en Expo; `flutter build appbundle` y `flutter build ipa` en Flutter; `./gradlew bundleRelease` en Android, con Play App Signing; un archivo de Xcode y TestFlight en iOS), y la persona ejecuta esos comandos. El material de firma (keystores, claves `.p8` y `.p12`, perfiles de aprovisionamiento, `key.properties`) está en las entradas de `.gitignore` del stack y vive en el almacén de secretos del CI. Para planear la publicación en la App Store y Google Play (EAS o fastlane, las tiendas, las pistas y los secretos de firma), ejecuta `/rapid-deploy`: consulta [Publicación en las tiendas](./modes/deploy.md#publicación-en-las-tiendas).
 
 ## Detección en un repositorio existente
 
