@@ -24,16 +24,16 @@ git --version
 
 ## 2. Method A: PowerShell installer (recommended)
 
-The official installer downloads the repository to `$HOME\.rapid-os`, pins stable version `v3.3.0`, and installs a `rapid.exe` executable on your user PATH:
+The official installer downloads the repository to `$HOME\.rapid-os`, pins stable version `v3.3.1`, and installs a `rapid.exe` executable on your user PATH:
 
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.1/install.ps1 | iex
 ```
 
 ### What does this script do?
 1. Checks that `git` and `python` (3.10+) are available.
 2. Clones the official repository into `$HOME\.rapid-os`.
-3. Checks out stable version `v3.3.0`.
+3. Checks out stable version `v3.3.1`.
 4. Creates a dedicated Python environment in `$HOME\.rapid-os\.venv` and installs Rapid OS into it.
 5. Copies `rapid.exe` to `$HOME\.rapid-os\bin` and adds that directory to your user PATH. Only `rapid.exe` is added; the environment's `python.exe` does not replace yours.
 6. Removes a `rapid` function left in `$PROFILE` by an older installer, saving a `.rapid-os.bak` copy.
@@ -60,7 +60,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 
 ## 3. Method B: Install in a Python virtual environment (`venv`)
 
-With this method, `rapid` is available only while the environment is activated. For shortcuts and hooks with your agent, use Method A or `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.3.0`.
+With this method, `rapid` is available only while the environment is activated. For shortcuts and hooks with your agent, use Method A or `pipx install git+https://github.com/alyconr/Rapid-OS.git@v3.3.1`.
 
 ```powershell
 # 1. Create the virtual environment
@@ -70,7 +70,7 @@ python -m venv rapid-env
 .\rapid-env\Scripts\Activate.ps1
 
 # 3. Install the stable version from GitHub
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.3.0
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.3.1
 
 # 4. Verify
 rapid --version
