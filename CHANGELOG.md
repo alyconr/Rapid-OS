@@ -33,6 +33,7 @@ Minor release (git tag `v3.3.0`, version `3.3.0`): mobile apps. The installers, 
 - The store checks of `rapid deploy verify` read the shape of the generated pipelines: a pipeline written another way can pass or fail them wrongly.
 - `rapid deploy scaffold` writes no Fastfile for an Expo app: use EAS, or run `npx expo prebuild` first.
 - The GitLab CI and Jenkins release pipelines leave the runners as placeholders (`<<MACOS_RUNNER_TAG>>`, `<<MACOS_AGENT_LABEL>>`, `<<ANDROID_AGENT_LABEL>>`) that you replace with your own.
+- Research during onboarding (H-37), announced for 3.3 in the 3.2.0 entry, did not ship in 3.3; it is planned for a later release.
 - The known issues of 3.2.0 still apply.
 
 ### Added
