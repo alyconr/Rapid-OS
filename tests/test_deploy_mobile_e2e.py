@@ -1,4 +1,4 @@
-"""Store releases with EAS end to end: scaffold writes eas.json and the release pipeline under the app's folder,
+"""Store releases with EAS and fastlane end to end: scaffold writes eas.json and the release pipeline under the app's folder,
 verify checks them, and Rapid OS never builds, signs or submits the app.
 
 An Expo app beside a FastAPI backend (`mobile-backend`): the app lives in `mobile/`. The project is a real git
@@ -16,6 +16,7 @@ import unittest
 
 from rapid_os.domain import deploy_checks
 from rapid_os.domain.deploy_plan import DeployPlan
+from rapid_os.domain.security import render_conditionals
 from rapid_os.domain.setup import DocState, SetupState, StackChoice
 from rapid_os.orchestration.deploy_artifacts import DeployRun, app_dir, eas_json, scaffold, scaffold_items, verify
 
@@ -232,6 +233,178 @@ class EasTemplateTests(unittest.TestCase):
             ["mobile/upload.jks", "android/key.properties", "ios/dist.p12", "src/app.ts"])), 3)
         self.assertEqual(deploy_checks.gitignore_signing_gaps(["\n".join(EXPO_GITIGNORE)]), [])
         self.assertEqual(len(deploy_checks.gitignore_signing_gaps(["node_modules/\n*.jks\n"])), 4)
+
+
+def rendered(item) -> str:
+    text = render_conditionals(item.source.read_text(encoding="utf-8"), item.regions or frozenset())
+    for old, new in item.substitutions.items():
+        text = text.replace(old, new)
+    return text
+
+
+def project_with(root: Path, mobile: str, gitignore: list[str]) -> None:
+    """A mobile app beside a FastAPI backend, in a git repository: the app lives in `mobile/`."""
+    state = SetupState(
+        stacks={"mobile": StackChoice(mobile, "catalog"), "backend": StackChoice("python-fastapi", "catalog")},
+        topology="mobile-backend", archetype="mvp", ai=False, agents=("codex",), test_command=(), services=(),
+        docs={"brief": DocState("skipped")},
+    )
+    (root / ".rapid-os").mkdir()
+    (root / ".rapid-os" / "setup.json").write_text(json.dumps(state.to_dict()), encoding="utf-8")
+    (root / "mobile").mkdir()
+    (root / "mobile" / ".gitignore").write_text("\n".join(gitignore) + "\n", encoding="utf-8")
+    git(root, "init", "-q")
+    git(root, "add", "mobile")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "init")
+
+
+FLUTTER_GITIGNORE = json.loads(
+    (TEMPLATES / "stacks" / "mobile" / "flutter.json").read_text(encoding="utf-8"))["gitignore"]
+
+
+@unittest.skipUnless(shutil.which("git"), "git is needed for the signing check")
+class FastlaneFlutterTests(unittest.TestCase):
+    """A Flutter app released with fastlane to both stores, through GitHub Actions."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        project_with(self.root, "flutter", FLUTTER_GITIGNORE)
+        self.plan = plan(platform="fastlane", environments=["internal", "beta", "production"])
+        self.run_ = DeployRun("run-1", self.plan, self.root, self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def fill(self):
+        for path in [self.root / "mobile" / "fastlane" / "Fastfile", self.root / "mobile" / "fastlane" / "Appfile",
+                     self.root / WORKFLOW]:
+            lines = [line if line.lstrip().startswith(("#", "//")) else re.sub(r"<<[A-Z0-9_]+>>", "demo", line)
+                     for line in path.read_text(encoding="utf-8").splitlines()]
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def verify(self, runner=None, which=None):
+        which = which or (lambda name: shutil.which(name) if name == "git" else None)
+        return verify(self.run_, TEMPLATES, which=which, runner=runner or subprocess.run)
+
+    def test_scaffold_writes_the_fastlane_files_and_the_pipeline(self):
+        result = scaffold(self.run_, TEMPLATES)
+        self.assertEqual(result["written"], ["mobile/fastlane/Fastfile", "mobile/fastlane/Appfile", "mobile/Gemfile",
+                                             WORKFLOW])
+        fastfile = (self.root / "mobile" / "fastlane" / "Fastfile").read_text(encoding="utf-8")
+        self.assertIn('sh("flutter", "build", "appbundle", "--release")', fastfile)
+        self.assertIn('sh("flutter", "build", "ipa", "--release")', fastfile)
+        self.assertNotIn("gradle(task:", fastfile)
+        self.assertNotIn("<<IOS_SCHEME>>", fastfile)
+        self.assertIn("<<TESTFLIGHT_GROUP>>", fastfile)
+        workflow = (self.root / WORKFLOW).read_text(encoding="utf-8")
+        for job in ("android-internal", "android-beta", "android-production", "ios-internal", "ios-beta",
+                    "ios-production"):
+            self.assertIn(f"  {job}:", workflow)
+        self.assertIn("android/key.properties", workflow)
+        self.assertIn("subosito/flutter-action", workflow)
+
+    def test_verify_passes_once_filled(self):
+        scaffold(self.run_, TEMPLATES)
+        self.fill()
+        result = self.verify()
+        statuses = {item["check"]: item["status"] for item in result["checks"]}
+        self.assertTrue(result["passed"], result["checks"])
+        for check in ("Fastfile: lanes beta y release por plataforma", "subidas a las tiendas con aprobación manual",
+                      "iOS en macOS", "material de firma fuera de git", ".gitignore cubre el material de firma"):
+            self.assertEqual(statuses[check], "PASS", check)
+        self.assertEqual(statuses["fastlane lanes"], "SKIPPED")
+        self.assertEqual(result["person_commands"],
+                         ["bundle exec fastlane ios beta", "bundle exec fastlane android beta"])
+
+    def test_signing_literals_and_an_ios_job_on_linux_fail(self):
+        scaffold(self.run_, TEMPLATES)
+        self.fill()
+        gradle = self.root / "mobile" / "android" / "app" / "build.gradle.kts"
+        gradle.parent.mkdir(parents=True)
+        gradle.write_text('android {\n  signingConfigs { create("release") { storePassword = "hunter2" } }\n}\n',
+                          encoding="utf-8")
+        workflow = self.root / WORKFLOW
+        workflow.write_text(workflow.read_text(encoding="utf-8").replace("runs-on: macos-latest", "runs-on: ubuntu-latest"),
+                            encoding="utf-8")
+        result = self.verify()
+        statuses = {item["check"]: item["status"] for item in result["checks"]}
+        self.assertFalse(result["passed"])
+        self.assertEqual(statuses["Gradle: sin contraseñas de firma"], "FAIL")
+        self.assertEqual(statuses["iOS en macOS"], "FAIL")
+
+    def test_rapid_os_only_lists_the_lanes(self):
+        scaffold(self.run_, TEMPLATES)
+        self.fill()
+        (self.root / "mobile" / "Gemfile.lock").write_text("GEM\n", encoding="utf-8")
+        spy = SpyRunner()
+        verify(self.run_, TEMPLATES, which=lambda name: shutil.which(name) or f"/bin/{name}", runner=spy)
+        self.assertIn(["exec", "fastlane", "lanes"], [call[1:] for call in spy.calls])
+        for call in spy.calls:
+            if "fastlane" in call:
+                self.assertEqual(call[call.index("fastlane") + 1:], ["lanes"])
+            for token in (*FORBIDDEN, "match"):
+                with self.subTest(call=call, token=token):
+                    self.assertFalse(any(token in part for part in call[1:]), call)
+
+
+class FastlaneTemplateTests(unittest.TestCase):
+    CI = {"github-actions": "fastlane.yml", "gitlab-ci": "fastlane.yml", "jenkins": "fastlane.Jenkinsfile"}
+    STORES = {"flutter": (["app-store"], ["google-play"], ["app-store", "google-play"]),
+              "android-kotlin": (["google-play"],), "ios-swift": (["app-store"],)}
+    TRACKS = (["internal"], ["internal", "production"], ["internal", "beta", "production"])
+
+    def test_every_combination_renders_a_sound_fastfile_and_pipeline(self):
+        for stack, store_sets in self.STORES.items():
+            for stores in store_sets:
+                for tracks in self.TRACKS:
+                    for ci in self.CI:
+                        with self.subTest(stack=stack, stores=stores, tracks=tracks, ci=ci):
+                            deploy_plan = plan(platform="fastlane", ci=ci, stores=stores, environments=tracks)
+                            items, _notes = scaffold_items(deploy_plan, TEMPLATES, None, "mobile", stack)
+                            texts = {item.target: rendered(item) for item in items}
+                            fastfile = texts["mobile/fastlane/Fastfile"]
+                            self.assertEqual(deploy_checks.fastfile_problems(fastfile, stores), [])
+                            self.assertNotRegex(fastfile, r"(?m)^#\s*(if \S+|endif)\s*$")
+                            self.assertEqual("platform :android" in fastfile, "google-play" in stores)
+                            self.assertEqual("platform :ios" in fastfile, "app-store" in stores)
+                            self.assertEqual("<<TESTFLIGHT_GROUP>>" in fastfile,
+                                             "app-store" in stores and "beta" in tracks)
+                            pipeline = next(text for target, text in texts.items() if "mobile/" not in target)
+                            self.assertEqual(deploy_checks.store_release_without_approval(ci, pipeline), [])
+                            self.assertEqual(deploy_checks.ios_job_without_macos(ci, pipeline), [])
+                            uploads = len(re.findall(r"fastlane (?:android|ios) (?:beta|release)", pipeline))
+                            self.assertEqual(uploads, len(stores) * len(tracks))
+                            if ci == "github-actions":
+                                self.assertEqual(deploy_checks.unpinned_actions(pipeline), [])
+
+    @unittest.skipUnless(shutil.which("ruby"), "ruby checks the Fastfile syntax")
+    def test_the_fastfiles_are_valid_ruby(self):
+        for stack, store_sets in self.STORES.items():
+            for stores in store_sets:
+                deploy_plan = plan(platform="fastlane", stores=stores, environments=["internal", "beta", "production"])
+                items, _notes = scaffold_items(deploy_plan, TEMPLATES, None, "", stack)
+                for item in items:
+                    if item.target.startswith("fastlane/") or item.target == "Gemfile":
+                        with self.subTest(stack=stack, stores=stores, file=item.target):
+                            proc = subprocess.run(["ruby", "-c", "-e", rendered(item)], capture_output=True, text=True)
+                            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_an_expo_app_gets_a_note_instead_of_a_fastfile(self):
+        items, notes = scaffold_items(plan(platform="fastlane"), TEMPLATES, None, "mobile", "expo")
+        self.assertFalse([item for item in items if "Fastfile" in item.target])
+        self.assertTrue(any("npx expo prebuild" in note for note in notes))
+
+    def test_the_fastlane_checks(self):
+        self.assertEqual(len(deploy_checks.fastfile_problems("platform :android do\n  lane :beta do\n  end\nend\n",
+                                                             ["google-play", "app-store"])), 3)
+        self.assertEqual(len(deploy_checks.fastfile_problems(
+            'platform :android do\n  lane :beta do\n  end\n  lane :release do\n'
+            '    upload_to_play_store(json_key: "play.json")\n  end\nend\n', ["google-play"])), 1)
+        self.assertEqual(deploy_checks.gradle_signing_literals('storePassword = System.getenv("P")\n'), [])
+        self.assertEqual(len(deploy_checks.gradle_signing_literals("keyPassword 'secret'\n")), 1)
+        jobs = "jobs:\n  ios:\n    runs-on: ubuntu-latest\n    steps:\n      - run: bundle exec fastlane ios beta\n"
+        self.assertEqual(len(deploy_checks.ios_job_without_macos("github-actions", jobs)), 1)
 
 
 if __name__ == "__main__":

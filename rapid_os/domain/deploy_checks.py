@@ -32,10 +32,11 @@ COMMENT_PREFIXES = ("#", "//")
 # Signing material of a mobile app: it lives in the CI secret store or in EAS, never in git.
 SIGNING_PATTERNS = ("*.jks", "*.keystore", "*.p8", "*.p12", "*.mobileprovision")
 SIGNING_FILES = ("key.properties",)
-# A command that uploads a build to a store: eas submit, or a fastlane action or lane that uploads.
+# A command that uploads a build to a store: eas submit, a fastlane upload action, or a `beta` or `release` lane
+# (the lanes Rapid OS generates upload).
 STORE_RELEASE = re.compile(
     r"\beas(?:-cli)?\s+submit\b|\bupload_to_(?:play_store|testflight|app_store)\b|\b(?:deliver|supply|pilot)\b"
-    r"|\bfastlane\s+\w+\s+release\b"
+    r"|\bfastlane\s+\w+\s+(?:beta|release)\b"
 )
 # How each CI system marks a job that waits for a person: a GitHub environment (with required reviewers),
 # a manual GitLab job, a Jenkins `input`.
@@ -171,6 +172,47 @@ def eas_json_problems(text: str, stores: Sequence[str], tracks: Sequence[str]) -
         android = profile.get("android")
         if "google-play" in stores and isinstance(android, Mapping) and not android.get("track"):
             problems.append(f"el perfil de submit `{track}` no nombra la pista de Google Play (`track`)")
+    return problems
+
+
+def ios_job_without_macos(ci: str, text: str) -> list[str]:
+    """A job that runs an iOS lane must run on macOS: Xcode exists only there."""
+    problems = []
+    for name, body in _jobs(ci, text):
+        code = _without_comments(body)
+        if re.search(r"\bfastlane\s+ios\b", code) and "macos" not in code.lower():
+            problems.append(f"el job '{name}' construye iOS fuera de macOS: necesita un runner o agente macOS")
+    return problems
+
+
+def fastfile_problems(text: str, stores: Sequence[str]) -> list[str]:
+    """The Fastfile has a platform block with `beta` and `release` lanes per store, and reads the store keys from
+    the environment, not from a file in the repository."""
+    problems = []
+    for store, platform in (("google-play", "android"), ("app-store", "ios")):
+        if store not in stores:
+            continue
+        block = re.search(rf"^platform\s+:{platform}\s+do\b(.*?)^end\b", text, re.M | re.S)
+        if block is None:
+            problems.append(f"falta `platform :{platform}` ({store})")
+            continue
+        for lane in ("beta", "release"):
+            if not re.search(rf"^\s*lane\s+:{lane}\b", block.group(1), re.M):
+                problems.append(f"falta la lane `{platform} {lane}`")
+    if "app-store" in stores and "app_store_connect_api_key" not in text:
+        problems.append("iOS sin `app_store_connect_api_key`: la clave de la API va en variables de entorno")
+    if re.search(r"\bjson_key(?:_file)?\s*[:(]\s*[\"']", text):
+        problems.append("la clave de la cuenta de servicio de Google Play se lee de un archivo: usa "
+                        "`json_key_data: ENV[...]`")
+    return problems
+
+
+def gradle_signing_literals(text: str) -> list[str]:
+    """A Gradle build file with a keystore password written in it (it belongs in the CI secret store)."""
+    problems = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if re.search(r"\b(?:storePassword|keyPassword)\b\s*=?\s*[\"']", line):
+            problems.append(f"línea {number}: contraseña de firma escrita en el archivo")
     return problems
 
 

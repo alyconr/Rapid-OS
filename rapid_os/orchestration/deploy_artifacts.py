@@ -31,7 +31,12 @@ VERIFY_CODE = "RAPID1446"
 TOOL_MISSING_CODE = "RAPID1448"
 
 # Platforms with a generated pipeline (the other platforms deploy with their own git integration).
-CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare", "eas")
+CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare", "eas", "fastlane")
+# The mobile stacks with a Fastfile template (an Expo app goes to EAS, or gets its native folders first).
+FASTLANE_STACKS = ("flutter", "android-kotlin", "ios-swift")
+# Where Gradle reads the release signing of each stack (relative to the app's folder).
+GRADLE_BUILD_FILES = ("app/build.gradle.kts", "app/build.gradle", "android/app/build.gradle.kts",
+                      "android/app/build.gradle")
 # The `--platform` of eas build and eas submit for the stores of the plan.
 EAS_PLATFORM = {frozenset({"app-store", "google-play"}): "all", frozenset({"app-store"}): "ios",
                 frozenset({"google-play"}): "android"}
@@ -120,15 +125,24 @@ def project_language(project_root: Path, templates_dir: Path, workspace: Path) -
     return languages[0] if languages else None
 
 
-def app_dir(project_root: Path) -> str:
-    """The folder of the mobile app (`""` is the project root), by the same rule as the rest of Rapid OS."""
+def _setup_stacks(project_root: Path) -> dict[str, str | None]:
     from rapid_os.adapters.setup_store import read_setup_file
-    from rapid_os.domain.layout import component_roots
 
     state, _error = read_setup_file(Path(project_root) / ".rapid-os")
     stacks = getattr(state, "stacks", {}) or {}
-    roots = component_roots({component: getattr(stack, "id", None) for component, stack in stacks.items()})
-    return roots.get("mobile", "")
+    return {component: getattr(stack, "id", None) for component, stack in stacks.items()}
+
+
+def app_dir(project_root: Path) -> str:
+    """The folder of the mobile app (`""` is the project root), by the same rule as the rest of Rapid OS."""
+    from rapid_os.domain.layout import component_roots
+
+    return component_roots(_setup_stacks(project_root)).get("mobile", "")
+
+
+def mobile_stack(project_root: Path) -> str | None:
+    """The mobile stack of the setup, or None."""
+    return _setup_stacks(project_root).get("mobile")
 
 
 def _in_app(folder: str, name: str) -> str:
@@ -167,7 +181,7 @@ def needs_image(plan: DeployPlan) -> bool:
 
 
 def scaffold_items(
-    plan: DeployPlan, templates_dir: Path, language: str | None, app_folder: str = ""
+    plan: DeployPlan, templates_dir: Path, language: str | None, app_folder: str = "", stack: str | None = None
 ) -> tuple[list[ScaffoldItem], list[str]]:
     """What `scaffold` writes for this plan, and notes on what it cannot generate (no template)."""
     deploy_dir = Path(templates_dir) / "deploy"
@@ -175,6 +189,19 @@ def scaffold_items(
     notes: list[str] = []
     if plan.platform == "eas":
         items.append(ScaffoldItem(deploy_dir / "eas.md", _in_app(app_folder, "eas.json"), content=eas_json(plan)))
+    regions = frozenset(plan.stores) | frozenset(plan.environments) | frozenset({stack} if stack else ())
+    if plan.platform == "fastlane":
+        if stack in FASTLANE_STACKS:
+            fastlane_dir = deploy_dir / "native" / "fastlane"
+            for name, target in (("Fastfile", "fastlane/Fastfile"), ("Appfile", "fastlane/Appfile"),
+                                 ("Gemfile", "Gemfile")):
+                items.append(ScaffoldItem(fastlane_dir / name, _in_app(app_folder, target), regions=regions))
+        else:
+            notes.append(
+                "No hay plantilla de Fastfile para " + (stack or "esta app") + ": una app Expo se publica con "
+                "eas; con fastlane, genera antes sus carpetas nativas (`npx expo prebuild`) y escribe el Fastfile "
+                "con las lanes beta y release a partir de la guía (`rapid deploy --target fastlane`)."
+            )
     if plan.iac == "terraform":
         tf_dir = deploy_dir / "terraform" / plan.platform
         for source in sorted(tf_dir.glob("*.tf")):
@@ -190,11 +217,12 @@ def scaffold_items(
                 items.append(ScaffoldItem(
                     source, target,
                     {"<<APP_DIR>>": app_folder or ".", "<<EAS_PLATFORM>>": EAS_PLATFORM[frozenset(plan.stores)]},
-                    regions=frozenset(plan.stores) | frozenset(plan.environments),
+                    regions=regions,
                 ))
                 if plan.ci == "gitlab-ci":
+                    stages = "mobile-build y mobile-release" if plan.platform == "eas" else "mobile-release"
                     notes.append(f"Incluye {target} desde .gitlab-ci.yml (include: local) y añade sus stages "
-                                 "mobile-build y mobile-release.")
+                                 f"{stages}.")
                 elif plan.ci == "jenkins":
                     notes.append(f"Crea en Jenkins un pipeline con Script Path {target}.")
             else:
@@ -229,8 +257,10 @@ def _existing_wrangler(workspace: Path) -> str | None:
 
 def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
     language = project_language(run.project_root, templates_dir, run.workspace) if needs_image(run.plan) else None
-    folder = app_dir(run.project_root) if run.plan.platform in STORE_PLATFORMS else ""
-    items, notes = scaffold_items(run.plan, templates_dir, language, folder)
+    store = run.plan.platform in STORE_PLATFORMS
+    folder = app_dir(run.project_root) if store else ""
+    stack = mobile_stack(run.project_root) if store else None
+    items, notes = scaffold_items(run.plan, templates_dir, language, folder, stack)
     written: list[str] = []
     beside: list[str] = []
     reused: list[str] = []
@@ -274,8 +304,10 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
 
 def expected_artifacts(run: DeployRun, templates_dir: Path) -> list[str]:
     """The files the plan implies (what scaffold writes or reuses) plus the plan's own `artifacts`."""
-    folder = app_dir(run.project_root) if run.plan.platform in STORE_PLATFORMS else ""
-    items, _notes = scaffold_items(run.plan, templates_dir, "python", folder)  # the language picks the template
+    store = run.plan.platform in STORE_PLATFORMS
+    folder = app_dir(run.project_root) if store else ""
+    stack = mobile_stack(run.project_root) if store else None
+    items, _notes = scaffold_items(run.plan, templates_dir, "python", folder, stack)  # language: the template
     paths: list[str] = []
     for item in items:
         if not needs_image(run.plan) and item.target == "Dockerfile":
@@ -375,6 +407,8 @@ def verify(
     if store and ci_file and ci_file in texts:
         checks.append(_check("subidas a las tiendas con aprobación manual",
                              deploy_checks.store_release_without_approval(plan.ci, texts[ci_file])))
+        if "app-store" in plan.stores:
+            checks.append(_check("iOS en macOS", deploy_checks.ios_job_without_macos(plan.ci, texts[ci_file])))
     elif ci_file and "production" in plan.environments and ci_file in texts:
         checks.append(_check("aprobación manual de producción",
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))
@@ -459,8 +493,28 @@ def _store_checks(run: DeployRun, texts: Mapping[str, str], which: Callable, run
     ignores = [workspace / _in_app(f, ".gitignore") for f in dict.fromkeys(("", folder))]
     ignore_texts = [path.read_text(encoding="utf-8", errors="replace") for path in ignores if path.is_file()]
     checks.append(_check(".gitignore cubre el material de firma", deploy_checks.gitignore_signing_gaps(ignore_texts)))
+    app = workspace / folder if folder else workspace
+    gradle_files = [name for name in GRADLE_BUILD_FILES if (app / name).is_file()]
+    if "google-play" in plan.stores and gradle_files:
+        checks.append(_check("Gradle: sin contraseñas de firma", [
+            f"{_in_app(folder, name)}: {problem}" for name in gradle_files
+            for problem in deploy_checks.gradle_signing_literals(
+                (app / name).read_text(encoding="utf-8", errors="replace"))
+        ]))
+    if plan.platform == "fastlane":
+        fastfile = _in_app(folder, "fastlane/Fastfile")
+        if fastfile in texts:
+            checks.append(_check("Fastfile: lanes beta y release por plataforma",
+                                 deploy_checks.fastfile_problems(texts[fastfile], plan.stores)))
+        bundle = which("bundle")
+        if bundle and (app / "Gemfile.lock").is_file() and (app / "fastlane" / "Fastfile").is_file():
+            checks.append(_run_tool("fastlane lanes", [bundle, "exec", "fastlane", "lanes"], app, runner,
+                                    TOOL_TIMEOUT))
+        else:
+            checks.append({"check": "fastlane lanes", "status": "SKIPPED",
+                           "detail": f"{TOOL_MISSING_CODE} hace falta bundle, el Fastfile y Gemfile.lock "
+                                     "(bundle install) en la app."})
     if plan.platform == "eas":
-        app = workspace / folder if folder else workspace
         npx = which("npx")
         if npx and (app / "node_modules" / "expo").is_dir():
             checks.append(_run_tool("expo config", [npx, "expo", "config", "--json"], app, runner, TOOL_TIMEOUT))
