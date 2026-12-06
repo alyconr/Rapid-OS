@@ -13,7 +13,7 @@ Plantilla de partida para `docs/DEPLOYMENT.md` de una app Expo, Flutter, Android
 | Pista | Google Play (`upload_to_play_store`) | App Store |
 |---|---|---|
 | internal | `track: "internal"` | `upload_to_testflight`, testers internos |
-| beta | `track: "beta"` (o `"alpha"`) | `upload_to_testflight`, testers externos |
+| beta | `track: "beta"`, las pruebas abiertas; para unas pruebas cerradas, el nombre de esa pista | `upload_to_testflight`, testers externos |
 | production | `track: "production"`; con `rollout` (0–1) sale por fases | `upload_to_app_store` con `phased_release: true` |
 
 Ojo: `upload_to_play_store` usa `track: "production"` por defecto; la lane `beta` debe nombrar su pista. `release_status` admite `completed`, `draft`, `halted` e `inProgress`.
@@ -45,5 +45,6 @@ Ojo: `upload_to_play_store` usa `track: "production"` por defecto; la lane `beta
 - https://docs.fastlane.tools/getting-started/android/release-deployment/
 - https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/
 - https://support.google.com/googleplay/android-developer/answer/6346149
+- https://developers.google.com/android-publisher/tracks
 - https://developer.apple.com/programs/enroll/
 - https://support.google.com/googleplay/android-developer/answer/6112435

@@ -84,7 +84,7 @@ A mobile app gets its own plan, apart from the hosting one: a project with a bac
 
 - `platform`: `eas` (Expo only; it builds iOS on Expo's servers, without a Mac) or `fastlane` (every mobile stack; the iOS build needs a macOS runner). A native Android app reaches only `google-play`, a native iOS app only `app-store`.
 - `stores` is required, and only a store platform takes it. `iac` is `native`: the configuration is `eas.json` or the Fastfile.
-- `environments` are tracks: `internal` (Play internal testing, TestFlight internal testers), `beta` (a closed Play track, TestFlight external testers) and `production`. A `prototype` stops before `production`; `mvp` and `corporate` need `internal` or `beta` before `production`, and `corporate` needs a CI.
+- `environments` are tracks: `internal` (Play internal testing, TestFlight internal testers), `beta` (Play open testing, or the name of a closed testing track; TestFlight external testers) and `production`. A `prototype` stops before `production`; `mvp` and `corporate` need `internal` or `beta` before `production`, and `corporate` needs a CI.
 - The store pipeline lives beside the hosting one: `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` or `Jenkinsfile.mobile`.
 - At the hand-over the person gets the commands they run themselves: `eas credentials` and `eas build --profile preview`, or `bundle exec fastlane <ios|android> beta`. Rapid OS never runs `eas build`, `eas submit`, `eas credentials` or a fastlane lane.
 
@@ -109,8 +109,10 @@ It reads the active run's plan and writes into its workspace. It never overwrite
 | `ci: jenkins` | `Jenkinsfile`: an `input` step before `production`. |
 | A container platform (aws, azure; gcp, render, railway, dokploy above `prototype`) | `Dockerfile` for Python, TypeScript/JavaScript, Go or Java/Kotlin: multi-stage, non-root `USER`, `HEALTHCHECK`. |
 | `platform: cloudflare`, `iac: native` | `wrangler.toml` with `[env.staging]` and the D1, KV, R2, Hyperdrive and Queues bindings commented out. |
+| `platform: eas` | `eas.json` in the app's folder (`mobile/` beside other code): the build profiles `development`, `preview` (internal distribution) and `production` (version numbers kept by EAS), and one submit profile per track, with `android` for Google Play (its `track`; `production` starts a staged rollout at 10 %) and `ios` for the App Store (`ascAppId`). |
+| `platform: eas` with a CI | `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` (include it from `.gitlab-ci.yml`) or `Jenkinsfile.mobile`: EAS Build on the main branch, then one `eas submit` job per track, each behind an approval (a GitHub environment with required reviewers, `when: manual`, `input`). |
 
-Pipelines are generated for `aws`, `azure`, `gcp` and `cloudflare`. On the other platforms their own git integration deploys, and `scaffold` says so.
+Pipelines are generated for `aws`, `azure`, `gcp`, `cloudflare` and `eas`. On the other platforms their own git integration deploys, and `scaffold` says so.
 
 ## What `rapid deploy verify` checks
 
@@ -122,6 +124,7 @@ It prints `PASS`, `FAIL` or `SKIPPED` per check and exits 1 when one fails (`RAP
 - every `uses:` of the workflow is pinned to a 40-character SHA with its version in a comment;
 - `production` has a manual approval in the chosen CI;
 - `wrangler.toml` parses as TOML.
+- For a store plan: `eas.json` has the `preview` and `production` builds and a submit profile per track for each store; every job that uploads to a store (`eas submit`, `deliver`, `supply`, `pilot`, `upload_to_*`, a fastlane `release` lane) waits for an approval; git tracks no signing material (`*.jks`, `*.keystore`, `*.p8`, `*.p12`, `*.mobileprovision`, `key.properties`; read with `git ls-files`); and a `.gitignore` of the project or the app lists those patterns. With `npx` and Expo installed in the app it also runs `npx expo config --json`. It never runs `eas build`, `eas submit` or `eas credentials`.
 
 With the tools on `PATH` it also runs `terraform fmt -check`, `terraform init -backend=false` and `terraform validate`, `docker build` (when the daemon answers and runs Linux containers: a Docker Desktop in Windows-container mode cannot build the Linux images of the templates, so the build is `SKIPPED`), `actionlint`, and `npx wrangler deploy --dry-run` (when the project depends on `wrangler`). A missing tool is `SKIPPED` with the warning `RAPID1448`. The gate passes with skipped checks, so the agent names each one at the hand-over. `verify` never runs `terraform plan` or `apply`: it prints the plan command for you.
 

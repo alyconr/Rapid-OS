@@ -4,7 +4,10 @@ Each function returns a list of problems (empty: the check passes). None reads f
 
 from __future__ import annotations
 
+import fnmatch
+import json
 import re
+from typing import Iterable, Mapping, Sequence
 
 PLACEHOLDER = re.compile(r"<<[A-Z0-9_]+>>")
 USES = re.compile(r"^[\s-]*uses:\s*(\S+)(.*)$", re.M)
@@ -26,6 +29,27 @@ APPROVAL_PATTERNS = {
     "jenkins": (re.compile(r"\binput\b"), "un paso `input` antes de producción"),
 }
 COMMENT_PREFIXES = ("#", "//")
+# Signing material of a mobile app: it lives in the CI secret store or in EAS, never in git.
+SIGNING_PATTERNS = ("*.jks", "*.keystore", "*.p8", "*.p12", "*.mobileprovision")
+SIGNING_FILES = ("key.properties",)
+# A command that uploads a build to a store: eas submit, or a fastlane action or lane that uploads.
+STORE_RELEASE = re.compile(
+    r"\beas(?:-cli)?\s+submit\b|\bupload_to_(?:play_store|testflight|app_store)\b|\b(?:deliver|supply|pilot)\b"
+    r"|\bfastlane\s+\w+\s+release\b"
+)
+# How each CI system marks a job that waits for a person: a GitHub environment (with required reviewers),
+# a manual GitLab job, a Jenkins `input`.
+STORE_APPROVAL = {
+    "github-actions": (re.compile(r"^\s+environment:", re.M), "`environment:` con revisores obligatorios"),
+    "gitlab-ci": (re.compile(r"^\s*when:\s*manual\s*$", re.M), "`when: manual`"),
+    "jenkins": (re.compile(r"\binput\b"), "un paso `input`"),
+}
+# Where a job starts: a key under `jobs:` (GitHub), a top-level key (GitLab), a `stage(...)` (Jenkins).
+_JOB_START = {
+    "github-actions": re.compile(r"^  ([A-Za-z0-9_-]+):\s*$", re.M),
+    "gitlab-ci": re.compile(r"^([A-Za-z0-9_.-]+):\s*$", re.M),
+    "jenkins": re.compile(r"^\s*stage\(\s*['\"]([^'\"]+)['\"]\s*\)", re.M),
+}
 
 
 def leftover_placeholders(text: str) -> list[str]:
@@ -81,6 +105,89 @@ def secret_literals(text: str) -> list[str]:
             if pattern.search(line):
                 problems.append(f"línea {number}: parece una {label}")
     return problems
+
+
+def _without_comments(text: str) -> str:
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith(COMMENT_PREFIXES))
+
+
+def _jobs(ci: str, text: str) -> list[tuple[str, str]]:
+    """(name, body) of each job of a pipeline, by the shape of its CI system (a heuristic on the templates)."""
+    pattern = _JOB_START.get(ci)
+    if pattern is None:
+        return []
+    if ci == "github-actions":
+        start = re.search(r"^jobs:\s*$", text, re.M)
+        if start is None:
+            return []
+        text = text[start.end():]
+    matches = list(pattern.finditer(text))
+    return [
+        (match.group(1), text[match.start(): matches[index + 1].start() if index + 1 < len(matches) else len(text)])
+        for index, match in enumerate(matches)
+    ]
+
+
+def store_release_without_approval(ci: str, text: str) -> list[str]:
+    """Every job that uploads to a store waits for a person first: an upload is a release."""
+    approval = STORE_APPROVAL.get(ci)
+    if approval is None:
+        return []
+    problems = []
+    for name, body in _jobs(ci, text):
+        code = _without_comments(body)
+        if STORE_RELEASE.search(code) and not approval[0].search(code):
+            problems.append(f"el job '{name}' sube a las tiendas sin aprobación manual: falta {approval[1]}")
+    return problems
+
+
+def eas_json_problems(text: str, stores: Sequence[str], tracks: Sequence[str]) -> list[str]:
+    """eas.json parses, builds `preview` (internal) and `production`, and has a submit profile per track that
+    names each store of the plan (`android` for Google Play, `ios` for the App Store)."""
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return [f"no es JSON válido: {exc}"]
+    if not isinstance(data, Mapping):
+        return ["no es un objeto JSON"]
+    problems = []
+    build = data.get("build") if isinstance(data.get("build"), Mapping) else {}
+    if not isinstance(build.get("production"), Mapping):
+        problems.append("falta el perfil de build `production`")
+    preview = build.get("preview")
+    if not isinstance(preview, Mapping) or preview.get("distribution") != "internal":
+        problems.append("falta el perfil de build `preview` con `distribution: internal`")
+    submit = data.get("submit") if isinstance(data.get("submit"), Mapping) else {}
+    keys = {"google-play": "android", "app-store": "ios"}
+    for track in tracks:
+        profile = submit.get(track)
+        if not isinstance(profile, Mapping):
+            problems.append(f"falta el perfil de submit `{track}`")
+            continue
+        for store in stores:
+            key = keys.get(store)
+            if key and not isinstance(profile.get(key), Mapping):
+                problems.append(f"el perfil de submit `{track}` no tiene `{key}` ({store})")
+        android = profile.get("android")
+        if "google-play" in stores and isinstance(android, Mapping) and not android.get("track"):
+            problems.append(f"el perfil de submit `{track}` no nombra la pista de Google Play (`track`)")
+    return problems
+
+
+def tracked_signing_material(paths: Iterable[str]) -> list[str]:
+    """Signing files that git tracks (from `git ls-files`): a keystore, a key, a provisioning profile."""
+    problems = []
+    for path in paths:
+        name = path.replace("\\", "/").rsplit("/", 1)[-1]
+        if name in SIGNING_FILES or any(fnmatch.fnmatch(name, pattern) for pattern in SIGNING_PATTERNS):
+            problems.append(f"{path} está en git: sácalo (git rm --cached) y guárdalo como secreto")
+    return problems
+
+
+def gitignore_signing_gaps(texts: Iterable[str]) -> list[str]:
+    """The signing patterns that no `.gitignore` of the app lists."""
+    lines = {line.strip() for text in texts for line in text.splitlines()}
+    return [f"falta `{pattern}` en .gitignore" for pattern in SIGNING_PATTERNS if pattern not in lines]
 
 
 def toml_problems(text: str) -> list[str]:

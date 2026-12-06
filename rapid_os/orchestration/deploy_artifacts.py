@@ -16,15 +16,27 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from rapid_os.domain import deploy_checks
-from rapid_os.domain.deploy_plan import DeployPlan
-from rapid_os.orchestration.deploy import TERRAFORM_DIR, DeployError, ci_target, terraform_plan_commands
+from rapid_os.domain.deploy_plan import STORE_PLATFORMS, DeployPlan
+from rapid_os.domain.security import render_conditionals
+from rapid_os.orchestration.deploy import (
+    TERRAFORM_DIR,
+    DeployError,
+    ci_target,
+    store_person_commands,
+    terraform_plan_commands,
+)
 
 SCAFFOLD_CODE = "RAPID1447"
 VERIFY_CODE = "RAPID1446"
 TOOL_MISSING_CODE = "RAPID1448"
 
 # Platforms with a generated pipeline (the other platforms deploy with their own git integration).
-CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare")
+CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare", "eas")
+# The `--platform` of eas build and eas submit for the stores of the plan.
+EAS_PLATFORM = {frozenset({"app-store", "google-play"}): "all", frozenset({"app-store"}): "ios",
+                frozenset({"google-play"}): "android"}
+# The first share of users a staged production rollout on Google Play reaches (the person raises it).
+PLAY_FIRST_ROLLOUT = 0.1
 CI_TEMPLATE_SUFFIX = {"github-actions": ".yml", "gitlab-ci": ".yml", "jenkins": ".Jenkinsfile"}
 # Platforms that run a container image: AWS and Azure always; the PaaS and Cloud Run build from the source for a
 # prototype, so they get a Dockerfile only from the MVP profile up.
@@ -52,6 +64,10 @@ class ScaffoldItem:
     substitutions: Mapping[str, str] = field(default_factory=dict)
     # A file the project already has is kept as it is and checked by `verify` (Dockerfile, wrangler).
     reuse_existing: bool = False
+    # The regions of the template kept by `render_conditionals` (the stores and tracks of a store plan).
+    regions: frozenset[str] | None = None
+    # Generated text instead of a template (eas.json, built from the plan so it is always valid JSON).
+    content: str | None = None
 
 
 def active_deploy_run(current_dir: Path, project_rapid_dir: Path) -> DeployRun:
@@ -104,17 +120,61 @@ def project_language(project_root: Path, templates_dir: Path, workspace: Path) -
     return languages[0] if languages else None
 
 
+def app_dir(project_root: Path) -> str:
+    """The folder of the mobile app (`""` is the project root), by the same rule as the rest of Rapid OS."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.domain.layout import component_roots
+
+    state, _error = read_setup_file(Path(project_root) / ".rapid-os")
+    stacks = getattr(state, "stacks", {}) or {}
+    roots = component_roots({component: getattr(stack, "id", None) for component, stack in stacks.items()})
+    return roots.get("mobile", "")
+
+
+def _in_app(folder: str, name: str) -> str:
+    return f"{folder}/{name}" if folder else name
+
+
+def eas_json(plan: DeployPlan) -> str:
+    """eas.json for the plan: an internal `preview` build, a `production` build, and a submit profile per track."""
+    submit: dict[str, dict] = {}
+    for track in plan.environments:
+        profile: dict[str, dict] = {}
+        if "google-play" in plan.stores:
+            android: dict[str, object] = {"track": track}
+            if track == "production":
+                android.update({"releaseStatus": "inProgress", "rollout": PLAY_FIRST_ROLLOUT})
+            profile["android"] = android
+        if "app-store" in plan.stores:
+            profile["ios"] = {"ascAppId": "<<ASC_APP_ID>>"}
+        submit[track] = profile
+    data = {
+        "cli": {"appVersionSource": "remote"},
+        "build": {
+            "development": {"developmentClient": True, "distribution": "internal"},
+            "preview": {"distribution": "internal"},
+            "production": {"autoIncrement": True},
+        },
+        "submit": submit,
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 def needs_image(plan: DeployPlan) -> bool:
     return plan.platform in IMAGE_PLATFORMS or (
         plan.platform in IMAGE_PLATFORMS_ABOVE_PROTOTYPE and plan.profile != "prototype"
     )
 
 
-def scaffold_items(plan: DeployPlan, templates_dir: Path, language: str | None) -> tuple[list[ScaffoldItem], list[str]]:
+def scaffold_items(
+    plan: DeployPlan, templates_dir: Path, language: str | None, app_folder: str = ""
+) -> tuple[list[ScaffoldItem], list[str]]:
     """What `scaffold` writes for this plan, and notes on what it cannot generate (no template)."""
     deploy_dir = Path(templates_dir) / "deploy"
     items: list[ScaffoldItem] = []
     notes: list[str] = []
+    if plan.platform == "eas":
+        items.append(ScaffoldItem(deploy_dir / "eas.md", _in_app(app_folder, "eas.json"), content=eas_json(plan)))
     if plan.iac == "terraform":
         tf_dir = deploy_dir / "terraform" / plan.platform
         for source in sorted(tf_dir.glob("*.tf")):
@@ -126,7 +186,19 @@ def scaffold_items(plan: DeployPlan, templates_dir: Path, language: str | None) 
     if target:
         source = deploy_dir / "ci" / plan.ci.replace("-", "_") / f"{plan.platform}{CI_TEMPLATE_SUFFIX[plan.ci]}"
         if plan.platform in CI_PLATFORMS and source.is_file():
-            items.append(ScaffoldItem(source, target))
+            if plan.platform in STORE_PLATFORMS:
+                items.append(ScaffoldItem(
+                    source, target,
+                    {"<<APP_DIR>>": app_folder or ".", "<<EAS_PLATFORM>>": EAS_PLATFORM[frozenset(plan.stores)]},
+                    regions=frozenset(plan.stores) | frozenset(plan.environments),
+                ))
+                if plan.ci == "gitlab-ci":
+                    notes.append(f"Incluye {target} desde .gitlab-ci.yml (include: local) y añade sus stages "
+                                 "mobile-build y mobile-release.")
+                elif plan.ci == "jenkins":
+                    notes.append(f"Crea en Jenkins un pipeline con Script Path {target}.")
+            else:
+                items.append(ScaffoldItem(source, target))
         else:
             notes.append(
                 f"No hay plantilla de {plan.ci} para {plan.platform}: escribe el pipeline a partir de la guía "
@@ -157,7 +229,8 @@ def _existing_wrangler(workspace: Path) -> str | None:
 
 def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
     language = project_language(run.project_root, templates_dir, run.workspace) if needs_image(run.plan) else None
-    items, notes = scaffold_items(run.plan, templates_dir, language)
+    folder = app_dir(run.project_root) if run.plan.platform in STORE_PLATFORMS else ""
+    items, notes = scaffold_items(run.plan, templates_dir, language, folder)
     written: list[str] = []
     beside: list[str] = []
     reused: list[str] = []
@@ -169,7 +242,9 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
         if target.exists() and item.reuse_existing:
             reused.append(item.target)
             continue
-        text = item.source.read_text(encoding="utf-8")
+        text = item.content if item.content is not None else item.source.read_text(encoding="utf-8")
+        if item.regions is not None:
+            text = render_conditionals(text, item.regions)
         for old, new in item.substitutions.items():
             text = text.replace(old, new)
         if target.exists():
@@ -199,7 +274,8 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
 
 def expected_artifacts(run: DeployRun, templates_dir: Path) -> list[str]:
     """The files the plan implies (what scaffold writes or reuses) plus the plan's own `artifacts`."""
-    items, _notes = scaffold_items(run.plan, templates_dir, "python")  # the language only picks the template
+    folder = app_dir(run.project_root) if run.plan.platform in STORE_PLATFORMS else ""
+    items, _notes = scaffold_items(run.plan, templates_dir, "python", folder)  # the language picks the template
     paths: list[str] = []
     for item in items:
         if not needs_image(run.plan) and item.target == "Dockerfile":
@@ -295,7 +371,11 @@ def verify(
             f"{path}: {problem}" for path in workflows for problem in deploy_checks.unpinned_actions(texts[path])
         ]))
     ci_file = ci_target(plan)
-    if ci_file and "production" in plan.environments and ci_file in texts:
+    store = plan.platform in STORE_PLATFORMS
+    if store and ci_file and ci_file in texts:
+        checks.append(_check("subidas a las tiendas con aprobación manual",
+                             deploy_checks.store_release_without_approval(plan.ci, texts[ci_file])))
+    elif ci_file and "production" in plan.environments and ci_file in texts:
         checks.append(_check("aprobación manual de producción",
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))
     tomls = [path for path in present if path.endswith(".toml")]
@@ -303,6 +383,9 @@ def verify(
         checks.append(_check("TOML válido", [
             f"{path}: {problem}" for path in tomls for problem in deploy_checks.toml_problems(texts[path])
         ]))
+
+    if store:
+        checks.extend(_store_checks(run, texts, which, runner))
 
     if plan.iac == "terraform":
         tf_dir = workspace / TERRAFORM_DIR
@@ -351,9 +434,51 @@ def verify(
         "passed": not failed,
         "checks": checks,
         "skipped": [item["check"] for item in skipped],
-        "person_commands": terraform_plan_commands(plan),
-        "note": "Rapid OS no ejecuta terraform plan/apply ni el despliegue.",
+        "person_commands": store_person_commands(plan) if store else terraform_plan_commands(plan),
+        "note": ("Rapid OS no construye, no firma ni publica la app en las tiendas." if store
+                 else "Rapid OS no ejecuta terraform plan/apply ni el despliegue."),
     }
+
+
+def _store_checks(run: DeployRun, texts: Mapping[str, str], which: Callable, runner: Callable) -> list[Check]:
+    """eas.json, the signing material git tracks, the .gitignore of the app, and `expo config` when it can run."""
+    plan, workspace = run.plan, run.workspace
+    folder = app_dir(run.project_root)
+    checks: list[Check] = []
+    eas_file = _in_app(folder, "eas.json")
+    if plan.platform == "eas" and eas_file in texts:
+        checks.append(_check("eas.json: builds y submit por pista",
+                             deploy_checks.eas_json_problems(texts[eas_file], plan.stores, plan.environments)))
+    git = which("git")
+    tracked = _git_files(git, workspace, runner) if git else None
+    if tracked is None:
+        checks.append({"check": "material de firma fuera de git", "status": "SKIPPED",
+                       "detail": f"{TOOL_MISSING_CODE} git no está en el PATH o el workspace no es un repositorio."})
+    else:
+        checks.append(_check("material de firma fuera de git", deploy_checks.tracked_signing_material(tracked)))
+    ignores = [workspace / _in_app(f, ".gitignore") for f in dict.fromkeys(("", folder))]
+    ignore_texts = [path.read_text(encoding="utf-8", errors="replace") for path in ignores if path.is_file()]
+    checks.append(_check(".gitignore cubre el material de firma", deploy_checks.gitignore_signing_gaps(ignore_texts)))
+    if plan.platform == "eas":
+        app = workspace / folder if folder else workspace
+        npx = which("npx")
+        if npx and (app / "node_modules" / "expo").is_dir():
+            checks.append(_run_tool("expo config", [npx, "expo", "config", "--json"], app, runner, TOOL_TIMEOUT))
+        else:
+            checks.append({"check": "expo config", "status": "SKIPPED",
+                           "detail": f"{TOOL_MISSING_CODE} hace falta npx y expo instalado en la app (npm ci)."})
+    return checks
+
+
+def _git_files(git: str, workspace: Path, runner: Callable) -> list[str] | None:
+    try:
+        proc = runner([git, "ls-files"], cwd=str(workspace), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                      text=True, encoding="utf-8", errors="replace", timeout=60)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return [line for line in (proc.stdout or "").splitlines() if line.strip()]
 
 
 def verify_lines(result: Mapping) -> list[str]:
@@ -365,7 +490,7 @@ def verify_lines(result: Mapping) -> list[str]:
         lines.append("Comprobaciones omitidas (díselas a la persona en la aprobación): " + ", ".join(result["skipped"]))
     commands = result.get("person_commands") or []
     if commands:
-        lines.append("La persona revisa el plan con sus credenciales (Rapid OS no lo ejecuta):")
+        lines.append("La persona ejecuta con sus credenciales (Rapid OS no lo hace):")
         lines.extend(f"  {command}" for command in commands)
     lines.append(str(result.get("note", "")))
     if not result.get("passed"):

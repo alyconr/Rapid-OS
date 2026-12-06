@@ -13,7 +13,7 @@ Plantilla de partida para `docs/DEPLOYMENT.md` de una app Expo. Rapid OS no cons
 | Pista | Google Play | App Store |
 |---|---|---|
 | internal | `track: "internal"` (el valor por defecto de EAS Submit) | TestFlight, testers internos |
-| beta | una pista cerrada (`track: "beta"` o `"alpha"`) | TestFlight, testers externos |
+| beta | `track: "beta"`, las pruebas abiertas; para unas pruebas cerradas, el nombre de esa pista | TestFlight, testers externos |
 | production | `track: "production"`; con `releaseStatus: "inProgress"` y `rollout` (0–1) sale por fases | Versión en la App Store; la publicación por fases se elige en App Store Connect |
 
 `releaseStatus` admite `completed` (por defecto), `draft`, `halted` e `inProgress`; `rollout` solo se acepta con `inProgress`.
@@ -46,5 +46,6 @@ Plantilla de partida para `docs/DEPLOYMENT.md` de una app Expo. Rapid OS no cons
 - https://github.com/expo/eas-cli/blob/main/packages/eas-json/schema/eas.schema.json
 - https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/
 - https://support.google.com/googleplay/android-developer/answer/6346149
+- https://developers.google.com/android-publisher/tracks
 - https://developer.apple.com/programs/enroll/
 - https://support.google.com/googleplay/android-developer/answer/6112435

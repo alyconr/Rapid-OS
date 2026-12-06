@@ -84,7 +84,7 @@ Una app móvil tiene su propio plan, aparte del de hosting: un proyecto con back
 
 - `platform`: `eas` (solo Expo; construye iOS en los servidores de Expo, sin Mac) o `fastlane` (cualquier stack móvil; el build de iOS necesita un runner macOS). Una app Android nativa solo llega a `google-play`, y una iOS nativa solo a `app-store`.
 - `stores` es obligatorio, y solo lo admite una plataforma de tiendas. `iac` es `native`: la configuración es `eas.json` o el Fastfile.
-- `environments` son pistas: `internal` (pruebas internas de Play, testers internos de TestFlight), `beta` (una pista cerrada de Play, testers externos de TestFlight) y `production`. Un `prototype` se queda antes de `production`; `mvp` y `corporate` necesitan `internal` o `beta` antes de `production`, y `corporate` necesita un CI.
+- `environments` son pistas: `internal` (pruebas internas de Play, testers internos de TestFlight), `beta` (las pruebas abiertas de Play, o el nombre de una pista de pruebas cerradas; testers externos de TestFlight) y `production`. Un `prototype` se queda antes de `production`; `mvp` y `corporate` necesitan `internal` o `beta` antes de `production`, y `corporate` necesita un CI.
 - El pipeline de las tiendas vive junto al de hosting: `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` o `Jenkinsfile.mobile`.
 - En la entrega, la persona recibe los comandos que ejecuta ella: `eas credentials` y `eas build --profile preview`, o `bundle exec fastlane <ios|android> beta`. Rapid OS nunca ejecuta `eas build`, `eas submit`, `eas credentials` ni una lane de fastlane.
 
@@ -109,8 +109,10 @@ Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un a
 | `ci: jenkins` | `Jenkinsfile`: un paso `input` antes de `production`. |
 | Una plataforma de contenedores (aws, azure; gcp, render, railway, dokploy por encima de `prototype`) | `Dockerfile` para Python, TypeScript/JavaScript, Go o Java/Kotlin: multi-stage, `USER` sin privilegios, `HEALTHCHECK`. |
 | `platform: cloudflare`, `iac: native` | `wrangler.toml` con `[env.staging]` y los bindings de D1, KV, R2, Hyperdrive y Queues comentados. |
+| `platform: eas` | `eas.json` en la carpeta de la app (`mobile/` junto a otro código): los perfiles de build `development`, `preview` (distribución interna) y `production` (los números de versión los lleva EAS), y un perfil de submit por pista, con `android` para Google Play (su `track`; `production` empieza un despliegue por fases al 10 %) e `ios` para la App Store (`ascAppId`). |
+| `platform: eas` con CI | `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` (inclúyelo desde `.gitlab-ci.yml`) o `Jenkinsfile.mobile`: EAS Build en la rama principal y después un job de `eas submit` por pista, cada uno tras una aprobación (un entorno de GitHub con revisores obligatorios, `when: manual`, `input`). |
 
-Se generan pipelines para `aws`, `azure`, `gcp` y `cloudflare`. En las demás plataformas despliega su propia integración con git, y `scaffold` lo dice.
+Se generan pipelines para `aws`, `azure`, `gcp`, `cloudflare` y `eas`. En las demás plataformas despliega su propia integración con git, y `scaffold` lo dice.
 
 ## Qué comprueba `rapid deploy verify`
 
@@ -122,6 +124,7 @@ Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla a
 - cada `uses:` del workflow está fijado a un SHA de 40 caracteres con su versión en un comentario;
 - `production` tiene una aprobación manual en el CI elegido;
 - `wrangler.toml` es TOML válido.
+- En un plan de tiendas: `eas.json` tiene los builds `preview` y `production` y un perfil de submit por pista para cada tienda; todo job que sube a una tienda (`eas submit`, `deliver`, `supply`, `pilot`, `upload_to_*`, una lane `release` de fastlane) espera una aprobación; git no sigue material de firma (`*.jks`, `*.keystore`, `*.p8`, `*.p12`, `*.mobileprovision`, `key.properties`; leído con `git ls-files`); y un `.gitignore` del proyecto o de la app lista esos patrones. Con `npx` y Expo instalado en la app también ejecuta `npx expo config --json`. Nunca ejecuta `eas build`, `eas submit` ni `eas credentials`.
 
 Con las herramientas en el `PATH` también ejecuta `terraform fmt -check`, `terraform init -backend=false` y `terraform validate`, `docker build` (si el daemon responde y usa contenedores Linux: un Docker Desktop en modo de contenedores Windows no puede construir las imágenes Linux de las plantillas, así que la construcción queda `SKIPPED`), `actionlint` y `npx wrangler deploy --dry-run` (si el proyecto depende de `wrangler`). Una herramienta que falta queda `SKIPPED` con el aviso `RAPID1448`. El gate pasa con comprobaciones omitidas, por eso el agente las nombra una a una en la entrega. `verify` nunca ejecuta `terraform plan` ni `apply`: te imprime el comando del plan.
 
