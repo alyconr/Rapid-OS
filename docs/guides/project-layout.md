@@ -204,7 +204,7 @@ Each topology component has its own stack (see [Stacks and components](../concep
 | :--- | :--- |
 | `backend` | `python-fastapi`, `python-django`, `node-nestjs`, `node-fastify`, `hono`, `go`, `rust-axum`, `ruby-rails`, `dotnet-aspnetcore`, `java-spring-boot`, `kotlin-spring-boot`, `php-laravel` |
 | `frontend` | `react-vite`, `nextjs`, `angular`, `vue-vite`, `nuxt`, `svelte-vite`, `sveltekit`, `astro` |
-| `mobile` | `expo` (React Native), compatible with the four mobile topologies |
+| `mobile` | `expo` (React Native), `flutter`, `android-kotlin`, `ios-swift`, compatible with the five mobile topologies |
 | `docs` | `docs-modern` (Docusaurus), compatible only with `doc-site` |
 | all | `generic` (no template: generated from what the scanner detects) and `custom` (the `tech-stack.md` written by the agent) |
 

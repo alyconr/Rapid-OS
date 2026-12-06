@@ -5,7 +5,7 @@ description: Build a mobile app with Rapid OS - the mobile component, its topolo
 
 # Mobile apps
 
-A project can have a mobile app as one of its components. The app is the `mobile` component, chosen like any other stack, and four topologies include it:
+A project can have a mobile app as one of its components. The app is the `mobile` component, chosen like any other stack, and five topologies include it:
 
 | Topology | Components | What it is |
 |---|---|---|
@@ -13,6 +13,7 @@ A project can have a mobile app as one of its components. The app is the `mobile
 | `mobile-backend` | `mobile`, `backend` | One app and one API of your own. |
 | `mobile-baas` | `mobile`, `baas` | One app on Supabase or Firebase, with no server of your own. |
 | `web-mobile-backend` | `frontend`, `mobile`, `backend` | A web app and a mobile app on one API of your own. |
+| `web-mobile-baas` | `frontend`, `mobile`, `baas` | A web app and a mobile app on Supabase or Firebase, with no server of your own. |
 
 ```bash
 rapid setup set topology mobile-backend
@@ -20,7 +21,7 @@ rapid setup set stack expo --component mobile
 rapid setup set stack python-fastapi --component backend
 ```
 
-A web app and a mobile app on Supabase or Firebase (`web-mobile-baas`) is planned for a later 3.3 release.
+With `web-mobile-baas` the provider's access rules protect the data from both clients, and each client keeps the provider SDK in its data-access layer. `topology.md` follows the provider and the web framework: with Next.js, Nuxt or SvelteKit the web app's writes run on its server.
 
 ## Stacks
 
@@ -44,6 +45,7 @@ Besides the factors every stack has, a mobile stack describes `platforms`, `nati
 | An app alone, or on a BaaS | The app at the project root. The provider's folders (`supabase/`, `functions/`) also at the root. |
 | An app and a backend | `mobile/` and `backend/` |
 | A web frontend, an app and a backend | `frontend/`, `mobile/` and `backend/` |
+| A web app and an app on a BaaS | `frontend/` and `mobile/`, even with Next.js, Nuxt or SvelteKit. The provider's folders at the root. |
 | A framework that is both the web app and the API (Next.js, Nuxt, SvelteKit, Rails, Django, Laravel), and an app | `web/` and `mobile/` |
 
 The test command of each component, its architecture rule and the folders of the security workflow follow the same layout. With `mobile-backend` the combined test command runs `pnpm --dir mobile exec jest` (Expo), `flutter test` inside `mobile/` (Flutter), `./gradlew testDebugUnitTest` inside `mobile/` (Android; `gradlew.bat` on Windows) or `swift test --package-path mobile/Modules` (iOS), and the backend's command in `backend/`. `rapid check` reads the summary line of `flutter test` (`+passed ~skipped -failed`). Gradle prints counts only when a test fails (`6 tests completed, 1 failed, 2 skipped`), so a passing Android run has no counts to read. `swift test` prints the summary of XCTest (`Executed 6 tests, with 1 test skipped and 2 failures`) and of Swift Testing (`Test run with 5 tests in 2 suites failed after 0.004 seconds with 2 issues`); Swift Testing counts issues, not failed tests, so each error issue counts as one failed test.
@@ -78,6 +80,7 @@ The scanner reads an `expo` dependency in `package.json` as an Expo app, not as 
 | An Expo app and a FastAPI backend | `mobile=expo`, `backend=python-fastapi`, `mobile-backend` |
 | An Expo app with Supabase | `mobile=expo`, `baas=supabase`, `mobile-baas` |
 | A Next.js app and an Expo app | `frontend=nextjs`, `backend=nextjs`, `mobile=expo`, `web-mobile-backend` |
+| A Next.js app and an Expo app with Supabase | `frontend=nextjs`, `mobile=expo`, `baas=supabase`, `web-mobile-baas` |
 | A Flutter app | `mobile=flutter`, `mobile-only` |
 | A Flutter app and a FastAPI backend | `mobile=flutter`, `backend=python-fastapi`, `mobile-backend` |
 | An Android app | `mobile=android-kotlin`, `mobile-only` |

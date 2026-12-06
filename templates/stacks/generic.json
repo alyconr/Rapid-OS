@@ -18,6 +18,7 @@
     "mobile-backend",
     "mobile-baas",
     "mobile-only",
+    "web-mobile-baas",
     "web-mobile-backend"
   ],
   "default_topology": "fullstack-separated",

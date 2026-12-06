@@ -24,7 +24,7 @@ from rapid_os.orchestration.setup_conductor import catalog_test_commands
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 CATALOG = load_catalog(TEMPLATES)
-MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-backend")
+MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-baas", "web-mobile-backend")
 PUBSPEC = "name: app\nenvironment:\n  sdk: ^3.9.0\ndependencies:\n  flutter:\n    sdk: flutter\n"
 
 

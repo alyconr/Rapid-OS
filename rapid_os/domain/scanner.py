@@ -309,7 +309,7 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
     if "mobile" in stacks:
         if mobile_topology is not None:
             topology_id, reason = mobile_topology
-            if topology_id == "mobile-baas":
+            if topology_id in ("mobile-baas", "web-mobile-baas"):
                 stacks["baas"] = InitSuggestion(
                     "stack", provider, Confidence.MEDIUM, f"{provider.capitalize()} project detected.",
                     _first_evidence(model, "database", provider),
@@ -367,12 +367,15 @@ def _mobile_topology(stacks: dict, provider: str | None) -> tuple[str, str] | No
     """The mobile topology of the suggested stacks, or None when the app sits beside something none covers."""
     if "mobile" not in stacks:
         return None
+    own_backend = "backend" in stacks and stacks["backend"].value != stacks.get("frontend", stacks["backend"]).value
+    if provider and "frontend" in stacks and not own_backend:
+        return "web-mobile-baas", "A web app and a mobile app on a managed backend were detected."
     if "backend" in stacks and "frontend" in stacks:
         return "web-mobile-backend", "A web app, a mobile app and a backend were detected."
     if "backend" in stacks:
         return "mobile-backend", "A mobile app and a backend were detected."
     if "frontend" in stacks:
-        return None  # a web app without a backend next to the app: no topology covers it yet
+        return None  # a web app with neither a backend nor a provider next to the app: no topology covers it
     if provider:
         return "mobile-baas", "A mobile app on a managed backend was detected."
     return "mobile-only", "A mobile app without a backend was detected."

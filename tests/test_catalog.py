@@ -43,12 +43,14 @@ LEGACY_CONTENT = {
 
 # Diagnostics (non-informational codes) of each stack with each topology.
 _NO = []
-# The mobile topologies: a backend fits the two with a backend of their own, a web frontend only the one with a web app.
-_MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-backend")
+# The mobile topologies: a backend fits the two with a backend of their own, a web frontend the two with a web app.
+_MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-baas", "web-mobile-backend")
 _BACKEND = {"backend-only": _NO, "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": ["RAPID404"], "fullstack-separated": _NO,
-            "mobile-only": ["RAPID404"], "mobile-backend": _NO, "mobile-baas": ["RAPID404"], "web-mobile-backend": _NO}
+            "mobile-only": ["RAPID404"], "mobile-backend": _NO, "mobile-baas": ["RAPID404"], "web-mobile-baas": ["RAPID404"],
+            "web-mobile-backend": _NO}
 _FRONTEND = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": _NO, "fullstack-baas": _NO, "fullstack-separated": _NO,
-             "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": ["RAPID404"], "web-mobile-backend": _NO}
+             "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": ["RAPID404"], "web-mobile-baas": _NO,
+             "web-mobile-backend": _NO}
 EXPECTED_STACK_TOPOLOGY = {}
 for _stack in ("python-fastapi", "python-django", "node-nestjs", "node-fastify", "hono", "go", "rust-axum", "ruby-rails",
                "dotnet-aspnetcore", "java-spring-boot", "kotlin-spring-boot", "php-laravel"):
@@ -57,9 +59,10 @@ for _stack in ("python-fastapi", "python-django", "node-nestjs", "node-fastify",
 for _stack in ("react-vite", "nextjs", "angular", "vue-vite", "nuxt", "svelte-vite", "sveltekit", "astro"):
     for _topology, _codes in _FRONTEND.items():
         EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
-# A BaaS provider only fits the topology that has a baas component.
+# A BaaS provider only fits the topologies that have a baas component.
 _BAAS = {"backend-only": ["RAPID404"], "doc-site": ["RAPID403"], "front-end-only": ["RAPID404"], "fullstack-baas": _NO, "fullstack-separated": ["RAPID404"],
-         "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": _NO, "web-mobile-backend": ["RAPID404"]}
+         "mobile-only": ["RAPID404"], "mobile-backend": ["RAPID404"], "mobile-baas": _NO, "web-mobile-baas": _NO,
+         "web-mobile-backend": ["RAPID404"]}
 for _stack in ("supabase", "firebase"):
     for _topology, _codes in _BAAS.items():
         EXPECTED_STACK_TOPOLOGY[(_stack, _topology)] = _codes
