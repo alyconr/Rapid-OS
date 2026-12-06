@@ -295,6 +295,8 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
         mobiles.append(suggestion("flutter", Confidence.HIGH, "Flutter app detected.", "framework", "flutter"))
     if "android" in frameworks:
         mobiles.append(suggestion("android-kotlin", Confidence.HIGH, "Android app detected.", "framework", "android"))
+    if "ios" in frameworks:
+        mobiles.append(suggestion("ios-swift", Confidence.HIGH, "iOS app detected.", "framework", "ios"))
     if len(mobiles) == 1:
         stacks["mobile"] = mobiles[0]
 
@@ -638,6 +640,10 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
 # The Android application plugin: `id("com.android.application")`, `apply plugin: 'com.android.application'`, or its
 # version-catalog alias `alias(libs.plugins.android.application)`. A library module (`com.android.library`) is no app.
 _ANDROID_APPLICATION_PLUGIN = re.compile(r"""com\.android\.application\b|\blibs\.plugins\.android\.application\b""")
+# An iOS app: an Xcode project built against the iOS SDK, or a Podfile for iOS. A Swift package alone (`Package.swift`)
+# can be a server or a library, so it only says Swift.
+_IOS_SDKROOT = re.compile(r"\bSDKROOT = iphoneos\b")
+_IOS_PODFILE_PLATFORM = re.compile(r"^\s*platform\s+:ios\b", re.MULTILINE)
 # An `expo` or `react-native` dependency in package.json.
 _REACT_NATIVE_DEPENDENCY = re.compile(r""""(?:expo|react-native)"\s*:""")
 # `dependencies:` -> `flutter:` -> `sdk: flutter` in pubspec.yaml (a plain Dart package has no such entry).
@@ -691,6 +697,16 @@ def _detect_ecosystems(files, root, text_cache):
                 add("framework", "spring-boot", Confidence.HIGH, path, "spring-boot dependency", SourceType.DEPENDENCY)
             if _ANDROID_APPLICATION_PLUGIN.search(content):
                 add("framework", "android", Confidence.HIGH, path, "Android application plugin", SourceType.DEPENDENCY)
+        elif name == "project.pbxproj" and path.parent.suffix == ".xcodeproj":
+            add("language", "swift", Confidence.HIGH, path, path.parent.name, SourceType.CONFIG)
+            if _IOS_SDKROOT.search(_read_text(path, text_cache)):
+                add("framework", "ios", Confidence.HIGH, path, "SDKROOT = iphoneos", SourceType.CONFIG)
+        elif name == "Podfile":
+            if _IOS_PODFILE_PLATFORM.search(_read_text(path, text_cache)):
+                add("language", "swift", Confidence.MEDIUM, path, name)
+                add("framework", "ios", Confidence.HIGH, path, "platform :ios", SourceType.CONFIG)
+        elif name == "Package.swift":
+            add("language", "swift", Confidence.HIGH, path, name)
         elif name == "Cargo.toml":
             if re.search(r"^\s*axum\s*=", _read_text(path, text_cache), re.MULTILINE):
                 add("framework", "axum", Confidence.HIGH, path, "axum dependency", SourceType.DEPENDENCY)

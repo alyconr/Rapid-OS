@@ -38,7 +38,7 @@ ARCHITECTURE_SCHEMA_VERSION = 1
 # (or from the ones above) earns the stack's note on where the dependencies are assembled.
 COMPOSITION_TARGET_LAYERS = ("infrastructure", "data-access")
 ARCHITECTURE_CODE = "RAPID1420"
-LANGUAGES = ("python", "typescript", "go", "java", "kotlin", "csharp", "rust", "php", "ruby", "dart")
+LANGUAGES = ("python", "typescript", "go", "java", "kotlin", "csharp", "rust", "php", "ruby", "dart", "swift")
 LAYER_NAMES = ("api", "application", "domain", "infrastructure")
 SOURCE_SUFFIXES: Mapping[str, tuple[str, ...]] = {
     "python": (".py",),
@@ -51,9 +51,12 @@ SOURCE_SUFFIXES: Mapping[str, tuple[str, ...]] = {
     "php": (".php",),
     "ruby": (".rb",),
     "dart": (".dart",),
+    "swift": (".swift",),
 }
 _ALL_SUFFIXES = tuple(sorted({s for suffixes in SOURCE_SUFFIXES.values() for s in suffixes}, key=len, reverse=True))
-PUBLIC_POLICIES = ("entry", "root")
+# entry: one file is the module's door; root: the types of its root package; none: no module imports another
+# (Swift, where an import names a whole module and the compiler's access control decides what it exposes).
+PUBLIC_POLICIES = ("entry", "root", "none")
 
 RULE_LAYER = "layer"
 RULE_CROSS_MODULE = "cross_module"
@@ -467,6 +470,8 @@ def _locate(config: ArchitectureConfig, segments: tuple[str, ...], *, file: bool
 
 def _is_public(config: ArchitectureConfig, module: str, rest: tuple[str, ...]) -> bool:
     """The module itself or what the rule calls its public contract; never one of its layers."""
+    if config.public_policy == "none":
+        return False
     if not rest:
         return True
     first = _stem(rest[0])
@@ -515,10 +520,11 @@ def _restricted_violations(
             restriction.allowed_files
         ):
             continue
-        libraries = [_split(item) for item in restriction.libraries]
+        libraries = [_split(item) for item in restriction.libraries if not item.endswith("*")]
+        prefixes = [item[:-1] for item in restriction.libraries if item.endswith("*")]
         for line, spelled, _target, _top in refs:
             parts = _split(spelled)
-            if any(parts[: len(lib)] == lib for lib in libraries if lib):
+            if any(parts[: len(lib)] == lib for lib in libraries if lib) or any(spelled.startswith(p) for p in prefixes):
                 where = {"module": f"la capa '{place.layer or 'raíz'}' del módulo '{place.module}'", "shared": "shared"}.get(
                     place.kind, "este archivo"
                 )
@@ -585,7 +591,15 @@ def _violations_for_target(
         )
     elif source.kind == "module" and target.kind == "module":
         if target.module != source.module:
-            if not _is_public(config, target.module or "", target.rest):
+            if config.public_policy == "none":
+                found.append(
+                    Violation(
+                        RULE_CROSS_MODULE, file, line, spelled,
+                        f"el módulo '{source.module}' no puede importar el módulo '{target.module}': lo que comparten "
+                        f"va en {config.shared_root}",
+                    )
+                )
+            elif not _is_public(config, target.module or "", target.rest):
                 found.append(
                     Violation(
                         RULE_CROSS_MODULE, file, line, spelled,
@@ -657,12 +671,17 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
     warnings: list[str] = []
     modules: set[str] = set()
     checked = 0
+    # A Swift import names a module: the package's own modules are the folders that hold its sources.
+    own_modules = frozenset(
+        place.module for place in (_locate(config, tuple(p.split("/")), file=True) for p in sources)
+        if place.kind == "module" and place.module
+    ) | ({config.shared_root.rsplit("/", 1)[-1]} if config.language == "swift" else frozenset())
     for path in sorted(sources):
         place = _locate(config, tuple(path.split("/")), file=True)
         if place.kind == "other":
             # Outside the modules only the restricted libraries are judged (a route importing the BaaS SDK).
             if config.restricted_imports and config.language != "python":
-                violations.extend(_restricted_violations(config, place, path, list(_references(config, path, sources[path]))))
+                violations.extend(_restricted_violations(config, place, path, list(_references(config, path, sources[path], own_modules))))
             continue
         if place.kind == "module" and place.module:
             modules.add(place.module)
@@ -674,7 +693,7 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
                 warnings.append(f"{path}: {_NO_AST_WARNING}")
             refs = list(_python_imports(records, _python_package(path), frozenset(config.layers), config.root_segments))
         else:
-            refs = list(_references(config, path, sources[path]))
+            refs = list(_references(config, path, sources[path], own_modules))
         for line, spelled, target_segments, top_package in refs:
             violations.extend(
                 _violations_for_target(config, place, path, line, spelled, target_segments, top_package)
@@ -697,7 +716,9 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
 _Ref = tuple[int, str, "tuple[str, ...] | None", str]
 
 
-def _references(config: ArchitectureConfig, path: str, text: str) -> Iterable[_Ref]:
+def _references(
+    config: ArchitectureConfig, path: str, text: str, own_modules: frozenset[str] = frozenset()
+) -> Iterable[_Ref]:
     language = config.language
     if language == "python":
         records, _by_lines = _python_records(path, text)
@@ -716,6 +737,8 @@ def _references(config: ArchitectureConfig, path: str, text: str) -> Iterable[_R
         return _php_uses(config, path, text)
     if language == "dart":
         return _dart_imports(config, path, text)
+    if language == "swift":
+        return _swift_imports(config, path, text, own_modules)
     return ()
 
 
@@ -1001,6 +1024,28 @@ def _dart_imports(config: ArchitectureConfig, path: str, text: str) -> Iterable[
             if not resolved.startswith(".."):
                 target = tuple(part for part in resolved.split("/") if part and part != ".")
         yield line, spec, target, spec
+
+
+# --- Swift ------------------------------------------------------------------------------------
+
+# `import SwiftUI`, `@testable import Cart`, `@preconcurrency import Foo`, `import struct Cart.Item`, `import Cart.Sub`.
+_SWIFT_IMPORT = re.compile(
+    r"^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*import[ \t]+"
+    r"(?:(?:typealias|struct|class|enum|protocol|let|var|func)[ \t]+)?([A-Za-z_][\w.]*)",
+    re.MULTILINE,
+)
+
+
+def _swift_imports(config: ArchitectureConfig, path: str, text: str, own_modules: frozenset[str]) -> Iterable[_Ref]:
+    """An import names a whole module: one of the package's own targets (a folder under `modules_root`, or the
+    shared one) or a library. Layers inside a target cannot be told apart from an import."""
+    clean = _strip_c_comments(text)
+    modules_root = tuple(config.modules_root.split("/"))
+    for match in _SWIFT_IMPORT.finditer(clean):
+        spec = match.group(1)
+        module = spec.split(".")[0]
+        target = modules_root + (module,) if module in own_modules else None
+        yield _line_of(clean, match.start(1)), spec, target, spec
 
 
 # --- C# -----------------------------------------------------------------------------------------

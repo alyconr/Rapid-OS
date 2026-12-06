@@ -96,6 +96,7 @@ The onboarding's `docs/ARCHITECTURE.md` document requires the **Modules**, **Dep
 | Rust | `use` (with `crate::`, `super::`, and `self::`) |
 | PHP | `use` |
 | Dart | `import` and `export` (relative and `package:`; `package:<namespace_root>/...` is `lib/...`) |
+| Swift | `import` (also `@testable import` and `import struct M.T`): it names a whole module, so only the targets are checked, not the layers inside one (`public_policy: none`: no feature imports another) |
 | Ruby | there are no imports to read: it delegates to `bin/packwerk check` |
 
 The violations are:

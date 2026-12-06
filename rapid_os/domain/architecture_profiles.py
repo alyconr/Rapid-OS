@@ -75,6 +75,9 @@ FLUTTER_ROLE_DIRS = {"ui": ("ui",), "state": ("state",), "data-access": ("data",
 ANDROID_LAYERS: Mapping[str, list[str]] = {"ui": ["domain", "data-access"], "domain": ["data-access"], "data-access": []}
 ANDROID_ROLE_DIRS = {"ui": ("ui",), "domain": ("domain",), "data-access": ("data",)}
 # The use cases of domain/ are plain Kotlin: no Android framework, no UI toolkit, no HTTP client or database.
+# Model/ of a Swift feature holds plain types: no UI framework.
+SWIFT_FORBIDDEN = ["SwiftUI", "UIKit", "AppKit"]
+SWIFT_ROLE_DIRS = {"ui": ("Views",), "state": ("State",), "data-access": ("Data",), "model": ("Model",)}
 ANDROID_FORBIDDEN = ["android", "androidx.compose", "androidx.lifecycle", "androidx.room", "retrofit2", "okhttp3"]
 
 
@@ -470,6 +473,12 @@ BAAS_SDK = {
 # 3.x is `io.github.jan.supabase`, renamed `io.supabase` on its main branch; the Firebase Android SDK is
 # `com.google.firebase`; the single client is a Kotlin file in PascalCase).
 BAAS_SDK_BY_LANGUAGE = {
+    # supabase-swift's products are Supabase, Auth, PostgREST, Realtime, Storage and Functions: only the ones whose
+    # names cannot be a feature's are listed. Every product of firebase-ios-sdk starts with `Firebase`.
+    "swift": {
+        "supabase": {"libraries": ("Supabase", "PostgREST", "Realtime"), "client_files": ("SupabaseClient",), "server_files": ()},
+        "firebase": {"libraries": ("Firebase*",), "client_files": ("FirebaseClient",), "server_files": ()},
+    },
     "kotlin": {
         "supabase": {"libraries": ("io.github.jan.supabase", "io.supabase"), "client_files": ("SupabaseClient",), "server_files": ()},
         "firebase": {"libraries": ("com.google.firebase",), "client_files": ("FirebaseClient",), "server_files": ()},
@@ -643,6 +652,31 @@ MOBILE_RULES["android-kotlin"] = RuleSpec(
         "Cambia `com.example.app` por el `namespace` de tu app en `architecture.json` (`namespace_root`, `modules_root`, "
         "`shared_root`); si el código vive en `src/main/kotlin/`, cambia también esa parte de las rutas. "
         "domain/ no importa Android, Compose, ViewModel, Room, Retrofit ni OkHttp."
+    ),
+)
+
+MOBILE_RULES["ios-swift"] = RuleSpec(
+    component="mobile", language="swift", modules_root="Modules/Sources", shared_root="Modules/Sources/Shared",
+    public_entry="(ninguno: una funcionalidad no importa otra)", roles=SWIFT_ROLE_DIRS, forbidden=tuple(SWIFT_FORBIDDEN),
+    tree=(
+        "App/                           # el target de la app en Xcode: arranque y navegación, importa las funcionalidades\n"
+        "Modules/                       # paquete local de Swift (Package.swift)\n"
+        "  Sources/\n"
+        "    Shared/                    # target compartido: diseño, red y utilidades, sin importar funcionalidades\n"
+        "    <F>/                       # un target por funcionalidad; lo público lleva `public`\n"
+        "      Views/                   # vistas de SwiftUI\n"
+        "      State/                   # modelos observables (@Observable)\n"
+        "      Data/                    # repositorios y llamadas a la API o al dispositivo\n"
+        "      Model/                   # tipos y reglas sin SwiftUI ni UIKit\n"
+        "  Tests/\n"
+        "    <F>Tests/\n"
+    ),
+    module_pattern="Modules/Sources/<F>/", public_contract="las declaraciones `public` del target (las impone el compilador)",
+    layers=FRONTEND_LAYERS, pure_layer="model", public_policy="none",
+    notes=(
+        "Cada funcionalidad es un target del paquete `Modules/`: no importa otra funcionalidad (lo común va en Shared) "
+        "y la app las une. Un import de Swift nombra el módulo entero, así que las capas dentro de un target no se "
+        "comprueban; Model/ no importa SwiftUI, UIKit ni AppKit."
     ),
 )
 

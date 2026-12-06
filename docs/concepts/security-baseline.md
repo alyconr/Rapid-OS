@@ -72,6 +72,7 @@ The manifest and the lockfile live in the folder of each component. With topolog
 | TypeScript | `pnpm-lock.yaml`, `package-lock.json` or `yarn.lock` | `pnpm audit --audit-level high`, `npm audit --audit-level=high` or `yarn npm audit --all --recursive --severity high`, after installing with the lockfile. The pnpm version comes from `packageManager` in that folder's `package.json` (pnpm 10 without it). |
 | Go, Rust, Ruby, .NET, PHP | `go.mod`, `Cargo.lock`, `Gemfile.lock`, a `.sln`/`.slnx`/`.csproj`, `composer.lock` | `govulncheck`, `cargo audit`, `bundle-audit`, `dotnet package list --vulnerable`, `composer audit` |
 | Dart (Flutter) | `pubspec.lock` | `osv-scanner scan -L pubspec.lock` (OSV-Scanner 2.7.1, downloaded with its checksum verified) |
+| Swift (iOS) | `Package.resolved`, `Podfile.lock` | none: neither GitHub's dependency graph nor OSV-Scanner read them. The job checks that the dependencies are pinned (a `Package.swift` with dependencies has its `Package.resolved`; a `Podfile` has its `Podfile.lock`) and says to review their advisories by hand |
 
 Java and Kotlin use GitHub's dependency review on pull requests, which covers the whole repository. GitHub's dependency graph does not cover pub, so Dart uses OSV-Scanner.
 

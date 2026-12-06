@@ -1473,6 +1473,23 @@ STANDARDS_REGENERATE_COMMAND = "rapid setup standards --regenerate"
 STANDARDS_OUTDATED_CODE = "RAPID1444"
 
 
+def _macos_diagnostics():
+    """RAPID1451: the project has an iOS stack and this system is not macOS, where its tests and builds run."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.domain.catalog import MACOS_CODE, macos_note
+
+    state, _error = read_setup_file(PROJECT_RAPID_DIR)
+    if state is None:
+        return []
+    note = macos_note(state.stack_ids, sys.platform)
+    if note is None:
+        return []
+    return [Diagnostic(
+        WARNING, MACOS_CODE, note.removeprefix(f"{MACOS_CODE} "), PROJECT_RAPID_DIR / "setup.json",
+        hint="Usa un Mac con Xcode, o un runner de macOS en el CI, para 'swift test' y para compilar la app.",
+    )]
+
+
 def _standards_diagnostics():
     """RAPID1444: a standard (security.md, coding-rules.md) that this version would write differently (H-79).
     Warning when Rapid OS wrote it and nobody edited it (regenerating replaces it) or when it has no stamp (an
@@ -1678,6 +1695,7 @@ def doctor_command(args):
     if not not_a_project:
         diagnostics.extend(_ci_workflow_diagnostics())
         diagnostics.extend(_standards_diagnostics())
+        diagnostics.extend(_macos_diagnostics())
 
     from rapid_os.core.ancestry import find_agent_ancestor, read_ancestry
 

@@ -72,6 +72,7 @@ El manifiesto y el lockfile están en la carpeta de cada componente. Con la topo
 | TypeScript | `pnpm-lock.yaml`, `package-lock.json` o `yarn.lock` | `pnpm audit --audit-level high`, `npm audit --audit-level=high` o `yarn npm audit --all --recursive --severity high`, tras instalar con el lockfile. La versión de pnpm sale de `packageManager` en el `package.json` de esa carpeta (pnpm 10 si no lo tiene). |
 | Go, Rust, Ruby, .NET, PHP | `go.mod`, `Cargo.lock`, `Gemfile.lock`, un `.sln`/`.slnx`/`.csproj`, `composer.lock` | `govulncheck`, `cargo audit`, `bundle-audit`, `dotnet package list --vulnerable`, `composer audit` |
 | Dart (Flutter) | `pubspec.lock` | `osv-scanner scan -L pubspec.lock` (OSV-Scanner 2.7.1, descargado con su suma de comprobación verificada) |
+| Swift (iOS) | `Package.resolved`, `Podfile.lock` | ninguno: ni el grafo de dependencias de GitHub ni OSV-Scanner los leen. El job comprueba que las dependencias están fijadas (un `Package.swift` con dependencias tiene su `Package.resolved`; un `Podfile`, su `Podfile.lock`) y pide revisar a mano sus avisos |
 
 Java y Kotlin usan la revisión de dependencias de GitHub en los pull requests, que cubre todo el repositorio. El grafo de dependencias de GitHub no cubre pub, así que Dart usa OSV-Scanner.
 
