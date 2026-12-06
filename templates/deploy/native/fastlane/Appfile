@@ -1,0 +1,7 @@
+# Generado por rapid deploy scaffold: los identificadores de la app en las tiendas.
+# if google-play
+package_name("<<APPLICATION_ID>>")
+# endif
+# if app-store
+app_identifier("<<BUNDLE_ID>>")
+# endif

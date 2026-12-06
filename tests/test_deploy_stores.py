@@ -135,9 +135,9 @@ class StoreCiTargetTests(unittest.TestCase):
         self.assertIsNone(deploy.ci_target(store_plan(ci="none")))
 
     def test_scaffold_without_a_template_says_so(self):
-        items, notes = scaffold_items(store_plan(platform="fastlane"), TEMPLATES, "TypeScript")
-        self.assertEqual(items, [])
-        self.assertTrue(any("fastlane" in note for note in notes))
+        items, notes = scaffold_items(store_plan(platform="fastlane"), TEMPLATES, "TypeScript", "", "expo")
+        self.assertEqual([item.target for item in items], [".github/workflows/rapid-release-mobile.yml"])
+        self.assertTrue(any("No hay plantilla de Fastfile para expo" in note for note in notes))
 
 
 class StoreRecommendTests(unittest.TestCase):

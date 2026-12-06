@@ -24,6 +24,11 @@ Ojo: `upload_to_play_store` usa `track: "production"` por defecto; la lane `beta
 - Firma de Android: el keystore de subida como secreto en base64 que el CI decodifica antes del build; ni el `.jks` ni `key.properties` se versionan.
 - Firma de iOS: certificados y perfiles de aprovisionamiento fuera del repositorio (`*.p12`, `*.mobileprovision`, `*.p8` en `.gitignore`).
 
+## Lo que genera `rapid deploy scaffold`
+- `fastlane/Fastfile`, `fastlane/Appfile` y `Gemfile` en la carpeta de la app (Flutter, Android o iOS). Una app Expo no recibe Fastfile: se publica con eas, o genera antes sus carpetas nativas con `npx expo prebuild`.
+- iOS firma con `match` (`setup_ci` crea un llavero temporal en el CI y `match` corre en modo `readonly`): la persona crea antes los certificados con `bundle exec fastlane match appstore`.
+- La configuración de firma de Gradle lee `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD` del entorno; en Flutter, el pipeline escribe `android/key.properties`.
+
 ## Lo que la persona ejecuta (Rapid OS nunca lo hace)
 - `bundle exec fastlane android beta` y `bundle exec fastlane ios beta`: el primer build de prueba, con sus credenciales.
 - Las lanes `release` las ejecuta el pipeline tras el merge, solo después de una aprobación manual.
@@ -42,6 +47,10 @@ Ojo: `upload_to_play_store` usa `track: "production"` por defecto; la lane `beta
 - https://docs.fastlane.tools/actions/upload_to_testflight/
 - https://docs.fastlane.tools/actions/upload_to_app_store/
 - https://docs.fastlane.tools/actions/app_store_connect_api_key/
+- https://docs.fastlane.tools/actions/match/
+- https://docs.fastlane.tools/actions/setup_ci/
+- https://docs.fastlane.tools/advanced/#directory-behavior
+- https://docs.flutter.dev/deployment/cd
 - https://docs.fastlane.tools/getting-started/android/release-deployment/
 - https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/
 - https://support.google.com/googleplay/android-developer/answer/6346149

@@ -1,0 +1,5 @@
+# Generado por rapid deploy scaffold. Ejecuta `bundle install` y haz commit de Gemfile.lock: fija la versión de
+# fastlane en el CI y en la máquina de la persona.
+source "https://rubygems.org"
+
+gem "fastlane", "~> 2.242"

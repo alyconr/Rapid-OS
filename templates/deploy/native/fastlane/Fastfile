@@ -1,0 +1,95 @@
+# Generado por rapid deploy scaffold. Lanes por plataforma: `beta` sube a una pista de prueba
+# (track:internal o track:beta) y `release` a producción. Las ejecuta el pipeline, tras una aprobación, o la persona
+# con `bundle exec fastlane <android|ios> beta`. Rapid OS nunca las ejecuta.
+#
+# Las credenciales llegan por variables de entorno, nunca en el repositorio:
+#   Google Play: PLAY_SERVICE_ACCOUNT_JSON (el contenido de la clave JSON de la cuenta de servicio).
+#   App Store: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_CONTENT (la clave .p8 de la API de App Store Connect),
+#   y para match: MATCH_GIT_URL, MATCH_PASSWORD y MATCH_GIT_BASIC_AUTHORIZATION.
+# Ojo: el código de este archivo corre dentro de fastlane/; las acciones, en la carpeta de la app.
+# if google-play
+
+platform :android do
+  desc "Sube un build a una pista de prueba de Google Play (track:internal o track:beta)"
+  lane :beta do |options|
+    build_android
+    upload_to_play_store(
+# if flutter
+      aab: "build/app/outputs/bundle/release/app-release.aab",
+# endif
+      track: options[:track] || "internal",
+      json_key_data: ENV["PLAY_SERVICE_ACCOUNT_JSON"]
+    )
+  end
+
+  desc "Sube un build a producción en Google Play, con un despliegue por fases"
+  lane :release do
+    build_android
+    upload_to_play_store(
+# if flutter
+      aab: "build/app/outputs/bundle/release/app-release.aab",
+# endif
+      track: "production",
+      release_status: "inProgress",
+      rollout: "0.1",
+      json_key_data: ENV["PLAY_SERVICE_ACCOUNT_JSON"]
+    )
+    # Reversión: <<ROLLBACK>>
+  end
+
+  private_lane :build_android do
+# if flutter
+    Dir.chdir("..") { sh("flutter", "build", "appbundle", "--release") }
+# endif
+# if android-kotlin
+    gradle(task: "bundle", build_type: "Release")
+# endif
+  end
+end
+# endif
+# if app-store
+
+platform :ios do
+  desc "Sube un build a TestFlight (track:internal para los testers internos, track:beta para los externos)"
+  lane :beta do |options|
+    build_ios
+    if options[:track] == "beta"
+# if beta
+      upload_to_testflight(distribute_external: true, groups: ["<<TESTFLIGHT_GROUP>>"])
+# endif
+    else
+      upload_to_testflight
+    end
+  end
+
+  desc "Sube un build a la App Store, con la publicación por fases; la persona lo envía a revisión"
+  lane :release do
+    build_ios
+    upload_to_app_store(
+      force: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: false,
+      phased_release: true
+    )
+    # Reversión: <<ROLLBACK>>
+  end
+
+  private_lane :build_ios do
+    setup_ci if is_ci
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_content: ENV["ASC_KEY_CONTENT"]
+    )
+    match(type: "appstore", readonly: is_ci, git_url: ENV["MATCH_GIT_URL"])
+# if flutter
+    Dir.chdir("..") { sh("flutter", "build", "ipa", "--release") }
+    build_app(skip_build_archive: true, archive_path: "build/ios/archive/Runner.xcarchive")
+# endif
+# if ios-swift
+    build_app(scheme: "<<IOS_SCHEME>>", export_method: "app-store")
+# endif
+  end
+end
+# endif
