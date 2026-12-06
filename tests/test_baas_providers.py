@@ -52,7 +52,7 @@ class CatalogTests(unittest.TestCase):
             with self.subTest(provider=provider):
                 entry = catalog.stacks[provider]
                 self.assertEqual((entry.component, entry.covers), ("baas", ("baas",)))
-                self.assertEqual(entry.compatible_topologies, ("fullstack-baas", "mobile-baas"))
+                self.assertEqual(entry.compatible_topologies, ("fullstack-baas", "mobile-baas", "web-mobile-baas"))
                 self.assertEqual(set(entry.factors), {*FACTOR_KEYS, *BAAS_FACTOR_KEYS})
                 self.assertEqual(set(entry.factor_sources), set(entry.factors))
                 for urls in entry.factor_sources.values():

@@ -22,7 +22,7 @@ from tests.test_onboarding_templates import Project
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 CATALOG = load_catalog(TEMPLATES)
-MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-backend")
+MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-baas", "web-mobile-backend")
 SRC = "Modules/Sources/"
 PBXPROJ = "// !$*UTF8*$!\n{\n\tbuildSettings = {\n\t\tSDKROOT = iphoneos;\n\t};\n}\n"
 

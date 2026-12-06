@@ -20,6 +20,7 @@ Each topology component selects its technology from a broad catalog. The agent m
 | `mobile-backend` | `mobile`, `backend` | One app stack and one backend stack |
 | `mobile-baas` | `mobile`, `baas` | One app stack and one BaaS provider |
 | `web-mobile-backend` | `frontend`, `mobile`, `backend` | One stack for each (a framework that covers frontend and backend fills both) |
+| `web-mobile-baas` | `frontend`, `mobile`, `baas` | One frontend stack, one app stack and one BaaS provider |
 
 `rapid setup next` asks for `choose_stack` once per component, in topology order (`frontend` before `backend`). If topology has not yet been chosen, the first stack decision can be for any component; topology is then selected from compatible options, and remaining components are chosen afterward.
 
@@ -74,7 +75,7 @@ Each stack has two files under `templates/stacks/<component>/`: `<id>.json` (the
 | `android-kotlin` | Kotlin | mobile | google-play | gradle | `./gradlew testDebugUnitTest` (in the app's folder) |
 | `ios-swift` | Swift | mobile | app-store | swiftpm | `swift test --package-path Modules` (macOS) |
 
-A mobile stack fits the four mobile topologies. See [Mobile apps](../guides/mobile.md) for the folders, the architecture rule and the security section of an app.
+A mobile stack fits the five mobile topologies. See [Mobile apps](../guides/mobile.md) for the folders, the architecture rule and the security section of an app.
 
 ### BaaS providers
 

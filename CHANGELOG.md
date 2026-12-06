@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The `web-mobile-baas` topology: a web app and a mobile app on Supabase or Firebase,** with no server of your own (`frontend`, `mobile` and `baas`). Its `topology.md` follows the provider and the web framework: the access rules are the only barrier for both clients, and with Next.js, Nuxt or SvelteKit the web app's writes run on its server. The web app lives in `frontend/` and the app in `mobile/`, and each keeps the provider SDK in its data-access layer. The scanner suggests it for a web app and a mobile app with one provider and no backend of their own.
+
+### Changed
+
+- `/rapid-init` says that every topology with a BaaS (`fullstack-baas`, `mobile-baas`, `web-mobile-baas`) asks for the provider like any other stack.
+
 ---
 
 ## [3.3.0] - 2026-12-07

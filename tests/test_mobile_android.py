@@ -17,7 +17,7 @@ from rapid_os.orchestration.setup_conductor import catalog_test_commands
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 CATALOG = load_catalog(TEMPLATES)
-MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-backend")
+MOBILE_TOPOLOGIES = ("mobile-only", "mobile-backend", "mobile-baas", "web-mobile-baas", "web-mobile-backend")
 BASE = "app/src/main/java/com/example/app/"
 APP_GRADLE = 'plugins {\n    alias(libs.plugins.android.application)\n    alias(libs.plugins.kotlin.compose)\n}\n'
 EXPO = '{"dependencies": {"expo": "~58.0.16", "react": "19.3.0", "react-native": "0.88.0"}}'

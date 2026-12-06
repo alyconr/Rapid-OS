@@ -16,6 +16,7 @@ La topología dice qué piezas tiene el proyecto, y cada pieza necesita su stack
 | `mobile-backend` | `mobile`, `backend` | un stack de app y uno de backend |
 | `mobile-baas` | `mobile`, `baas` | un stack de app y un proveedor BaaS |
 | `web-mobile-backend` | `frontend`, `mobile`, `backend` | uno de cada (un framework que cubre frontend y backend llena ambos) |
+| `web-mobile-baas` | `frontend`, `mobile`, `baas` | un stack de frontend, un stack de app y un proveedor BaaS |
 
 `rapid setup next` emite `choose_stack` una vez por componente, en el orden de la topología (`frontend` antes que `backend`). Si la persona todavía no decidió la topología, la primera decisión puede ser el stack de cualquier componente: la topología se pregunta después, con solo las opciones compatibles, y el resto de componentes se pregunta al final.
 
@@ -70,7 +71,7 @@ Cada stack son dos archivos en `templates/stacks/<componente>/`: `<id>.json` (la
 | `android-kotlin` | Kotlin | mobile | google-play | gradle | `./gradlew testDebugUnitTest` (en la carpeta de la app) |
 | `ios-swift` | Swift | mobile | app-store | swiftpm | `swift test --package-path Modules` (macOS) |
 
-Un stack móvil encaja en las cuatro topologías móviles. Consulta [Apps móviles](../guides/mobile.md) para las carpetas, la regla de arquitectura y la sección de seguridad de una app.
+Un stack móvil encaja en las cinco topologías móviles. Consulta [Apps móviles](../guides/mobile.md) para las carpetas, la regla de arquitectura y la sección de seguridad de una app.
 
 `generic` (la convención del repositorio, construida con lo que detecta el escáner) y `custom` (el `tech-stack.md` que escribe el agente con `rapid setup stack --custom --file -`) cubren todos los componentes. `docs-modern` cubre `docs`.
 

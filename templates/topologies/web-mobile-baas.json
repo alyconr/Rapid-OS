@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "web-mobile-baas",
+  "summary": "A web app and a mobile app on a managed backend (BaaS).",
+  "fits": [
+    "products used from the browser and from phones",
+    "MVPs that can rely on managed auth, database and push"
+  ],
+  "avoid_if": [
+    "only one of the two clients is needed",
+    "heavy custom backend logic (use web-mobile-backend)",
+    "strict control of infrastructure"
+  ],
+  "components": [
+    "frontend",
+    "mobile",
+    "baas"
+  ]
+}
