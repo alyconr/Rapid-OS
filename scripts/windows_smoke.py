@@ -45,6 +45,11 @@ Standard library only. It drives the `rapid` executable of a clean venv, in a te
    wheel writes the packaged Terraform, workflow and Dockerfile templates into the worktree, and `rapid deploy verify`
    with only git and the shims on PATH exits 1 with RAPID1446 (the placeholders are still there), reports terraform
    and docker as SKIPPED with RAPID1448, and its Spanish output arrives intact through the console code page.
+15. Mobile (3.3): a `web-mobile-backend` onboarding with three components (react-vite, flutter, python-fastapi)
+   writes the combined test command with each component's folder; `rapid check --gate gate.tests` from Windows
+   PowerShell 5.1 runs the `pnpm.cmd` and `uv.cmd` shims from the root and the `flutter.cmd` shim inside `mobile/`,
+   and counts all three summaries. In a `mobile-backend` project with `android-kotlin`, `./gradlew` resolves to
+   `mobile/gradlew.bat`, runs inside `mobile/` and its failing Gradle summary is counted.
 
 PYTHONUTF8 and PYTHONIOENCODING are removed from the environment, because either of them hides H-29: the point is to
 run with the console code page of a real Windows machine.
@@ -108,6 +113,19 @@ FEATURE_SPEC = {
     "tasks": ["T001: Implement availability control"],
 }
 FAKE_SUMMARY = "print('==== 31 passed ====')"
+# A batch line that exits 3 unless the current folder is `mobile` (the component folder of the app).
+IN_MOBILE = (
+    'for %%I in ("%CD%") do set "here=%%~nxI"\r\n'
+    'if /I not "%here%"=="mobile" (echo ran outside mobile: %CD% & exit /b 3)\r\n'
+)
+# The test commands of react-vite, python-fastapi and flutter (catalog `test_commands`), as .cmd shims.
+MOBILE_SHIMS = {
+    "pnpm": "@echo off\r\necho       Tests  2 passed (2)\r\nexit /b 0\r\n",
+    "uv": "@echo off\r\necho ==== 3 passed in 0.10s ====\r\nexit /b 0\r\n",
+    "flutter": "@echo off\r\n" + IN_MOBILE + "echo 00:01 +4 ~1: All tests passed!\r\nexit /b 0\r\n",
+}
+# `./gradlew testDebugUnitTest` in the app's folder: Gradle prints counts only when a test fails.
+GRADLEW_BAT = "@echo off\r\n" + IN_MOBILE + "echo 6 tests completed, 1 failed, 2 skipped\r\nexit /b 1\r\n"
 DEPLOY_SPEC = {
     "title": "Despliegue en Cloud Run",
     "business_objective": "Publicar la API",
@@ -585,6 +603,74 @@ def main(argv: list[str]) -> int:
         if altered or "marcadores" not in out:
             fail(f"deploy: the Spanish output of verify was altered ({altered}):\n{out}")
         print("ok  deploy: scaffold wrote the packaged templates in the worktree; verify -> RAPID1446, SKIPPED RAPID1448")
+
+        # 15. Mobile: three components, each test command in its folder, from Windows PowerShell 5.1.
+        mobile_bin = base / "mobile-bin"
+        mobile_bin.mkdir()
+        for name, shim in MOBILE_SHIMS.items():
+            (mobile_bin / f"{name}.cmd").write_text(shim, encoding="ascii", newline="")
+        mobile_env = {**env, "PATH": str(mobile_bin) + os.pathsep + env["PATH"]}
+
+        def mobile_project(name: str, topology: str, stacks: dict[str, str]) -> Path:
+            folder = base / name
+            folder.mkdir()
+            for component in stacks:
+                (folder / component).mkdir()
+                (folder / component / "README.md").write_text(component + "\n", encoding="utf-8")
+            steps = [("topology", topology)]
+            steps += [("stack", stack, "--component", component) for component, stack in stacks.items()]
+            steps += [("archetype", "mvp"), ("ai", "no"), ("agents", "claude"), ("test-command", "--recommended"),
+                      ("services", "none")]
+            for step in steps:
+                rapid("setup", "set", *step, cwd=folder)
+            for doc in ("brief", "business", "data-model", "architecture", "deployment"):
+                rapid("setup", "doc", doc, "--skip", cwd=folder)
+            rapid("setup", "finish", cwd=folder)
+            rapid("start", "feature", "--spec-file", str(feature_spec), "--json", cwd=folder)
+            rapid("task", "start", "T001", cwd=folder)
+            return folder
+
+        def gate_tests(folder: Path) -> tuple[int, dict]:
+            ran = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                 f"& {ps_quote(rapid_exe)} check --json --gate gate.tests; exit $LASTEXITCODE"],
+                cwd=folder, env=mobile_env, capture_output=True, timeout=180, stdin=subprocess.DEVNULL,
+            )
+            text = ran.stdout.decode("utf-8", "replace")
+            try:
+                return ran.returncode, json.loads(text)
+            except ValueError:
+                fail(f"mobile: rapid check gave no JSON (exit {ran.returncode}):\n{text}\n{ran.stderr.decode('utf-8', 'replace')}")
+            raise AssertionError  # fail() exits
+
+        def by_tool(result: dict) -> dict[str, dict]:
+            parts = result.get("components") or []
+            return {Path(str(p["command"]).split()[0]).stem.lower(): p for p in parts}
+
+        web_mobile = mobile_project(
+            "web-mobile", "web-mobile-backend",
+            {"frontend": "react-vite", "mobile": "flutter", "backend": "python-fastapi"},
+        )
+        stored = json.loads((web_mobile / ".rapid-os" / "config.json").read_text(encoding="utf-8"))["test_command"]
+        if "['mobile', ['flutter', 'test']]" not in " ".join(stored):
+            fail(f"mobile: the combined test command does not run flutter in mobile/: {stored}")
+        code, result = gate_tests(web_mobile)
+        parts = by_tool(result)
+        expected = {"pnpm": (2, 0), "uv": (3, 0), "flutter": (4, 1)}
+        got = {tool: (p["passed"], p["skipped"]) for tool, p in parts.items() if p.get("counted")}
+        if code != 0 or got != expected or (result.get("passed"), result.get("skipped")) != (9, 1):
+            fail(f"mobile: gate.tests of web-mobile-backend (exit {code}): expected {expected}, got {result}")
+        if "gate.tests" in result.get("refused_gates", []):
+            fail(f"mobile: the recommended test command did not satisfy gate.tests: {result}")
+        print("ok  mobile: web-mobile-backend gate.tests from PowerShell 5.1: pnpm 2, uv 3, flutter 4+1 skipped in mobile/")
+
+        android = mobile_project("android", "mobile-backend", {"mobile": "android-kotlin", "backend": "python-fastapi"})
+        (android / "mobile" / "gradlew.bat").write_text(GRADLEW_BAT, encoding="ascii", newline="")
+        code, result = gate_tests(android)
+        gradle = next((p for tool, p in by_tool(result).items() if tool.startswith("gradlew")), None)
+        if code == 0 or gradle is None or (gradle["exit_code"], gradle["passed"], gradle["failed"], gradle["skipped"]) != (1, 3, 1, 2):
+            fail(f"mobile: ./gradlew did not run as mobile\\gradlew.bat inside mobile/ (exit {code}): {result}")
+        print("ok  mobile: ./gradlew ran as mobile\\gradlew.bat inside mobile/; its failing summary was counted")
     print("Windows smoke test passed.")
     return 0
 
