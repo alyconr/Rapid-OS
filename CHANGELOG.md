@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The scanner detects Expo apps** and suggests the mobile topology from what sits beside the app; an `expo` or `react-native` dependency is no longer read as a React web frontend.
 - **`security.md` of a project with an app has an OWASP MASVS 2.1.0 section,** with resilience (Play Integrity, App Attest) for corporate.
 - **The onboarding questions** include `mobile-app` and `web-and-mobile` products, and Dart and Swift.
+- **Store releases in `/rapid-deploy`: the plan and the recommendation.** A deploy plan can target the App Store and Google Play with `eas` (Expo) or `fastlane` (every mobile stack): `stores` names the stores, the environments are the tracks `internal`, `beta` and `production`, and `RAPID1445` enforces a test track before production and no production for a prototype. `rapid deploy recommend` lists the store options apart (`mobile_options`), with the free EAS plan and the store account fees. The store pipeline gets its own file (`.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml`, `Jenkinsfile.mobile`), the scanner reads `eas.json` and `fastlane/Fastfile`, and the guides `eas` and `fastlane` cite their official sources. Rapid OS never builds, signs or publishes the app.
 - New guide: [Mobile apps](docs/guides/mobile.md).
 
 ### Changed

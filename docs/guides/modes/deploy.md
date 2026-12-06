@@ -64,6 +64,32 @@ A deploy spec carries `deploy_plan`; `rapid start deploy` refuses a spec without
 - The profile rules: a `prototype` with Terraform is refused; a `corporate` plan on `aws`, `azure` or `gcp` needs Terraform and a CI.
 - `environments` (at least one, no repeats), `secrets_strategy`, `rollback` and `smoke_check` are required. `artifacts` lists extra files that `verify` checks (relative paths, never under `.rapid-os/`). `cost` (`free-tier`, `paid`, `unknown`) and `code_facts` are optional.
 
+## Store releases
+
+A mobile app gets its own plan, apart from the hosting one: a project with a backend and an app runs `/rapid-deploy` twice. `rapid deploy recommend` adds `mobile_options` when the setup has a mobile stack, and `store_accounts`: the Apple Developer Program (99 USD a year) and the Google Play developer account (25 USD once), each with its source and the date it was checked.
+
+```json
+{
+  "profile": "mvp",
+  "platform": "eas",
+  "iac": "native",
+  "ci": "github-actions",
+  "stores": ["app-store", "google-play"],
+  "environments": ["internal", "production"],
+  "secrets_strategy": "EXPO_TOKEN and the EAS credentials in the CI secret store",
+  "rollback": "Halt the staged rollout on Google Play; pause the phased release on the App Store",
+  "smoke_check": "The internal build installs and opens on a device"
+}
+```
+
+- `platform`: `eas` (Expo only; it builds iOS on Expo's servers, without a Mac) or `fastlane` (every mobile stack; the iOS build needs a macOS runner). A native Android app reaches only `google-play`, a native iOS app only `app-store`.
+- `stores` is required, and only a store platform takes it. `iac` is `native`: the configuration is `eas.json` or the Fastfile.
+- `environments` are tracks: `internal` (Play internal testing, TestFlight internal testers), `beta` (a closed Play track, TestFlight external testers) and `production`. A `prototype` stops before `production`; `mvp` and `corporate` need `internal` or `beta` before `production`, and `corporate` needs a CI.
+- The store pipeline lives beside the hosting one: `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` or `Jenkinsfile.mobile`.
+- At the hand-over the person gets the commands they run themselves: `eas credentials` and `eas build --profile preview`, or `bundle exec fastlane <ios|android> beta`. Rapid OS never runs `eas build`, `eas submit`, `eas credentials` or a fastlane lane.
+
+The guides `rapid deploy --target eas` and `rapid deploy --target fastlane` cover the tracks, the signing secrets, and the rollback: halting a staged rollout on Google Play, or pausing a phased release on the App Store (it lasts 7 days and can be paused for up to 30 days in total).
+
 ## Policy and gate
 
 - `mvp` and `corporate`: risk `high`, class `architectural`. The run needs an isolated worktree (`rapid start deploy --spec-file - --worktree`), the baseline, the tests, the review and the final verification.

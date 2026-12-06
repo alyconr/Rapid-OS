@@ -64,6 +64,32 @@ Una spec de despliegue lleva `deploy_plan`; `rapid start deploy` rechaza una spe
 - Las reglas del perfil: un `prototype` con Terraform se rechaza; un plan `corporate` en `aws`, `azure` o `gcp` necesita Terraform y un CI.
 - `environments` (al menos uno, sin repetir), `secrets_strategy`, `rollback` y `smoke_check` son obligatorios. `artifacts` lista archivos adicionales que `verify` comprueba (rutas relativas, nunca bajo `.rapid-os/`). `cost` (`free-tier`, `paid`, `unknown`) y `code_facts` son opcionales.
 
+## Publicación en las tiendas
+
+Una app móvil tiene su propio plan, aparte del de hosting: un proyecto con backend y app ejecuta `/rapid-deploy` dos veces. `rapid deploy recommend` añade `mobile_options` cuando el setup tiene un stack móvil, y `store_accounts`: el Apple Developer Program (99 USD al año) y la cuenta de desarrollador de Google Play (25 USD, un único pago), cada una con su fuente y la fecha en que se comprobó.
+
+```json
+{
+  "profile": "mvp",
+  "platform": "eas",
+  "iac": "native",
+  "ci": "github-actions",
+  "stores": ["app-store", "google-play"],
+  "environments": ["internal", "production"],
+  "secrets_strategy": "EXPO_TOKEN y las credenciales de EAS en el gestor de secretos del CI",
+  "rollback": "Detener el despliegue por fases en Google Play; pausar la publicación por fases en la App Store",
+  "smoke_check": "El build interno se instala y abre en un dispositivo"
+}
+```
+
+- `platform`: `eas` (solo Expo; construye iOS en los servidores de Expo, sin Mac) o `fastlane` (cualquier stack móvil; el build de iOS necesita un runner macOS). Una app Android nativa solo llega a `google-play`, y una iOS nativa solo a `app-store`.
+- `stores` es obligatorio, y solo lo admite una plataforma de tiendas. `iac` es `native`: la configuración es `eas.json` o el Fastfile.
+- `environments` son pistas: `internal` (pruebas internas de Play, testers internos de TestFlight), `beta` (una pista cerrada de Play, testers externos de TestFlight) y `production`. Un `prototype` se queda antes de `production`; `mvp` y `corporate` necesitan `internal` o `beta` antes de `production`, y `corporate` necesita un CI.
+- El pipeline de las tiendas vive junto al de hosting: `.github/workflows/rapid-release-mobile.yml`, `.gitlab/ci/rapid-mobile.yml` o `Jenkinsfile.mobile`.
+- En la entrega, la persona recibe los comandos que ejecuta ella: `eas credentials` y `eas build --profile preview`, o `bundle exec fastlane <ios|android> beta`. Rapid OS nunca ejecuta `eas build`, `eas submit`, `eas credentials` ni una lane de fastlane.
+
+Las guías `rapid deploy --target eas` y `rapid deploy --target fastlane` cubren las pistas, los secretos de firma y la reversión: detener un despliegue por fases en Google Play, o pausar una publicación por fases en la App Store (dura 7 días y se puede pausar hasta 30 días en total).
+
 ## Política y gate
 
 - `mvp` y `corporate`: riesgo `high`, clase `architectural`. El run necesita un worktree aislado (`rapid start deploy --spec-file - --worktree`), la baseline, los tests, la revisión y la verificación final.

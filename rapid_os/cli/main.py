@@ -6645,7 +6645,7 @@ def create_parser():
     deploy.add_argument(
         "--target",
         dest="target_option",
-        help="Platform: aws, azure, gcp, vercel, netlify, cloudflare, firebase-hosting, render, railway or dokploy.",
+        help="Platform: aws, azure, gcp, vercel, netlify, cloudflare, firebase-hosting, render, railway, dokploy, or the stores with eas or fastlane.",
     )
     deploy.add_argument(
         "--profile", choices=["prototype", "mvp", "corporate"],

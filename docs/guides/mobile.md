@@ -66,7 +66,7 @@ The security workflow of an Expo app is the TypeScript one, run in the app's fol
 
 ## Building and publishing
 
-Rapid OS never builds, signs or submits an app. `tech-stack.md` says how the app is built (EAS Build for Expo, `flutter build appbundle` and `flutter build ipa` for Flutter, `./gradlew bundleRelease` for Android with Play App Signing, an Xcode archive and TestFlight for iOS), and the person runs those commands. Signing material (keystores, `.p8` and `.p12` keys, provisioning profiles, `key.properties`) is in the stack's `.gitignore` entries and lives in the CI secret store. Generating and verifying the store pipeline in `/rapid-deploy` comes later in 3.3.
+Rapid OS never builds, signs or submits an app. `tech-stack.md` says how the app is built (EAS Build for Expo, `flutter build appbundle` and `flutter build ipa` for Flutter, `./gradlew bundleRelease` for Android with Play App Signing, an Xcode archive and TestFlight for iOS), and the person runs those commands. Signing material (keystores, `.p8` and `.p12` keys, provisioning profiles, `key.properties`) is in the stack's `.gitignore` entries and lives in the CI secret store. To plan the release to the App Store and Google Play (EAS or fastlane, the stores, the tracks and the signing secrets), run `/rapid-deploy`: see [Store releases](./modes/deploy.md#store-releases).
 
 ## Detection in an existing repository
 

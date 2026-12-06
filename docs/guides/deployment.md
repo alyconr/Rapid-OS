@@ -15,6 +15,8 @@ rapid deploy scaffold           # in a deploy run: writes the files into its wor
 rapid deploy verify             # checks them; exit 1 when a check fails
 ```
 
+A mobile app is not hosted: it goes to the App Store and Google Play. `rapid deploy recommend` lists those options apart, in `mobile_options` (`eas` for Expo, `fastlane` for every mobile stack), with the store account fees and their sources. A project with a backend and an app runs `/rapid-deploy` twice: once for the hosting and once for the stores. Rapid OS never builds, signs or publishes the app. See [Deploy mode](./modes/deploy.md#store-releases).
+
 If you prefer to decide later, skip it (`rapid setup doc deployment --skip`) and return to it at any time:
 
 ```bash

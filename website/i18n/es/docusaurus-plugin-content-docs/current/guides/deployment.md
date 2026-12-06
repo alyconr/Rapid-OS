@@ -10,6 +10,8 @@ rapid deploy scaffold           # en un run de despliegue: escribe los archivos 
 rapid deploy verify             # los comprueba; sale con 1 si falla una comprobación
 ```
 
+Una app móvil no se aloja: va a la App Store y a Google Play. `rapid deploy recommend` lista esas opciones aparte, en `mobile_options` (`eas` para Expo, `fastlane` para cualquier stack móvil), con el coste de las cuentas de las tiendas y su fuente. Un proyecto con backend y app ejecuta `/rapid-deploy` dos veces: una para el hosting y otra para las tiendas. Rapid OS nunca construye, firma ni publica la app. Consulta el [modo deploy](./modes/deploy.md#publicación-en-las-tiendas).
+
 Si la persona prefiere decidirlo después, lo omite (`rapid setup doc deployment --skip`) y lo retoma cuando quiera:
 
 ```bash

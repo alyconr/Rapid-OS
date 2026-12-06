@@ -141,6 +141,30 @@
       "caveats": ["GitLab.com pide una tarjeta para usar los runners compartidos"],
       "source": "https://about.gitlab.com/pricing/",
       "checked": "2026-12-04"
+    },
+    {
+      "provider": "eas",
+      "service": "EAS Build (plan Free)",
+      "role": "mobile-build",
+      "engines": ["expo"],
+      "limits": "15 builds de Android y 15 de iOS al mes",
+      "caveats": ["Los builds del plan Free esperan en una cola de baja prioridad"],
+      "source": "https://expo.dev/pricing",
+      "checked": "2026-12-06"
+    }
+  ],
+  "store_accounts": [
+    {
+      "store": "app-store",
+      "fee": "Apple Developer Program: 99 USD al año (o su equivalente en moneda local)",
+      "source": "https://developer.apple.com/programs/enroll/",
+      "checked": "2026-12-06"
+    },
+    {
+      "store": "google-play",
+      "fee": "Cuenta de desarrollador de Google Play: 25 USD, un único pago",
+      "source": "https://support.google.com/googleplay/android-developer/answer/6112435",
+      "checked": "2026-12-06"
     }
   ]
 }

@@ -1093,6 +1093,7 @@ DEPLOY_CONFIG_FILES = {
     "render.yaml": "render",
     "serverless.yml": "aws",
     "cdk.json": "aws",
+    "eas.json": "eas",
 }
 
 
@@ -1164,6 +1165,17 @@ def _detect_deploy_providers(files, root):
                     Confidence.HIGH if value != "gcp" or path.name == "cloudbuild.yaml" else Confidence.MEDIUM,
                     path,
                     path.name,
+                    source_type=SourceType.CONFIG,
+                )
+            )
+        if path.name == "Fastfile" and path.parent.name == "fastlane":
+            facts.append(
+                _fact(
+                    "deploy_provider",
+                    "fastlane",
+                    Confidence.HIGH,
+                    path,
+                    "fastlane/Fastfile",
                     source_type=SourceType.CONFIG,
                 )
             )

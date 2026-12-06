@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from rapid_os.domain.deploy_plan import PROFILES, TERRAFORM_PLATFORMS, DeployPlan
+from rapid_os.domain.deploy_plan import PROFILES, STORE_PLATFORMS, STORES, TERRAFORM_PLATFORMS, DeployPlan
 
 RECOMMEND_SCHEMA_VERSION = 1
 # Frontend stacks that build to static files; the other frontend stacks render on a server (SSR).
@@ -23,9 +23,25 @@ CI_TARGETS = {
     "gitlab-ci": ".gitlab-ci.yml",
     "jenkins": "Jenkinsfile",
 }
+# A store release lives beside the hosting pipeline, so a project with a backend and an app keeps both.
+STORE_CI_TARGETS = {
+    "github-actions": ".github/workflows/rapid-release-mobile.yml",
+    "gitlab-ci": ".gitlab/ci/rapid-mobile.yml",
+    "jenkins": "Jenkinsfile.mobile",
+}
+# The stores each mobile stack reaches: a native app targets one; Expo and Flutter build for both.
+STORES_BY_STACK = {"ios-swift": ("app-store",), "android-kotlin": ("google-play",)}
+# The commands the person runs from the fastlane folder, per store (Rapid OS never runs a lane).
+FASTLANE_PLATFORM = {"app-store": "ios", "google-play": "android"}
 TERRAFORM_DIR = "infra/terraform"
 DETECTED_CI = ("github-actions", "gitlab-ci", "jenkins")
 DETECTED_IAC = ("terraform",)
+
+
+def ci_target(plan: DeployPlan) -> str | None:
+    """The pipeline file this plan writes: the store release has its own; None without CI."""
+    targets = STORE_CI_TARGETS if plan.platform in STORE_PLATFORMS else CI_TARGETS
+    return targets.get(plan.ci)
 
 
 class DeployError(ValueError):
@@ -76,6 +92,10 @@ def workloads_from_setup(state, templates_dir: Path) -> dict[str, list[str] | bo
     if backend is not None and (frontend is None or backend.id != frontend.id):
         language = _stack_language(templates_dir, "backend", backend.id) or "*"
         result["server"] = [language]
+    # An app is not hosted: it goes to the stores, so it is its own workload (only when there is one).
+    mobile = stacks.get("mobile")
+    if mobile is not None:
+        result["mobile"] = [mobile.id]
     return result
 
 
@@ -196,7 +216,11 @@ def recommend(
 
     options: list[dict[str, object]] = []
     excluded: list[dict[str, str]] = []
-    for order, platform_id in enumerate(rules["prefer"]):
+    mobile = [str(stack) for stack in (workloads.get("mobile") or [])]
+    hosting = any(workloads.get(kind) for kind in ("static", "ssr", "server"))
+    # An app alone has nothing to host: the hosting options would answer a question nobody asked.
+    prefer = rules["prefer"] if hosting or not mobile else []
+    for order, platform_id in enumerate(prefer):
         platform = platforms[platform_id]
         gap = _workload_gap(platform, workloads)
         blocked = [need for need in needs if need in platform.get("unsupported_needs", [])]
@@ -253,7 +277,14 @@ def recommend(
     options.sort(key=lambda item: item["_score"])  # type: ignore[arg-type,return-value]
     for item in options:
         item.pop("_score")
-    return {
+    mobile_options = _mobile_options(mobile, chosen, rules, platforms, detected, detected_ci, free_data, excluded)
+    note = (
+        "Rapid OS genera y verifica el despliegue; nunca despliega. Las capas gratuitas cambian: confirma los "
+        "límites en la fuente de cada una."
+    )
+    if mobile:
+        note += " Nunca construye, firma ni publica la app en las tiendas: lo hacen el pipeline o la persona."
+    result: dict[str, object] = {
         "schema_version": RECOMMEND_SCHEMA_VERSION,
         "profile": chosen,
         "profile_source": "chosen" if profile else ("archetype" if archetype else "default"),
@@ -265,11 +296,63 @@ def recommend(
         "codegraph": dict(codegraph) if codegraph is not None else None,
         "options": options[:3],
         "excluded": excluded,
-        "note": (
-            "Rapid OS genera y verifica el despliegue; nunca despliega. Las capas gratuitas cambian: confirma los "
-            "límites en la fuente de cada una."
-        ),
+        "note": note,
     }
+    if mobile:
+        result["mobile_options"] = mobile_options
+        result["store_accounts"] = [dict(item) for item in free_data.get("store_accounts", [])]
+    return result
+
+
+def _mobile_options(
+    mobile: Sequence[str],
+    chosen: str,
+    rules: Mapping,
+    platforms: Mapping,
+    detected: Sequence[str],
+    detected_ci: Sequence[str],
+    free_data: Mapping,
+    excluded: list[dict[str, str]],
+) -> list[dict[str, object]]:
+    """The store options for the app, ranked like the hosting ones: what the repository uses goes first."""
+    if not mobile:
+        return []
+    stack = mobile[0]
+    stores = list(STORES_BY_STACK.get(stack, STORES))
+    ranked: list[tuple[int, dict[str, object]]] = []
+    for order, platform_id in enumerate(rules.get("mobile_prefer", [])):
+        platform = platforms[platform_id]
+        if stack not in platform.get("stacks", []):
+            excluded.append({"platform": platform_id, "reason": f"no construye una app {stack}"})
+            continue
+        reasons: list[str] = []
+        score = order * 10
+        if platform_id in detected:
+            score -= 1000
+            reasons.append("el repositorio ya tiene configuración para esta plataforma: se reutiliza")
+        ci = detected_ci[0] if detected_ci else ("none" if chosen == "prototype" else "github-actions")
+        option: dict[str, object] = {
+            "platform": platform_id,
+            "stack": stack,
+            "stores": stores,
+            "iac": "native",
+            "ci": ci,
+            "environments": list(rules.get("store_environments", ["internal"])),
+            "effort": platform.get("effort", ""),
+            "lock_in": platform.get("lock_in", ""),
+            "needs_macos": platform.get("needs_macos", ""),
+            "reasons": reasons,
+        }
+        free = [
+            {key: e.get(key) for key in ("provider", "service", "role", "limits", "caveats", "source", "checked")}
+            for e in free_data.get("entries", [])
+            if isinstance(e, Mapping) and e.get("provider") == platform_id and e.get("role") == "mobile-build"
+        ]
+        if free:
+            option["free_tier"] = {"coverage": "full", "items": free}
+        ranked.append((score, option))
+    ranked.sort(key=lambda item: item[0])
+    return [option for _, option in ranked]
 
 
 def recommend_for_project(
@@ -341,6 +424,29 @@ def recommend_lines(result: Mapping) -> list[str]:
                     + (f" — {caveats}" if caveats else "")
                     + f" [{item.get('checked')}: {item.get('source')}]"
                 )
+    mobile_options = result.get("mobile_options") or []
+    if mobile_options:
+        lines.append("App móvil, a las tiendas:")
+    for number, option in enumerate(mobile_options, start=1):
+        lines.append(
+            f"{number}. {option['platform']} ({option.get('stack')}) · tiendas {', '.join(option['stores'])} · "
+            f"CI/CD {option['ci']} · pistas {', '.join(option['environments'])} · esfuerzo {option.get('effort')} · "
+            f"dependencia {option.get('lock_in')}"
+        )
+        lines.extend(f"   - {reason}" for reason in option.get("reasons", []))
+        if option.get("needs_macos"):
+            lines.append(f"   macOS: {option['needs_macos']}")
+        for item in (option.get("free_tier") or {}).get("items", []):
+            caveats = "; ".join(item.get("caveats") or [])
+            lines.append(
+                f"   capa gratuita: {item.get('service')}: {item.get('limits')}"
+                + (f" — {caveats}" if caveats else "")
+                + f" [{item.get('checked')}: {item.get('source')}]"
+            )
+    for account in result.get("store_accounts") or []:
+        lines.append(
+            f"Cuenta de {account.get('store')}: {account.get('fee')} [{account.get('checked')}: {account.get('source')}]"
+        )
     for item in result.get("excluded", []):
         lines.append(f"Descartada {item['platform']}: {item['reason']}")
     lines.append(str(result.get("note", "")))
@@ -356,10 +462,35 @@ def terraform_plan_commands(plan: DeployPlan) -> list[str]:
     ]
 
 
+def store_person_commands(plan: DeployPlan) -> list[str]:
+    """What the person runs to set up signing and try the first build: Rapid OS never runs them."""
+    if plan.platform == "eas":
+        return ["eas credentials", "eas build --profile preview"]
+    if plan.platform == "fastlane":
+        return [f"bundle exec fastlane {FASTLANE_PLATFORM[store]} beta" for store in plan.stores]
+    return []
+
+
 def deploy_handover(plan: DeployPlan) -> dict[str, object]:
     """What the person needs at the approval: the plan, the commands they run, and who deploys after the merge."""
-    if plan.ci in CI_TARGETS:
-        deploys = f"El pipeline ({plan.ci}, {CI_TARGETS[plan.ci]}) despliega después del merge, con aprobación manual para producción."
+    target = ci_target(plan)
+    if plan.platform in STORE_PLATFORMS:
+        stores = ", ".join(plan.stores)
+        if target:
+            deploys = (
+                f"El pipeline ({plan.ci}, {target}) construye y sube la app a {stores} después del merge; "
+                "la subida a producción solo tras una aprobación manual."
+            )
+        else:
+            deploys = f"La persona construye y sube la app a {stores} con {plan.platform}, desde su máquina."
+        return {
+            "plan": plan.to_dict(),
+            "person_commands": store_person_commands(plan),
+            "who_deploys": deploys,
+            "never": "Rapid OS no construye, no firma ni publica la app en las tiendas: lo hacen el pipeline o la persona.",
+        }
+    if target:
+        deploys = f"El pipeline ({plan.ci}, {target}) despliega después del merge, con aprobación manual para producción."
     else:
         deploys = f"La integración con git de {plan.platform} (o su CLI, a mano) despliega después del merge."
     return {
@@ -376,6 +507,10 @@ def deploy_handover_lines(handover: Mapping) -> list[str]:
         "Plan de despliegue:",
         f"  Perfil: {plan.get('profile')} · Plataforma: {plan.get('platform')} · IaC: {plan.get('iac')} · CI/CD: {plan.get('ci')}",
         f"  Entornos: {', '.join(plan.get('environments', []))}",
+    ]
+    if plan.get("stores"):
+        lines.append(f"  Tiendas: {', '.join(plan.get('stores', []))}")
+    lines += [
         f"  Secretos: {plan.get('secrets_strategy')}",
         f"  Reversión: {plan.get('rollback')}",
         f"  Comprobación tras desplegar: {plan.get('smoke_check')}",
