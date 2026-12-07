@@ -118,7 +118,7 @@ class DeployModeScenarioTests(LabScenarioBase):
         self.assertTrue((work / "infra" / "terraform" / "main.tf").is_file())
         self.assertFalse((self.project / "infra").exists())
         tfvars = (work / "infra" / "terraform" / "production.tfvars").read_text(encoding="utf-8")
-        self.assertIn('environment       = "production"', tfvars)
+        self.assertRegex(tfvars, r'(?m)^environment += "production"$')
 
         # Placeholders are still there: verify fails and names them.
         failing = self._deploy("verify")
