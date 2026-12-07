@@ -112,7 +112,6 @@ Runs with an isolated workspace work in a worktree beside the project (`<project
 
 - Only ponytail's skills are bundled, not its hooks (they need Node). If you want them, install ponytail's own plugin instead, following [its instructions](https://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md), and do not install it with `rapid extras` as well, or the agent sees each skill twice.
 - If you choose both `cursor` and `codex`, Cursor can show the ponytail skills twice, because at user level it reads `~/.agents/skills` (Codex's folder) as well as `~/.cursor/skills`. For Cursor alongside Codex, installing for `codex` is enough.
-- `rapid mcp --ide <id> --scope global` replaces the whole `mcp.json` of Cursor and Antigravity. Run it **before** `rapid extras install codegraph`, or run `codegraph install` again afterwards (the previous file is kept as `.bak`).
 - On Antigravity, if `~/.gemini/antigravity/mcp_config.json` is a link to `~/.gemini/config/mcp_config.json`, CodeGraph 1.6.7 writes its entry and then deletes the old path, and the entry can be lost with it. `rapid extras list` checks both files and shows `missing` for `antigravity` when that happens. Run `codegraph install --print-config antigravity` and add the `codegraph` entry it prints to `mcpServers` in `~/.gemini/config/mcp_config.json` by hand.
 
 See the [`rapid extras` reference](../cli.md) and the [product boundaries](../concepts/product-boundaries.md).

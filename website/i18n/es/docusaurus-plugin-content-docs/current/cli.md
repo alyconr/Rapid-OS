@@ -155,7 +155,7 @@ rapid skill add <package-ref>
 ```
 
 ### `rapid mcp`
-Generate Model Context Protocol (MCP) server configuration for supported editors (`cursor`, `claude`, `vscode`, `antigravity`, `codex`) at `project` or `global` scope. Writes files.
+Genera la configuración de servidores MCP (Model Context Protocol) para los editores soportados (`cursor`, `claude`, `vscode`, `antigravity`, `codex`) con alcance `project` o `global`. Escribe archivos. Un archivo JSON que ya existe se fusiona servidor por servidor: los servidores que genera Rapid OS reemplazan a los del mismo id y el resto del archivo se conserva (una entrada `codegraph`, tus propios servidores, otras claves). Un servidor que Rapid OS generó antes y ya no genera no se borra. Un archivo que no es un objeto JSON, o cuya lista de servidores no es un objeto, no se toca: el comando lo informa. El archivo anterior queda como `.bak`. Para `codex`, Rapid OS escribe solo su bloque gestionado en `config.toml`.
 
 ```bash
 rapid mcp
