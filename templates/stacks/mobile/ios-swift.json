@@ -6,6 +6,7 @@
     "mobile"
   ],
   "summary": "App nativa de iOS en Swift con SwiftUI.",
+  "checked": "2026-12-07",
   "language": "Swift",
   "fits": [
     "una app solo para iPhone y iPad que aprovecha todo lo que ofrece la plataforma",

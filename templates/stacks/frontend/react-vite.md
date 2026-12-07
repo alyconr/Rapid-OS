@@ -1,5 +1,5 @@
 # ⚛️ TECH STACK: REACT VITE
-- **Runtime:** Node.js 24 (Active LTS), TypeScript strict.
+- **Runtime:** Node.js 26 (Active LTS), TypeScript strict.
 - **Framework:** React 19 + Vite (SPA).
 - **Routing:** React Router or TanStack Router.
 - **Data:** TanStack Query.

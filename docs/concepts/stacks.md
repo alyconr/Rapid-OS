@@ -104,6 +104,12 @@ The person runs the local commands, as with `docker compose up -d`: `rapid setup
 
 Each profile includes qualitative (not invented numerical) `factors` and official `sources`: `performance`, `memory_footprint`, `cold_start`, `concurrency_model`, `typing`, `productivity`, `learning_curve`, `maintainability`, `ecosystem_maturity`, `hiring_pool`, and `hosting_fit` (`serverless`, `containers`, `PaaS`, or `edge`). Popularity factors cite professional developer percentages from the 2025 Stack Overflow survey; other factors cite official language or framework documentation. A `baas` profile adds `data_model`, `auth`, `realtime`, `server_functions`, `local_development` and `exit_strategy`. A `mobile` profile adds `platforms`, `native_access`, `build_requirements`, `ota_updates`, `app_size` and `ui_fidelity`, and its `hosting_fit` lists the stores it is distributed in (`app-store`, `google-play`). Profiles also include `fits`, `avoid_if`, `default_test_command`, `package_manager`, and `supported_services` (infrastructure service engines and their drivers).
 
+## When the catalog was checked
+
+Every stack profile except `generic` carries `checked`, the date (`YYYY-MM-DD`) when its version claims (runtime, framework, test tools, toolchains) were last compared with their official sources; a component stack without a valid past date fails to load (`RAPID1401`). A catalog checked on a date can be wrong later: Node.js LTS lines, framework majors and store requirements move.
+
+So the agent can check the options online before the person decides and record what it found with `rapid setup research <id> --source <https-url> --date YYYY-MM-DD --result matches|differs [--note ...]` (see [the CLI reference](../cli.md#onboarding-rapid-setup)). A difference is told to the person and changes nothing on its own. `tech-stack.md` ends with `## Verificación`: each decided stack, service and data access option with its source and date, or `sin verificar` and the catalog date. `rapid setup finish` lists what nobody checked in `unverified[]`; it never blocks.
+
 ## How the agent recommends a stack
 
 `choose_stack` provides options and factors, questions from `templates/setup/stack-questions.json` (team expertise, expected load and latency, infrastructure budget, real-time needs, compute-intensive or AI/ML workloads, maintenance horizon, and organizational constraints), and this instruction:

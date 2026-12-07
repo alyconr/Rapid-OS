@@ -1,5 +1,5 @@
 # 🧡 TECH STACK: SVELTEKIT
-- **Runtime:** Node.js 24 (Active LTS), TypeScript strict.
+- **Runtime:** Node.js 26 (Active LTS), TypeScript strict.
 - **Framework:** SvelteKit (Svelte 5, `+server` endpoints).
 - **Validation:** Zod.
 - **Database:** PostgreSQL + pg.

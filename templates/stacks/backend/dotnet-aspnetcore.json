@@ -6,6 +6,7 @@
     "backend"
   ],
   "summary": "API en C# con ASP.NET Core: Minimal APIs o controladores, Entity Framework Core y herramientas de Microsoft.",
+  "checked": "2026-12-07",
   "language": "C#",
   "fits": [
     "APIs empresariales en organizaciones con ecosistema Microsoft",

@@ -15,6 +15,7 @@ import re
 import shlex
 import sys
 from dataclasses import dataclass, replace
+from datetime import date
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -101,10 +102,14 @@ from rapid_os.domain.setup import (
     COMPONENT_ORDER,
     STACK_COMPONENTS,
     DocState,
+    ResearchRecord,
     SetupAction,
     SetupActionKind,
     SetupState,
+    SetupStateError,
     StackChoice,
+    merge_research,
+    research_problem,
 )
 
 DECISION_KEYS = ("stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command")
@@ -375,6 +380,135 @@ def mark_drafts_reviewed(state: SetupState) -> SetupState:
     if not has_unconfirmed_drafts(state):
         return state
     return replace(state, drafts_reviewed=True)
+
+
+def research_target_known(catalog: Catalog, subject: str, option_id: str) -> bool:
+    """The option a research record names exists in the catalog: a stack, a service engine or a data access option."""
+    if subject == "stack":
+        return catalog.entry(option_id) is not None
+    if subject == "service":
+        return option_id in catalog.services
+    return any(
+        entry.data_access is not None and entry.data_access.option(option_id) is not None
+        for entry in catalog.stacks.values()
+    )
+
+
+def record_research(
+    state: SetupState,
+    catalog: Catalog,
+    *,
+    subject: str,
+    option_id: str,
+    source: str,
+    checked: str,
+    result: str,
+    note: str = "",
+    component: str = "",
+    today: "date | None" = None,
+) -> SetupState:
+    """Record what the agent checked online about one option. It only records: no decision changes or reopens."""
+    try:
+        record = ResearchRecord(subject=subject, id=option_id, source=source, checked=checked, result=result,
+                                note=note.strip(), component=component or "")
+    except SetupStateError as exc:
+        raise _fail("RAPID1413", str(exc).split("research: ", 1)[-1]) from exc
+    problem = research_problem(record, today=today or date.today())
+    if problem:
+        raise _fail("RAPID1413", problem)
+    if not research_target_known(catalog, subject, option_id):
+        raise _fail("RAPID1413", f"'{option_id}' is not a {subject.replace('_', ' ')} of the catalog.")
+    return replace(state, research=merge_research(state.research, record))
+
+
+def research_for(state: SetupState, subject: str, option_id: str, component: str = "") -> ResearchRecord | None:
+    """The record of an option for a component, or the one recorded without a component."""
+    exact = next((r for r in state.research if r.key == (subject, option_id, component)), None)
+    return exact or next((r for r in state.research if r.key == (subject, option_id, "")), None)
+
+
+def decided_options(state: SetupState) -> list[tuple[str, str, str]]:
+    """(subject, id, component) of every catalog decision the agent could check online: the stacks, the services
+    and the data access options."""
+    options: list[tuple[str, str, str]] = []
+    for component in COMPONENT_ORDER:
+        choice = state.stacks.get(component)
+        if choice is not None and choice.id not in (CUSTOM_STACK_ID, GENERIC_STACK_ID):
+            options.append(("stack", choice.id, component))
+    for service in state.services or ():
+        if ("service", service.engine, "") not in options:
+            options.append(("service", service.engine, ""))
+    for component in sorted(state.data_access):
+        options.append(("data_access", state.data_access[component].id, component))
+    return options
+
+
+def unverified_decisions(state: SetupState) -> list[dict[str, str]]:
+    """The decisions without a research record. Listed at `rapid setup finish`; they never block it."""
+    return [
+        {"subject": subject, "id": option_id, **({"component": component} if component else {})}
+        for subject, option_id, component in decided_options(state)
+        if research_for(state, subject, option_id, component) is None
+    ]
+
+
+RESEARCH_SUBJECT_LABEL = {"stack": "stack", "service": "servicio", "data_access": "acceso a datos"}
+
+
+def render_research_section(state: SetupState, catalog: Catalog) -> str:
+    """`## Verificación` of tech-stack.md: what was checked online, where and when, and what was not."""
+    lines = []
+    for subject, option_id, component in decided_options(state):
+        where = f" ({component})" if component and subject != "service" else ""
+        label = f"- `{option_id}`{where}, {RESEARCH_SUBJECT_LABEL[subject]}:"
+        record = research_for(state, subject, option_id, component)
+        if record is None:
+            entry = catalog.entry(option_id) if subject == "stack" else None
+            since = f" (catálogo revisado el {entry.checked})" if entry is not None and entry.checked else ""
+            lines.append(f"{label} sin verificar{since}.")
+        elif record.result == "matches":
+            lines.append(f"{label} coincide con su fuente oficial ({record.checked}, {record.source}).")
+        else:
+            lines.append(f"{label} difiere de su fuente oficial ({record.checked}, {record.source}): {record.note}")
+    if not lines:
+        return ""
+    return (
+        "## Verificación\n"
+        "Lo que el agente comprobó en línea antes de decidir (`rapid setup research`). Lo que dice «sin verificar» "
+        "se apoya solo en el catálogo de Rapid OS.\n" + "\n".join(lines) + "\n"
+    )
+
+
+RESEARCH_HEADING = "## Verificación"
+UNVERIFIED_NOTE = (
+    "Decisiones sin verificar en línea (se apoyan solo en el catálogo; regístralas con 'rapid setup research')"
+)
+
+
+def refresh_research_section(rapid_dir: Path, state: SetupState, catalog: Catalog) -> bool:
+    """Rewrite only the `## Verificación` section of an existing tech-stack.md (the rest of the file is the
+    person's and stays as it is). Returns True when the file changed; a missing file is left alone."""
+    target = Path(rapid_dir) / "standards" / "tech-stack.md"
+    try:
+        text = target.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    lines = text.replace("\r\n", "\n").split("\n")
+    start = next((i for i, line in enumerate(lines) if line.strip() == RESEARCH_HEADING), None)
+    if start is None:
+        if not state.research:
+            return False  # a file without the section and nothing checked: the person's file stays as it is
+        kept = lines
+    else:
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+        kept = lines[:start] + lines[end:]
+    body = "\n".join(kept).strip("\n")
+    section = render_research_section(state, catalog).rstrip("\n")
+    updated = (body + "\n\n" + section if section else body) + "\n"
+    if updated == text:
+        return False
+    safe_write_text(target, updated, encoding="utf-8", backup=True, create_parents=True)
+    return True
 
 
 def ensure_finishable(action: SetupAction) -> None:
@@ -844,6 +978,9 @@ def render_tech_stack_file(
                 f"no es una decisión confirmada. Se cambia con `rapid setup set stack <id> --component {by_agent[0]}`."
             )
         blocks.append(f"{block}\n<!-- rapid-stack: {marker} -->")
+    research = render_research_section(state, catalog)
+    if research:
+        blocks.append(research.rstrip("\n"))
     return "\n\n".join(blocks) + "\n"
 
 

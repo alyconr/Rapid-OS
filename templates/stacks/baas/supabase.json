@@ -6,6 +6,7 @@
     "baas"
   ],
   "summary": "Supabase: Postgres administrado con Auth, Storage, Realtime y Edge Functions; la seguridad vive en la base de datos (RLS).",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "productos con datos relacionales (usuarios, pedidos, inventario) que necesitan SQL y transacciones",

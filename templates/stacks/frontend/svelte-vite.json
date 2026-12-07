@@ -6,6 +6,7 @@
     "frontend"
   ],
   "summary": "Aplicación de una sola página en Svelte 5 con Vite y TypeScript.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "interfaces ligeras y rápidas de cargar",

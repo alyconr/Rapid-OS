@@ -6,6 +6,7 @@
     "baas"
   ],
   "summary": "Firebase: Firestore (documentos), Authentication, Storage y Cloud Functions de Google; la seguridad vive en las reglas de seguridad y App Check.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "apps móviles y web con datos en forma de documentos y sincronización en tiempo real",

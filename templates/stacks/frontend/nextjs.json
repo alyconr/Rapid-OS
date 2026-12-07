@@ -7,6 +7,7 @@
     "backend"
   ],
   "summary": "Aplicación web full-stack en Next.js con TypeScript: interfaz y Route Handlers en el mismo proyecto.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "aplicaciones web y SaaS con renderizado en servidor",

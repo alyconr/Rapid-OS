@@ -6,6 +6,7 @@
     "mobile"
   ],
   "summary": "App móvil para iOS y Android con Flutter, en Dart.",
+  "checked": "2026-12-07",
   "language": "Dart",
   "fits": [
     "una sola base de código para iOS y Android con la misma interfaz en las dos",

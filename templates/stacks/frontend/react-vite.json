@@ -6,6 +6,7 @@
     "frontend"
   ],
   "summary": "Aplicación de una sola página en React con Vite y TypeScript.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "paneles y aplicaciones interactivas tras un inicio de sesión",

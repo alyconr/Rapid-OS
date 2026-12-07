@@ -9,3 +9,7 @@
 - **Database:** none (no database service was decided).
 - **Version Control:** Git.
 <!-- rapid-stack: backend=ruby-rails -->
+
+## Verificación
+Lo que el agente comprobó en línea antes de decidir (`rapid setup research`). Lo que dice «sin verificar» se apoya solo en el catálogo de Rapid OS.
+- `ruby-rails` (backend), stack: sin verificar (catálogo revisado el 2026-12-07).

@@ -4227,7 +4227,7 @@ LOCAL_SERVICES_FILES = ("compose.yaml", ".env.example")
 LOCAL_SERVICES_NOTE = "Servicios locales añadidos por Rapid OS: revísalos antes de levantarlos"
 LOCAL_SERVICES_PLANNED_NOTE = "Rapid OS lo va a escribir en `setup finish` (servicios @now)"
 
-SETUP_SUBCOMMANDS = "next, show, set, stack, doc, review, story, finish, ci, standards"
+SETUP_SUBCOMMANDS = "next, show, set, stack, doc, review, research, story, finish, ci, standards"
 
 
 def _read_setup_input(source):
@@ -4356,6 +4356,33 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
         new_state = apply.mark_drafts_reviewed(state)
         write_setup(PROJECT_RAPID_DIR, new_state)
         return new_state, "Setup: drafts reviewed (what was not confirmed stays a draft)", (), False
+
+    if action_name == "research":
+        option_id = getattr(args, "option_id", None) or ""
+        subject = getattr(args, "subject", None) or "stack"
+        new_state = apply.record_research(
+            state,
+            catalog,
+            subject=subject,
+            option_id=option_id,
+            source=getattr(args, "source", None) or "",
+            checked=getattr(args, "date", None) or "",
+            result=getattr(args, "result", None) or "",
+            note=getattr(args, "note", None) or "",
+            component=getattr(args, "component", None) or "",
+        )
+        write_setup(PROJECT_RAPID_DIR, new_state)
+        if new_state.finished and apply.refresh_research_section(PROJECT_RAPID_DIR, new_state, catalog):
+            print("Updated: .rapid-os/standards/tech-stack.md (## Verificación; previous copy in .rapid-os/backups/)")
+        record = apply.research_for(new_state, subject, option_id, getattr(args, "component", None) or "")
+        summary = f"Setup: research {subject} {option_id} = {record.result} ({record.checked}, {record.source})"
+        notes = ()
+        if record.result == "differs":
+            notes = (
+                f"'{option_id}' differs from the catalog: {record.note} Tell the person; the recommendation "
+                "and the decisions do not change on their own.",
+            )
+        return new_state, summary, notes, False
 
     if action_name == "doc":
         doc_id = getattr(args, "doc_id", None)
@@ -4751,6 +4778,7 @@ def setup_command(args):
         )
 
     added_files: list[dict[str, str]] = []
+    unverified: list[dict[str, str]] = []
 
     def report_added(result):
         """Files Rapid OS wrote on its own (not the agent): the person should look at them."""
@@ -4816,6 +4844,13 @@ def setup_command(args):
                 extras_note = _extras_onboarding_note()
                 if extras_note:
                     print(f"NOTE {extras_note}", file=sys.stderr)
+            apply.refresh_research_section(PROJECT_RAPID_DIR, state, catalog)
+            unverified.extend(apply.unverified_decisions(state))
+            if unverified:
+                listed = ", ".join(
+                    item["id"] + (f" ({item['component']})" if item.get("component") else "") for item in unverified
+                )
+                print(f"NOTE {apply.UNVERIFIED_NOTE}: {listed}", file=sys.stderr)
             return state, "Setup finished.", ()
         state, summary, notes, touched_docs = _setup_write(
             args, action_name, snapshot.state, catalog, doc_banks
@@ -4895,6 +4930,8 @@ def setup_command(args):
             payload["person_actions"] = actions
         if added_files:
             payload["added_files"] = added_files
+        if unverified:
+            payload["unverified"] = unverified
         planned = planned_files(action, state)
         if planned:
             payload["planned_files"] = planned
@@ -6954,6 +6991,35 @@ def create_parser():
         ),
     )
     _sp.add_argument("--done", action="store_true", help="The drafts were reviewed.")
+    _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    _sp = setup_sub.add_parser(
+        "research",
+        help="Record what the agent checked online about a catalog option (writes state).",
+        description=(
+            "Record that the agent checked a stack, a service engine or a data access option of the catalog in its "
+            "official source: the https URL, the date (YYYY-MM-DD, not in the future) and whether the catalog "
+            "matches it. A difference needs --note and is shown to the person; nothing is decided or reopened. "
+            "A second record of the same option replaces the first. Once the onboarding is finished, the "
+            "'## Verificación' section of .rapid-os/standards/tech-stack.md is rewritten (the rest of the file is kept)."
+        ),
+    )
+    _sp.add_argument("option_id", help="Catalog id of the option, e.g. python-fastapi, postgres or sqlalchemy.")
+    _sp.add_argument(
+        "--subject",
+        choices=["stack", "service", "data_access"],
+        default="stack",
+        help="What the id names: a stack (default), a service engine or a data access option.",
+    )
+    _sp.add_argument("--source", metavar="URL", help="The official source that was checked (https).")
+    _sp.add_argument("--date", metavar="YYYY-MM-DD", help="When it was checked.")
+    _sp.add_argument("--result", choices=["matches", "differs"], help="Whether the catalog matches the source.")
+    _sp.add_argument("--note", help="What differs (required with --result differs).")
+    _sp.add_argument(
+        "--component",
+        choices=["frontend", "backend", "mobile", "baas", "docs"],
+        help="The component the option was checked for, when it matters.",
+    )
     _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     _sp = setup_sub.add_parser(

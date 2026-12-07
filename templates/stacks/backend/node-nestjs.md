@@ -1,5 +1,5 @@
 # 📦 TECH STACK: NODE NESTJS
-- **Runtime:** Node.js 24 (Active LTS), TypeScript strict.
+- **Runtime:** Node.js 26 (Active LTS), TypeScript strict.
 - **Framework:** NestJS (latest stable major per github.com/nestjs/nest/releases).
 - **Validation:** class-validator + ValidationPipe (or a Standard Schema library such as Zod).
 - **ORM:** TypeORM + TypeORM CLI (migrations).

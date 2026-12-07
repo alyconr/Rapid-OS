@@ -7,6 +7,7 @@
     "backend"
   ],
   "summary": "Aplicación full-stack en Nuxt (Vue) con TypeScript: renderizado universal y rutas de servidor con Nitro.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "sitios y aplicaciones Vue con SEO y renderizado en servidor",
