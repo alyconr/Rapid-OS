@@ -441,7 +441,7 @@ Query the deterministic next workflow action without mutating state. When a huma
 
 Like `rapid start`, `rapid next` refuses with `RAPID1450` in a linked git worktree that is not the run's own worktree, naming the main checkout to run from.
 
-After `rapid finish` the session still points at the closed run, but `rapid next` does not stop at `done` while the brief has open stories: it returns `author_spec` with the `seed` of the next unchecked story (and a `notes[]` line saying the previous run ended). It returns `done` when there is no brief or no open story.
+`rapid finish` ends the session: once the run has its verdict it deletes `.rapid-os/session.json` and the run's tree snapshots (`.rapid-os/scratch/trees/<run-id>/`), as `rapid abort` does. The run, its evidence and its verdict stay in the ledger, and `rapid status` shows it as the last run. With no session, `rapid finish` and `rapid next` answer about the last run when `rapid finish` ended it: a second `rapid finish` returns the stored verdict, and `rapid check` says the run already ended (`RAPID1342`). An aborted run is not taken for it. After `rapid finish`, `rapid next` does not stop at `done` while the brief has open stories: it returns `author_spec` with the `seed` of the next unchecked story (and a `notes[]` line saying the previous run ended). It returns `done` when there is no brief or no open story.
 
 ```bash
 rapid next [--json]
@@ -591,7 +591,7 @@ Cancel the active run and remove the session file.
 
 A run worktree stays on disk: the message gives `git worktree remove "<worktree>"` and warns that `--force` deletes the run's work that is not integrated (H-83).
 
-On a run that already ended (`rapid finish` gave it a verdict) `rapid abort` cancels nothing: it only clears the session and says `El run '<run-id>' ya terminó con <veredicto>; solo se limpió la sesión (no se canceló nada)`, with the way to undo it: `git revert` of its commits and a new run, see [Undo an approval](./guides/undo-approval.md) (H-85).
+On a run that already ended (`rapid finish` gave it a verdict) there is no session left to abort since 3.3.2, and `rapid abort` answers `RAPID1307`. With a session an older version left behind, `rapid abort` cancels nothing: it only clears the session and says `El run '<run-id>' ya terminó con <veredicto>; solo se limpió la sesión (no se canceló nada)`, with the way to undo it: `git revert` of its commits and a new run, see [Undo an approval](./guides/undo-approval.md) (H-85).
 
 ```bash
 rapid abort [--reason <text>]

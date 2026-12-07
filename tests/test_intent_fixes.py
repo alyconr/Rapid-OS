@@ -378,6 +378,41 @@ class FinishScenarioTests(LabScenarioBase):
         self.assertEqual(self._evidence_count(run_id), evidence_before)
         self.assertEqual([p.name for p in self._report_files(run_id)], reports_before)
 
+    def test_finish_ends_the_session_and_keeps_the_run(self):
+        # H-35, H-75: `rapid finish` left `session.json` pointing at the ended run, and its tree snapshots behind.
+        run_id = self._run_to_approval()
+        rapid_dir = self.project / ".rapid-os"
+        self.assertTrue((rapid_dir / "scratch" / "trees" / run_id).is_dir())
+
+        self.assertEqual(self._rapid("finish").returncode, 0)
+
+        self.assertFalse((rapid_dir / "session.json").exists())
+        self.assertFalse((rapid_dir / "scratch" / "trees" / run_id).exists())
+        self.assertEqual([p.name for p in self._report_files(run_id)], ["0001.json"])
+        status = json.loads(self._rapid("status", "--json").stdout)
+        self.assertIsNone(status["session"])
+        self.assertEqual(status["last_run"]["run_id"], run_id)
+        self.assertEqual(json.loads(self._rapid("next", "--json").stdout)["action"]["kind"], "done")
+        self.assertEqual(self._rapid("validate").returncode, 0)
+
+    def test_a_new_run_starts_after_finish(self):
+        first = self._run_to_approval()
+        self.assertEqual(self._rapid("finish").returncode, 0)
+        spec = dict(self.SPEC, title="Booking availability, second pass")
+        second = self._start("feature", spec)["run_id"]
+        self.assertNotEqual(second, first)
+        status = json.loads(self._rapid("status", "--json").stdout)
+        self.assertEqual(status["session"]["active_run_id"], second)
+
+    def test_abort_removes_the_tree_snapshots_too(self):
+        run_id = self._run_to_approval()
+        trees = self.project / ".rapid-os" / "scratch" / "trees" / run_id
+        self.assertTrue(trees.is_dir())
+        self.assertEqual(self._rapid("abort").returncode, 0)
+        self.assertFalse(trees.exists())
+        # An aborted run is not taken for the last finished one: there is no run to finish.
+        self.assertIn("RAPID1307", self._rapid("finish").stderr)
+
     def _registry_state(self, run_id, status):
         from rapid_os.adapters.run_registry import RunRegistry
 
