@@ -104,6 +104,7 @@ const sidebars: SidebarsConfig = {
         'integrations/cursor',
         'integrations/vscode',
         'integrations/antigravity',
+        'integrations/opencode',
       ],
     },
     {

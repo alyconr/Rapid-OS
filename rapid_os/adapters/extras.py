@@ -102,7 +102,7 @@ def ponytail_harnesses(
     harness_ids: Sequence[str], registry: AgentRegistry = DEFAULT_AGENT_REGISTRY
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(harnesses with a user-level skills folder, harnesses without one)."""
-    supported = tuple(h for h in harness_ids if registry.get(h).global_skills_root is not None)
+    supported = tuple(h for h in harness_ids if registry.get(h).global_skill_folder is not None)
     return supported, tuple(h for h in harness_ids if h not in supported)
 
 
@@ -118,7 +118,7 @@ def _ponytail_outputs(
 ) -> dict[Path, tuple[str, list[str], str]]:
     merged: dict[Path, tuple[str, list[str], str]] = {}
     for harness_id in harness_ids:
-        root = registry.get(harness_id).global_skills_root
+        root = registry.get(harness_id).global_skill_folder
         if root is None:
             continue
         for skill in PONYTAIL_SKILLS:
@@ -187,7 +187,7 @@ def plan_ponytail_removal(
 
 def ponytail_state(home: Path, harness_id: str, bundle: PonytailBundle, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY) -> str:
     """installed | outdated | missing | unmanaged | unsupported, over the six skills of one harness."""
-    root = registry.get(harness_id).global_skills_root
+    root = registry.get(harness_id).global_skill_folder
     if root is None:
         return "unsupported"
     states = set()
@@ -301,6 +301,14 @@ def codegraph_registered(home: Path, harness_id: str) -> bool | None:
         # a link to the new one (so the entry can vanish with it): either file naming codegraph counts.
         candidates = (home / ".gemini" / "config" / "mcp_config.json", home / ".gemini" / "antigravity" / "mcp_config.json")
         return any(codegraph_registered_in(path, json_file=True) for path in candidates)
+    if harness_id == "opencode":
+        # `codegraph install --target opencode` writes ~/.config/opencode/opencode.jsonc under mcp.servers (OpenCode
+        # reads opencode.json too): either file naming codegraph counts.
+        folder = home / ".config" / "opencode"
+        return any(
+            codegraph_registered_in(folder / name, json_file=True, servers_key=("mcp", "servers"))
+            for name in ("opencode.json", "opencode.jsonc")
+        )
     files = {
         "claude": home / ".claude.json",
         "codex": home / ".codex" / "config.toml",
@@ -312,7 +320,7 @@ def codegraph_registered(home: Path, harness_id: str) -> bool | None:
     return codegraph_registered_in(path, json_file=harness_id != "codex")
 
 
-def codegraph_registered_in(path: Path, *, json_file: bool) -> bool:
+def codegraph_registered_in(path: Path, *, json_file: bool, servers_key: Sequence[str] = ("mcpServers",)) -> bool:
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -320,16 +328,43 @@ def codegraph_registered_in(path: Path, *, json_file: bool) -> bool:
     if not json_file:
         return re.search(r"^\[mcp_servers\.[\"']?codegraph[\"']?\]", text, re.MULTILINE) is not None
     try:
-        servers = json.loads(text).get("mcpServers", {})
+        servers = json.loads(strip_jsonc(text))
+        for key in servers_key:
+            servers = servers.get(key, {})
     except (ValueError, AttributeError):
         return False
     return isinstance(servers, dict) and "codegraph" in servers
 
 
+def strip_jsonc(text: str) -> str:
+    """JSON from JSONC: without `//` and `/* */` comments outside strings, and without trailing commas. Only to
+    read a file; Rapid OS never writes a JSONC one (its comments would be lost)."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        char = text[i]
+        if char == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i : j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end == -1 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+        else:
+            out.append(char)
+            i += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+
+
 # libuv's EBUSY and EPERM: on Windows npm cannot replace files that a running process holds open.
 _WINDOWS_LOCKED_CODES = (-4082, -4048)
 LOCKED_FILES_HINT = (
-    "An open agent (Claude Code, Codex, Cursor, Antigravity) runs the CodeGraph MCP server and locks its files: "
+    "An open agent (Claude Code, Codex, Cursor, Antigravity, OpenCode) runs the CodeGraph MCP server and locks its files: "
     "close them and run the command again."
 )
 

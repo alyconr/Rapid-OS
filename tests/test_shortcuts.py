@@ -23,7 +23,7 @@ from rapid_os.domain.shortcuts import GENERATED_MARKER, SHORTCUT_NAMES
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 GOLDEN = ROOT / "tests" / "golden" / "shortcuts"
-HARNESSES = ("claude", "codex", "antigravity", "cursor", "vscode")
+HARNESSES = ("claude", "codex", "antigravity", "cursor", "vscode", "opencode")
 MODE_SHORTCUTS = ("rapid-feature", "rapid-bugfix", "rapid-refactor", "rapid-hardening", "rapid-research")
 
 
@@ -65,12 +65,12 @@ class ShortcutRenderingTests(unittest.TestCase):
                     self.assertTrue(frontmatter.strip())
                     self.assertTrue(rest.startswith(GENERATED_MARKER + "\n"))
 
-    def test_only_claude_injects_the_command_line(self):
+    def test_only_claude_and_opencode_inject_the_command_line(self):
         for harness in HARNESSES:
             outputs = DEFAULT_AGENT_REGISTRY.get(harness).shortcut_outputs(self.templates)
             feature = next(c for p, c in outputs.items() if "rapid-feature" in p.as_posix())
             with self.subTest(harness=harness):
-                if harness == "claude":
+                if harness in ("claude", "opencode"):
                     self.assertIn("!`rapid next --json`", feature)
                 else:
                     self.assertNotIn("!`", feature)

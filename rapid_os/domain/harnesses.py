@@ -9,6 +9,7 @@ BUILTIN_HARNESS_IDS: tuple[str, ...] = (
     "claude",
     "codex",
     "cursor",
+    "opencode",
     "vscode",
 )
 

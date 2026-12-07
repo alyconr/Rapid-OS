@@ -10,7 +10,7 @@ from rapid_os.core.paths import RAPID_HOME
 MANAGED_TOML_BEGIN = "# BEGIN RAPID OS MCP"
 MANAGED_TOML_END = "# END RAPID OS MCP"
 
-SUPPORTED_MCP_IDES = ("codex", "claude", "cursor", "vscode", "antigravity")
+SUPPORTED_MCP_IDES = ("codex", "claude", "cursor", "vscode", "antigravity", "opencode")
 
 SUPPORTED_MCP_SCOPES = {
     "codex": ("project", "global"),
@@ -18,7 +18,10 @@ SUPPORTED_MCP_SCOPES = {
     "cursor": ("project", "global"),
     "vscode": ("project",),
     "antigravity": ("global",),
+    "opencode": ("project", "global"),
 }
+
+OPENCODE_SCHEMA_URL = "https://opencode.ai/config.json"
 
 
 @dataclass(frozen=True)
@@ -27,9 +30,13 @@ class McpInstallTarget:
     scope: str
     path: Path
     format: str
+    # The object holding the servers; dotted for a nested one (OpenCode's `mcp.servers`).
     json_key: str | None = None
     # A file the editor used to read, which Rapid OS no longer writes (Antigravity before ~/.gemini/config).
     legacy_path: Path | None = None
+    # A JSONC file the editor reads instead of `path` (OpenCode's opencode.jsonc): Rapid OS does not rewrite it,
+    # because the comments would be lost.
+    jsonc_path: Path | None = None
 
 
 def resolve_supported_mcp_scopes(ide: str):
@@ -93,6 +100,18 @@ def resolve_mcp_install_target(ide: str, scope: str, current_dir: Path, home_dir
             path=current_dir / ".vscode" / "mcp.json",
             format="json",
             json_key="servers",
+        )
+
+    if ide == "opencode":
+        # https://opencode.ai/docs/config: the project's opencode.json(c), or ~/.config/opencode/opencode.json(c).
+        folder = current_dir if scope == "project" else home_dir / ".config" / "opencode"
+        return McpInstallTarget(
+            ide=ide,
+            scope=scope,
+            path=folder / "opencode.json",
+            format="json",
+            json_key="mcp.servers",
+            jsonc_path=folder / "opencode.jsonc",
         )
 
     # Antigravity 2.0, its IDE and its CLI share ~/.gemini/config/mcp_config.json (Google's Developer Knowledge
@@ -177,6 +196,18 @@ def _to_toml_value(value):
     raise TypeError(f"Unsupported TOML value: {value!r}")
 
 
+def render_opencode_json(mcp_config):
+    """OpenCode V2: each server under `mcp.servers`, `type: local` with the command and its arguments in one list.
+    https://opencode.ai/docs/mcp-servers"""
+    servers = {}
+    for server in mcp_config.servers:
+        definition = {"type": "local", "command": [server.command, *server.args]}
+        if server.env:
+            definition["environment"] = dict(server.env)
+        servers[server.id] = definition
+    return {"$schema": OPENCODE_SCHEMA_URL, "mcp": {"servers": servers}}
+
+
 def render_codex_config_toml(mcp_config):
     lines = []
     for server in mcp_config.servers:
@@ -199,6 +230,8 @@ def render_mcp_install_content(target: McpInstallTarget, mcp_config):
         return render_vscode_mcp_json(mcp_config)
     if target.ide == "antigravity":
         return render_antigravity_mcp_json(mcp_config)
+    if target.ide == "opencode":
+        return render_opencode_json(mcp_config)
     raise ValueError(f"Unsupported MCP IDE: {target.ide}")
 
 
@@ -234,15 +267,35 @@ def _merge_json_servers(target: McpInstallTarget, rendered_content):
         raise ValueError(f"Cannot safely merge existing JSON at {target.path}: {exc.msg}") from exc
     if not isinstance(existing_payload, dict):
         raise ValueError(f"Cannot safely merge existing JSON at {target.path}: root must be an object")
-    existing_servers = existing_payload.get(target.json_key)
-    if existing_servers is None:
-        existing_servers = {}
-    if not isinstance(existing_servers, dict):
-        raise ValueError(
-            f"Cannot safely merge existing JSON at {target.path}: '{target.json_key}' must be an object"
-        )
-    existing_payload[target.json_key] = {**existing_servers, **rendered_content[target.json_key]}
+    keys = target.json_key.split(".")
+    container, rendered = existing_payload, rendered_content
+    for depth, key in enumerate(keys):
+        rendered = rendered[key]
+        current = container.get(key)
+        if current is None:
+            current = {}
+        if not isinstance(current, dict):
+            raise ValueError(
+                f"Cannot safely merge existing JSON at {target.path}: '{'.'.join(keys[: depth + 1])}' must be an object"
+            )
+        if depth == len(keys) - 1:
+            container[key] = {**current, **rendered}
+        else:
+            container[key] = current
+            container = current
     return existing_payload
+
+
+def _jsonc_refusal(target: McpInstallTarget, rendered_content) -> str | None:
+    """Why Rapid OS does not write the config, when the editor reads a JSONC file and there is no JSON one."""
+    jsonc = target.jsonc_path
+    if jsonc is None or target.path.exists() or not jsonc.exists():
+        return None
+    block = json.dumps(rendered_content, indent=2)
+    return (
+        f"RAPID1413 {jsonc} is JSONC and Rapid OS does not rewrite it (its comments would be lost). "
+        f"Add these servers to it by hand, under {target.json_key}:\n{block}"
+    )
 
 
 def write_mcp_install_target(target: McpInstallTarget, rendered_content):
@@ -265,6 +318,9 @@ def write_mcp_install_target(target: McpInstallTarget, rendered_content):
     if target.format != "json":
         raise ValueError(f"Unsupported MCP target format: {target.format}")
 
+    refusal = _jsonc_refusal(target, rendered_content)
+    if refusal:
+        raise ValueError(refusal)
     payload = _merge_json_servers(target, rendered_content)
 
     safe_write_text(

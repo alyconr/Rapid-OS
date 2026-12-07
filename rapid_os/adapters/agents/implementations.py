@@ -190,13 +190,7 @@ class CodexAdapter(AgentAdapter):
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
-        return {
-            Path("AGENTS.md"): (
-                "# RAPID OS - CODEX PROJECT INSTRUCTIONS\n"
-                "# SOURCE OF TRUTH FOR CODEX.\n\n"
-                f"{context}"
-            )
-        }
+        return {Path("AGENTS.md"): render_agents_md(context)}
 
     def shortcut_outputs(
         self, shortcuts: Sequence[ShortcutTemplate]
@@ -209,10 +203,54 @@ class CodexAdapter(AgentAdapter):
         )
 
 
+def render_agents_md(context: str) -> str:
+    """AGENTS.md is read by Codex and OpenCode: one neutral header, so selecting both writes the same file."""
+    return (
+        "# RAPID OS - PROJECT INSTRUCTIONS\n"
+        "# SOURCE OF TRUTH FOR AI AGENTS.\n\n"
+        f"{context}"
+    )
+
+
+class OpenCodeAdapter(AgentAdapter):
+    id = "opencode"
+    name = "OpenCode"
+    # Commands: .opencode/commands/<name>.md, invoked with /<name>; the global ones in
+    # ~/.config/opencode/commands/. https://opencode.ai/docs/commands
+    skills_root = (".opencode", "commands")
+    global_skills_root = (".config", "opencode", "commands")
+    global_docs_url = "https://opencode.ai/docs/commands"
+    # Skills (ponytail): ~/.config/opencode/skills/<id>/SKILL.md. https://opencode.ai/docs/skills
+    global_skill_folder = (".config", "opencode", "skills")
+    metadata = {"activation": "Project root AGENTS.md"}
+    outputs = (
+        AgentOutput(Path("AGENTS.md"), "Generado: AGENTS.md"),
+    )
+
+    def render(self, context: str) -> Mapping[Path, str]:
+        return {Path("AGENTS.md"): render_agents_md(context)}
+
+    def shortcut_outputs(
+        self, shortcuts: Sequence[ShortcutTemplate]
+    ) -> Mapping[Path, str]:
+        # OpenCode runs !`command` before the prompt is sent, like Claude Code, and appends the
+        # arguments after a blank line when the body has no $ARGUMENTS.
+        # https://opencode.ai/docs/commands
+        outputs = {}
+        for template in shortcuts:
+            frontmatter = [("description", yaml_string(template.description))]
+            body = template.render_body(context_step(template, inline=True))
+            outputs[Path(".opencode") / "commands" / f"{template.name}.md"] = document(
+                frontmatter, body
+            )
+        return outputs
+
+
 SUPPORTED_AGENT_ADAPTERS = (
     CursorAdapter,
     ClaudeAdapter,
     AntigravityAdapter,
     VSCodeAdapter,
     CodexAdapter,
+    OpenCodeAdapter,
 )

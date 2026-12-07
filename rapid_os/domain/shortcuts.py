@@ -131,6 +131,7 @@ HARNESS_FOLDERS: Mapping[str, str] = {
     "antigravity": ".agents/skills",
     "cursor": ".cursor/skills",
     "vscode": ".github/prompts",
+    "opencode": ".opencode/commands",
 }
 
 # Folders each tool reads, according to its official documentation (same table as the
@@ -140,12 +141,17 @@ HARNESS_FOLDERS: Mapping[str, str] = {
 #   VS Code: https://code.visualstudio.com/docs/copilot/customization/agent-skills
 #            (.github/skills, .claude/skills and .agents/skills) plus the prompt files in
 #            .github/prompts, https://code.visualstudio.com/docs/copilot/customization/prompt-files
+#   OpenCode: https://opencode.ai/docs/commands (.opencode/commands) and https://opencode.ai/docs/skills
+#            (.opencode/skills; for compatibility .claude/skills and .agents/skills)
 TOOL_READ_FOLDERS: Mapping[str, tuple[str, ...]] = {
     "cursor": (".cursor/skills", ".agents/skills", ".claude/skills", ".codex/skills"),
     "vscode": (".github/skills", ".claude/skills", ".agents/skills", ".github/prompts"),
+    "opencode": (".opencode/commands", ".claude/skills", ".agents/skills"),
 }
 
-TOOL_LABELS: Mapping[str, str] = {"cursor": "Cursor", "vscode": "VS Code / Copilot"}
+TOOL_LABELS: Mapping[str, str] = {"cursor": "Cursor", "vscode": "VS Code / Copilot", "opencode": "OpenCode"}
+# Readers whose own shortcuts are commands and see the other folders as skills the model loads on its own.
+COMMAND_READERS = frozenset({"opencode"})
 OVERLAP_CODE = "RAPID1321"
 OVERLAP_DOC_URL = "https://alyconr.github.io/Rapid-OS/guides/shortcuts#si-combinas-harnesses"
 
@@ -154,7 +160,7 @@ OVERLAP_DOC_URL = "https://alyconr.github.io/Rapid-OS/guides/shortcuts#si-combin
 class FolderOverlap:
     """The same /rapid-* left in two folders that one tool reads."""
 
-    reader: str  # cursor | vscode
+    reader: str  # cursor | vscode | opencode
     harnesses: tuple[str, ...]  # the reader's own harness first, then the overlapping ones
     folders: tuple[str, ...]
     existing: bool = False  # found already installed in the project, not just implied by the selection
@@ -163,6 +169,14 @@ class FolderOverlap:
     def message(self) -> str:
         label = TOOL_LABELS[self.reader]
         others = tuple(h for h in self.harnesses if h != self.reader)
+        if self.reader in COMMAND_READERS:
+            return (
+                f"{OVERLAP_CODE} {label} reads {', '.join(self.folders)}: besides its /rapid-* commands in "
+                f"{self.folders[0]}, it lists the /rapid-* skills of {', '.join(others)} in "
+                f"{', '.join(self.folders[1:])} to the model, so the same shortcut appears twice. Nothing breaks: "
+                f"invoke the /rapid-* command in {label}; the skill does the same if the model loads it. "
+                f"See {OVERLAP_DOC_URL}"
+            )
         recommended = " ".join(f"--harness {h}" for h in _dedupe_by_folder(others))
         if self.existing:
             cause = (
@@ -189,6 +203,18 @@ class FolderOverlap:
             "harnesses": list(self.harnesses),
             "folders": list(self.folders),
         }
+
+
+def _installed_shortcut_names(folder: Path) -> set[str]:
+    """/rapid-* names installed in a folder: `<name>/SKILL.md`, `<name>.prompt.md` (VS Code) or `<name>.md`
+    (OpenCode commands)."""
+    if not folder.exists():
+        return set()
+    if folder.name == "prompts":
+        return {path.name.removesuffix(".prompt.md") for path in folder.glob("rapid-*.prompt.md")}
+    if folder.name == "commands":
+        return {path.stem for path in folder.glob("rapid-*.md")}
+    return {path.parent.name for path in folder.glob("rapid-*/SKILL.md")}
 
 
 def _dedupe_by_folder(harness_ids: Sequence[str]) -> tuple[str, ...]:
@@ -231,29 +257,14 @@ def detect_folder_overlaps(
             if reader not in selected:
                 continue
             reader_folder = HARNESS_FOLDERS[reader]
-            own_dir = root / Path(reader_folder)
-            own_names = {
-                path.parent.name if path.name == "SKILL.md" else path.name.removesuffix(".prompt.md")
-                for path in (
-                    list(own_dir.glob("rapid-*/SKILL.md"))
-                    if own_dir.exists() and own_dir.name != "prompts"
-                    else list(own_dir.glob("rapid-*.prompt.md")) if own_dir.exists() else []
-                )
-            } | planned_names
+            own_names = _installed_shortcut_names(root / Path(reader_folder)) | planned_names
             for folder in read_folders:
                 if folder == reader_folder:
                     continue
                 other_dir = root / Path(folder)
                 if not other_dir.exists():
                     continue
-                other_names = {
-                    path.parent.name if path.name == "SKILL.md" else path.name.removesuffix(".prompt.md")
-                    for path in (
-                        list(other_dir.glob("rapid-*/SKILL.md"))
-                        if other_dir.name != "prompts"
-                        else list(other_dir.glob("rapid-*.prompt.md"))
-                    )
-                }
+                other_names = _installed_shortcut_names(other_dir)
                 shared = own_names & other_names
                 if not shared:
                     continue

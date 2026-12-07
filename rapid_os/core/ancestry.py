@@ -21,6 +21,10 @@ Harnesses recognised (only what is confirmed in the official documentation or in
   Codex launched ends in `C:\\Users\\<user>\\.codex\\packages\\app-server-daemon\\releases\\
   0.170.0-x86_64-pc-windows-msvc\\bin\\codex.exe app-server --listen unix:// ... --managed-daemon`,
   parent of a `powershell.exe -Command`; hence the `/.codex/packages/` path marker.
+- OpenCode: the `opencode` / `opencode.exe` binary. https://opencode.ai/docs (read 2026-12-07) installs
+  it with `npm install -g @opencode/cli` (a postinstall picks "the native `opencode` binary for your
+  platform") or the install script, which puts it in `$HOME/.opencode/bin` (README of
+  https://github.com/anomalyco/opencode); hence the `@opencode/cli` and `/.opencode/bin/` markers.
 Cursor is deliberately not listed: its process names were not confirmed.
 """
 
@@ -36,13 +40,15 @@ from typing import Callable
 MAX_DEPTH = 32
 
 # argv[0] basename / process name of the harness binary.
-_AGENT_NAMES = {"claude": "claude", "codex": "codex"}
+_AGENT_NAMES = {"claude": "claude", "codex": "codex", "opencode": "opencode"}
 # Documented or observed install locations, searched in the first two arguments (argv[0] and argv[1]).
 _AGENT_PATH_MARKERS = (
     ("@anthropic-ai/claude-code", "claude"),
     ("/.local/share/claude/versions/", "claude"),
     ("@openai/codex", "codex"),
     ("/.codex/packages/", "codex"),
+    ("@opencode/cli", "opencode"),
+    ("/.opencode/bin/", "opencode"),
 )
 
 

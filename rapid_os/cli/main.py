@@ -14,6 +14,7 @@ from rapid_os.core.harness_detect import detect_harness
 from rapid_os.domain.security import CI_ADDED_NOTE, CI_PLANNED_NOTE, CI_WORKFLOW_PREFIX
 from rapid_os.orchestration.git import person_action_lines, person_actions
 
+from rapid_os.adapters.mcp.install import SUPPORTED_MCP_IDES
 from rapid_os.adapters.mcp import (
     leftover_legacy_file,
     render_mcp_install_content,
@@ -252,6 +253,8 @@ def parse_agent_selection(agent_sel):
         "vscode": "vscode",
         "5": "codex",
         "codex": "codex",
+        "6": "opencode",
+        "opencode": "opencode",
     }
     parts = [part.strip().lower() for part in agent_sel.split(",")]
     for part in parts:
@@ -628,6 +631,7 @@ def init_project(args):
         print(" 3) Google Antigravity (.agent/rules)")
         print(" 4) VS Code / Copilot (INSTRUCTIONS.md)")
         print(" 5) Codex (AGENTS.md)")
+        print(" 6) OpenCode (AGENTS.md)")
         agent_sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--agents <lista>")
         selected_tools = parse_agent_selection(agent_sel)
 
@@ -951,7 +955,7 @@ def generate_mcp_config(args):
     print_step("Configurando MCP...")
     ide = getattr(args, "ide", None)
     if not ide:
-        ide_options = ("codex", "claude", "cursor", "vscode", "antigravity")
+        ide_options = SUPPORTED_MCP_IDES
         ide_choice = prompt_menu("Selecciona IDE/editor MCP", ide_options)
         if ide_choice is None:
             print_warning("Configuracion MCP cancelada.")
@@ -4555,7 +4559,7 @@ def _harness_resolution_text(loaded_cfg):
     chosen = f"Agents chosen in 'tools': {', '.join(tools)}. " if tools else ""
     return (
         f"{chosen}The harness of a command is resolved in this order: --harness, RAPID_HARNESS, the Claude Code "
-        "marker (CLAUDE_CODE_CHILD_SESSION), the agent among the parent processes (Claude Code, Codex), "
+        "marker (CLAUDE_CODE_CHILD_SESSION), the agent among the parent processes (Claude Code, Codex, OpenCode), "
         "default_harness, a single entry in 'tools'; with several in 'tools' and nothing else to decide, the first "
         "of 'tools' (RAPID1300); cursor only when 'tools' is empty"
     )
@@ -6342,7 +6346,7 @@ def create_parser():
     )
     context.add_argument("action", choices=["compile"], nargs="?", help="Optional explicit 'compile' action.")
     context.add_argument("--mode", default="general", help="Task mode: feature, bugfix, refactor, hardening, research, deploy, or general.")
-    context.add_argument("--harness", help="Target harness identifier (e.g. codex, claude, cursor, vscode, antigravity).")
+    context.add_argument("--harness", help="Target harness identifier (e.g. codex, claude, cursor, vscode, antigravity, opencode).")
     context.add_argument("--objective", help="Task objective for relevance ranking.")
     context.add_argument("--max-chars", type=int, help="Maximum character budget for compiled Markdown.")
     context.add_argument("--constraint", action="append", help="Explicit task constraint (repeatable).")
@@ -6719,7 +6723,7 @@ def create_parser():
         help="Generate editor-specific MCP configuration file (writes state).",
         description="Render and write editor-specific MCP server configuration with backup protection.",
     )
-    mcp.add_argument("--ide", choices=["codex", "claude", "cursor", "vscode", "antigravity"], help="Target IDE/harness.")
+    mcp.add_argument("--ide", choices=list(SUPPORTED_MCP_IDES), help="Target IDE/harness.")
     mcp.add_argument("--scope", choices=["project", "global"], help="Target configuration scope.")
 
     refine = subparsers.add_parser(

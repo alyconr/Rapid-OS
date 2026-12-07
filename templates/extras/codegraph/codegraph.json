@@ -8,6 +8,7 @@
     "codex": "codex",
     "cursor": "cursor",
     "antigravity": "antigravity",
-    "vscode": "copilot-vscode"
+    "vscode": "copilot-vscode",
+    "opencode": "opencode"
   }
 }
