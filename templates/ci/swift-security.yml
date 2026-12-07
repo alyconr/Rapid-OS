@@ -48,14 +48,20 @@ jobs:
       - name: semgrep con las reglas OWASP Top 10
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 
-  # Ni el grafo de dependencias de GitHub ni OSV-Scanner leen Package.resolved ni Podfile.lock, así que este job no
-  # busca vulnerabilidades: comprueba que las versiones están fijadas (Package.resolved, y Podfile.lock si hay
-  # Podfile) para que cada build use las mismas y se puedan revisar. Las vulnerabilidades se revisan a mano.
+  # Comprueba que las versiones están fijadas (Package.resolved, y Podfile.lock si hay Podfile) y audita cada
+  # Package.resolved con OSV-Scanner: sus paquetes de Swift Package Manager están en el ecosistema SwiftURL de OSV.
+  # OSV-Scanner 2.7.1 lee Package.resolved sin opciones extra (comprobado el 2026-12-07 con un Package.resolved de
+  # prueba; su tabla de lockfiles aún no lo lista). OSV no tiene ecosistema de CocoaPods: lee Podfile.lock pero
+  # descarta sus pods, así que los avisos de los pods se revisan a mano.
+  # OSV-Scanner sale con 1 si hay vulnerabilidades y con 128 si no encontró paquetes.
   # Una vez por carpeta de componente (mobile/, o la raíz en un proyecto de una carpeta).
-  # Fuentes: https://google.github.io/osv-scanner/supported-languages-and-lockfiles/ ,
+  # Fuentes: https://google.github.io/osv-scanner/usage/ , https://google.github.io/osv-scanner/output/ ,
+  # https://github.com/google/osv-scalibr/tree/main/extractor/filesystem/language/swift ,
+  # https://ossf.github.io/osv-schema/#defined-ecosystems ,
+  # https://github.com/google/osv-scanner/releases/tag/v2.7.1 ,
   # https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/dependency-graph-supported-package-ecosystems
   dependencies:
-    name: Dependencias fijadas (Package.resolved) · ${{ matrix.dir }}
+    name: Dependencias (OSV-Scanner) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -98,7 +104,37 @@ jobs:
             echo "::error title=Falta Podfile.lock::$DIR tiene Podfile pero no Podfile.lock: ejecuta pod install y haz commit del lockfile."
             status=1
           fi
-          echo "Ni el grafo de dependencias de GitHub ni OSV-Scanner leen Package.resolved ni Podfile.lock: revisa a mano los avisos de las dependencias fijadas." >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Instalar OSV-Scanner 2.7.1 (suma de verificación fijada)
+        if: steps.folder.outputs.audit == 'true'
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Auditar las dependencias con OSV-Scanner
+        if: steps.folder.outputs.audit == 'true'
+        working-directory: ${{ matrix.dir }}
+        env:
+          DIR: ${{ matrix.dir }}
+        run: |
+          if [ -f Podfile.lock ]; then
+            echo "OSV no tiene ecosistema de CocoaPods: revisa a mano los avisos de los pods de $DIR/Podfile.lock." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          mapfile -t resolved < <(find . -name Package.resolved -not -path '*/.build/*' -not -path '*/checkouts/*' -not -path '*/Pods/*')
+          if [ ${#resolved[@]} -eq 0 ]; then
+            echo "Nada que auditar con OSV-Scanner: $DIR no tiene Package.resolved (sin dependencias de Swift Package Manager)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          args=()
+          for file in "${resolved[@]}"; do
+            args+=(-L "$file")
+          done
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}" || status=$?
+          if [ "$status" -eq 128 ]; then
+            echo "Nada que auditar con OSV-Scanner: los Package.resolved de $DIR no tienen paquetes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           exit $status
 
 # if corporate

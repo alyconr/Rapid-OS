@@ -30,7 +30,7 @@ GOLDEN = ROOT / "tests" / "golden" / "supply-chain"
 BASELINE = (TEMPLATES / "security" / "baseline.md").read_text(encoding="utf-8")
 RAILS = state_for("backend-only", {"backend": "ruby-rails"})
 PNPM_SETTINGS = ("minimumReleaseAge: 10080", "trustPolicy: no-downgrade", "blockExoticSubdeps: true")
-SCANNERS = ("semgrep scan", "bandit -r", "go vet", "cargo clippy", "brakeman --no-pager")
+SCANNERS = ("semgrep scan", "bandit -r", "go vet", "cargo clippy", "brakeman --no-pager", "osv-scanner\" scan")
 
 
 def jobs(text: str) -> dict[str, str]:
