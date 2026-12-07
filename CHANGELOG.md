@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`gate.tests` passed in the run's worktree with the integration tests skipped (H-87).** `git worktree add` checks out only tracked files, so a test that reads `.env` (a database URL) skipped there. `rapid start --worktree` now copies the `.env` and `.env.local` files of the main checkout (its root and the first level of folders) into the worktree it creates, only when git ignores them there, and never over a file the worktree already has. A `.env` that git does not ignore is not copied, because `rapid finish --merge` commits the worktree. If you change `.env` after the worktree exists, copy it again yourself.
+
 ---
 
 ## [3.3.1] - 2026-12-06
