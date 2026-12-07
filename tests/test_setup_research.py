@@ -6,7 +6,9 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from rapid_os.domain.catalog import CatalogError, _checked, checked_date, load_catalog
+from rapid_os.domain.catalog import CatalogError, _checked, checked_date, load_catalog, stack_claims
+from rapid_os.domain.data_access import DATA_ACCESS_INSTRUCTION
+from rapid_os.orchestration.setup_conductor import _choose_services, verify_payload
 from rapid_os.domain.setup import (
     DataAccessChoice,
     ResearchRecord,
@@ -63,6 +65,38 @@ class DatedCatalogTests(unittest.TestCase):
             _checked(Path("x.json"), {"id": "x"}, required=True)
         self.assertIn("checked", str(raised.exception))
         self.assertEqual(_checked(Path("x.json"), {"id": "x"}, required=False), "")
+
+
+class VerifyPayloadTests(unittest.TestCase):
+    def test_every_catalog_stack_but_generic_has_claims_to_check(self):
+        for stack_id, entry in CATALOG.stacks.items():
+            with self.subTest(stack=stack_id):
+                self.assertEqual(bool(entry.claims), stack_id != "generic")
+                self.assertFalse(any("{" in claim for claim in entry.claims))  # no template placeholder
+
+    def test_claims_are_the_version_lines_of_the_markdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            markdown = Path(tmp) / "x.md"
+            markdown.write_text(
+                "# X\n- **Runtime:** Go 1.27.\n- **Linting:** golangci-lint.\n- **Testing:** go test.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(stack_claims(markdown), ("Runtime: Go 1.27.", "Testing: go test."))
+            self.assertEqual(stack_claims(Path(tmp) / "missing.md"), ())
+
+    def test_each_choice_says_how_to_record_the_check(self):
+        self.assertEqual(
+            verify_payload("stack", "backend")["command"],
+            ["rapid", "setup", "research", "<id>", "--source", "<https-url>", "--date", "<YYYY-MM-DD>",
+             "--result", "<matches|differs>", "--component", "backend"],
+        )
+        services = _choose_services(SetupState(stacks={"backend": StackChoice("go", "catalog")}), CATALOG).payload
+        self.assertEqual(services["verify"]["command"][-2:], ["--subject", "service"])
+        self.assertTrue(all(item["sources"] for item in services["catalog"]))
+        self.assertIn("verify.command", services["instruction"])
+        self.assertIn("verify.command", DATA_ACCESS_INSTRUCTION)
+        self.assertEqual(verify_payload("data_access", "backend")["command"][-4:],
+                         ["--subject", "data_access", "--component", "backend"])
 
 
 class ResearchRecordTests(unittest.TestCase):

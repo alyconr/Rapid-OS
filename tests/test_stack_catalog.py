@@ -165,7 +165,11 @@ class ConductorTests(unittest.TestCase):
         self.assertEqual(set(go["factors"]), set(FACTOR_KEYS))
         self.assertTrue(go["factor_sources"]["performance"])
         self.assertTrue(action["questions"])
-        self.assertIn("No afirmes nada que el catálogo no diga", action["instruction"])
+        self.assertIn("rapid setup research", action["instruction"])
+        # What the agent checks: the version lines of the stack's Markdown and when the catalog was checked.
+        self.assertTrue(any(claim.startswith("Runtime: Go ") for claim in go["claims"]))
+        self.assertEqual(go["checked"], CATALOG.stacks["go"].checked)
+        self.assertEqual(action["verify"]["command"][-2:], ["--component", "backend"])
 
     def test_without_a_topology_the_first_stack_can_be_of_any_component(self):
         action = next_action(SetupState()).to_dict()

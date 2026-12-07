@@ -46,11 +46,25 @@ FRAMEWORK_MATCH_SCORE = 20
 DOC_CHOICES = ("provided", "drafted", "skip")
 DOC_COMMAND = ("rapid", "setup", "doc", "<id>", "--source", "<provided|drafted>", "--file", "-")
 STACK_COMMAND = ("rapid", "setup", "set", "stack", "<id>")
+VERIFY_INSTRUCTION = (
+    "Antes de que la persona decida, comprueba en línea las versiones y afirmaciones de la opción recomendada y de "
+    "la alternativa en sus fuentes oficiales (herramientas web de tu harness o Context7), cita URL y fecha y "
+    "regístralo con `rapid setup research`; si algo difiere del catálogo, díselo a la persona y no cambies la "
+    "recomendación por tu cuenta. Sin acceso web, dilo y sigue."
+)
 STACK_INSTRUCTION = (
     "Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la "
     "diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y "
-    "concurrencia frente a velocidad de desarrollo). No afirmes nada que el catálogo no diga. "
-    "La persona decide."
+    "concurrencia frente a velocidad de desarrollo). " + VERIFY_INSTRUCTION + " La persona decide."
+)
+RESEARCH_COMMAND = (
+    "rapid", "setup", "research", "<id>", "--source", "<https-url>", "--date", "<YYYY-MM-DD>",
+    "--result", "<matches|differs>",
+)
+VERIFY_DETAIL = (
+    "Comprueba las `claims` de cada opción (o, sin ellas, lo que el catálogo afirma de su versión) en las fuentes "
+    "oficiales; `checked` es la fecha en que se revisó el catálogo. Registra cada opción comprobada con `command`; "
+    "con `differs`, añade `--note` con lo que dice la fuente. Registrar no decide nada."
 )
 DELEGATION_INSTRUCTION = (
     "Si la persona delega la decisión («decide tú»), elige tú con las razones del catálogo, dile cuál elegiste y "
@@ -88,6 +102,8 @@ SERVICES_COMMAND = ("rapid", "setup", "set", "services", "<role>:<engine>[@now|@
 AFTER_SERVICES_DOCS = ("data-model", "architecture", "deployment")
 SERVICES_INSTRUCTION = (
     "Propón los servicios a partir del brief y las reglas de negocio, con una línea de porqué por cada uno. "
+    "Comprueba en línea la versión de cada motor que propongas (`image` y `sources` del catálogo) y regístralo con "
+    "`verify.command`. "
     "Empieza por lo mínimo: una base de datos. Propón caché, colas o streaming solo si el brief lo justifica "
     "(p. ej. webhooks de pago con reintentos -> cola; notificaciones masivas por WhatsApp -> cola), y márcalos "
     "@later si no hacen falta para la primera historia. La persona decide; no fijes nada sin su respuesta."
@@ -194,12 +210,20 @@ def next_setup_action(
             if doc_id in AFTER_SERVICES_DOCS and state.services is None:
                 return _choose_services(state, catalog)
             if doc_id in AFTER_SERVICES_DOCS and needs_data_access_choice(state, catalog):
-                return _action(SetupActionKind.CHOOSE_DATA_ACCESS, **data_access_action_payload(state, catalog))
+                return _action(
+                    SetupActionKind.CHOOSE_DATA_ACCESS,
+                    **data_access_action_payload(state, catalog),
+                    verify=verify_payload("data_access", "backend"),
+                )
             return _resolve_doc(doc_id, doc_banks[doc_id], legacy_business, state, catalog)
     if state.services is None:
         return _choose_services(state, catalog)
     if needs_data_access_choice(state, catalog):
-        return _action(SetupActionKind.CHOOSE_DATA_ACCESS, **data_access_action_payload(state, catalog))
+        return _action(
+                    SetupActionKind.CHOOSE_DATA_ACCESS,
+                    **data_access_action_payload(state, catalog),
+                    verify=verify_payload("data_access", "backend"),
+                )
     unconfirmed = _unconfirmed_docs(state)
     if unconfirmed and not state.drafts_reviewed and not state.finished:
         return _review_drafts(unconfirmed, doc_banks)
@@ -274,6 +298,10 @@ def _stack_option(entry: StackEntry, model: ProjectModel) -> dict:
             default_test_command=list(entry.default_test_command),
             supported_services=sorted(entry.supported_services or {}),
         )
+    if entry.checked:
+        option["checked"] = entry.checked
+    if entry.claims:
+        option["claims"] = list(entry.claims)
     return option
 
 
@@ -327,6 +355,7 @@ def _choose_stack(
         instruction=STACK_INSTRUCTION,
         command=command,
         alt_command=list(STACK_CUSTOM_COMMAND),
+        verify=verify_payload("stack", component),
     )
     if component == "baas":
         # Only the catalog's providers: there is no custom alternative for a backend as a service.
@@ -343,6 +372,16 @@ def _choose_stack(
             payload["topology"] = state.topology
             payload["components"] = list(catalog.components_of(state.topology))
     return _action(SetupActionKind.CHOOSE_STACK, **payload)
+
+
+def verify_payload(subject: str, component: str | None = None) -> dict:
+    """`verify` of a choice: how the agent checks the options online and records it (`rapid setup research`)."""
+    command = list(RESEARCH_COMMAND)
+    if subject != "stack":
+        command += ["--subject", subject]
+    if component:
+        command += ["--component", component]
+    return {"instruction": VERIFY_DETAIL, "command": command}
 
 
 def _question(question: SetupQuestion) -> dict:
@@ -412,6 +451,7 @@ def _choose_services(state: SetupState, catalog: Catalog) -> SetupAction:
                 "image": s.image,
                 "ports": list(s.ports),
                 "connection_env": s.connection_env,
+                "sources": list(s.sources),
             }
             for s in sorted(catalog.services.values(), key=lambda s: (SERVICE_ROLES.index(s.role), s.id))
             if s.role in roles
@@ -420,6 +460,7 @@ def _choose_services(state: SetupState, catalog: Catalog) -> SetupAction:
         suggestion_note=note,
         when_values=list(SERVICE_WHEN),
         instruction=BAAS_SERVICES_INSTRUCTION if provider is not None else SERVICES_INSTRUCTION,
+        verify=verify_payload("service"),
         command=list(SERVICES_COMMAND),
     )
 
