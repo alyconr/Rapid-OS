@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Tracked files already modified when a run started counted as the run's change (H-89).** A run that changed nothing on top of the person's work in progress did not get `RAPID1441`, and those files counted for `RAPID1442` and for the bugfix reproduction. `rapid start` now records them with the digest of their content (`start_modified` in `session.json`): one is the run's change only if its content changed since. A run started before this version has no record and counts them as before.
 - **`gate.tests` passed in the run's worktree with the integration tests skipped (H-87).** `git worktree add` checks out only tracked files, so a test that reads `.env` (a database URL) skipped there. `rapid start --worktree` now copies the `.env` and `.env.local` files of the main checkout (its root and the first level of folders) into the worktree it creates, only when git ignores them there, and never over a file the worktree already has. A `.env` that git does not ignore is not copied, because `rapid finish --merge` commits the worktree. If you change `.env` after the worktree exists, copy it again yourself.
 
 ---

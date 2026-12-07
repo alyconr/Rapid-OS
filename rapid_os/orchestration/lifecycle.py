@@ -79,6 +79,7 @@ from rapid_os.orchestration.session import (
     git_trust_command,
     git_work_tree_state,
     observed_changes,
+    resolve_git_modified,
     resolve_git_untracked,
     run_changes,
     save_session,
@@ -277,7 +278,7 @@ def _run_diff(project_root, sess) -> list[str] | None:
     if not sess.start_head and sess.start_untracked is None:
         return None
     cwd = Path(sess.workspace_path) if sess.workspace_path else Path(project_root)
-    return run_changes(cwd, sess.start_head, sess.start_untracked or ())
+    return run_changes(cwd, sess.start_head, sess.start_untracked or (), sess.start_modified or ())
 
 
 def unchanged_run_message(sess) -> str:
@@ -739,9 +740,11 @@ def execute_start(
 
     if resume and existing_session:
         start_untracked = existing_session.start_untracked
+        start_modified = existing_session.start_modified
         workspace_path = existing_session.workspace_path
     else:
         start_untracked = resolve_git_untracked(project_root)
+        start_modified = resolve_git_modified(project_root, start_head)
         workspace_path = None
 
     # The photo of the violations the project already has, next to the test baseline: the run is judged on
@@ -759,6 +762,7 @@ def execute_start(
         start_untracked=start_untracked,
         workspace_path=workspace_path,
         start_architecture=start_architecture,
+        start_modified=start_modified,
     )
     save_session(project_rapid_dir, sess)
 
@@ -1136,7 +1140,7 @@ def execute_finish(
     # A repository without commits has no start_head, but its untracked files are still changes.
     # Tool artifacts (`__pycache__`, `*.pyc`...) are not writes of the project.
     if start_head or sess.start_untracked is not None:
-        changed_files = observed_changes(diff_cwd, start_head, sess.start_untracked or ())
+        changed_files = observed_changes(diff_cwd, start_head, sess.start_untracked or (), sess.start_modified or ())
 
     if changed_files:
         current_state = run_reg.get_state(run_id)

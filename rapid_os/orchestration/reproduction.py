@@ -232,7 +232,7 @@ def check_reproduction(
         return ReproductionOutcome("unavailable", f"git no pudo dar la raíz del repositorio: {top.stderr.strip()}")
     toplevel = Path(top.stdout.strip()).resolve()
 
-    changed = observed_changes(cwd, session.start_head, session.start_untracked or ())
+    changed = observed_changes(cwd, session.start_head, session.start_untracked or (), session.start_modified or ())
     test_files = [path for path in changed if is_test_path(path)]
     if not test_files:
         return ReproductionOutcome(
@@ -418,7 +418,7 @@ def bugfix_handover(project_rapid_dir: Path, cause, evidence, *, cwd: Path, sess
 
     stats = _diff_numstat(toplevel, start_head)
     defenses = []
-    for path in observed_changes(cwd, start_head, session.start_untracked or ()):
+    for path in observed_changes(cwd, start_head, session.start_untracked or (), session.start_modified or ()):
         if path == cause_path or is_test_path(path):
             continue
         added, removed = stats.get(path, (None, None))

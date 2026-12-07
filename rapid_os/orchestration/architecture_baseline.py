@@ -91,7 +91,7 @@ def active_baseline(current_dir: Path, project_rapid_dir: Path) -> RunBaseline |
         touched: frozenset[str] = frozenset()
         if session.mode == REFACTOR_MODE:
             workspace = Path(session.workspace_path) if session.workspace_path else rapid_dir.parent
-            touched = frozenset(observed_changes(workspace, session.start_head, session.start_untracked or ()))
+            touched = frozenset(observed_changes(workspace, session.start_head, session.start_untracked or (), session.start_modified or ()))
         return RunBaseline(session.active_run_id, session.mode, tuple(session.start_architecture), touched)
     return None
 
