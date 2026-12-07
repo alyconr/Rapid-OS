@@ -10,7 +10,7 @@ Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces 
 ## Configuración y secretos
 - Una configuración por entorno (staging, producción): un servicio de Cloud Run por entorno, con sus variables.
 - Secretos en **Secret Manager**, montados como variables de entorno del servicio; la cuenta de servicio del runtime solo puede leer los suyos. Nunca en el repositorio ni en `.env` versionado.
-- Despliegue desde CI sin claves: **Workload Identity Federation** con GitHub Actions.
+- Despliegue desde CI sin claves: **Workload Identity Federation** con GitHub Actions o GitLab CI/CD.
 
 ## Servicios gestionados
 | Rol | Servicio de Google Cloud |

@@ -29,6 +29,15 @@ APPROVAL_PATTERNS = {
     "jenkins": (re.compile(r"\binput\b"), "un paso `input` antes de producción"),
 }
 COMMENT_PREFIXES = ("#", "//")
+# Long-lived cloud keys in a pipeline that reaches the cloud with OIDC (GitHub Actions, GitLab CI/CD): an AWS secret
+# key, an Azure client secret (or a password login), a Google service account key.
+STATIC_CLOUD_CREDENTIALS = (
+    ("una clave de acceso de AWS (AWS_SECRET_ACCESS_KEY)", re.compile(r"\bAWS_SECRET_ACCESS_KEY\b")),
+    ("un secreto de cliente de Azure (AZURE_CLIENT_SECRET o az login con contraseña)",
+     re.compile(r"\bAZURE_CLIENT_SECRET\b|\baz\s+login\b.*\s(?:--password|-p)\s")),
+    ("una clave de cuenta de servicio de Google (activate-service-account, --key-file o credentials_json)",
+     re.compile(r"\bactivate-service-account\b|--key-file\b|\bcredentials_json\s*:")),
+)
 # Signing material of a mobile app: it lives in the CI secret store or in EAS, never in git.
 SIGNING_PATTERNS = ("*.jks", "*.keystore", "*.p8", "*.p12", "*.mobileprovision")
 SIGNING_FILES = ("key.properties",)
@@ -105,6 +114,17 @@ def secret_literals(text: str) -> list[str]:
         for label, pattern in SECRET_PATTERNS:
             if pattern.search(line):
                 problems.append(f"línea {number}: parece una {label}")
+    return problems
+
+
+def static_cloud_credentials(text: str) -> list[str]:
+    """Lines outside comments of a keyless pipeline that name a long-lived cloud key ("línea N: ...")."""
+    problems = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.lstrip().startswith(COMMENT_PREFIXES):
+            continue
+        problems.extend(f"línea {number}: {label}" for label, pattern in STATIC_CLOUD_CREDENTIALS
+                        if pattern.search(line))
     return problems
 
 

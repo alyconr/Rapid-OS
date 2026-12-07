@@ -4,7 +4,7 @@ Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces 
 
 ## Destino
 - Contenedores en **Azure Container Apps** (plataforma sin servidores para contenedores) o **Azure App Service** para aplicaciones web y APIs. Imagen en Azure Container Registry.
-- CI/CD desde GitHub Actions; infraestructura como código (Bicep o Terraform).
+- CI/CD desde GitHub Actions o GitLab CI/CD sin claves (credencial federada); infraestructura como código (Bicep o Terraform).
 
 ## Configuración y secretos
 - Una configuración por entorno en variables de la aplicación.

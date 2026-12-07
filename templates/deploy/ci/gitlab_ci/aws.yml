@@ -2,9 +2,12 @@
 # tras una aprobación manual (when: manual + entorno protegido production).
 # La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
 #
-# Configura en Settings > CI/CD > Variables (protegidas y enmascaradas, con alcance por entorno):
-#   AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (usuario de despliegue con permisos solo sobre
-#   ECR y ECS de ese entorno). El rol OIDC de infra/terraform está configurado para GitHub Actions.
+# Sin claves: cada job pide a GitLab un token OIDC (id_tokens) y la CLI de AWS lo cambia por credenciales
+# temporales del rol de despliegue que crea infra/terraform (gitlab_project_path, gitlab_url y gitlab_ref).
+# Configura en Settings > CI/CD > Variables (protegidas, con alcance por entorno staging / production):
+#   AWS_REGION
+#   AWS_ROLE_ARN: el output deployer_role_arn de ese entorno (terraform output -raw deployer_role_arn).
+# El rol solo confía en la rama gitlab_ref de este proyecto: protégela en Settings > Repository > Protected branches.
 # Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
 stages:
   - staging
@@ -14,10 +17,17 @@ stages:
   image: docker:27
   services:
     - docker:27-dind
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: sts.amazonaws.com
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
+    # Con AWS_ROLE_ARN y este archivo, la CLI de AWS asume el rol con el token (AssumeRoleWithWebIdentity).
+    AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/gitlab-oidc-token
+    AWS_ROLE_SESSION_NAME: gitlab-$CI_JOB_ID
   before_script:
     - apk add --no-cache aws-cli jq
+    - printf '%s' "$GITLAB_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
   script:
     - REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com
     - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"

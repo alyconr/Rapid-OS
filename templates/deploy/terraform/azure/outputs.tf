@@ -19,11 +19,11 @@ output "key_vault_uri" {
 }
 
 output "deployer_client_id" {
-  description = "Para azure/login (secreto AZURE_CLIENT_ID)."
-  value       = var.github_repository == "" ? null : azurerm_user_assigned_identity.deployer[0].client_id
+  description = "GitHub Actions: secreto AZURE_CLIENT_ID. GitLab CI/CD: variable AZURE_CLIENT_ID del entorno."
+  value       = local.ci_enabled ? azurerm_user_assigned_identity.deployer[0].client_id : null
 }
 
 output "tenant_id" {
-  description = "Para azure/login (secreto AZURE_TENANT_ID)."
+  description = "GitHub Actions: secreto AZURE_TENANT_ID. GitLab CI/CD: variable AZURE_TENANT_ID."
   value       = data.azurerm_client_config.current.tenant_id
 }

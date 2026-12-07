@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **GitLab CI/CD deploys to AWS, Azure and GCP without keys.** The GitLab pipelines that `rapid deploy scaffold` writes for `aws`, `azure` and `gcp` used long-lived keys: an AWS access key, an Azure client secret, a GCP service account key file. Each job now asks GitLab for an OIDC token (`id_tokens`) and exchanges it for short-lived credentials. The Terraform modules take `gitlab_project_path`, `gitlab_url` and `gitlab_ref` and create the trust: an IAM OIDC provider and the deployer role on AWS, a federated credential on Azure, and a `gitlab` Workload Identity provider on GCP that also checks the environment. Each `<environment>.tfvars` now asks only for the identity of the plan's CI, so a GitLab or Jenkins plan no longer has to fill `<<GITHUB_REPOSITORY>>`. `rapid deploy verify` fails when a GitHub Actions or GitLab pipeline for these clouds names a long-lived cloud key. Jenkins keeps its credential store. On `aws` and `azure`, GitLab's default `sub` has no environment, so staging and production are kept apart by environment-scoped variables and the protected `production` environment.
+
 - **The Swift security workflow audits `Package.resolved`.** In 3.3 it only checked that `Package.resolved` and `Podfile.lock` were committed. Its `dependencies` job now also runs OSV-Scanner 2.7.1 (the same binary and checksum as the Dart workflow) over every `Package.resolved` of the app's folder, so a dependency with a known advisory (`SwiftURL` ecosystem) fails the job. OSV has no CocoaPods ecosystem: the pods of `Podfile.lock` are still reviewed by hand, and the job summary says so. Run `rapid setup ci --regenerate` to get the new workflow.
 
 ### Fixed

@@ -7,13 +7,13 @@ output "image_repository" {
 }
 
 output "workload_identity_provider" {
-  description = "Para google-github-actions/auth (secreto GCP_WORKLOAD_IDENTITY_PROVIDER)."
-  value       = var.github_repository == "" ? null : google_iam_workload_identity_pool_provider.github[0].name
+  description = "GitHub Actions: secreto GCP_WORKLOAD_IDENTITY_PROVIDER. GitLab CI/CD: variable GCP_WORKLOAD_IDENTITY_PROVIDER."
+  value       = try(concat(google_iam_workload_identity_pool_provider.github[*].name, google_iam_workload_identity_pool_provider.gitlab[*].name)[0], null)
 }
 
 output "deployer_service_account" {
-  description = "Para google-github-actions/auth (secreto GCP_SERVICE_ACCOUNT)."
-  value       = var.github_repository == "" ? null : google_service_account.deployer[0].email
+  description = "GitHub Actions: secreto GCP_SERVICE_ACCOUNT. GitLab CI/CD: variable GCP_SERVICE_ACCOUNT."
+  value       = local.ci_enabled ? google_service_account.deployer[0].email : null
 }
 
 output "database_connection_name" {

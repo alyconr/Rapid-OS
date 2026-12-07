@@ -177,9 +177,15 @@ resource "google_redis_instance" "cache" {
   depends_on     = [google_project_service.apis]
 }
 
-# Despliegue desde GitHub Actions sin claves (Workload Identity Federation), solo para ese repositorio.
+# Despliegue sin claves desde el CI del plan (Workload Identity Federation): solo ese repositorio de GitHub o ese
+# proyecto de GitLab, su rama protegida y el entorno de este módulo.
+locals {
+  ci_enabled = var.github_repository != "" || var.gitlab_project_path != ""
+  gitlab_url = trimsuffix(var.gitlab_url, "/")
+}
+
 resource "google_iam_workload_identity_pool" "github" {
-  count                     = var.github_repository == "" ? 0 : 1
+  count                     = local.ci_enabled ? 1 : 0
   workload_identity_pool_id = substr("gh-${local.name}", 0, 32)
 }
 
@@ -198,10 +204,29 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   }
 }
 
+# GitLab: el emisor lleva barra final y la audiencia no (los valores que pide la guía de GitLab para Google Cloud).
+resource "google_iam_workload_identity_pool_provider" "gitlab" {
+  count                              = var.gitlab_project_path == "" ? 0 : 1
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github[0].workload_identity_pool_id
+  workload_identity_pool_provider_id = "gitlab"
+  attribute_mapping = {
+    "google.subject"          = "assertion.sub"
+    "attribute.project_path"  = "assertion.project_path"
+    "attribute.ref"           = "assertion.ref"
+    "attribute.ref_protected" = "assertion.ref_protected"
+    "attribute.environment"   = "assertion.environment"
+  }
+  attribute_condition = "assertion.project_path == '${var.gitlab_project_path}' && assertion.ref_type == 'branch' && assertion.ref == '${var.gitlab_ref}' && assertion.ref_protected == 'true' && assertion.environment == '${var.environment}'"
+  oidc {
+    issuer_uri        = "${local.gitlab_url}/"
+    allowed_audiences = [local.gitlab_url]
+  }
+}
+
 resource "google_service_account" "deployer" {
-  count        = var.github_repository == "" ? 0 : 1
+  count        = local.ci_enabled ? 1 : 0
   account_id   = substr("deploy-${local.name}", 0, 30)
-  display_name = "Despliegue de ${local.name} desde GitHub Actions"
+  display_name = "Despliegue de ${local.name} desde ${var.gitlab_project_path != "" ? "GitLab CI/CD" : "GitHub Actions"}"
 }
 
 resource "google_service_account_iam_member" "deployer_wif" {
@@ -211,15 +236,22 @@ resource "google_service_account_iam_member" "deployer_wif" {
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.repository/${var.github_repository}"
 }
 
+resource "google_service_account_iam_member" "deployer_wif_gitlab" {
+  count              = var.gitlab_project_path == "" ? 0 : 1
+  service_account_id = google_service_account.deployer[0].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.project_path/${var.gitlab_project_path}"
+}
+
 resource "google_project_iam_member" "deployer" {
-  for_each = var.github_repository == "" ? toset([]) : toset(["roles/run.developer", "roles/artifactregistry.writer"])
+  for_each = local.ci_enabled ? toset(["roles/run.developer", "roles/artifactregistry.writer"]) : toset([])
   project  = var.project_id
   role     = each.value
   member   = "serviceAccount:${google_service_account.deployer[0].email}"
 }
 
 resource "google_service_account_iam_member" "deployer_acts_as_runtime" {
-  count              = var.github_repository == "" ? 0 : 1
+  count              = local.ci_enabled ? 1 : 0
   service_account_id = google_service_account.runtime.name
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${google_service_account.deployer[0].email}"
