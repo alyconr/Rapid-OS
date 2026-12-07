@@ -155,7 +155,7 @@ rapid skill add <package-ref>
 ```
 
 ### `rapid mcp`
-Generate Model Context Protocol (MCP) server configuration for supported editors (`cursor`, `claude`, `vscode`, `antigravity`, `codex`, `opencode`) at `project` or `global` scope. Writes files. An existing JSON file is merged server by server: the servers Rapid OS generates replace the ones with the same id, and the rest of the file stays (a `codegraph` entry, your own servers, other keys). A server Rapid OS generated before and no longer generates is not removed. A file that is not a JSON object, or whose server list is not an object, is not touched: the command reports it. The previous file is kept as `.bak`. For `codex`, Rapid OS writes only its managed block in `config.toml`. For `opencode` it writes `opencode.json` (or `~/.config/opencode/opencode.json`) with the servers under `mcp.servers`; when only an `opencode.jsonc` exists it does not rewrite it (its comments would be lost): it reports it with `RAPID1413`, prints the block to paste and writes nothing.
+Generate Model Context Protocol (MCP) server configuration for supported editors (`cursor`, `claude`, `vscode`, `antigravity`, `codex`, `opencode`, `pi`) at `project` or `global` scope. Writes files. An existing JSON file is merged server by server: the servers Rapid OS generates replace the ones with the same id, and the rest of the file stays (a `codegraph` entry, your own servers, other keys). A server Rapid OS generated before and no longer generates is not removed. A file that is not a JSON object, or whose server list is not an object, is not touched: the command reports it. The previous file is kept as `.bak`. For `codex`, Rapid OS writes only its managed block in `config.toml`. For `opencode` it writes `opencode.json` (or `~/.config/opencode/opencode.json`) with the servers under `mcp.servers`; when only an `opencode.jsonc` exists it does not rewrite it (its comments would be lost): it reports it with `RAPID1413`, prints the block to paste and writes nothing. For `pi` it writes `.pi/mcp.json` (or `~/.pi/agent/mcp.json`) under `mcpServers`; Pi reads the project file once you trust the project.
 
 ```bash
 rapid mcp
@@ -165,6 +165,7 @@ rapid mcp --ide cursor --scope project
 rapid mcp --ide vscode --scope project
 rapid mcp --ide antigravity --scope global
 rapid mcp --ide opencode --scope project
+rapid mcp --ide pi --scope project
 ```
 
 ### `rapid vision`
@@ -218,7 +219,7 @@ rapid context --mode general --json
 Options:
 - `[compile]`: Optional positional action alias.
 - `--mode {feature,bugfix,refactor,hardening,research,general}`
-- `--harness <harness-id>`: Any valid harness ID (`^[a-z0-9][a-z0-9-]{0,62}$`, e.g. `codex`, `claude`, `cursor`, `vscode`, `antigravity`, `opencode`, or custom IDs).
+- `--harness <harness-id>`: Any valid harness ID (`^[a-z0-9][a-z0-9-]{0,62}$`, e.g. `codex`, `claude`, `cursor`, `vscode`, `antigravity`, `opencode`, `pi`, or custom IDs).
 - `--objective <text>`
 - `--spec <spec-id>` / `--spec-revision <n>`: Load a `ready` spec from `.rapid-os/specs/<spec-id>/` (suppresses root `SPECS.md`/`TASKS.md`/`ACCEPTANCE.md`).
 - `--path <relative-path>` (repeatable)
@@ -630,9 +631,9 @@ rapid shortcuts remove  [--harness <id> ...] [--only <shortcut> ...] [--global] 
 ```
 
 Options:
-- `--harness <id>`: Harness to target (`claude`, `codex`, `antigravity`, `cursor`, `vscode`, `opencode`). Repeatable. Without it, the supported entries of `tools` in `.rapid-os/config.json` are used; a project without that file must pass `--harness` (`RAPID1312`).
+- `--harness <id>`: Harness to target (`claude`, `codex`, `antigravity`, `cursor`, `vscode`, `opencode`, `pi`). Repeatable. Without it, the supported entries of `tools` in `.rapid-os/config.json` are used; a project without that file must pass `--harness` (`RAPID1312`).
 - `--only <shortcut>`: Restrict the command to this shortcut (repeatable), e.g. `--only rapid-init`. An unknown name is `RAPID1413`.
-- `--global`: Use the user-level skills folder of each harness, under your home directory, instead of the project. It needs `--harness` (no project config is read). With `--hooks` (Claude Code) inside a project it installs the skills for the user and the hooks in the project's `.claude/settings.json` without copying the skills there; outside a project (no `.rapid-os/`) it is `RAPID1413` with that indication. Only harnesses whose official documentation names a user-level folder support it: `claude` (`~/.claude/skills`), `codex` (`~/.agents/skills`), `cursor` (`~/.cursor/skills`), `antigravity` (`~/.gemini/config/skills`, the App and IDE folder) and `opencode` (`~/.config/opencode/commands`). `vscode` has no documented folder: `--global` for it is `RAPID1413` and nothing is written. With `--json`, `install` adds `"scope": "global"`.
+- `--global`: Use the user-level skills folder of each harness, under your home directory, instead of the project. It needs `--harness` (no project config is read). With `--hooks` (Claude Code) inside a project it installs the skills for the user and the hooks in the project's `.claude/settings.json` without copying the skills there; outside a project (no `.rapid-os/`) it is `RAPID1413` with that indication. Only harnesses whose official documentation names a user-level folder support it: `claude` (`~/.claude/skills`), `codex` (`~/.agents/skills`), `cursor` (`~/.cursor/skills`), `antigravity` (`~/.gemini/config/skills`, the App and IDE folder) `opencode` (`~/.config/opencode/commands`) and `pi` (`~/.pi/agent/prompts`). `vscode` has no documented folder: `--global` for it is `RAPID1413` and nothing is written. With `--json`, `install` adds `"scope": "global"`.
 - `--dry-run`: Show what would be written or deleted without touching the filesystem (`install`, `remove`).
 - `--hooks`: With `install`, also merge the Rapid OS hooks (`Stop` and `PreToolUse`, command `rapid` with arguments `hook stop` / `hook pre-tool`) into the project's `.claude/settings.json`; with `remove`, also remove them. Requires the `claude` harness (`RAPID1337`). Other keys and hooks of the file are left untouched, an existing file is backed up as `.bak`, installing twice writes nothing, and `remove` only deletes the handlers it owns (and the file itself when nothing else is left in it). An unreadable `settings.json` is reported with `RAPID1338` and never overwritten. The handlers use Claude Code's exec form, so `rapid` must be on the `PATH` of the machine running Claude Code; `rapid doctor` warns (`RAPID1339`) when hooks are installed and `rapid` is not found.
 - `--json`: Emit `schema_version`, `command`, `harnesses`, `files[]` (`path`, `shortcut`, `harnesses`, `action`) and, for `install` and `list`, `skipped[]`.
@@ -648,6 +649,7 @@ Generated files:
 | Cursor | `.cursor/skills/<name>/SKILL.md` | `/<name>` | https://cursor.com/docs/context/skills |
 | VS Code / Copilot | `.github/prompts/<name>.prompt.md` | `/<name>` | https://code.visualstudio.com/docs/copilot/customization/prompt-files |
 | OpenCode | `.opencode/commands/<name>.md` | `/<name>` | https://opencode.ai/docs/commands |
+| Pi | `.pi/prompts/<name>.md` | `/<name>` | https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md |
 
 Behavior:
 - Shortcuts: `rapid-init`, `rapid-feature`, `rapid-bugfix`, `rapid-refactor`, `rapid-hardening`, `rapid-research`, `rapid-deploy`, `rapid-next`, `rapid-status`, `rapid-approve`. `rapid-approve` sets `disable-model-invocation` where the harness supports it (Claude Code, Cursor); it shows pending human gates and the exact `rapid approve <gate>` command for the person's own terminal.

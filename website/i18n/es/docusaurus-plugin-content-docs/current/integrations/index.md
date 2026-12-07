@@ -49,3 +49,4 @@ Cada guía abre con el flujo principal (shortcuts) y conserva el modo avanzado. 
 4. [**Visual Studio Code**](vscode.md): Integración con GitHub Copilot Chat, extensiones y terminales integradas.
 5. [**Google Antigravity**](antigravity.md): Orquestación multi-agente, subagentes autónomos y sandboxing avanzado.
 6. [**OpenCode**](opencode.md): comandos `/rapid-*`, el `AGENTS.md` compartido y MCP en `opencode.json`.
+7. [**Pi**](pi.md): prompt templates `/rapid-*`, el `AGENTS.md` compartido, MCP en `.pi/mcp.json` y la confianza en el proyecto.

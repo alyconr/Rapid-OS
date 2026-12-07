@@ -10,7 +10,7 @@ from rapid_os.core.paths import RAPID_HOME
 MANAGED_TOML_BEGIN = "# BEGIN RAPID OS MCP"
 MANAGED_TOML_END = "# END RAPID OS MCP"
 
-SUPPORTED_MCP_IDES = ("codex", "claude", "cursor", "vscode", "antigravity", "opencode")
+SUPPORTED_MCP_IDES = ("codex", "claude", "cursor", "vscode", "antigravity", "opencode", "pi")
 
 SUPPORTED_MCP_SCOPES = {
     "codex": ("project", "global"),
@@ -19,6 +19,7 @@ SUPPORTED_MCP_SCOPES = {
     "vscode": ("project",),
     "antigravity": ("global",),
     "opencode": ("project", "global"),
+    "pi": ("project", "global"),
 }
 
 OPENCODE_SCHEMA_URL = "https://opencode.ai/config.json"
@@ -113,6 +114,12 @@ def resolve_mcp_install_target(ide: str, scope: str, current_dir: Path, home_dir
             json_key="mcp.servers",
             jsonc_path=folder / "opencode.jsonc",
         )
+
+    if ide == "pi":
+        # https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md: `mcpServers` in .pi/mcp.json
+        # (read once the person trusts the project) or ~/.pi/agent/mcp.json.
+        path = current_dir / ".pi" / "mcp.json" if scope == "project" else home_dir / ".pi" / "agent" / "mcp.json"
+        return McpInstallTarget(ide=ide, scope=scope, path=path, format="json", json_key="mcpServers")
 
     # Antigravity 2.0, its IDE and its CLI share ~/.gemini/config/mcp_config.json (Google's Developer Knowledge
     # MCP codelab); ~/.gemini/antigravity/mcp_config.json is the old IDE file.
@@ -232,6 +239,9 @@ def render_mcp_install_content(target: McpInstallTarget, mcp_config):
         return render_antigravity_mcp_json(mcp_config)
     if target.ide == "opencode":
         return render_opencode_json(mcp_config)
+    if target.ide == "pi":
+        # stdio servers: `command`, `args`, `env` (Pi's MCP documentation), the shape of Claude's file.
+        return render_claude_desktop_config(mcp_config)
     raise ValueError(f"Unsupported MCP IDE: {target.ide}")
 
 

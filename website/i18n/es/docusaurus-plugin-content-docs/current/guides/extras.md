@@ -46,13 +46,14 @@ Repite `--harness` para varios agentes (`--harness claude --harness codex`), y a
 | Antigravity (`antigravity`) | `~/.gemini/config/skills/ponytail*/SKILL.md` | `antigravity`: MCP en `~/.gemini/config/mcp_config.json` (borra el antiguo `~/.gemini/antigravity/mcp_config.json`) |
 | VS Code / Copilot (`vscode`) | No admitido: VS Code no tiene carpeta de skills de usuario, así que se omite con `RAPID1325` | `copilot-vscode` |
 | OpenCode (`opencode`) | `~/.config/opencode/skills/ponytail*/SKILL.md` | `opencode`: MCP en `~/.config/opencode/opencode.jsonc` bajo `mcp.servers` |
+| Pi (`pi`) | `~/.pi/agent/skills/ponytail*/SKILL.md` | `pi`: MCP en `~/.pi/agent/mcp.json` bajo `mcpServers` |
 
 CodeGraph escribe su propia configuración y es quien conoce los archivos exactos, así que Rapid OS no los toca. `codegraph install --print-config <destino>` muestra lo que escribe para un destino, y `codegraph uninstall` lo quita.
 
 ### Seguridad
 
 - **ponytail**: Rapid OS comprueba la copia incluida contra el SHA-256 de `UPSTREAM.json` antes de escribirla (`RAPID1325` si no coincide). Cada archivo termina con el marcador `<!-- installed by rapid extras: ponytail <commit> -->`. Si ya hay un archivo, Rapid OS guarda un `.bak` antes de reemplazarlo (`RAPID1316` cuando no tenía el marcador, por ejemplo uno del plugin oficial de ponytail). `rapid extras remove ponytail` borra solo los archivos con marcador.
-- **CodeGraph**: la versión está fijada en `templates/extras/codegraph/codegraph.json`, y npm se ejecuta con `--ignore-scripts` (el paquete no tiene scripts de instalación, así que para él no cambia nada y evita que una dependencia comprometida ejecute código). Rapid OS ejecuta `npm` y `codegraph` sin shell. Si `codegraph --version` ya da la versión fijada, se omite npm y solo se ejecuta `codegraph install` (eso funciona también sin npm). Un paso que falla es `RAPID1326`; sin npm es `RAPID906`. En Windows npm no puede reemplazar los archivos de CodeGraph mientras un agente abierto ejecuta su servidor MCP (salida `-4082` o `-4048`): cierra Claude Code, Codex, Cursor, Antigravity y OpenCode y vuelve a ejecutar el comando. Estos son los comandos exactos (`rapid extras install codegraph --dry-run` los imprime para tu selección):
+- **CodeGraph**: la versión está fijada en `templates/extras/codegraph/codegraph.json`, y npm se ejecuta con `--ignore-scripts` (el paquete no tiene scripts de instalación, así que para él no cambia nada y evita que una dependencia comprometida ejecute código). Rapid OS ejecuta `npm` y `codegraph` sin shell. Si `codegraph --version` ya da la versión fijada, se omite npm y solo se ejecuta `codegraph install` (eso funciona también sin npm). Un paso que falla es `RAPID1326`; sin npm es `RAPID906`. En Windows npm no puede reemplazar los archivos de CodeGraph mientras un agente abierto ejecuta su servidor MCP (salida `-4082` o `-4048`): cierra Claude Code, Codex, Cursor, Antigravity, OpenCode y Pi y vuelve a ejecutar el comando. Estos son los comandos exactos (`rapid extras install codegraph --dry-run` los imprime para tu selección):
 
   ```bash
   npm install -g --ignore-scripts @colbymchenry/codegraph@1.6.7

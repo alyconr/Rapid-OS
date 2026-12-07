@@ -32,7 +32,7 @@ class AgentAdapterTests(unittest.TestCase):
 
         self.assertEqual(
             registry.ids(),
-            ("cursor", "claude", "antigravity", "vscode", "codex", "opencode"),
+            ("cursor", "claude", "antigravity", "vscode", "codex", "opencode", "pi"),
         )
 
     def test_adapters_declare_output_files_and_metadata(self):

@@ -23,7 +23,7 @@ from rapid_os.domain.shortcuts import GENERATED_MARKER, SHORTCUT_NAMES
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 GOLDEN = ROOT / "tests" / "golden" / "shortcuts"
-HARNESSES = ("claude", "codex", "antigravity", "cursor", "vscode", "opencode")
+HARNESSES = ("claude", "codex", "antigravity", "cursor", "vscode", "opencode", "pi")
 MODE_SHORTCUTS = ("rapid-feature", "rapid-bugfix", "rapid-refactor", "rapid-hardening", "rapid-research")
 
 

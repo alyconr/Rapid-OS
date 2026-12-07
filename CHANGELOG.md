@@ -16,6 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `rapid approve` refuses under an OpenCode session (`RAPID1310`), and a run started from OpenCode records `opencode` as its harness.
   - `rapid extras install ponytail --harness opencode` writes to `~/.config/opencode/skills/`, and `rapid extras install codegraph --harness opencode` uses CodeGraph's `opencode` target (`~/.config/opencode/opencode.jsonc`); `rapid extras list` checks that file, comments included, for the `codegraph` server.
   - There are no Rapid OS hooks in OpenCode yet.
+- **Pi is a supported harness (`pi`).** Select it in the onboarding (`rapid setup set agents pi`, or option 7 of `rapid init`) or with `--harness pi`.
+  - Its context is the shared `AGENTS.md` (the same header as Codex and OpenCode).
+  - The 10 shortcuts are prompt templates in `.pi/prompts/rapid-*.md` (`~/.pi/agent/prompts/` with `--global`). Pi does not run commands in a template, so, as in Codex, the text asks the agent to run `rapid next --json`; the body ends with `$ARGUMENTS`.
+  - Pi loads the project's `.pi/prompts` and `.pi/mcp.json` only once the person trusts the project (`/trust`); `rapid doctor` says so (`RAPID1456`, INFO).
+  - Pi also lists the skills of `.agents/skills`, so with `codex` or `antigravity` it warns with `RAPID1321`.
+  - `rapid mcp --ide pi` writes `.pi/mcp.json` (or `~/.pi/agent/mcp.json`) under `mcpServers`.
+  - `rapid approve` refuses under a Pi session (`pi`, or Node running `pi-coding-agent`), and a run started from Pi records `pi` as its harness.
+  - `rapid extras install ponytail --harness pi` writes to `~/.pi/agent/skills/`, and `rapid extras install codegraph --harness pi` uses CodeGraph's `pi` target (`~/.pi/agent/mcp.json`).
+  - There are no Rapid OS hooks in Pi yet.
 
 ---
 

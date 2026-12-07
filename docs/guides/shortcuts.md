@@ -1,6 +1,6 @@
 ---
 title: Shortcuts by harness
-description: Install and use the /rapid-<mode> commands in Claude Code, Codex, Cursor, Antigravity, VS Code and OpenCode; the loop they follow, human approval and the most common errors.
+description: Install and use the /rapid-<mode> commands in Claude Code, Codex, Cursor, Antigravity, VS Code, OpenCode and Pi; the loop they follow, human approval and the most common errors.
 ---
 
 # Shortcuts by harness
@@ -61,6 +61,7 @@ rapid shortcuts remove --harness codex                  # removes only what was 
 | `cursor` | `~/.cursor/skills/<name>/SKILL.md` | [Cursor skills](https://cursor.com/docs/context/skills) |
 | `antigravity` | `~/.gemini/config/skills/<name>/SKILL.md` (Antigravity App and IDE; the Antigravity CLI reads `~/.gemini/antigravity-cli/skills/`, which `--global` does not write) | [Antigravity skills](https://antigravity.google/docs/skills) |
 | `opencode` | `~/.config/opencode/commands/<name>.md` | [OpenCode commands](https://opencode.ai/docs/commands) |
+| `pi` | `~/.pi/agent/prompts/<name>.md` | [Pi prompt templates](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md) |
 | `vscode` | **Not supported**: the prompt files documentation only says "Your user data (specific to your VS Code profile)", with no path. | [VS Code prompt files](https://code.visualstudio.com/docs/copilot/customization/prompt-files) |
 
 Requesting `--global` for `vscode` (alone or together with others) gives `RAPID1413` and writes nothing. `rapid setup finish` does the project half by itself when `claude` is among the agents: it installs the hooks in the project and no skills, so each `/rapid-*` shows once. If the same `/rapid-*` ends up both in your user folder and in the project, `rapid shortcuts install` and `rapid doctor` warn with `RAPID1321` and say which side to remove (`rapid shortcuts remove --harness claude` or `rapid shortcuts remove --global --harness claude`). `install.sh` and `install.ps1` offer this step at the end (only if there is an interactive terminal, and never by default).
@@ -90,6 +91,7 @@ Everything comes from the adapters in `rapid_os/adapters/agents/`; each row cite
 | `cursor` (Cursor) | `.cursor/skills/<name>/SKILL.md` | `/rapid-feature <goal>` in the Agent chat | [Cursor skills](https://cursor.com/docs/context/skills) |
 | `vscode` (VS Code / Copilot) | `.github/prompts/<name>.prompt.md` (prompt files) | `/rapid-feature <goal>` in the chat | [VS Code prompt files](https://code.visualstudio.com/docs/copilot/customization/prompt-files) |
 | `opencode` (OpenCode) | `.opencode/commands/<name>.md` (commands) | `/rapid-feature <goal>` | [OpenCode commands](https://opencode.ai/docs/commands) |
+| `pi` (Pi) | `.pi/prompts/<name>.md` (prompt templates; Pi loads them once you trust the project with `/trust`) | `/rapid-feature <goal>` | [Pi prompt templates](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md) |
 
 What each harness does with the shortcut:
 
@@ -97,12 +99,12 @@ What each harness does with the shortcut:
 | :--- | :--- | :--- |
 | `claude` | **Yes**: `` !`rapid setup next --json` `` (or `rapid next --json`) runs before the prompt; if it fails, the skill aborts. | **Only here** (`--hooks`). |
 | `opencode` | **Yes**: the same `` !`…` `` line runs before the prompt is sent. | There are no Rapid OS hooks. |
-| `codex`, `antigravity`, `cursor`, `vscode` | No: the text asks the agent to run the command itself. | There are no Rapid OS hooks. |
+| `codex`, `antigravity`, `cursor`, `vscode`, `pi` | No: the text asks the agent to run the command itself. | There are no Rapid OS hooks. |
 
 Details worth knowing:
 
 - **Codex and Antigravity share `.agents/skills`.** If you select both, each file is written only once.
-- **Codex and OpenCode share `AGENTS.md`.** Both render it with the same header, so selecting both writes it once.
+- **Codex, OpenCode and Pi share `AGENTS.md`.** They render it with the same header, so selecting several writes it once.
 - **Only Claude Code and OpenCode** run the `` !`rapid next --json` `` line before sending the prompt (in Claude Code, if that command fails, the skill aborts, so `rapid` must be on the `PATH`). In the other harnesses the text asks the agent to run `rapid next --json` first.
 - `rapid-approve` carries `disable-model-invocation` in Claude Code and Cursor, which document it: only the person launches it, the agent does not invoke it on its own.
 
@@ -115,6 +117,7 @@ Some tools read more folders than their own, according to their official documen
 | Cursor | `.cursor/skills/`, `.agents/skills/` and, for compatibility, `.claude/skills/` and `.codex/skills/` | [Cursor: skills](https://cursor.com/docs/context/skills) |
 | VS Code / Copilot | `.github/skills/`, `.claude/skills/`, `.agents/skills/` (in addition to the `.github/prompts/` prompt files) | [VS Code: agent skills](https://code.visualstudio.com/docs/copilot/customization/agent-skills) |
 | OpenCode | its commands in `.opencode/commands/`, and as skills `.opencode/skills/` plus, for compatibility, `.claude/skills/` and `.agents/skills/` | [OpenCode: skills](https://opencode.ai/docs/skills) |
+| Pi | its prompt templates in `.pi/prompts/`, and as skills `.pi/skills/` and `.agents/skills/` | [Pi: skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) |
 
 Cursor added Agent Skills in **2.4**; use Cursor 2.4 or newer for `/rapid-*` skills. Cursor 1.1.6 predates that support. Source: [Cursor 2.4 changelog](https://cursor.com/changelog/2-4).
 
@@ -126,6 +129,7 @@ That is why selecting `cursor` or `vscode` **together with** `claude`, `codex` o
 | Codex and/or Antigravity, and maybe Cursor or VS Code | `--harness codex` (or `antigravity`) | `.agents/skills` is read by all four tools; there is no need to add `cursor` or `vscode`. |
 | Claude Code and Codex/Antigravity | `--harness claude --harness codex` | No documented overlap: Claude Code documents `.claude/skills` and Codex `.agents/skills`. |
 | OpenCode with Claude Code or Codex/Antigravity | `--harness opencode` plus the others | OpenCode lists the `/rapid-*` skills of `.claude/skills` or `.agents/skills` to the model besides its own `/rapid-*` commands, and `RAPID1321` says so. Nothing breaks: invoke the command; the skill does the same if the model loads it. |
+| Pi with Codex/Antigravity | `--harness pi` plus the others | Pi lists the `/rapid-*` skills of `.agents/skills` to the model (and offers them as `/skill:rapid-*`) besides its own `/rapid-*` templates, and `RAPID1321` says so. Nothing breaks: invoke the template. |
 | Claude Code and Cursor or VS Code | `--harness claude` | Cursor and VS Code read `.claude/skills`. In them the `` !`rapid next --json` `` line is not documented as executable: the agent must run `rapid next --json` itself. If you prefer each tool's own variant, add `cursor` or `vscode`, knowing the same shortcut will live in two folders. |
 
 ---
