@@ -28,7 +28,6 @@ class McpInstallTarget:
     path: Path
     format: str
     json_key: str | None = None
-    preserve_other_keys: bool = False
 
 
 def resolve_supported_mcp_scopes(ide: str):
@@ -69,7 +68,6 @@ def resolve_mcp_install_target(ide: str, scope: str, current_dir: Path, home_dir
             path=path,
             format="json",
             json_key="mcpServers",
-            preserve_other_keys=scope == "global",
         )
 
     if ide == "cursor":
@@ -204,6 +202,31 @@ def _replace_managed_toml_block(existing_text: str, rendered_block: str):
     return existing_text + "\n\n" + managed_block + "\n"
 
 
+def _merge_json_servers(target: McpInstallTarget, rendered_content):
+    """The existing file with Rapid OS's servers written into it, one by one.
+
+    The other keys of the file and the servers Rapid OS does not generate (`codegraph`, the person's own) stay:
+    only a server with the same id is replaced. A server Rapid OS generated before and no longer generates stays
+    too, because nothing marks it as Rapid OS's; remove it by hand."""
+    if not target.path.exists():
+        return rendered_content
+    try:
+        existing_payload = json.loads(target.path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Cannot safely merge existing JSON at {target.path}: {exc.msg}") from exc
+    if not isinstance(existing_payload, dict):
+        raise ValueError(f"Cannot safely merge existing JSON at {target.path}: root must be an object")
+    existing_servers = existing_payload.get(target.json_key)
+    if existing_servers is None:
+        existing_servers = {}
+    if not isinstance(existing_servers, dict):
+        raise ValueError(
+            f"Cannot safely merge existing JSON at {target.path}: '{target.json_key}' must be an object"
+        )
+    existing_payload[target.json_key] = {**existing_servers, **rendered_content[target.json_key]}
+    return existing_payload
+
+
 def write_mcp_install_target(target: McpInstallTarget, rendered_content):
     target.path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -224,21 +247,7 @@ def write_mcp_install_target(target: McpInstallTarget, rendered_content):
     if target.format != "json":
         raise ValueError(f"Unsupported MCP target format: {target.format}")
 
-    payload = rendered_content
-    if target.path.exists():
-        if target.preserve_other_keys:
-            try:
-                existing_payload = json.loads(target.path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Cannot safely merge existing JSON at {target.path}: {exc.msg}"
-                ) from exc
-            if not isinstance(existing_payload, dict):
-                raise ValueError(
-                    f"Cannot safely merge existing JSON at {target.path}: root must be an object"
-                )
-            existing_payload[target.json_key] = payload[target.json_key]
-            payload = existing_payload
+    payload = _merge_json_servers(target, rendered_content)
 
     safe_write_text(
         target.path,

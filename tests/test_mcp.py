@@ -13,6 +13,7 @@ from rapid_os.adapters.mcp import (
     render_claude_mcp_json,
     render_codex_config_toml,
     render_cursor_mcp_json,
+    render_mcp_install_content,
     render_vscode_mcp_json,
     resolve_mcp_install_target,
     write_mcp_install_target,
@@ -370,6 +371,38 @@ class McpDomainTests(unittest.TestCase):
             self.assertEqual(payload["theme"], "dark")
             self.assertIn("context7", payload["mcpServers"])
             self.assertTrue(list(target.path.parent.glob(".claude.json.*.bak")))
+            self.assertIn("old", payload["mcpServers"])
+
+    def test_write_mcp_install_target_keeps_the_servers_it_does_not_generate(self):
+        # `rapid mcp --scope global` replaced the whole file and dropped the entry `codegraph install` had written.
+        codegraph = {"command": "codegraph", "args": ["serve", "--mcp"]}
+        for ide, scope in (("cursor", "global"), ("antigravity", "global"), ("cursor", "project"), ("vscode", "project")):
+            with self.subTest(ide=ide, scope=scope), workspace_tempdir() as tmp:
+                root = Path(tmp)
+                target = resolve_mcp_install_target(ide, scope, root / "project", root / "home")
+                target.path.parent.mkdir(parents=True, exist_ok=True)
+                target.path.write_text(
+                    json.dumps({"inputs": [], target.json_key: {"codegraph": codegraph, "context7": {"command": "old"}}}),
+                    encoding="utf-8",
+                )
+
+                write_mcp_install_target(target, render_mcp_install_content(target, McpConfig((context7_server(),))))
+
+                payload = json.loads(target.path.read_text(encoding="utf-8"))
+                self.assertEqual(payload["inputs"], [])
+                self.assertEqual(payload[target.json_key]["codegraph"], codegraph)
+                self.assertNotEqual(payload[target.json_key]["context7"]["command"], "old")
+
+    def test_write_mcp_install_target_refuses_a_file_it_cannot_merge(self):
+        with workspace_tempdir() as tmp:
+            root = Path(tmp)
+            target = resolve_mcp_install_target("cursor", "global", root, root / "home")
+            target.path.parent.mkdir(parents=True, exist_ok=True)
+            for content in ("{not json", "[]", '{"mcpServers": []}'):
+                target.path.write_text(content, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    write_mcp_install_target(target, render_cursor_mcp_json(McpConfig((context7_server(),))))
+                self.assertEqual(target.path.read_text(encoding="utf-8"), content)
 
     def test_write_mcp_install_target_preserves_existing_codex_settings(self):
         with workspace_tempdir() as tmp:

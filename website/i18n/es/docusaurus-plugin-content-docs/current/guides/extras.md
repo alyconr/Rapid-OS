@@ -112,7 +112,6 @@ Los runs con workspace aislado trabajan en un worktree junto al proyecto (`<proy
 
 - Solo se incluyen las skills de ponytail, no sus hooks (necesitan Node). Si los quieres, instala en su lugar el plugin oficial de ponytail siguiendo [sus instrucciones](https://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md), y no lo instales también con `rapid extras`, o el agente verá cada skill dos veces.
 - Si eliges a la vez `cursor` y `codex`, Cursor puede mostrar las skills de ponytail dos veces, porque a nivel de usuario lee `~/.agents/skills` (la carpeta de Codex) además de `~/.cursor/skills`. Para Cursor junto con Codex, basta con instalar para `codex`.
-- `rapid mcp --ide <id> --scope global` reemplaza el `mcp.json` entero de Cursor y Antigravity. Ejecútalo **antes** de `rapid extras install codegraph`, o vuelve a ejecutar `codegraph install` después (el archivo anterior queda como `.bak`).
 - En Antigravity, si `~/.gemini/antigravity/mcp_config.json` es un enlace a `~/.gemini/config/mcp_config.json`, CodeGraph 1.6.7 escribe su entrada y después borra la ruta antigua, y la entrada puede perderse con ella. `rapid extras list` comprueba los dos archivos y muestra `missing` para `antigravity` cuando pasa. Ejecuta `codegraph install --print-config antigravity` y añade a mano la entrada `codegraph` que imprime dentro de `mcpServers` en `~/.gemini/config/mcp_config.json`.
 
 Consulta la [referencia de `rapid extras`](../cli.md) y los [límites del producto](../concepts/product-boundaries.md).
