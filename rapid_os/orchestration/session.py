@@ -6,7 +6,9 @@ execution mode, harness identifier, and starting git HEAD commit.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -38,6 +40,9 @@ class Session:
     # The architecture violations the project had when the run started, as (file, rule, import); None = no photo
     # (no architecture rule, or a run that started before the photo existed).
     start_architecture: tuple[tuple[str, str, str], ...] | None = None
+    # Tracked files already modified when the run started, as (path, sha256 of their content; "" if deleted):
+    # they are the run's change only if their content changed since (H-89). None = not recorded.
+    start_modified: tuple[tuple[str, str], ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -55,6 +60,8 @@ class Session:
             payload["start_architecture"] = [
                 {"file": file, "rule": rule, "import": imported} for file, rule, imported in self.start_architecture
             ]
+        if self.start_modified is not None:
+            payload["start_modified"] = [{"path": path, "sha256": digest} for path, digest in self.start_modified]
         return payload
 
     @classmethod
@@ -95,6 +102,15 @@ class Session:
             ):
                 raise ValueError("Session 'start_architecture' must be a list of {file, rule, import} or None.")
             start_architecture = tuple((item["file"], item["rule"], item["import"]) for item in raw_architecture)
+        raw_modified = data.get("start_modified")
+        start_modified: tuple[tuple[str, str], ...] | None = None
+        if raw_modified is not None:
+            if not isinstance(raw_modified, list) or not all(
+                isinstance(item, dict) and all(isinstance(item.get(key), str) for key in ("path", "sha256"))
+                for item in raw_modified
+            ):
+                raise ValueError("Session 'start_modified' must be a list of {path, sha256} or None.")
+            start_modified = tuple((item["path"], item["sha256"]) for item in raw_modified)
         return cls(
             schema_version=schema_version,
             active_run_id=active_run_id,
@@ -104,7 +120,39 @@ class Session:
             start_untracked=start_untracked,
             workspace_path=workspace_path,
             start_architecture=start_architecture,
+            start_modified=start_modified,
         )
+
+
+def content_digest(path: Path | str) -> str:
+    """sha256 of a file's bytes, or "" when it does not exist (deleted)."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return ""
+    except OSError:
+        return "?"  # unreadable: never equal to a recorded digest, so the file counts as changed
+
+
+def resolve_git_modified(cwd: Path | str, start_head: str | None) -> tuple[tuple[str, str], ...] | None:
+    """The tracked files that differ from `start_head` now (staged or not), with the digest of their content.
+
+    Recorded by `rapid start` so that a file the person had already modified is not taken for the run's change
+    (H-89). None when there is no `start_head` or git cannot answer."""
+    if not start_head:
+        return None
+    try:
+        proc = run_git(cwd, "diff", "--name-only", start_head)
+    except Exception:
+        return None
+    if proc.returncode != 0:
+        return None
+    paths = sorted({normalize_path(line) for line in proc.stdout.splitlines()} - {""})
+    return tuple(
+        (path, content_digest(os.path.join(str(cwd), path)))
+        for path in paths
+        if not path.startswith(".rapid-os/") and not is_tool_artifact(path)
+    )
 
 
 def resolve_git_untracked(cwd: Path | str | None = None) -> tuple[str, ...] | None:
@@ -135,9 +183,11 @@ def observed_changes(
     cwd: Path | str,
     start_head: str | None,
     pre_existing_untracked: Iterable[str] = (),
+    pre_existing_modified: Iterable[tuple[str, str]] = (),
 ) -> list[str]:
     """Files the run changed in the project: `git diff` since `start_head` plus the files that
-    are untracked now and were not before, without `.rapid-os/` and without tool artifacts.
+    are untracked now and were not before, without `.rapid-os/` and without tool artifacts. A tracked file that was
+    already modified at the start (`pre_existing_modified`) counts only if its content changed since (H-89).
 
     In a repository without commits `start_head` is None: there is no diff to take, so the
     files in the index plus the untracked ones (minus the ones already untracked at start)
@@ -146,17 +196,19 @@ def observed_changes(
     The one place that decides this, so `rapid start` (which records what was already untracked)
     and `rapid finish` (which subtracts it) agree. Returns [] when git cannot answer.
     """
-    return run_changes(cwd, start_head, pre_existing_untracked) or []
+    return run_changes(cwd, start_head, pre_existing_untracked, pre_existing_modified) or []
 
 
 def run_changes(
     cwd: Path | str,
     start_head: str | None,
     pre_existing_untracked: Iterable[str] = (),
+    pre_existing_modified: Iterable[tuple[str, str]] = (),
 ) -> list[str] | None:
     """`observed_changes`, but None when git cannot answer: an empty list then means the tree is the one the
     run started from (H-70), not that nothing could be read."""
     already = set(pre_existing_untracked)
+    modified_at_start = dict(pre_existing_modified)
     git_args = ("diff", "--name-only", start_head) if start_head else ("ls-files",)
     try:
         proc = run_git(cwd, *git_args)
@@ -169,6 +221,12 @@ def run_changes(
     listed = [normalize_path(line) for line in proc.stdout.splitlines()]
     if not start_head:
         listed = [path for path in listed if path not in already]
+    elif modified_at_start:
+        listed = [
+            path for path in listed
+            if path not in modified_at_start
+            or content_digest(os.path.join(str(cwd), path)) != modified_at_start[path]
+        ]
     for path in listed + [u for u in untracked if u not in already]:
         if (
             path

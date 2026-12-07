@@ -132,6 +132,7 @@ El porcelain recuerda el run activo en `.rapid-os/session.json` (`rapid init` lo
 | `schema_version`, `active_run_id`, `mode`, `harness` | Run activo, modo y harness elegidos |
 | `start_head` | `HEAD` de git al iniciar; `rapid finish` registra los cambios contra él |
 | `start_untracked` (opcional) | Archivos sin seguimiento que ya existían al iniciar; `rapid finish` no se los atribuye al run |
+| `start_modified` (opcional) | Archivos con seguimiento ya modificados al iniciar, como `{path, sha256}` (`""` si se borró); uno es cambio del run solo si su contenido cambió desde entonces |
 | `workspace_path` (opcional) | Worktree aislado creado con `rapid start --worktree` |
 
 `rapid abort` borra el archivo; `rapid validate` lo comprueba contra el `RunRegistry` (`RAPID1304`, `RAPID1305`). Junto a él, `.rapid-os/scratch/` guarda los logs de `rapid check` y el estado de los hooks; ambos son desechables.
