@@ -8,6 +8,7 @@ would otherwise count them as writes.
 from __future__ import annotations
 
 from fnmatch import fnmatchcase
+import hashlib
 
 # Folder names (a whole path segment, never a substring) that tools create and nobody authors.
 TOOL_ARTIFACT_DIRS: frozenset[str] = frozenset(
@@ -31,6 +32,17 @@ TOOL_ARTIFACT_PATTERNS: tuple[str, ...] = (
     *(f"{name}/" for name in sorted(TOOL_ARTIFACT_DIRS)),
     *TOOL_ARTIFACT_FILES,
 )
+
+
+def content_digest(data: bytes) -> str:
+    """sha256 of a file's content, with the line endings of a text file as LF.
+
+    With `core.autocrlf=true` (git for Windows' default) git writes text files with CRLF when it checks them out
+    (`git stash pop`, `git checkout`, `git restore`): the content did not change, so the digest must not (H-76).
+    A file with a NUL byte is binary, as git decides, and keeps its bytes."""
+    if b"\0" not in data[:8000]:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def normalize_path(path: str) -> str:

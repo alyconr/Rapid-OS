@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from rapid_os.core.filesystem import safe_write_text
-from rapid_os.domain.file_changes import is_tool_artifact, normalize_path
+from rapid_os.domain.file_changes import content_digest, is_tool_artifact, normalize_path
 from rapid_os.orchestration.git import run_git
 
 MISSING = "<missing>"  # a tracked file that was deleted
@@ -45,7 +45,7 @@ def working_tree_snapshot(cwd: Path | str) -> dict[str, str] | None:
             continue
         target = root / path
         try:
-            snapshot[path] = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else MISSING
+            snapshot[path] = content_digest(target.read_bytes()) if target.is_file() else MISSING
         except OSError:
             snapshot[path] = MISSING
     return snapshot
