@@ -437,7 +437,7 @@ Query the deterministic next workflow action without mutating state. When a huma
 
 Como `rapid start`, `rapid next` se niega con `RAPID1450` en un worktree enlazado de git que no es el del propio run, y nombra el checkout principal desde el que hay que ejecutarlo.
 
-After `rapid finish` the session still points at the closed run, but `rapid next` does not stop at `done` while the brief has open stories: it returns `author_spec` with the `seed` of the next unchecked story (and a `notes[]` line saying the previous run ended). It returns `done` when there is no brief or no open story.
+`rapid finish` cierra la sesión: cuando el run tiene su veredicto borra `.rapid-os/session.json` y las fotos del árbol del run (`.rapid-os/scratch/trees/<run-id>/`), como hace `rapid abort`. El run, su evidencia y su veredicto quedan en el ledger, y `rapid status` lo muestra como último run. Sin sesión, `rapid finish` y `rapid next` responden sobre el último run cuando lo terminó `rapid finish`: un segundo `rapid finish` devuelve el veredicto guardado, y `rapid check` dice que el run ya terminó (`RAPID1342`). Un run abortado no cuenta. Después de `rapid finish`, `rapid next` no se queda en `done` mientras el brief tenga historias abiertas: devuelve `author_spec` con el `seed` de la siguiente historia sin marcar (y una línea en `notes[]` que dice que el run anterior terminó). Devuelve `done` cuando no hay brief o no quedan historias abiertas.
 
 ```bash
 rapid next [--json]
@@ -574,7 +574,7 @@ Cancel the active run and remove the session file.
 
 El worktree de un run se queda en disco: el mensaje da `git worktree remove "<worktree>"` y avisa de que `--force` borra el trabajo del run que no está integrado (H-83).
 
-Sobre un run que ya terminó (`rapid finish` le dio un veredicto), `rapid abort` no cancela nada: solo limpia la sesión y dice `El run '<run-id>' ya terminó con <veredicto>; solo se limpió la sesión (no se canceló nada)`, con el camino para deshacerlo: `git revert` de sus commits y un run nuevo; ver [Deshacer una aprobación](./guides/undo-approval.md) (H-85).
+Sobre un run que ya terminó (`rapid finish` le dio un veredicto) no queda sesión que abortar desde la 3.3.2, y `rapid abort` responde `RAPID1307`. Con una sesión que dejó una versión anterior, `rapid abort` no cancela nada: solo limpia la sesión y dice `El run '<run-id>' ya terminó con <veredicto>; solo se limpió la sesión (no se canceló nada)`, con el camino para deshacerlo: `git revert` de sus commits y un run nuevo; ver [Deshacer una aprobación](./guides/undo-approval.md) (H-85).
 
 ```bash
 rapid abort [--reason <text>]

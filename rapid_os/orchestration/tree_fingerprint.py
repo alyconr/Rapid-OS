@@ -60,6 +60,13 @@ def _tree_file(rapid_dir: Path | str, run_id: str, tree_digest: str) -> Path:
     return Path(rapid_dir, *TREES_DIR, run_id, f"{tree_digest}.json")
 
 
+def discard_snapshots(rapid_dir: Path | str, run_id: str) -> None:
+    """Remove the run's snapshots: only an open run compares against them (H-35)."""
+    import shutil
+
+    shutil.rmtree(Path(rapid_dir, *TREES_DIR, run_id), ignore_errors=True)
+
+
 def save_snapshot(rapid_dir: Path | str, run_id: str, snapshot: Mapping[str, str]) -> str:
     """Store the map under its digest and return the digest."""
     tree_digest = digest(snapshot)

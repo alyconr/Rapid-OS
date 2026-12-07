@@ -3536,6 +3536,12 @@ def _person_acceptance_lines(run_id: str) -> list[str]:
     return lines
 
 
+def finished_run_session(root, rapid_dir):
+    from rapid_os.orchestration.lifecycle import finished_run_session as last_finished
+
+    return last_finished(root, rapid_dir)
+
+
 def check_command(args):
     """Execute rapid check command."""
     import subprocess
@@ -3568,7 +3574,7 @@ def check_command(args):
             sys.exit(1)
         argv = list(test_cmd)
 
-    session = load_session(PROJECT_RAPID_DIR)
+    session = load_session(PROJECT_RAPID_DIR) or finished_run_session(CURRENT_DIR, PROJECT_RAPID_DIR)
     if not session or not session.active_run_id:
         print("RAPID1307 No active run session found (.rapid-os/session.json).", file=sys.stderr)
         sys.exit(1)
@@ -3794,7 +3800,7 @@ def task_command(args):
         print("RAPID1306 Subcomando de tarea requerido (start, done, skip).", file=sys.stderr)
         sys.exit(1)
 
-    session = load_session(PROJECT_RAPID_DIR)
+    session = load_session(PROJECT_RAPID_DIR) or finished_run_session(CURRENT_DIR, PROJECT_RAPID_DIR)
     if not session or not session.active_run_id:
         print("RAPID1307 No active run session found (.rapid-os/session.json).", file=sys.stderr)
         sys.exit(1)
@@ -5366,7 +5372,7 @@ def finish_command(args):
             result.run_id, result.verdict.value, tick=not getattr(args, "no_tick", False)
         )
     no_baseline = _baseline_waived(result.run_id)
-    command_warning = verification_warning(CURRENT_DIR, PROJECT_RAPID_DIR)
+    command_warning = verification_warning(CURRENT_DIR, PROJECT_RAPID_DIR, result.run_id)
     if command_warning:
         print(f"WARNING {command_warning}", file=sys.stderr)
     reason = unverified_reason(result, CURRENT_DIR)

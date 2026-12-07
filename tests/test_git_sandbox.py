@@ -214,7 +214,9 @@ class OtherOwnerSandboxTests(GitIsolated):
         self.assertEqual(json.loads(done.stdout)["verdict"], "pass")
         from rapid_os.adapters.evidence_registry import EvidenceRegistry
 
-        run_id = json.loads((self.root / ".rapid-os" / "session.json").read_text("utf-8"))["active_run_id"]
+        run_id = json.loads(done.stdout)["run_id"]
+        # `rapid finish` ends the session (H-35): the run stays in the ledger.
+        self.assertFalse((self.root / ".rapid-os" / "session.json").exists())
         paths = [
             p
             for record in EvidenceRegistry(self.root, self.root / ".rapid-os").list(run_id)

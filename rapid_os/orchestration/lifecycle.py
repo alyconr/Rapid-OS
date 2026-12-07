@@ -417,14 +417,16 @@ def mismatch_warning(contract, evidence) -> str | None:
     )
 
 
-def verification_warning(project_root: Path, project_rapid_dir: Path) -> str | None:
-    """The command-mismatch warning of the active run, for `rapid finish` to print."""
+def verification_warning(project_root: Path, project_rapid_dir: Path, run_id: str | None = None) -> str | None:
+    """The command-mismatch warning of `run_id` (default: the active run), for `rapid finish` to print."""
     try:
-        sess = load_session(project_rapid_dir)
-        if not sess or not sess.active_run_id:
+        if run_id is None:
+            sess = load_session(project_rapid_dir)
+            run_id = sess.active_run_id if sess else None
+        if not run_id:
             return None
-        contract = RunRegistry(project_root, project_rapid_dir).get_contract(sess.active_run_id)
-        evidence = EvidenceRegistry(project_root, project_rapid_dir).list(sess.active_run_id)
+        contract = RunRegistry(project_root, project_rapid_dir).get_contract(run_id)
+        evidence = EvidenceRegistry(project_root, project_rapid_dir).list(run_id)
         if _accepted_command_change(evidence):
             return None  # the person accepted it, and the reason is in the evidence
         return mismatch_warning(contract, evidence)
@@ -984,7 +986,7 @@ def execute_next(
     templates_dir: Path | None = None,
 ) -> tuple[int, NextAction]:
     """Execute porcelain `rapid next` workflow."""
-    sess = load_session(project_rapid_dir)
+    sess = load_session(project_rapid_dir) or finished_run_session(project_root, project_rapid_dir)
     cfg = config_file or (project_rapid_dir / "config.json")
     project_cfg = load_project_config(cfg)
     test_cmd = project_cfg.get("test_command")
@@ -1059,8 +1061,8 @@ def execute_next(
         if warning:
             action = replace(action, notes=(*action.notes, warning))
     if action.kind == ActionKind.DONE:
-        # The session still points at the run that ended: the next thing is the next open story of
-        # the brief (the same `author_spec` + `seed` a project without a session gets).
+        # The last run ended: the next thing is the next open story of the brief (the same `author_spec` + `seed`
+        # a project without runs gets).
         offered = _author_spec_action("feature", _playbook("feature", project_rapid_dir, templates_dir, config_file),
                                       project_root, project_rapid_dir, templates_dir)
         if offered.seed:
@@ -1089,7 +1091,7 @@ def execute_finish(
 
     Returns (exit_code, EvaluationVerdict | NextAction | error_message).
     """
-    sess = load_session(project_rapid_dir)
+    sess = load_session(project_rapid_dir) or finished_run_session(project_root, project_rapid_dir)
     if not sess or not sess.active_run_id:
         return 1, "RAPID1307 No active run session found (.rapid-os/session.json)."
 
@@ -1256,6 +1258,7 @@ def execute_finish(
         reason="Run successfully finished by rapid finish",
     )
     report = eval_reg.evaluate_run(run_id, write=True)
+    end_session(project_rapid_dir, run_id)
 
     exit_code = 0 if report.verdict in (EvaluationVerdict.PASS, EvaluationVerdict.PASS_WITH_WAIVERS) else 1
     return exit_code, report
@@ -1985,6 +1988,39 @@ def execute_attach(
     return 0, f"Attached '{relative}' as evidence {evidence.id}{suffix}."
 
 
+def finished_run_session(project_root: Path, project_rapid_dir: Path) -> Session | None:
+    """With no session, the last run when `rapid finish` ended it: `finish` again returns its verdict and `next`
+    says it is done (or offers the next story), as when the session still pointed at it (H-35). None for a run
+    that was aborted or never finished, and when there are no runs."""
+    from rapid_os.orchestration.check import _run_mode
+    from rapid_os.orchestration.progress import last_run_id
+
+    run_reg = RunRegistry(project_root, project_rapid_dir)
+    run_id = last_run_id(run_reg, project_rapid_dir)
+    if not run_id:
+        return None
+    try:
+        contract = run_reg.get_contract(run_id)
+        if run_reg.get_state(run_id).status != RunStatus.FINISHED:
+            return None
+        if not EvalRegistry(project_root, project_rapid_dir).list_reports(run_id):
+            return None
+    except Exception:
+        return None
+    return Session(
+        active_run_id=run_id,
+        mode=_run_mode(project_root, project_rapid_dir, contract) or "feature",
+        harness=contract.harness,
+    )
+
+
+def end_session(project_rapid_dir: Path, run_id: str) -> None:
+    """The run ended: `.rapid-os/session.json` and its tree snapshots go (H-35, H-75). The run, its evidence and its
+    verdict stay in the ledger; `rapid status` shows it as the last run."""
+    clear_session(project_rapid_dir)
+    tree_fingerprint.discard_snapshots(project_rapid_dir, run_id)
+
+
 def execute_abort(
     project_root: Path,
     project_rapid_dir: Path,
@@ -2008,10 +2044,10 @@ def execute_abort(
                 reason=reason or "Aborted by rapid abort",
             )
     except Exception as exc:
-        clear_session(project_rapid_dir)
+        end_session(project_rapid_dir, run_id)
         return 1, f"Error aborting run '{run_id}': {exc}"
 
-    clear_session(project_rapid_dir)
+    end_session(project_rapid_dir, run_id)
     if was_terminal:
         # H-85: the run had already ended; abort cancelled nothing and must not say it did.
         try:
