@@ -154,6 +154,20 @@ class SecurityTests(unittest.TestCase):
         baseline = (TEMPLATES / "security" / "baseline.md").read_text(encoding="utf-8")
         self.assertIn("OWASP MASVS", render_security_standard(baseline, archetype="mvp", stack_id=["ios-swift"], ai=False))
 
+    def test_every_package_resolved_is_audited_with_a_pinned_osv_scanner(self):
+        # 3.3 only checked that the lockfiles were committed; OSV-Scanner 2.7.1 reads Package.resolved (SwiftURL).
+        text = render_ci_workflow(self.TEMPLATE, archetype="mvp", language="swift", dirs=["mobile"])
+        self.assertIn("osv-scanner_linux_amd64", text)
+        self.assertIn("sha256sum -c", text)
+        self.assertIn('"$RUNNER_TEMP/osv-scanner" scan source "${args[@]}"', text)
+        self.assertIn("find . -name Package.resolved -not -path '*/.build/*' -not -path '*/checkouts/*'", text)
+        self.assertIn('if [ "$status" -eq 128 ]', text)  # no packages is not a failure
+        self.assertIn("OSV no tiene ecosistema de CocoaPods", text)  # the pods are still reviewed by hand
+        self.assertIn("Falta Podfile.lock", text)  # and the lockfiles must still be committed
+        dart = (TEMPLATES / "ci" / "dart-security.yml").read_text(encoding="utf-8")
+        install = re.search(r"curl -sSfL .*\n.*sha256sum -c -", text).group(0)
+        self.assertIn(install, dart)  # the same pinned binary as Dart
+
 
 class MacosTests(Project):
     def test_the_note_is_only_for_an_ios_stack_off_macos(self):

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **The Swift security workflow audits `Package.resolved`.** In 3.3 it only checked that `Package.resolved` and `Podfile.lock` were committed. Its `dependencies` job now also runs OSV-Scanner 2.7.1 (the same binary and checksum as the Dart workflow) over every `Package.resolved` of the app's folder, so a dependency with a known advisory (`SwiftURL` ecosystem) fails the job. OSV has no CocoaPods ecosystem: the pods of `Podfile.lock` are still reviewed by hand, and the job summary says so. Run `rapid setup ci --regenerate` to get the new workflow.
+
 ### Fixed
 
 - **`rapid mcp --ide antigravity` wrote a file Antigravity no longer uses.** It wrote `~/.gemini/antigravity/mcp_config.json`; Antigravity 2.0, its IDE and its CLI share `~/.gemini/config/mcp_config.json`, which is also where CodeGraph registers itself. `rapid mcp` now writes there, merged server by server. If the old file is still there, it says so and leaves it untouched: copy any server you want to keep.
