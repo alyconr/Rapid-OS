@@ -8,6 +8,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.3.2] - 2026-12-06
+
+Patch release of 3.3 (git tag `v3.3.2`, version `3.3.2`): five fixes for known issues of 3.2 and 3.3. Two of them could give a false PASS (H-87, H-89). The installers, the README and the installation docs now point to `v3.3.2`.
+
+### Upgrading from 3.3.1
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.3.2`. Nothing changes in existing projects, and no command needs to be run again.
+- A run started with an earlier version keeps working. It has no `start_modified` record, so files that were already modified when it started still count as its change (H-89). Start a new run to get the fix.
+- After a run started with an earlier version ends, `rapid finish` deletes its `session.json` too.
+- A tree snapshot saved before this version may report a file with CRLF line endings once more: run the test check again (H-76).
+
+### Known issues
+- The known issues of 3.3.1 still apply, except these, which this release fixes:
+  - `rapid finish` does not clean up the session (H-35, H-75);
+  - the tree fingerprint counts git's LF to CRLF conversion (H-76);
+  - `gate.tests` passes in a worktree with the integration tests skipped (H-87);
+  - a run's change includes files already modified when it started (H-89);
+  - `rapid mcp --scope global` drops the `codegraph` entry.
+
 ### Fixed
 
 - **`rapid finish` did not clean up the session (H-35, H-75).** After the verdict, `.rapid-os/session.json` kept pointing at the ended run and its tree snapshots stayed in `.rapid-os/scratch/trees/<run-id>/`. `rapid finish` now deletes both once the run has its verdict, and `rapid abort` deletes the snapshots too. The run, its evidence and its verdict stay in the ledger. Nothing else changes for the person: with no session, a second `rapid finish` returns the stored verdict, `rapid next` says `done` or offers the next story of the brief, `rapid check` answers `RAPID1342`, and `rapid status` shows the run as the last one. On a run that already ended, `rapid abort` now answers `RAPID1307`: there is no session to clear.
