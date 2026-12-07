@@ -43,7 +43,7 @@ Cada servidor se escribe como `{"type": "local", "command": [...], "environment"
 ## Límites
 
 - **Todavía no hay hooks de Rapid OS.** Nada impide que el agente escriba en `.rapid-os/` o que se detenga a mitad de un run; consulta [qué garantiza cada harness](https://github.com/alyconr/Rapid-OS#harness-guarantees).
-- **Extras.** `rapid extras install ponytail --harness opencode` escribe los skills en `~/.config/opencode/skills/`. CodeGraph no tiene destino para OpenCode, así que `rapid extras` lo omite para OpenCode.
+- **Extras.** `rapid extras install ponytail --harness opencode` escribe los skills en `~/.config/opencode/skills/`, y `rapid extras install codegraph --harness opencode` ejecuta `codegraph install --target=opencode`, que registra el servidor MCP en `~/.config/opencode/opencode.jsonc` bajo `mcp.servers` ([guía de extras](../guides/extras.md)). Si después ejecutas `rapid mcp --ide opencode --scope global` y no hay un `opencode.json`, Rapid OS deja ese `opencode.jsonc` como está e imprime el bloque para pegarlo.
 - El perfil de capacidades `opencode` incluido es conservador, como los demás: `rapid harness show opencode`.
 
 ## Modo avanzado (comandos v3)

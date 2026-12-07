@@ -78,7 +78,8 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(pin.package, "@colbymchenry/codegraph")
         self.assertEqual(
             dict(pin.targets),
-            {"claude": "claude", "codex": "codex", "cursor": "cursor", "antigravity": "antigravity", "vscode": "copilot-vscode"},
+            {"claude": "claude", "codex": "codex", "cursor": "cursor", "antigravity": "antigravity", "vscode": "copilot-vscode",
+             "opencode": "opencode"},
         )
 
     def test_the_guides_show_the_pinned_version(self):

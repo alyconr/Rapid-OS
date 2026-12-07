@@ -86,6 +86,40 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(found[0].shortcuts, ("rapid-next",))
 
 
+class CodegraphTests(unittest.TestCase):
+    def test_codegraph_installs_with_its_opencode_target(self):
+        pin = extras.load_codegraph_pin(TEMPLATES)
+        self.assertEqual(extras.codegraph_targets(pin, ["opencode"]), (("opencode",), ()))
+
+    def test_registered_reads_the_jsonc_file_codegraph_writes(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home, ".config", "opencode")
+            folder.mkdir(parents=True)
+            self.assertFalse(extras.codegraph_registered(Path(home), "opencode"))
+            (folder / "opencode.jsonc").write_text(
+                '{\n  // added by codegraph\n  "$schema": "https://opencode.ai/config.json",\n'
+                '  "mcp": { "servers": { "codegraph": { "type": "local", "command": ["codegraph", "serve", "--mcp"], }, }, },\n'
+                '  /* a "quoted // thing" */ "x": "a // b"\n}\n',
+                encoding="utf-8",
+            )
+            self.assertTrue(extras.codegraph_registered(Path(home), "opencode"))
+
+    def test_registered_reads_opencode_json_and_ignores_a_top_level_entry(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home, ".config", "opencode")
+            folder.mkdir(parents=True)
+            (folder / "opencode.json").write_text(json.dumps({"mcpServers": {"codegraph": {}}}), encoding="utf-8")
+            self.assertFalse(extras.codegraph_registered(Path(home), "opencode"))
+            (folder / "opencode.json").write_text(json.dumps({"mcp": {"servers": {"codegraph": {}}}}), encoding="utf-8")
+            self.assertTrue(extras.codegraph_registered(Path(home), "opencode"))
+
+    def test_strip_jsonc_keeps_strings(self):
+        self.assertEqual(
+            json.loads(extras.strip_jsonc('{"a": "http://x//y", /* c */ "b": [1, 2,], // end\n}')),
+            {"a": "http://x//y", "b": [1, 2]},
+        )
+
+
 class OverlapTests(unittest.TestCase):
     def test_opencode_with_claude_or_codex_warns(self):
         for other, folder in (("claude", ".claude/skills"), ("codex", ".agents/skills")):

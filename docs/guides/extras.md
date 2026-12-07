@@ -45,13 +45,14 @@ Repeat `--harness` for several agents (`--harness claude --harness codex`), and 
 | Cursor (`cursor`) | `~/.cursor/skills/ponytail*/SKILL.md` | `cursor`: MCP in `~/.cursor/mcp.json` |
 | Antigravity (`antigravity`) | `~/.gemini/config/skills/ponytail*/SKILL.md` | `antigravity`: MCP in `~/.gemini/config/mcp_config.json` (it removes the old `~/.gemini/antigravity/mcp_config.json`) |
 | VS Code / Copilot (`vscode`) | Not supported: VS Code has no user-level skills folder, so it is skipped with `RAPID1325` | `copilot-vscode` |
+| OpenCode (`opencode`) | `~/.config/opencode/skills/ponytail*/SKILL.md` | `opencode`: MCP in `~/.config/opencode/opencode.jsonc` under `mcp.servers` |
 
 CodeGraph writes its own configuration and is the one that knows the exact files, so Rapid OS does not touch them. `codegraph install --print-config <target>` shows what it writes for one target, and `codegraph uninstall` removes it.
 
 ### Safety
 
 - **ponytail**: Rapid OS checks the bundled copy against the SHA-256 in `UPSTREAM.json` before writing it (`RAPID1325` if it does not match). Each file ends with the marker `<!-- installed by rapid extras: ponytail <commit> -->`. If a file is already there, Rapid OS keeps a `.bak` before replacing it (`RAPID1316` when it lacked the marker, for example one from ponytail's own plugin). `rapid extras remove ponytail` deletes only files with the marker.
-- **CodeGraph**: the version is pinned in `templates/extras/codegraph/codegraph.json`, and npm runs with `--ignore-scripts` (the package has no install scripts, so this changes nothing for it and keeps a compromised dependency from running code). Rapid OS runs `npm` and `codegraph` without a shell. When `codegraph --version` already reports the pinned version, npm is skipped and only `codegraph install` runs (that also works without npm). A step that fails is `RAPID1326`; without npm it is `RAPID906`. On Windows npm cannot replace CodeGraph's files while an open agent runs its MCP server (exit `-4082` or `-4048`): close Claude Code, Codex, Cursor and Antigravity and run the command again. These are the exact commands (`rapid extras install codegraph --dry-run` prints them for your selection):
+- **CodeGraph**: the version is pinned in `templates/extras/codegraph/codegraph.json`, and npm runs with `--ignore-scripts` (the package has no install scripts, so this changes nothing for it and keeps a compromised dependency from running code). Rapid OS runs `npm` and `codegraph` without a shell. When `codegraph --version` already reports the pinned version, npm is skipped and only `codegraph install` runs (that also works without npm). A step that fails is `RAPID1326`; without npm it is `RAPID906`. On Windows npm cannot replace CodeGraph's files while an open agent runs its MCP server (exit `-4082` or `-4048`): close Claude Code, Codex, Cursor, Antigravity and OpenCode and run the command again. These are the exact commands (`rapid extras install codegraph --dry-run` prints them for your selection):
 
   ```bash
   npm install -g --ignore-scripts @colbymchenry/codegraph@1.6.7
@@ -64,7 +65,7 @@ CodeGraph writes its own configuration and is the one that knows the exact files
 
 - **Prompt hooks.** For Claude Code and Codex it adds a hook that runs `codegraph` on each prompt you send. Codex does not run a new hook until you trust it: open Codex, run `/hooks` and approve the CodeGraph hook.
 - **Telemetry.** CodeGraph sends anonymous usage data by default and says so when it installs. To turn it off, run `codegraph telemetry off`, or set `CODEGRAPH_TELEMETRY=0` in your environment.
-- **Updating with agents open.** A running agent keeps the CodeGraph MCP server open. On Windows, npm cannot replace its files then and leaves `EPERM` warnings and leftover folders under the global `node_modules`. Close Claude Code, Codex, Cursor and Antigravity before you run `rapid extras install codegraph` again, and run it once more if you see `EPERM`.
+- **Updating with agents open.** A running agent keeps the CodeGraph MCP server open. On Windows, npm cannot replace its files then and leaves `EPERM` warnings and leftover folders under the global `node_modules`. Close Claude Code, Codex, Cursor, Antigravity and OpenCode before you run `rapid extras install codegraph` again, and run it once more if you see `EPERM`.
 
 ## 2. Use them in a project
 

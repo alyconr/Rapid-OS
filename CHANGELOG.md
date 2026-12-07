@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - OpenCode also lists the skills of `.claude/skills` and `.agents/skills` to the model, so with `claude`, `codex` or `antigravity` it warns with `RAPID1321`.
   - `rapid mcp --ide opencode` writes `opencode.json` (or `~/.config/opencode/opencode.json`) under `mcp.servers`, merged server by server. It does not rewrite an `opencode.jsonc`: it prints the block to paste.
   - `rapid approve` refuses under an OpenCode session (`RAPID1310`), and a run started from OpenCode records `opencode` as its harness.
-  - `rapid extras install ponytail --harness opencode` writes to `~/.config/opencode/skills/`; CodeGraph has no OpenCode target.
+  - `rapid extras install ponytail --harness opencode` writes to `~/.config/opencode/skills/`, and `rapid extras install codegraph --harness opencode` uses CodeGraph's `opencode` target (`~/.config/opencode/opencode.jsonc`); `rapid extras list` checks that file, comments included, for the `codegraph` server.
   - There are no Rapid OS hooks in OpenCode yet.
 
 ---
