@@ -14,24 +14,24 @@ If you installed Rapid OS with the official script in `$HOME/.rapid-os`:
 ### Windows (PowerShell)
 Run the official installer again. It detects the existing directory and updates the Git tags:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.2/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.ps1 | iex
 ```
 
 Or update manually from the installation directory:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.3.2
+git -C "$HOME\.rapid-os" checkout --detach v3.4.0
 ```
 
 ### Linux and macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.2/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.sh | bash
 ```
 
 Or update manually:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.3.2
+git -C "$HOME/.rapid-os" checkout --detach v3.4.0
 ```
 
 ## 2. Upgrade with `pip`
@@ -43,7 +43,7 @@ If Rapid OS is installed in a virtual environment:
 source .venv/bin/activate  # or .venv\Scripts\Activate.ps1 on Windows
 
 # Upgrade from the desired tag
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.3.2
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.4.0
 ```
 
 ## 3. Upgrade a development installation
@@ -96,7 +96,7 @@ See the [Rapid OS v3.1.1 release notes](../release-v3.1.1.md) for details and kn
 
 ## 6. From 3.1 to 3.2
 
-1. Reinstall with the official installer from the tag `v3.3.2` (section 1) and check that `rapid --version` says `Rapid OS 3.3.2`.
+1. Reinstall with the official installer from the tag `v3.4.0` (section 1) and check that `rapid --version` says `Rapid OS 3.4.0`.
 2. In each project, run `rapid doctor` and follow what it reports. A project initialized with 3.1 has no archetype recorded: start with `rapid setup set archetype <mvp|corporate> --refresh`, which brings `security.md` and `coding-rules.md` up to date (`RAPID1421`).
 3. Then:
    ```bash
@@ -112,9 +112,20 @@ The 3.2.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 7. From 3.2 to 3.3
 
-1. Reinstall with the official installer from the tag `v3.3.2` (section 1) and check that `rapid --version` says `Rapid OS 3.3.2`.
+1. Reinstall with the official installer from the tag `v3.4.0` (section 1) and check that `rapid --version` says `Rapid OS 3.4.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way): `/rapid-deploy` now prepares store releases and says that it never publishes to the stores.
 3. Projects without a mobile app need nothing else.
 4. A mobile project that used the `generic` stack can now choose a mobile topology and stack: run `/rapid-init` again, or `rapid setup set topology <mobile-only|mobile-backend|mobile-baas|web-mobile-backend|web-mobile-baas>` and `rapid setup set stack <expo|flutter|android-kotlin|ios-swift> --component mobile`, and answer what `rapid setup` asks next until `rapid setup finish`. Then run `rapid setup ci --regenerate` to get the Dart or Swift security workflow. With an app and other code, each component gets its own folder (`mobile/`, `backend/`, `frontend/` or `web/`); see [Mobile apps](../guides/mobile.md).
 
 The 3.3.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.3 brings and the known issues, the 3.3.1 entry adds the `web-mobile-baas` topology, and the 3.3.2 entry lists the fixes that close five of the known issues of 3.2 and 3.3.
+
+## 8. From 3.3 to 3.4
+
+1. Reinstall with the official installer from the tag `v3.4.0` (section 1) and check that `rapid --version` says `Rapid OS 3.4.0`.
+2. Run `rapid shortcuts install` again (with `--global` if you installed them that way): `/rapid-init` now checks the recommended option and the alternative online before you decide, and records it with `rapid setup research`.
+3. Nothing else is needed for the onboarding: a `setup.json` written by 3.3 loads as it is.
+4. A project with a Swift app: run `rapid setup ci --regenerate` to get the dependency audit (OSV-Scanner over `Package.resolved`).
+5. A project that deploys with GitLab CI/CD to AWS, Azure or GCP: run `rapid deploy scaffold` in a deploy run. An existing pipeline is not overwritten; the keyless one goes beside it as `.new`. Fill `gitlab_project_path` in the tfvars, run `terraform apply` to create the OIDC trust, set the CI/CD variables the pipeline header lists, and delete the long-lived cloud keys from GitLab. Jenkins keeps its credential store until the plan says `ci_auth: oidc`; see [Deploy mode](../guides/modes/deploy.md).
+6. If you used `rapid mcp --ide antigravity`, run it again: it now writes `~/.gemini/config/mcp_config.json`.
+
+The 3.4.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.4 brings and the known issues.
