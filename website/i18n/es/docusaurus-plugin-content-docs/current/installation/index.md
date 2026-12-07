@@ -43,7 +43,7 @@ python -m venv .venv
 source .venv/bin/activate  # En Windows: .venv\Scripts\Activate.ps1
 
 # Instalar desde el repositorio o paquete
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.3.1
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.3.2
 ```
 
 ---
@@ -59,7 +59,7 @@ Desde 3.2.0 los instaladores también pueden instalar, solo si respondes `s`, la
 ## Diferencia entre versión Estable y Desarrollo
 
 :::info Canales de instalación
-- **Versión Estable (`v3.3.1`):** Pinned al tag oficial [`v3.3.1`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.3.1). Recomendada para producción y equipos de desarrollo.
+- **Versión Estable (`v3.3.2`):** Pinned al tag oficial [`v3.3.2`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.3.2). Recomendada para producción y equipos de desarrollo.
 - **Versión de Desarrollo (`main`):** Obtenida mediante checkout de la rama `main` en desarrollo activo. Contiene las últimas características antes de su empaquetado formal.
 :::
 
