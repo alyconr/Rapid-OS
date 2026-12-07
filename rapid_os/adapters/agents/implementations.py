@@ -204,7 +204,7 @@ class CodexAdapter(AgentAdapter):
 
 
 def render_agents_md(context: str) -> str:
-    """AGENTS.md is read by Codex and OpenCode: one neutral header, so selecting both writes the same file."""
+    """AGENTS.md is read by Codex, OpenCode and Pi: one neutral header, so selecting several writes the same file."""
     return (
         "# RAPID OS - PROJECT INSTRUCTIONS\n"
         "# SOURCE OF TRUTH FOR AI AGENTS.\n\n"
@@ -246,6 +246,45 @@ class OpenCodeAdapter(AgentAdapter):
         return outputs
 
 
+PI_DOCS = "https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs"
+
+
+class PiAdapter(AgentAdapter):
+    id = "pi"
+    name = "Pi"
+    # Prompt templates: .pi/prompts/<name>.md, invoked with /<name>; the global ones in ~/.pi/agent/prompts/.
+    # Project prompts load only once the person trusts the project (/trust).
+    # https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md
+    skills_root = (".pi", "prompts")
+    global_skills_root = (".pi", "agent", "prompts")
+    global_docs_url = f"{PI_DOCS}/prompt-templates.md"
+    # Skills (ponytail): ~/.pi/agent/skills/<id>/SKILL.md. https://github.com/earendil-works/pi (README)
+    global_skill_folder = (".pi", "agent", "skills")
+    metadata = {"activation": "Project root AGENTS.md"}
+    outputs = (
+        AgentOutput(Path("AGENTS.md"), "Generado: AGENTS.md"),
+    )
+
+    def render(self, context: str) -> Mapping[Path, str]:
+        return {Path("AGENTS.md"): render_agents_md(context)}
+
+    def shortcut_outputs(
+        self, shortcuts: Sequence[ShortcutTemplate]
+    ) -> Mapping[Path, str]:
+        # Pi does not run commands in a template, and its documentation does not say what happens to the
+        # arguments of a template without a placeholder: the body ends with $ARGUMENTS ("all arguments joined
+        # with spaces"), empty when there are none.
+        outputs = {}
+        for template in shortcuts:
+            frontmatter = [("description", yaml_string(template.description))]
+            if template.argument_hint:
+                frontmatter.append(("argument-hint", yaml_string(template.argument_hint)))
+            body = template.render_body(context_step(template, inline=False))
+            body = body.rstrip("\n") + "\n\nLo que escribió la persona al invocar este comando: $ARGUMENTS\n"
+            outputs[Path(".pi") / "prompts" / f"{template.name}.md"] = document(frontmatter, body)
+        return outputs
+
+
 SUPPORTED_AGENT_ADAPTERS = (
     CursorAdapter,
     ClaudeAdapter,
@@ -253,4 +292,5 @@ SUPPORTED_AGENT_ADAPTERS = (
     VSCodeAdapter,
     CodexAdapter,
     OpenCodeAdapter,
+    PiAdapter,
 )

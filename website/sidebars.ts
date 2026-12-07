@@ -105,6 +105,7 @@ const sidebars: SidebarsConfig = {
         'integrations/vscode',
         'integrations/antigravity',
         'integrations/opencode',
+        'integrations/pi',
       ],
     },
     {

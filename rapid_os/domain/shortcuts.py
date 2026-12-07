@@ -132,6 +132,7 @@ HARNESS_FOLDERS: Mapping[str, str] = {
     "cursor": ".cursor/skills",
     "vscode": ".github/prompts",
     "opencode": ".opencode/commands",
+    "pi": ".pi/prompts",
 }
 
 # Folders each tool reads, according to its official documentation (same table as the
@@ -143,15 +144,20 @@ HARNESS_FOLDERS: Mapping[str, str] = {
 #            .github/prompts, https://code.visualstudio.com/docs/copilot/customization/prompt-files
 #   OpenCode: https://opencode.ai/docs/commands (.opencode/commands) and https://opencode.ai/docs/skills
 #            (.opencode/skills; for compatibility .claude/skills and .agents/skills)
+#   Pi:      https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md
+#            (.pi/skills and the Agent Skills folder .agents/skills; .claude/skills is not listed)
 TOOL_READ_FOLDERS: Mapping[str, tuple[str, ...]] = {
     "cursor": (".cursor/skills", ".agents/skills", ".claude/skills", ".codex/skills"),
     "vscode": (".github/skills", ".claude/skills", ".agents/skills", ".github/prompts"),
     "opencode": (".opencode/commands", ".claude/skills", ".agents/skills"),
+    "pi": (".pi/prompts", ".agents/skills"),
 }
 
-TOOL_LABELS: Mapping[str, str] = {"cursor": "Cursor", "vscode": "VS Code / Copilot", "opencode": "OpenCode"}
+TOOL_LABELS: Mapping[str, str] = {
+    "cursor": "Cursor", "vscode": "VS Code / Copilot", "opencode": "OpenCode", "pi": "Pi",
+}
 # Readers whose own shortcuts are commands and see the other folders as skills the model loads on its own.
-COMMAND_READERS = frozenset({"opencode"})
+COMMAND_READERS = frozenset({"opencode", "pi"})
 OVERLAP_CODE = "RAPID1321"
 OVERLAP_DOC_URL = "https://alyconr.github.io/Rapid-OS/guides/shortcuts#si-combinas-harnesses"
 
@@ -160,7 +166,7 @@ OVERLAP_DOC_URL = "https://alyconr.github.io/Rapid-OS/guides/shortcuts#si-combin
 class FolderOverlap:
     """The same /rapid-* left in two folders that one tool reads."""
 
-    reader: str  # cursor | vscode | opencode
+    reader: str  # cursor | vscode | opencode | pi
     harnesses: tuple[str, ...]  # the reader's own harness first, then the overlapping ones
     folders: tuple[str, ...]
     existing: bool = False  # found already installed in the project, not just implied by the selection
@@ -207,12 +213,12 @@ class FolderOverlap:
 
 def _installed_shortcut_names(folder: Path) -> set[str]:
     """/rapid-* names installed in a folder: `<name>/SKILL.md`, `<name>.prompt.md` (VS Code) or `<name>.md`
-    (OpenCode commands)."""
+    (OpenCode commands, Pi prompt templates)."""
     if not folder.exists():
         return set()
-    if folder.name == "prompts":
+    if folder.name == "prompts" and folder.parent.name == ".github":
         return {path.name.removesuffix(".prompt.md") for path in folder.glob("rapid-*.prompt.md")}
-    if folder.name == "commands":
+    if folder.name in ("commands", "prompts"):
         return {path.stem for path in folder.glob("rapid-*.md")}
     return {path.parent.name for path in folder.glob("rapid-*/SKILL.md")}
 

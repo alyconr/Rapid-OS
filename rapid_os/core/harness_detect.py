@@ -42,7 +42,7 @@ def detect_harness(
        - CLAUDE_CODE_CHILD_SESSION == "1" -> 'claude' (Claude Code official documentation:
          exported to Bash tool commands and hooks; see https://code.claude.com/docs/en/env-vars)
     3b. The process tree (source 'ancestry', H-82): the nearest ancestor that is a recognised agent
-       harness (core/ancestry.py: Claude Code, Codex, OpenCode). A run Codex started once ended up as 'cursor'.
+       harness (core/ancestry.py: Claude Code, Codex, OpenCode, Pi). A run Codex started once ended up as 'cursor'.
        `ancestry` is the tree to look at (a result or a function returning it); None reads this process's.
     4. Project config 'default_harness' from .rapid-os/config.json
     4b. Project config 'tools' naming exactly one supported harness (source 'config_tools')

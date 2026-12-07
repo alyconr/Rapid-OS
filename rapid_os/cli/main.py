@@ -255,6 +255,8 @@ def parse_agent_selection(agent_sel):
         "codex": "codex",
         "6": "opencode",
         "opencode": "opencode",
+        "7": "pi",
+        "pi": "pi",
     }
     parts = [part.strip().lower() for part in agent_sel.split(",")]
     for part in parts:
@@ -320,6 +322,10 @@ def confirm_scan_suggestions(scan, suggestions, stack_override=None):
         response = "n"
     return response != "n"
 
+
+# Pi reads the project's .pi/prompts, .pi/mcp.json and .pi/extensions only after the person trusts the project
+# (https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md).
+PI_TRUST_CODE = "RAPID1456"
 
 INIT_DOCS_PENDING_MESSAGE = "Completa la documentación con /rapid-init o rapid setup next"
 
@@ -632,6 +638,7 @@ def init_project(args):
         print(" 4) VS Code / Copilot (INSTRUCTIONS.md)")
         print(" 5) Codex (AGENTS.md)")
         print(" 6) OpenCode (AGENTS.md)")
+        print(" 7) Pi (AGENTS.md)")
         agent_sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--agents <lista>")
         selected_tools = parse_agent_selection(agent_sel)
 
@@ -1769,6 +1776,19 @@ def doctor_command(args):
 
         for duplicate in detect_scope_duplicates(Path.home(), CURRENT_DIR, DEFAULT_AGENT_REGISTRY.ids(), TEMPLATES_DIR):
             diagnostics.append(Diagnostic(WARNING, "RAPID1321", duplicate.message.removeprefix("RAPID1321 ")))
+
+        pi_protected = [p for p in (".pi/prompts", ".pi/mcp.json", ".pi/extensions") if (CURRENT_DIR / p).exists()]
+        if "pi" in chosen_agents and pi_protected:
+            diagnostics.append(
+                Diagnostic(
+                    INFO,
+                    PI_TRUST_CODE,
+                    f"Pi loads {', '.join(pi_protected)} only once you trust this project; until then the /rapid-* "
+                    "prompts (and the project MCP servers) do not show up in Pi.",
+                    CURRENT_DIR / ".pi",
+                    hint="Open Pi in this folder and run /trust (the decision is saved in ~/.pi/agent/trust.json).",
+                )
+            )
 
         from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
 
@@ -4559,7 +4579,7 @@ def _harness_resolution_text(loaded_cfg):
     chosen = f"Agents chosen in 'tools': {', '.join(tools)}. " if tools else ""
     return (
         f"{chosen}The harness of a command is resolved in this order: --harness, RAPID_HARNESS, the Claude Code "
-        "marker (CLAUDE_CODE_CHILD_SESSION), the agent among the parent processes (Claude Code, Codex, OpenCode), "
+        "marker (CLAUDE_CODE_CHILD_SESSION), the agent among the parent processes (Claude Code, Codex, OpenCode, Pi), "
         "default_harness, a single entry in 'tools'; with several in 'tools' and nothing else to decide, the first "
         "of 'tools' (RAPID1300); cursor only when 'tools' is empty"
     )
@@ -6346,7 +6366,7 @@ def create_parser():
     )
     context.add_argument("action", choices=["compile"], nargs="?", help="Optional explicit 'compile' action.")
     context.add_argument("--mode", default="general", help="Task mode: feature, bugfix, refactor, hardening, research, deploy, or general.")
-    context.add_argument("--harness", help="Target harness identifier (e.g. codex, claude, cursor, vscode, antigravity, opencode).")
+    context.add_argument("--harness", help="Target harness identifier (e.g. codex, claude, cursor, vscode, antigravity, opencode, pi).")
     context.add_argument("--objective", help="Task objective for relevance ranking.")
     context.add_argument("--max-chars", type=int, help="Maximum character budget for compiled Markdown.")
     context.add_argument("--constraint", action="append", help="Explicit task constraint (repeatable).")

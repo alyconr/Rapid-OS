@@ -45,3 +45,4 @@ Each guide starts with the main shortcut workflow and retains the advanced mode.
 4. [**Visual Studio Code**](vscode.md): GitHub Copilot Chat, extensions, and integrated terminals.
 5. [**Google Antigravity**](antigravity.md): Multi-agent orchestration, autonomous subagents, and advanced sandboxing.
 6. [**OpenCode**](opencode.md): `/rapid-*` commands, the shared `AGENTS.md` and MCP in `opencode.json`.
+7. [**Pi**](pi.md): `/rapid-*` prompt templates, the shared `AGENTS.md`, MCP in `.pi/mcp.json` and project trust.

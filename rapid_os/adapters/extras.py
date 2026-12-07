@@ -313,6 +313,7 @@ def codegraph_registered(home: Path, harness_id: str) -> bool | None:
         "claude": home / ".claude.json",
         "codex": home / ".codex" / "config.toml",
         "cursor": home / ".cursor" / "mcp.json",
+        "pi": home / ".pi" / "agent" / "mcp.json",  # `codegraph install --print-config pi`
     }
     path = files.get(harness_id)
     if path is None:
@@ -364,7 +365,7 @@ def strip_jsonc(text: str) -> str:
 # libuv's EBUSY and EPERM: on Windows npm cannot replace files that a running process holds open.
 _WINDOWS_LOCKED_CODES = (-4082, -4048)
 LOCKED_FILES_HINT = (
-    "An open agent (Claude Code, Codex, Cursor, Antigravity, OpenCode) runs the CodeGraph MCP server and locks its files: "
+    "An open agent (Claude Code, Codex, Cursor, Antigravity, OpenCode, Pi) runs the CodeGraph MCP server and locks its files: "
     "close them and run the command again."
 )
 
