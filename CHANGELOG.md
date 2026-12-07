@@ -8,6 +8,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.4.0] - 2026-12-07
+
+Minor release (git tag `v3.4.0`, version `3.4.0`). The installers, the README and the installation docs now point to `v3.4.0`. This is what 3.4 brings:
+
+- **The onboarding checks before the person decides (H-37).** For each stack, service and data access option, the agent checks the recommended option and the alternative in their official sources before the person chooses. It records each check with `rapid setup research`, and `tech-stack.md` says what was checked, where and when. The catalog says when it was last checked.
+- **Keyless CI for GitLab and Jenkins.** GitLab pipelines deploy to AWS, Azure and GCP with OIDC tokens, and Jenkins can do the same (`ci_auth: oidc`) or keep its credential store.
+- **Swift dependencies are audited.** OSV-Scanner reads `Package.resolved`.
+- **`rapid mcp --ide antigravity`** writes the file Antigravity reads today.
+
+### Upgrading from 3.3.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.4.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way): `/rapid-init` now checks the options online before you decide.
+- A `setup.json` written by 3.3 loads as it is. The `## Verificación` section appears in `tech-stack.md` when it is next written; `rapid setup research` adds it to a finished project.
+- A project with a Swift app: run `rapid setup ci --regenerate` to get the dependency audit.
+- A project that deploys with GitLab CI/CD to AWS, Azure or GCP: `rapid deploy scaffold` now writes a different pipeline (an existing file is left as it is, with the new one beside it as `.new`). Fill `gitlab_project_path` in the tfvars, run `terraform apply` to create the OIDC trust, set the CI/CD variables the pipeline header lists, and then delete the long-lived cloud keys from GitLab.
+- A Jenkins plan keeps using the credential store until you set `ci_auth: oidc`; a `corporate` plan with Jenkins on a cloud now needs `ci_auth` (`RAPID1445`).
+- If you used `rapid mcp --ide antigravity`, run it again: it now writes `~/.gemini/config/mcp_config.json`. The old file is left untouched.
+- See [Upgrade](docs/installation/upgrade.md), section 8.
+
+### Known issues
+- The known issues of 3.3.2 still apply, except these, which this release closes:
+  - research during onboarding (H-37);
+  - keyless CI (OIDC/WIF) wired for GitHub Actions only;
+  - nothing audits the Swift dependencies.
+- OSV has no CocoaPods ecosystem: the pods of `Podfile.lock` are still reviewed by hand.
+- The online checks are only as good as the agent's web access: without it, the agent says so and the decision rests on the catalog, marked `sin verificar`.
+- Jenkins OIDC needs the OpenID Connect Provider plugin, and the cloud must reach the Jenkins issuer (or the keys it publishes).
+- Cloudflare deployments still use an API token.
+
 ### Added
 
 - **Jenkins can deploy to AWS, Azure and GCP without keys.** A deploy plan with `ci: jenkins` on `aws`, `azure` or `gcp` takes `ci_auth`: `oidc` binds a short-lived token per build from the Jenkins OpenID Connect Provider plugin, and `store` (the default, as before) reads long-lived keys from the Jenkins credential store. The Terraform modules take `jenkins_issuer_url` and `jenkins_subject` and trust that job: an IAM OIDC provider and a statement on the deployer role, a federated credential on Azure, and a `jenkins` Workload Identity provider on GCP. A `corporate` plan with Jenkins needs `ci_auth: oidc`, or `store` with a `ci_auth_reason` (`RAPID1445`). `rapid deploy verify` checks a Jenkins `oidc` pipeline for long-lived keys too, and `rapid deploy scaffold` notes what each choice leaves to the person. A plan without `ci_auth` renders and digests as before.

@@ -16,24 +16,24 @@ Si instalaste Rapid OS mediante el script oficial en `$HOME/.rapid-os`:
 ### En Windows (PowerShell)
 Vuelve a ejecutar el instalador oficial. El script detectará la carpeta existente y actualizará las etiquetas de Git:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.2/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.ps1 | iex
 ```
 
 O de forma manual desde el directorio de instalación:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.3.2
+git -C "$HOME\.rapid-os" checkout --detach v3.4.0
 ```
 
 ### En Linux y macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.3.2/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.sh | bash
 ```
 
 O de forma manual:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.3.2
+git -C "$HOME/.rapid-os" checkout --detach v3.4.0
 ```
 
 ---
@@ -47,7 +47,7 @@ Si instalaste Rapid OS dentro de un entorno virtual:
 source .venv/bin/activate  # O en Windows: .venv\Scripts\Activate.ps1
 
 # Actualizar el paquete desde el tag deseado
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.3.2
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.4.0
 ```
 
 ---
@@ -106,7 +106,7 @@ Detalles y límites conocidos en las [notas de la release v3.1.1](../release-v3.
 
 ## 6. De 3.1 a 3.2
 
-1. Reinstala con el instalador oficial desde el tag `v3.3.2` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.3.2`.
+1. Reinstala con el instalador oficial desde el tag `v3.4.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.4.0`.
 2. En cada proyecto, ejecuta `rapid doctor` y sigue lo que informe. Un proyecto inicializado con 3.1 no tiene arquetipo registrado: empieza por `rapid setup set archetype <mvp|corporate> --refresh`, que pone al día `security.md` y `coding-rules.md` (`RAPID1421`).
 3. Después:
    ```bash
@@ -122,9 +122,20 @@ La entrada 3.2.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 
 ## 7. De 3.2 a 3.3
 
-1. Reinstala con el instalador oficial desde el tag `v3.3.2` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.3.2`.
+1. Reinstala con el instalador oficial desde el tag `v3.4.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.4.0`.
 2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así): `/rapid-deploy` ahora prepara publicaciones en las tiendas y dice que nunca publica en ellas.
 3. Los proyectos sin app móvil no necesitan nada más.
 4. Un proyecto móvil que usaba el stack `generic` ya puede elegir una topología y un stack móviles: ejecuta de nuevo `/rapid-init`, o `rapid setup set topology <mobile-only|mobile-backend|mobile-baas|web-mobile-backend|web-mobile-baas>` y `rapid setup set stack <expo|flutter|android-kotlin|ios-swift> --component mobile`, y responde lo que `rapid setup` pregunte después hasta `rapid setup finish`. Luego ejecuta `rapid setup ci --regenerate` para obtener el workflow de seguridad de Dart o de Swift. Con una app y más código, cada componente va en su propia carpeta (`mobile/`, `backend/`, `frontend/` o `web/`); ver [Apps móviles](../guides/mobile.md).
 
 La entrada 3.3.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) cuenta qué trae 3.3 y los problemas conocidos, la entrada 3.3.1 añade la topología `web-mobile-baas`, y la entrada 3.3.2 lista los arreglos que cierran cinco de los problemas conocidos de 3.2 y 3.3.
+
+## 8. De 3.3 a 3.4
+
+1. Reinstala con el instalador oficial desde el tag `v3.4.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.4.0`.
+2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así): `/rapid-init` ahora comprueba en línea la opción recomendada y la alternativa antes de que decidas, y lo registra con `rapid setup research`.
+3. El onboarding no necesita nada más: un `setup.json` escrito por 3.3 se carga tal cual.
+4. Un proyecto con app Swift: ejecuta `rapid setup ci --regenerate` para tener la auditoría de dependencias (OSV-Scanner sobre `Package.resolved`).
+5. Un proyecto que despliega con GitLab CI/CD en AWS, Azure o GCP: ejecuta `rapid deploy scaffold` en un run de deploy. Un pipeline existente no se sobrescribe; el nuevo, sin claves, queda al lado como `.new`. Rellena `gitlab_project_path` en los tfvars, ejecuta `terraform apply` para crear la confianza OIDC, define las variables de CI/CD que lista la cabecera del pipeline y borra de GitLab las claves de larga duración de la nube. Jenkins sigue con su almacén de credenciales hasta que el plan diga `ci_auth: oidc`; ver [Modo deploy](../guides/modes/deploy.md).
+6. Si usaste `rapid mcp --ide antigravity`, ejecútalo de nuevo: ahora escribe `~/.gemini/config/mcp_config.json`.
+
+La entrada 3.4.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) cuenta qué trae 3.4 y los problemas conocidos.
