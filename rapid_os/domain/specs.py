@@ -938,6 +938,11 @@ def render_deploy_plan_section(plan: "DeployPlan | None") -> str:
         f"- CI/CD: {render_text(plan.ci)}",
         f"- Environments: {render_text(', '.join(plan.environments))}",
     ]
+    # Only when set: the spec of a plan without them renders, and digests, as before.
+    if plan.ci_auth:
+        lines.append(f"- CI auth: {render_text(plan.ci_auth)}")
+    if plan.ci_auth_reason:
+        lines.append(f"- CI auth reason: {render_text(plan.ci_auth_reason)}")
     if plan.registry:
         lines.append(f"- Registry: {render_text(plan.registry)}")
     if plan.cost:

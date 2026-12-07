@@ -286,16 +286,34 @@ data "aws_iam_openid_connect_provider" "gitlab" {
   url   = local.gitlab_url
 }
 
+# Despliegue desde Jenkins sin claves (plugin OpenID Connect Provider), solo para el job de jenkins_subject. AWS lee
+# las claves públicas del emisor: Jenkins debe ser accesible por HTTPS o publicarlas en un emisor alternativo.
+resource "aws_iam_openid_connect_provider" "jenkins" {
+  count          = var.jenkins_subject != "" && var.create_jenkins_oidc_provider ? 1 : 0
+  url            = local.jenkins_issuer
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+data "aws_iam_openid_connect_provider" "jenkins" {
+  count = var.jenkins_subject != "" && !var.create_jenkins_oidc_provider ? 1 : 0
+  url   = local.jenkins_issuer
+}
+
 locals {
-  ci_enabled  = var.github_repository != "" || var.gitlab_project_path != ""
-  gitlab_url  = trimsuffix(var.gitlab_url, "/")
-  gitlab_host = trimprefix(local.gitlab_url, "https://")
+  ci_enabled     = var.github_repository != "" || var.gitlab_project_path != "" || var.jenkins_subject != ""
+  gitlab_url     = trimsuffix(var.gitlab_url, "/")
+  gitlab_host    = trimprefix(local.gitlab_url, "https://")
+  jenkins_issuer = trimsuffix(var.jenkins_issuer_url, "/")
+  jenkins_host   = trimprefix(local.jenkins_issuer, "https://")
 
   github_oidc_arn = var.github_repository == "" ? "" : (
     var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   )
   gitlab_oidc_arn = var.gitlab_project_path == "" ? "" : (
     var.create_gitlab_oidc_provider ? aws_iam_openid_connect_provider.gitlab[0].arn : data.aws_iam_openid_connect_provider.gitlab[0].arn
+  )
+  jenkins_oidc_arn = var.jenkins_subject == "" ? "" : (
+    var.create_jenkins_oidc_provider ? aws_iam_openid_connect_provider.jenkins[0].arn : data.aws_iam_openid_connect_provider.jenkins[0].arn
   )
 }
 
@@ -338,6 +356,26 @@ data "aws_iam_policy_document" "deployer_assume" {
         test     = "StringEquals"
         variable = "${local.gitlab_host}:sub"
         values   = ["project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.jenkins_subject == "" ? [] : [1]
+    content {
+      actions = ["sts:AssumeRoleWithWebIdentity"]
+      principals {
+        type        = "Federated"
+        identifiers = [local.jenkins_oidc_arn]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "${local.jenkins_host}:aud"
+        values   = ["sts.amazonaws.com"]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "${local.jenkins_host}:sub"
+        values   = [var.jenkins_subject]
       }
     }
   }

@@ -2,10 +2,20 @@
 // tras una aprobación manual (input). La infraestructura (infra/terraform) la aplica la persona con
 // terraform plan/apply: este pipeline no la cambia.
 //
+// if oidc
+// Sin claves: el plugin OpenID Connect Provider emite un token por build y la CLI de AWS lo cambia por
+// credenciales temporales del rol de despliegue que crea infra/terraform (jenkins_issuer_url, jenkins_subject).
+// AWS lee las claves públicas del emisor: Jenkins debe servirlo por HTTPS accesible desde AWS, o publicarlas en
+// un emisor alternativo. El agente necesita docker, aws y jq. Credenciales en Manage Jenkins > Credentials:
+//   oidc-staging, oidc-production: OpenID Connect id token as file, con audiencia sts.amazonaws.com.
+//   aws-role-arn-staging, aws-role-arn-production: Secret text con el output deployer_role_arn de ese entorno.
+// endif
+// if store
 // El agente necesita docker, aws y jq. Credenciales en Manage Jenkins > Credentials:
 //   aws-deployer-staging, aws-deployer-production: Username with password (access key id / secret) de un
 //   usuario con permisos solo sobre ECR y ECS de ese entorno. Con el plugin AWS Credentials, o un agente en
 //   AWS con un rol de instancia, sustituye withCredentials por ese mecanismo.
+// endif
 pipeline {
   agent any
   options {
@@ -34,9 +44,16 @@ pipeline {
 
 def deploy(String target) {
   withEnv(["NAME=<<APP_NAME>>-${target}"]) {
+    // if oidc
+    // Con AWS_ROLE_ARN y el archivo del token, la CLI de AWS asume el rol (AssumeRoleWithWebIdentity).
+    withCredentials([file(credentialsId: "oidc-${target}", variable: 'AWS_WEB_IDENTITY_TOKEN_FILE'),
+                     string(credentialsId: "aws-role-arn-${target}", variable: 'AWS_ROLE_ARN')]) {
+    // endif
+    // if store
     withCredentials([usernamePassword(credentialsId: "aws-deployer-${target}",
                                       usernameVariable: 'AWS_ACCESS_KEY_ID',
                                       passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+    // endif
       sh '''
         set -eu
         registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"

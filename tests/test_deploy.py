@@ -53,6 +53,42 @@ def spec(mode=SpecMode.DEPLOY, deploy_plan=None, **extra) -> SpecRevision:
 
 
 class DeployPlanTests(unittest.TestCase):
+    def test_ci_auth_chooses_how_jenkins_reaches_the_cloud(self):
+        keyless = plan(ci="jenkins", platform="aws", ci_auth="OIDC")
+        self.assertEqual(keyless.ci_auth, "oidc")
+        self.assertTrue(keyless.keyless)
+        self.assertEqual(DeployPlan.from_dict(keyless.to_dict()), keyless)
+        self.assertIsNone(deploy_plan_error(keyless.to_dict(), TEMPLATES))
+        self.assertFalse(plan(ci="jenkins").keyless)
+        self.assertTrue(plan(ci="gitlab-ci").keyless)
+        # Without the fields the plan, and so the spec digest, is the same as before 3.4.
+        self.assertNotIn("ci_auth", plan(ci="jenkins").to_dict())
+        self.assertNotIn("ci_auth_reason", plan(ci="jenkins").to_dict())
+        with self.assertRaises(ValueError):
+            plan(ci="jenkins", ci_auth="vault")
+
+        for changes, needle in (
+            ({"ci": "github-actions", "ci_auth": "oidc"}, "solo se usa con ci 'jenkins'"),
+            ({"ci": "jenkins", "platform": "cloudflare", "iac": "native", "ci_auth": "oidc"}, "solo se usa con ci"),
+            ({"ci": "jenkins", "ci_auth": "oidc", "ci_auth_reason": "x"}, "ci_auth_reason solo se usa"),
+        ):
+            with self.subTest(changes=changes):
+                self.assertIn(needle, deploy_plan_error(plan(**changes).to_dict(), TEMPLATES))
+
+    def test_corporate_jenkins_is_keyless_or_says_why(self):
+        corporate = {"profile": "corporate", "ci": "jenkins"}
+        for changes, ok in (({}, False), ({"ci_auth": "store"}, False), ({"ci_auth": "oidc"}, True),
+                            ({"ci_auth": "store", "ci_auth_reason": "Jenkins está en una red sin salida"}, True)):
+            with self.subTest(changes=changes):
+                error = deploy_plan_error(plan(**corporate, **changes).to_dict(), TEMPLATES)
+                if ok:
+                    self.assertIsNone(error)
+                else:
+                    self.assertIn("RAPID1445", error)
+                    self.assertIn("ci_auth 'oidc'", error)
+        # An MVP may keep the credential store without a reason.
+        self.assertIsNone(deploy_plan_error(plan(ci="jenkins", ci_auth="store").to_dict(), TEMPLATES))
+
     def test_a_valid_plan_round_trips(self):
         original = plan(code_facts=[{"fact": "Puerto 8000", "source": "app.py:3"}], cost="paid")
         self.assertEqual(DeployPlan.from_dict(original.to_dict()), original)
@@ -380,6 +416,45 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
                         self.assertIn(needle, text)
                     for needle in absent:
                         self.assertNotIn(needle, text)
+
+    def test_jenkins_renders_oidc_or_the_credential_store(self):
+        for platform in TERRAFORM_PLATFORMS:
+            for ci_auth in ("oidc", "store", ""):
+                with self.subTest(platform=platform, ci_auth=ci_auth), tempfile.TemporaryDirectory() as tmp:
+                    run = DeployRun("run-1", plan(platform=platform, ci="jenkins", ci_auth=ci_auth), Path(tmp), Path(tmp))
+                    result = scaffold(run, TEMPLATES)
+                    pipeline = (Path(tmp) / "Jenkinsfile").read_text(encoding="utf-8")
+                    tfvars = (Path(tmp) / "infra" / "terraform" / "production.tfvars").read_text(encoding="utf-8")
+                    self.assertNotRegex(pipeline, r"(?m)^\s*//\s*(if|endif)\b")
+                    self.assertNotRegex(tfvars, r"(?m)^#\s*(if|endif)\b")
+                    self.assertEqual(deploy_checks.missing_production_approval("jenkins", pipeline), [])
+                    notes = " ".join(result["notes"])
+                    if ci_auth == "oidc":
+                        self.assertIn('file(credentialsId: "oidc-${target}"', pipeline)
+                        self.assertEqual(deploy_checks.static_cloud_credentials(pipeline), [])
+                        self.assertIn('jenkins_subject    = "<<JENKINS_SUBJECT>>"', tfvars)
+                        self.assertIn("OpenID Connect Provider", notes)
+                    else:
+                        self.assertNotIn("oidc-", pipeline)
+                        self.assertTrue(deploy_checks.static_cloud_credentials(pipeline))
+                        self.assertNotIn("jenkins_", tfvars)
+                        self.assertIn("claves de larga duración", notes)
+            with self.subTest(platform=platform, module="trust"):
+                main = (DEPLOY / "terraform" / platform / "main.tf").read_text(encoding="utf-8")
+                self.assertIn('variable "jenkins_subject"',
+                              (DEPLOY / "terraform" / platform / "variables.tf").read_text(encoding="utf-8"))
+                self.assertIn("var.jenkins_subject", main)
+
+    def test_verify_checks_a_keyless_jenkins_pipeline(self):
+        checks = {}
+        for ci_auth in ("oidc", "store"):
+            with tempfile.TemporaryDirectory() as tmp:
+                run = DeployRun("run-1", plan(ci="jenkins", ci_auth=ci_auth), Path(tmp), Path(tmp))
+                scaffold(run, TEMPLATES)
+                checks[ci_auth] = {item["check"]: item["status"]
+                                   for item in verify(run, TEMPLATES, which=lambda _name: None)["checks"]}
+        self.assertEqual(checks["oidc"]["CI sin claves de larga duración"], "PASS")
+        self.assertNotIn("CI sin claves de larga duración", checks["store"])
 
     def test_a_gitlab_pipeline_with_static_keys_fails_verify(self):
         run = self.run_for(plan(ci="gitlab-ci"))

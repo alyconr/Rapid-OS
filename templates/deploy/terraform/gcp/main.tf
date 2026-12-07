@@ -180,7 +180,7 @@ resource "google_redis_instance" "cache" {
 # Despliegue sin claves desde el CI del plan (Workload Identity Federation): solo ese repositorio de GitHub o ese
 # proyecto de GitLab, su rama protegida y el entorno de este módulo.
 locals {
-  ci_enabled = var.github_repository != "" || var.gitlab_project_path != ""
+  ci_enabled = var.github_repository != "" || var.gitlab_project_path != "" || var.jenkins_subject != ""
   gitlab_url = trimsuffix(var.gitlab_url, "/")
 }
 
@@ -223,10 +223,25 @@ resource "google_iam_workload_identity_pool_provider" "gitlab" {
   }
 }
 
+# Jenkins (plugin OpenID Connect Provider): solo el job de jenkins_subject. La credencial de Jenkins pide la audiencia
+# por defecto del proveedor (el output jenkins_token_audience).
+resource "google_iam_workload_identity_pool_provider" "jenkins" {
+  count                              = var.jenkins_subject == "" ? 0 : 1
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github[0].workload_identity_pool_id
+  workload_identity_pool_provider_id = "jenkins"
+  attribute_mapping = {
+    "google.subject" = "assertion.sub"
+  }
+  attribute_condition = "assertion.sub == '${var.jenkins_subject}'"
+  oidc {
+    issuer_uri = trimsuffix(var.jenkins_issuer_url, "/")
+  }
+}
+
 resource "google_service_account" "deployer" {
   count        = local.ci_enabled ? 1 : 0
   account_id   = substr("deploy-${local.name}", 0, 30)
-  display_name = "Despliegue de ${local.name} desde ${var.gitlab_project_path != "" ? "GitLab CI/CD" : "GitHub Actions"}"
+  display_name = "Despliegue de ${local.name} desde el CI"
 }
 
 resource "google_service_account_iam_member" "deployer_wif" {
@@ -241,6 +256,13 @@ resource "google_service_account_iam_member" "deployer_wif_gitlab" {
   service_account_id = google_service_account.deployer[0].name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/attribute.project_path/${var.gitlab_project_path}"
+}
+
+resource "google_service_account_iam_member" "deployer_wif_jenkins" {
+  count              = var.jenkins_subject == "" ? 0 : 1
+  service_account_id = google_service_account.deployer[0].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.github[0].name}/subject/${var.jenkins_subject}"
 }
 
 resource "google_project_iam_member" "deployer" {

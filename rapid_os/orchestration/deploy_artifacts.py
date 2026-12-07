@@ -32,8 +32,6 @@ TOOL_MISSING_CODE = "RAPID1448"
 
 # Platforms with a generated pipeline (the other platforms deploy with their own git integration).
 CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare", "eas", "fastlane")
-# The CI systems whose cloud pipelines are keyless (OIDC): verify fails on a long-lived cloud key in them.
-KEYLESS_CI = ("github-actions", "gitlab-ci")
 # The mobile stacks with a Fastfile template (an Expo app goes to EAS, or gets its native folders first).
 FASTLANE_STACKS = ("flutter", "android-kotlin", "ios-swift")
 # Where Gradle reads the release signing of each stack (relative to the app's folder).
@@ -182,6 +180,14 @@ def needs_image(plan: DeployPlan) -> bool:
     )
 
 
+def ci_regions(plan: DeployPlan) -> frozenset[str]:
+    """The regions of the cloud CI templates and the tfvars: the CI system and, for Jenkins, how it authenticates
+    (`oidc` or `store`; `store` without ci_auth, as before 3.4)."""
+    if plan.ci == "jenkins":
+        return frozenset({plan.ci, plan.ci_auth or "store"})
+    return frozenset({plan.ci})
+
+
 def scaffold_items(
     plan: DeployPlan, templates_dir: Path, language: str | None, app_folder: str = "", stack: str | None = None
 ) -> tuple[list[ScaffoldItem], list[str]]:
@@ -211,7 +217,7 @@ def scaffold_items(
         for environment in plan.environments:
             # Each CI system has its own keyless identity: the tfvars only ask for the plan's.
             items.append(ScaffoldItem(tf_dir / "environment.tfvars", f"{TERRAFORM_DIR}/{environment}.tfvars",
-                                      {"<<ENVIRONMENT>>": environment}, regions=frozenset({plan.ci})))
+                                      {"<<ENVIRONMENT>>": environment}, regions=ci_regions(plan)))
     target = ci_target(plan)
     if target:
         source = deploy_dir / "ci" / plan.ci.replace("-", "_") / f"{plan.platform}{CI_TEMPLATE_SUFFIX[plan.ci]}"
@@ -229,7 +235,20 @@ def scaffold_items(
                 elif plan.ci == "jenkins":
                     notes.append(f"Crea en Jenkins un pipeline con Script Path {target}.")
             else:
-                items.append(ScaffoldItem(source, target))
+                items.append(ScaffoldItem(source, target, regions=ci_regions(plan)))
+                if plan.ci == "jenkins" and plan.platform in TERRAFORM_PLATFORMS and plan.ci_auth == "oidc":
+                    notes.append(
+                        "Lo hace la persona en Jenkins: instalar el plugin OpenID Connect Provider, comprobar que la "
+                        "nube puede leer su emisor (HTTPS accesible o un emisor alternativo), crear las credenciales "
+                        "que lista la cabecera del Jenkinsfile y rellenar jenkins_issuer_url y jenkins_subject (la "
+                        "claim sub del job) en cada .tfvars."
+                    )
+                elif plan.ci == "jenkins" and plan.platform in TERRAFORM_PLATFORMS:
+                    notes.append(
+                        "El Jenkinsfile lee claves de larga duración del almacén de credenciales de Jenkins "
+                        "(ci_auth store): dales permisos solo sobre ese entorno, rótalas y dilo en la entrega. Con el "
+                        "plugin OpenID Connect Provider y un emisor que la nube pueda leer, usa ci_auth oidc."
+                    )
         else:
             notes.append(
                 f"No hay plantilla de {plan.ci} para {plan.platform}: escribe el pipeline a partir de la guía "
@@ -415,7 +434,7 @@ def verify(
     elif ci_file and "production" in plan.environments and ci_file in texts:
         checks.append(_check("aprobación manual de producción",
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))
-    if ci_file in texts and plan.platform in TERRAFORM_PLATFORMS and plan.ci in KEYLESS_CI:
+    if ci_file in texts and plan.platform in TERRAFORM_PLATFORMS and plan.keyless:
         checks.append(_check("CI sin claves de larga duración", [
             f"{ci_file} {problem}" for problem in deploy_checks.static_cloud_credentials(texts[ci_file])
         ]))

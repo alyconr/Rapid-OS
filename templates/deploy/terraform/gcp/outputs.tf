@@ -7,8 +7,13 @@ output "image_repository" {
 }
 
 output "workload_identity_provider" {
-  description = "GitHub Actions: secreto GCP_WORKLOAD_IDENTITY_PROVIDER. GitLab CI/CD: variable GCP_WORKLOAD_IDENTITY_PROVIDER."
-  value       = try(concat(google_iam_workload_identity_pool_provider.github[*].name, google_iam_workload_identity_pool_provider.gitlab[*].name)[0], null)
+  description = "GitHub Actions: secreto GCP_WORKLOAD_IDENTITY_PROVIDER. GitLab CI/CD: variable GCP_WORKLOAD_IDENTITY_PROVIDER. Jenkins: credencial gcp-workload-identity-provider-<entorno>."
+  value       = try(concat(google_iam_workload_identity_pool_provider.github[*].name, google_iam_workload_identity_pool_provider.gitlab[*].name, google_iam_workload_identity_pool_provider.jenkins[*].name)[0], null)
+}
+
+output "jenkins_token_audience" {
+  description = "Jenkins: la audiencia de la credencial OpenID Connect id token as file (oidc-<entorno>)."
+  value       = var.jenkins_subject == "" ? null : "https://iam.googleapis.com/${google_iam_workload_identity_pool_provider.jenkins[0].name}"
 }
 
 output "deployer_service_account" {
