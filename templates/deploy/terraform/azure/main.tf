@@ -191,7 +191,7 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
 # el sub; staging y producción se separan con la rama protegida, las variables con alcance por entorno y el entorno
 # protegido production).
 locals {
-  ci_enabled = var.github_repository != "" || var.gitlab_project_path != ""
+  ci_enabled = var.github_repository != "" || var.gitlab_project_path != "" || var.jenkins_subject != ""
 }
 
 resource "azurerm_user_assigned_identity" "deployer" {
@@ -217,6 +217,16 @@ resource "azurerm_federated_identity_credential" "gitlab" {
   audience                  = ["api://AzureADTokenExchange"]
   issuer                    = trimsuffix(var.gitlab_url, "/")
   subject                   = "project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}"
+}
+
+# Jenkins (plugin OpenID Connect Provider): Azure exige que el sub coincida exactamente y lee las claves del emisor.
+resource "azurerm_federated_identity_credential" "jenkins" {
+  count                     = var.jenkins_subject == "" ? 0 : 1
+  name                      = "jenkins-${var.environment}"
+  user_assigned_identity_id = azurerm_user_assigned_identity.deployer[0].id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = trimsuffix(var.jenkins_issuer_url, "/")
+  subject                   = var.jenkins_subject
 }
 
 resource "azurerm_role_assignment" "deployer_push" {

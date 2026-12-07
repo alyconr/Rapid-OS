@@ -61,8 +61,9 @@ A deploy spec carries `deploy_plan`; `rapid start deploy` refuses a spec without
 
 - `profile`: `prototype`, `mvp` or `corporate`. `platform`: a guide in `templates/deploy/` (`aws`, `azure`, `gcp`, `cloudflare`, `vercel`, `netlify`, `firebase-hosting`, `render`, `railway`, `dokploy`).
 - `iac`: `terraform` (only `aws`, `azure` and `gcp`), `native` or `none`. `ci`: `github-actions`, `gitlab-ci`, `jenkins` or `none`.
-- The profile rules: a `prototype` with Terraform is refused; a `corporate` plan on `aws`, `azure` or `gcp` needs Terraform and a CI.
+- The profile rules: a `prototype` with Terraform is refused; a `corporate` plan on `aws`, `azure` or `gcp` needs Terraform and a CI. With Jenkins it also needs `ci_auth: oidc`, or `ci_auth: store` with a `ci_auth_reason`.
 - `environments` (at least one, no repeats), `secrets_strategy`, `rollback` and `smoke_check` are required. `artifacts` lists extra files that `verify` checks (relative paths, never under `.rapid-os/`). `cost` (`free-tier`, `paid`, `unknown`) and `code_facts` are optional.
+- `ci_auth` (`oidc` or `store`) only applies to `jenkins` on `aws`, `azure` or `gcp`: how the Jenkinsfile reaches the cloud. Without it Jenkins uses the credential store, as before 3.4. `ci_auth_reason` only goes with `store`. GitHub Actions and GitLab CI/CD are always keyless and take no `ci_auth`.
 
 ## Store releases
 
@@ -103,10 +104,10 @@ It reads the active run's plan and writes into its workspace. It never overwrite
 
 | Plan | Files |
 | :--- | :--- |
-| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` and one `<environment>.tfvars` per environment. The state backend is commented out: configure it before the first `terraform init`. Each `.tfvars` asks only for the keyless identity of the plan's CI: `github_repository` for GitHub Actions, or `gitlab_project_path`, `gitlab_url` and `gitlab_ref` for GitLab CI/CD. |
+| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` and one `<environment>.tfvars` per environment. The state backend is commented out: configure it before the first `terraform init`. Each `.tfvars` asks only for the keyless identity of the plan's CI: `github_repository` for GitHub Actions, `gitlab_project_path`, `gitlab_url` and `gitlab_ref` for GitLab CI/CD, or `jenkins_issuer_url` and `jenkins_subject` for Jenkins with `ci_auth: oidc`. |
 | `ci: github-actions` | `.github/workflows/rapid-deploy.yml`: one job per environment, keyless (OIDC/WIF), actions pinned by SHA, `production` behind the environment's required reviewers. |
 | `ci: gitlab-ci` | `.gitlab-ci.yml`: keyless on aws, azure and gcp (each job asks GitLab for an OIDC token with `id_tokens`), `production` with `when: manual` on a protected environment. See [Keyless GitLab CI/CD](#keyless-gitlab-cicd). |
-| `ci: jenkins` | `Jenkinsfile`: an `input` step before `production`. |
+| `ci: jenkins` | `Jenkinsfile`: an `input` step before `production`. On aws, azure and gcp, `ci_auth: oidc` binds an OpenID Connect token per build (`oidc-<environment>` credentials) and `ci_auth: store` (the default) reads long-lived keys from the Jenkins credential store; `scaffold` notes what each one leaves to you. |
 | A container platform (aws, azure; gcp, render, railway, dokploy above `prototype`) | `Dockerfile` for Python, TypeScript/JavaScript, Go or Java/Kotlin: multi-stage, non-root `USER`, `HEALTHCHECK`. |
 | `platform: cloudflare`, `iac: native` | `wrangler.toml` with `[env.staging]` and the D1, KV, R2, Hyperdrive and Queues bindings commented out. |
 | `platform: eas` | `eas.json` in the app's folder (`mobile/` beside other code): the build profiles `development`, `preview` (internal distribution) and `production` (version numbers kept by EAS), and one submit profile per track, with `android` for Google Play (its `track`; `production` starts a staged rollout at 10 %) and `ios` for the App Store (`ascAppId`). |
@@ -128,7 +129,8 @@ On `aws`, `azure` and `gcp` the GitLab pipeline stores no cloud key. Each job as
 
 Fill the pipeline's CI/CD variables from `terraform output` of each environment, scoped to that environment, and protect `gitlab_ref` and the `production` environment. GitLab's default `sub` does not carry the environment, so on `aws` and `azure` the staging and production identities trust the same project and branch: they are kept apart by the environment-scoped variables (`AWS_ROLE_ARN`, `AZURE_CLIENT_ID`) and the protected `production` environment. On `gcp` the provider also checks the token's `environment` claim.
 
-The GCP job builds the image with Docker-in-Docker, as the GitHub workflow does, so the deploy service account needs no Cloud Build role. Jenkins pipelines still read their keys from the Jenkins credential store.
+The GCP job builds the image with Docker-in-Docker, as the GitHub workflow does, so the deploy service account needs no Cloud Build role. 
+Jenkins is keyless with `ci_auth: oidc`. It needs the [OpenID Connect Provider](https://plugins.jenkins.io/oidc-provider/) plugin, and its issuer (`https://<jenkins>/oidc` by default) must be reachable by the cloud over HTTPS, or publish its keys at an alternate issuer. The modules then trust `jenkins_subject`, the exact `sub` of the deploying job (by default its URL), for the issuer `jenkins_issuer_url`. Each `oidc-<environment>` credential is an *OpenID Connect id token as file* with the audience the Jenkinsfile header names: `sts.amazonaws.com`, `api://AzureADTokenExchange`, or the `jenkins_token_audience` output on GCP. One job deploys both environments, so both identities trust the same `sub`: the `input` step and the per-environment credentials keep them apart. With `ci_auth: store` the Jenkinsfile keeps reading long-lived keys from the Jenkins credential store, and a `corporate` plan has to say why in `ci_auth_reason`.
 
 ## What `rapid deploy verify` checks
 
@@ -139,7 +141,7 @@ It prints `PASS`, `FAIL` or `SKIPPED` per check and exits 1 when one fails (`RAP
 - the Dockerfile runs as a non-root `USER` and has a `HEALTHCHECK`;
 - every `uses:` of the workflow is pinned to a 40-character SHA with its version in a comment;
 - `production` has a manual approval in the chosen CI;
-- a GitHub Actions or GitLab CI/CD pipeline for `aws`, `azure` or `gcp` names no long-lived cloud key: `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET` or an `az login` with a password, `activate-service-account`, `--key-file` or `credentials_json` (comments do not count);
+- a keyless pipeline for `aws`, `azure` or `gcp` (GitHub Actions, GitLab CI/CD, or Jenkins with `ci_auth: oidc`) names no long-lived cloud key: `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET` or an `az login` with a password, `activate-service-account`, `--key-file` or `credentials_json` (comments do not count);
 - `wrangler.toml` parses as TOML.
 - For a store plan: `eas.json` has the `preview` and `production` builds and a submit profile per track for each store; every job that uploads to a store (`eas submit`, `deliver`, `supply`, `pilot`, `upload_to_*`, a fastlane `beta` or `release` lane) waits for an approval; git tracks no signing material (`*.jks`, `*.keystore`, `*.p8`, `*.p12`, `*.mobileprovision`, `key.properties`; read with `git ls-files`); and a `.gitignore` of the project or the app lists those patterns. With `npx` and Expo installed in the app it also runs `npx expo config --json`. It never runs `eas build`, `eas submit` or `eas credentials`.
 - For fastlane: the Fastfile has `beta` and `release` lanes for each store, reads the App Store Connect key with `app_store_connect_api_key` and no Play key from a file; every iOS job runs on macOS; and no Gradle build file of the app writes a signing password. With `bundle`, the Fastfile and `Gemfile.lock` it runs `bundle exec fastlane lanes`, which only lists the lanes; it never runs one.

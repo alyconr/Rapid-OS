@@ -16,6 +16,10 @@ PROFILES = ("prototype", "mvp", "corporate")
 IAC_TOOLS = ("terraform", "native", "none")
 CI_SYSTEMS = ("github-actions", "gitlab-ci", "jenkins", "none")
 COSTS = ("free-tier", "paid", "unknown")
+# How a Jenkins pipeline reaches aws, azure or gcp: a short-lived OIDC token (the OpenID Connect Provider plugin) or
+# long-lived keys in the Jenkins credential store. GitHub Actions and GitLab CI/CD are always keyless. Without the
+# field a Jenkins plan uses the store, as before 3.4.
+CI_AUTH = ("oidc", "store")
 # The clouds Rapid OS has Terraform modules for: every other platform deploys with its own file (`native`).
 TERRAFORM_PLATFORMS = ("aws", "azure", "gcp")
 # The platforms that take a mobile app to the stores: their environments are store tracks, not servers.
@@ -39,13 +43,16 @@ DEPLOY_PLAN_KEYS = (
     "cost",
     "code_facts",
     "stores",
+    "ci_auth",
+    "ci_auth_reason",
 )
 DEPLOY_PLAN_SHAPE = (
     '"deploy_plan": {"profile": "prototype|mvp|corporate", "platform": "<rapid deploy recommend>", '
     '"iac": "terraform|native|none", "ci": "github-actions|gitlab-ci|jenkins|none", '
     '"environments": ["production"], "secrets_strategy": "...", "rollback": "...", "smoke_check": "...", '
     '"artifacts": ["<ruta relativa>"]}; con platform eas o fastlane añade "stores": ["app-store", "google-play"] '
-    '(y "environments" son pistas: internal, beta, production)'
+    '(y "environments" son pistas: internal, beta, production); con ci jenkins en aws, azure o gcp añade '
+    '"ci_auth": "oidc|store" (store en corporate necesita "ci_auth_reason")'
 )
 
 
@@ -111,6 +118,8 @@ class DeployPlan:
     cost: str = ""
     code_facts: tuple[CodeFact, ...] = ()
     stores: tuple[str, ...] = ()
+    ci_auth: str = ""
+    ci_auth_reason: str = ""
 
     def __post_init__(self):
         for name, allowed in (("profile", PROFILES), ("iac", IAC_TOOLS), ("ci", CI_SYSTEMS)):
@@ -151,6 +160,19 @@ class DeployPlan:
         if len(stores) != len(set(stores)):
             raise ValueError("deploy_plan.stores must not repeat a store")
         object.__setattr__(self, "stores", stores)
+        for name in ("ci_auth", "ci_auth_reason"):
+            if not isinstance(getattr(self, name), str):
+                raise ValueError(f"deploy_plan.{name} must be a string")
+        ci_auth = self.ci_auth.strip().lower()
+        if ci_auth and ci_auth not in CI_AUTH:
+            raise ValueError(f"deploy_plan.ci_auth '{ci_auth}' must be one of: {', '.join(CI_AUTH)}")
+        object.__setattr__(self, "ci_auth", ci_auth)
+        object.__setattr__(self, "ci_auth_reason", self.ci_auth_reason.strip())
+
+    @property
+    def keyless(self) -> bool:
+        """The pipeline reaches the cloud with OIDC: GitHub Actions, GitLab CI/CD, or Jenkins with ci_auth oidc."""
+        return self.ci in ("github-actions", "gitlab-ci") or (self.ci == "jenkins" and self.ci_auth == "oidc")
 
     def to_dict(self) -> dict[str, object]:
         payload: dict[str, object] = {
@@ -173,6 +195,11 @@ class DeployPlan:
             payload["code_facts"] = [fact.to_dict() for fact in self.code_facts]
         if self.stores:
             payload["stores"] = list(self.stores)
+        # Only when set: the digest of a plan without them does not change.
+        if self.ci_auth:
+            payload["ci_auth"] = self.ci_auth
+        if self.ci_auth_reason:
+            payload["ci_auth_reason"] = self.ci_auth_reason
         return payload
 
     @classmethod
@@ -196,6 +223,8 @@ class DeployPlan:
             cost=payload.get("cost", "") or "",  # type: ignore[arg-type]
             code_facts=payload.get("code_facts", ()),  # type: ignore[arg-type]
             stores=payload.get("stores", ()) or (),  # type: ignore[arg-type]
+            ci_auth=payload.get("ci_auth", "") or "",  # type: ignore[arg-type]
+            ci_auth_reason=payload.get("ci_auth_reason", "") or "",  # type: ignore[arg-type]
         )
 
 
@@ -220,6 +249,9 @@ def profile_rule_error(plan: DeployPlan) -> str | None:
             f"'{plan.platform}' aloja servidores o archivos."
         )
     cloud = plan.platform in TERRAFORM_PLATFORMS
+    auth = _ci_auth_rule_error(plan, cloud)
+    if auth:
+        return auth
     if plan.iac == "terraform" and not cloud:
         return (
             f"iac 'terraform' solo está disponible para {', '.join(TERRAFORM_PLATFORMS)}; '{plan.platform}' se "
@@ -235,6 +267,24 @@ def profile_rule_error(plan: DeployPlan) -> str | None:
             return f"un despliegue corporate en {plan.platform} necesita iac 'terraform'."
         if plan.ci == "none":
             return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
+    return None
+
+
+def _ci_auth_rule_error(plan: DeployPlan, cloud: bool) -> str | None:
+    """ci_auth chooses how Jenkins reaches aws, azure or gcp; corporate asks for OIDC or a reason for the keys."""
+    if plan.ci_auth and not (plan.ci == "jenkins" and cloud):
+        return (
+            f"ci_auth solo se usa con ci 'jenkins' en {', '.join(TERRAFORM_PLATFORMS)}: GitHub Actions y GitLab CI/CD "
+            "despliegan siempre sin claves (OIDC)."
+        )
+    if plan.ci_auth_reason and plan.ci_auth != "store":
+        return "ci_auth_reason solo se usa con ci_auth 'store': explica por qué Jenkins guarda claves de la nube."
+    if plan.profile == "corporate" and plan.ci == "jenkins" and cloud and plan.ci_auth != "oidc" \
+            and not plan.ci_auth_reason:
+        return (
+            "un despliegue corporate con Jenkins usa ci_auth 'oidc' (tokens del plugin OpenID Connect Provider, sin "
+            "claves), o ci_auth 'store' con ci_auth_reason: por qué la nube no puede leer el emisor de Jenkins."
+        )
     return None
 
 

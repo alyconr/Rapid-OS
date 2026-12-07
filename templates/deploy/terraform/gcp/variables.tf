@@ -98,3 +98,15 @@ variable "gitlab_ref" {
   type        = string
   default     = "main"
 }
+
+variable "jenkins_issuer_url" {
+  description = "Emisor de los tokens del plugin OpenID Connect Provider de Jenkins (https://<jenkins>/oidc o el emisor alternativo), sin barra final. Vacío si Jenkins no usa OIDC."
+  type        = string
+  default     = ""
+}
+
+variable "jenkins_subject" {
+  description = "Claim sub exacta de los tokens del job que despliega (por defecto, la URL del job: https://<jenkins>/job/<carpeta>/job/<rama>/). Vacío si Jenkins no usa OIDC."
+  type        = string
+  default     = ""
+}

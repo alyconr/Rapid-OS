@@ -61,8 +61,9 @@ Una spec de despliegue lleva `deploy_plan`; `rapid start deploy` rechaza una spe
 
 - `profile`: `prototype`, `mvp` o `corporate`. `platform`: una guía de `templates/deploy/` (`aws`, `azure`, `gcp`, `cloudflare`, `vercel`, `netlify`, `firebase-hosting`, `render`, `railway`, `dokploy`).
 - `iac`: `terraform` (solo `aws`, `azure` y `gcp`), `native` o `none`. `ci`: `github-actions`, `gitlab-ci`, `jenkins` o `none`.
-- Las reglas del perfil: un `prototype` con Terraform se rechaza; un plan `corporate` en `aws`, `azure` o `gcp` necesita Terraform y un CI.
+- Las reglas del perfil: un `prototype` con Terraform se rechaza; un plan `corporate` en `aws`, `azure` o `gcp` necesita Terraform y un CI. Con Jenkins necesita además `ci_auth: oidc`, o `ci_auth: store` con un `ci_auth_reason`.
 - `environments` (al menos uno, sin repetir), `secrets_strategy`, `rollback` y `smoke_check` son obligatorios. `artifacts` lista archivos adicionales que `verify` comprueba (rutas relativas, nunca bajo `.rapid-os/`). `cost` (`free-tier`, `paid`, `unknown`) y `code_facts` son opcionales.
+- `ci_auth` (`oidc` o `store`) solo se usa con `jenkins` en `aws`, `azure` o `gcp`: cómo entra el Jenkinsfile en la nube. Sin él, Jenkins usa el almacén de credenciales, como antes de la 3.4. `ci_auth_reason` solo va con `store`. GitHub Actions y GitLab CI/CD despliegan siempre sin claves y no llevan `ci_auth`.
 
 ## Publicación en las tiendas
 
@@ -103,10 +104,10 @@ Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un a
 
 | Plan | Archivos |
 | :--- | :--- |
-| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` y un `<entorno>.tfvars` por entorno. El backend del estado va comentado: configúralo antes del primer `terraform init`. Cada `.tfvars` pide solo la identidad sin claves del CI del plan: `github_repository` con GitHub Actions, o `gitlab_project_path`, `gitlab_url` y `gitlab_ref` con GitLab CI/CD. |
+| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` y un `<entorno>.tfvars` por entorno. El backend del estado va comentado: configúralo antes del primer `terraform init`. Cada `.tfvars` pide solo la identidad sin claves del CI del plan: `github_repository` con GitHub Actions, `gitlab_project_path`, `gitlab_url` y `gitlab_ref` con GitLab CI/CD, o `jenkins_issuer_url` y `jenkins_subject` con Jenkins y `ci_auth: oidc`. |
 | `ci: github-actions` | `.github/workflows/rapid-deploy.yml`: un job por entorno, sin claves (OIDC/WIF), acciones fijadas por SHA y `production` tras los revisores obligatorios del entorno. |
 | `ci: gitlab-ci` | `.gitlab-ci.yml`: sin claves en aws, azure y gcp (cada job pide a GitLab un token OIDC con `id_tokens`), `production` con `when: manual` en un entorno protegido. Consulta [GitLab CI/CD sin claves](#gitlab-cicd-sin-claves). |
-| `ci: jenkins` | `Jenkinsfile`: un paso `input` antes de `production`. |
+| `ci: jenkins` | `Jenkinsfile`: un paso `input` antes de `production`. En aws, azure y gcp, `ci_auth: oidc` usa un token de OpenID Connect por build (credenciales `oidc-<entorno>`) y `ci_auth: store` (el valor por defecto) lee claves de larga duración del almacén de credenciales de Jenkins; `scaffold` anota lo que cada uno te deja a ti. |
 | Una plataforma de contenedores (aws, azure; gcp, render, railway, dokploy por encima de `prototype`) | `Dockerfile` para Python, TypeScript/JavaScript, Go o Java/Kotlin: multi-stage, `USER` sin privilegios, `HEALTHCHECK`. |
 | `platform: cloudflare`, `iac: native` | `wrangler.toml` con `[env.staging]` y los bindings de D1, KV, R2, Hyperdrive y Queues comentados. |
 | `platform: eas` | `eas.json` en la carpeta de la app (`mobile/` junto a otro código): los perfiles de build `development`, `preview` (distribución interna) y `production` (los números de versión los lleva EAS), y un perfil de submit por pista, con `android` para Google Play (su `track`; `production` empieza un despliegue por fases al 10 %) e `ios` para la App Store (`ascAppId`). |
@@ -128,7 +129,8 @@ En `aws`, `azure` y `gcp` el pipeline de GitLab no guarda ninguna clave de la nu
 
 Rellena las variables de CI/CD del pipeline con `terraform output` de cada entorno, con alcance a ese entorno, y protege `gitlab_ref` y el entorno `production`. El `sub` por defecto de GitLab no lleva el entorno, así que en `aws` y `azure` las identidades de staging y de producción confían en el mismo proyecto y la misma rama: las separan las variables con alcance por entorno (`AWS_ROLE_ARN`, `AZURE_CLIENT_ID`) y el entorno protegido `production`. En `gcp` el proveedor comprueba además la claim `environment` del token.
 
-El job de GCP construye la imagen con Docker-in-Docker, como el workflow de GitHub, así que la cuenta de servicio de despliegue no necesita ningún rol de Cloud Build. Los pipelines de Jenkins siguen leyendo sus claves del almacén de credenciales de Jenkins.
+El job de GCP construye la imagen con Docker-in-Docker, como el workflow de GitHub, así que la cuenta de servicio de despliegue no necesita ningún rol de Cloud Build. 
+Jenkins despliega sin claves con `ci_auth: oidc`. Necesita el plugin [OpenID Connect Provider](https://plugins.jenkins.io/oidc-provider/), y la nube tiene que poder leer su emisor (`https://<jenkins>/oidc` por defecto) por HTTPS, o Jenkins publica sus claves en un emisor alternativo. Los módulos confían entonces en `jenkins_subject`, la `sub` exacta del job que despliega (por defecto, su URL), para el emisor `jenkins_issuer_url`. Cada credencial `oidc-<entorno>` es un *OpenID Connect id token as file* con la audiencia que nombra la cabecera del Jenkinsfile: `sts.amazonaws.com`, `api://AzureADTokenExchange`, o el output `jenkins_token_audience` en GCP. Un mismo job despliega los dos entornos, así que las dos identidades confían en la misma `sub`: las separan el paso `input` y las credenciales por entorno. Con `ci_auth: store` el Jenkinsfile sigue leyendo claves de larga duración del almacén de credenciales de Jenkins, y un plan `corporate` tiene que explicar el motivo en `ci_auth_reason`.
 
 ## Qué comprueba `rapid deploy verify`
 
@@ -139,7 +141,7 @@ Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla a
 - el Dockerfile corre con un `USER` sin privilegios y tiene `HEALTHCHECK`;
 - cada `uses:` del workflow está fijado a un SHA de 40 caracteres con su versión en un comentario;
 - `production` tiene una aprobación manual en el CI elegido;
-- un pipeline de GitHub Actions o GitLab CI/CD para `aws`, `azure` o `gcp` no nombra ninguna clave de la nube de larga duración: `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET` o un `az login` con contraseña, `activate-service-account`, `--key-file` o `credentials_json` (los comentarios no cuentan);
+- un pipeline sin claves para `aws`, `azure` o `gcp` (GitHub Actions, GitLab CI/CD, o Jenkins con `ci_auth: oidc`) no nombra ninguna clave de la nube de larga duración: `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET` o un `az login` con contraseña, `activate-service-account`, `--key-file` o `credentials_json` (los comentarios no cuentan);
 - `wrangler.toml` es TOML válido.
 - En un plan de tiendas: `eas.json` tiene los builds `preview` y `production` y un perfil de submit por pista para cada tienda; todo job que sube a una tienda (`eas submit`, `deliver`, `supply`, `pilot`, `upload_to_*`, una lane `beta` o `release` de fastlane) espera una aprobación; git no sigue material de firma (`*.jks`, `*.keystore`, `*.p8`, `*.p12`, `*.mobileprovision`, `key.properties`; leído con `git ls-files`); y un `.gitignore` del proyecto o de la app lista esos patrones. Con `npx` y Expo instalado en la app también ejecuta `npx expo config --json`. Nunca ejecuta `eas build`, `eas submit` ni `eas credentials`.
 - En fastlane: el Fastfile tiene las lanes `beta` y `release` de cada tienda, lee la clave de App Store Connect con `app_store_connect_api_key` y ninguna clave de Play desde un archivo; todo job de iOS corre en macOS; y ningún archivo de Gradle de la app escribe una contraseña de firma. Con `bundle`, el Fastfile y `Gemfile.lock` ejecuta `bundle exec fastlane lanes`, que solo lista las lanes; nunca ejecuta una.

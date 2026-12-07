@@ -16,3 +16,10 @@ gitlab_project_path = "<<GITLAB_PROJECT_PATH>>"
 gitlab_url          = "<<GITLAB_URL>>"
 gitlab_ref          = "<<GITLAB_REF>>"
 # endif
+# if jenkins
+# if oidc
+
+jenkins_issuer_url = "<<JENKINS_ISSUER_URL>>"
+jenkins_subject    = "<<JENKINS_SUBJECT>>"
+# endif
+# endif

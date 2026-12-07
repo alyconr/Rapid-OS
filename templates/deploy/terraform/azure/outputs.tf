@@ -19,7 +19,7 @@ output "key_vault_uri" {
 }
 
 output "deployer_client_id" {
-  description = "GitHub Actions: secreto AZURE_CLIENT_ID. GitLab CI/CD: variable AZURE_CLIENT_ID del entorno."
+  description = "GitHub Actions: secreto AZURE_CLIENT_ID. GitLab CI/CD: variable AZURE_CLIENT_ID del entorno. Jenkins: credencial azure-client-id-<entorno>."
   value       = local.ci_enabled ? azurerm_user_assigned_identity.deployer[0].client_id : null
 }
 
