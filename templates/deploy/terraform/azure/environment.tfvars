@@ -7,4 +7,12 @@ image             = "<<IMAGE>>"
 port              = <<PORT>>
 health_path       = "<<HEALTH_PATH>>"
 postgres_version  = "<<POSTGRES_VERSION>>"
+# if github-actions
 github_repository = "<<GITHUB_REPOSITORY>>"
+# endif
+# if gitlab-ci
+
+gitlab_project_path = "<<GITLAB_PROJECT_PATH>>"
+gitlab_url          = "<<GITLAB_URL>>"
+gitlab_ref          = "<<GITLAB_REF>>"
+# endif

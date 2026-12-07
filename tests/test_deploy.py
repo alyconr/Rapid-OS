@@ -240,6 +240,22 @@ class DeployChecksTests(unittest.TestCase):
         self.assertTrue(deploy_checks.secret_literals("-----BEGIN RSA PRIVATE KEY-----"))
         self.assertEqual(deploy_checks.secret_literals("token = ${{ secrets.CLOUDFLARE_API_TOKEN }}"), [])
 
+    def test_static_cloud_credentials(self):
+        """A keyless pipeline names no long-lived cloud key: not in a variable, a login or a key file."""
+        for line in ('    AWS_SECRET_ACCESS_KEY: $KEY',
+                     '- az login --service-principal --username "$ID" --password "$AZURE_CLIENT_SECRET" -t "$T"',
+                     '- az login --service-principal -u "$ID" -p "$SECRET" -t "$T"',
+                     '- gcloud auth activate-service-account --key-file "$GCP_CREDENTIALS"',
+                     "    credentials_json: ${{ secrets.GCP_KEY }}"):
+            with self.subTest(line=line):
+                self.assertEqual(len(deploy_checks.static_cloud_credentials(f"stages: []\n{line}\n")), 1)
+        keyless = ("# Antes: AWS_SECRET_ACCESS_KEY y --key-file\n"
+                   "- az login --service-principal -u \"$ID\" -t \"$T\" --federated-token \"$GITLAB_OIDC_TOKEN\"\n"
+                   "- gcloud auth login --cred-file /tmp/gcp-credentials.json\n")
+        self.assertEqual(deploy_checks.static_cloud_credentials(keyless), [])
+        self.assertEqual(deploy_checks.static_cloud_credentials("x\nAWS_SECRET_ACCESS_KEY: y\n"),
+                         ["línea 2: una clave de acceso de AWS (AWS_SECRET_ACCESS_KEY)"])
+
 
 class TemplateContractTests(unittest.TestCase):
     def test_every_ci_template_exists_and_asks_before_production(self):
@@ -252,6 +268,33 @@ class TemplateContractTests(unittest.TestCase):
                     self.assertEqual(deploy_checks.secret_literals(text), [])
                     if ci == "github-actions":
                         self.assertEqual(deploy_checks.unpinned_actions(text), [])
+
+    def test_cloud_pipelines_are_keyless(self):
+        """GitHub Actions and GitLab CI/CD reach AWS, Azure and GCP with OIDC: the audience each GitLab job asks for
+        is the one the Terraform module trusts, and no pipeline names a long-lived key."""
+        audiences = {"aws": ("aud: sts.amazonaws.com", 'client_id_list = ["sts.amazonaws.com"]'),
+                     "azure": ("aud: api://AzureADTokenExchange", 'audience                  = ["api://AzureADTokenExchange"]'),
+                     "gcp": ("aud: $CI_SERVER_URL", "allowed_audiences = [local.gitlab_url]")}
+        for platform in TERRAFORM_PLATFORMS:
+            main = (DEPLOY / "terraform" / platform / "main.tf").read_text(encoding="utf-8")
+            for ci in ("github-actions", "gitlab-ci"):
+                path = DEPLOY / "ci" / ci.replace("-", "_") / f"{platform}{CI_TEMPLATE_SUFFIX[ci]}"
+                text = path.read_text(encoding="utf-8")
+                with self.subTest(platform=platform, ci=ci):
+                    self.assertEqual(deploy_checks.static_cloud_credentials(text), [])
+                    if ci == "gitlab-ci":
+                        self.assertIn("id_tokens:\n    GITLAB_OIDC_TOKEN:\n      " + audiences[platform][0], text)
+                        self.assertIn(audiences[platform][1], main)
+            with self.subTest(platform=platform, module="trust"):
+                self.assertIn('variable "gitlab_project_path"',
+                              (DEPLOY / "terraform" / platform / "variables.tf").read_text(encoding="utf-8"))
+                if platform == "gcp":
+                    self.assertIn("assertion.project_path == '${var.gitlab_project_path}'", main)
+                    self.assertIn("assertion.environment == '${var.environment}'", main)
+                    self.assertIn('issuer_uri        = "${local.gitlab_url}/"', main)
+                else:
+                    self.assertIn("project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}",
+                                  main)
 
     def test_every_terraform_module_pins_its_providers(self):
         for platform in TERRAFORM_PLATFORMS:
@@ -319,6 +362,51 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
 
         _items, notes = scaffold_items(plan(platform="render", iac="native", ci="jenkins"), TEMPLATES, "rust")
         self.assertEqual(len(notes), 2)  # no Jenkins template for Render, no Rust Dockerfile
+
+    def test_the_tfvars_ask_only_for_the_ci_of_the_plan(self):
+        for ci, present, absent in (
+            ("github-actions", ['github_repository = "<<GITHUB_REPOSITORY>>"'], ["gitlab_"]),
+            ("gitlab-ci", ['gitlab_project_path = "<<GITLAB_PROJECT_PATH>>"', 'gitlab_url          = "<<GITLAB_URL>>"',
+                           'gitlab_ref          = "<<GITLAB_REF>>"'], ["GITHUB_REPOSITORY"]),
+            ("jenkins", [], ["GITHUB_REPOSITORY", "gitlab_"]),
+        ):
+            for platform in TERRAFORM_PLATFORMS:
+                with self.subTest(ci=ci, platform=platform), tempfile.TemporaryDirectory() as tmp:
+                    scaffold(DeployRun("run-1", plan(platform=platform, ci=ci), Path(tmp), Path(tmp)), TEMPLATES)
+                    text = (Path(tmp) / "infra" / "terraform" / "staging.tfvars").read_text(encoding="utf-8")
+                    self.assertNotRegex(text, r"(?m)^#\s*(if|endif)\b")
+                    self.assertIn('environment       = "staging"', text)
+                    for needle in present:
+                        self.assertIn(needle, text)
+                    for needle in absent:
+                        self.assertNotIn(needle, text)
+
+    def test_a_gitlab_pipeline_with_static_keys_fails_verify(self):
+        run = self.run_for(plan(ci="gitlab-ci"))
+        scaffold(run, TEMPLATES)
+        for path in [*self.root.joinpath("infra", "terraform").glob("*"), self.root / ".gitlab-ci.yml",
+                     self.root / "Dockerfile"]:
+            lines = [line if line.lstrip().startswith("#") else
+                     re.sub(r"<<[A-Z0-9_]+>>", "0" if "<<PORT>>" in line or "<<CACHE" in line else "demo", line)
+                     for line in path.read_text(encoding="utf-8").splitlines()]
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        result = verify(run, TEMPLATES, which=lambda _name: None)
+        self.assertTrue(result["passed"], json.dumps(result["checks"], ensure_ascii=False))
+        keyless = next(item for item in result["checks"] if item["check"] == "CI sin claves de larga duración")
+        self.assertEqual(keyless["status"], "PASS")
+
+        pipeline = self.root / ".gitlab-ci.yml"
+        pipeline.write_text(pipeline.read_text(encoding="utf-8").replace(
+            "  script:\n", '  script:\n    - gcloud auth activate-service-account --key-file "$GCP_CREDENTIALS"\n', 1),
+            encoding="utf-8")
+        result = verify(run, TEMPLATES, which=lambda _name: None)
+        self.assertFalse(result["passed"])
+        keyless = next(item for item in result["checks"] if item["check"] == "CI sin claves de larga duración")
+        self.assertEqual(keyless["status"], "FAIL")
+        self.assertIn(".gitlab-ci.yml línea", keyless["detail"])
+
+        jenkins = verify(self.run_for(plan(ci="jenkins")), TEMPLATES, which=lambda _name: None)
+        self.assertNotIn("CI sin claves de larga duración", [item["check"] for item in jenkins["checks"]])
 
     def test_scaffold_never_overwrites(self):
         (self.root / "Jenkinsfile").write_text("pipeline {}\n", encoding="utf-8")

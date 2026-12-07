@@ -8,4 +8,12 @@ port              = <<PORT>>
 health_path       = "<<HEALTH_PATH>>"
 database_version  = "<<DATABASE_VERSION>>"
 cache_memory_gb   = <<CACHE_MEMORY_GB>>
+# if github-actions
 github_repository = "<<GITHUB_REPOSITORY>>"
+# endif
+# if gitlab-ci
+
+gitlab_project_path = "<<GITLAB_PROJECT_PATH>>"
+gitlab_url          = "<<GITLAB_URL>>"
+gitlab_ref          = "<<GITLAB_REF>>"
+# endif

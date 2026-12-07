@@ -272,41 +272,85 @@ data "aws_iam_openid_connect_provider" "github" {
   url   = "https://token.actions.githubusercontent.com"
 }
 
+# Despliegue desde GitLab CI/CD sin claves (OIDC), solo para ese proyecto y su rama protegida. GitLab no pone el
+# entorno en el sub: staging y producción se separan con la rama protegida, las variables con alcance por entorno
+# (AWS_ROLE_ARN) y el entorno protegido production.
+resource "aws_iam_openid_connect_provider" "gitlab" {
+  count          = var.gitlab_project_path != "" && var.create_gitlab_oidc_provider ? 1 : 0
+  url            = local.gitlab_url
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+data "aws_iam_openid_connect_provider" "gitlab" {
+  count = var.gitlab_project_path != "" && !var.create_gitlab_oidc_provider ? 1 : 0
+  url   = local.gitlab_url
+}
+
 locals {
+  ci_enabled  = var.github_repository != "" || var.gitlab_project_path != ""
+  gitlab_url  = trimsuffix(var.gitlab_url, "/")
+  gitlab_host = trimprefix(local.gitlab_url, "https://")
+
   github_oidc_arn = var.github_repository == "" ? "" : (
     var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   )
+  gitlab_oidc_arn = var.gitlab_project_path == "" ? "" : (
+    var.create_gitlab_oidc_provider ? aws_iam_openid_connect_provider.gitlab[0].arn : data.aws_iam_openid_connect_provider.gitlab[0].arn
+  )
 }
 
-data "aws_iam_policy_document" "github_assume" {
-  count = var.github_repository == "" ? 0 : 1
-  statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-    principals {
-      type        = "Federated"
-      identifiers = [local.github_oidc_arn]
+data "aws_iam_policy_document" "deployer_assume" {
+  count = local.ci_enabled ? 1 : 0
+  dynamic "statement" {
+    for_each = var.github_repository == "" ? [] : [1]
+    content {
+      actions = ["sts:AssumeRoleWithWebIdentity"]
+      principals {
+        type        = "Federated"
+        identifiers = [local.github_oidc_arn]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "token.actions.githubusercontent.com:aud"
+        values   = ["sts.amazonaws.com"]
+      }
+      condition {
+        test     = "StringLike"
+        variable = "token.actions.githubusercontent.com:sub"
+        values   = ["repo:${var.github_repository}:environment:${var.environment}"]
+      }
     }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringLike"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.environment}"]
+  }
+  dynamic "statement" {
+    for_each = var.gitlab_project_path == "" ? [] : [1]
+    content {
+      actions = ["sts:AssumeRoleWithWebIdentity"]
+      principals {
+        type        = "Federated"
+        identifiers = [local.gitlab_oidc_arn]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "${local.gitlab_host}:aud"
+        values   = ["sts.amazonaws.com"]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "${local.gitlab_host}:sub"
+        values   = ["project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}"]
+      }
     }
   }
 }
 
 resource "aws_iam_role" "deployer" {
-  count              = var.github_repository == "" ? 0 : 1
+  count              = local.ci_enabled ? 1 : 0
   name               = "${local.name}-deployer"
-  assume_role_policy = data.aws_iam_policy_document.github_assume[0].json
+  assume_role_policy = data.aws_iam_policy_document.deployer_assume[0].json
 }
 
 data "aws_iam_policy_document" "deployer" {
-  count = var.github_repository == "" ? 0 : 1
+  count = local.ci_enabled ? 1 : 0
   statement {
     actions   = ["ecr:GetAuthorizationToken"]
     resources = ["*"]
@@ -329,7 +373,7 @@ data "aws_iam_policy_document" "deployer" {
 }
 
 resource "aws_iam_role_policy" "deployer" {
-  count  = var.github_repository == "" ? 0 : 1
+  count  = local.ci_enabled ? 1 : 0
   role   = aws_iam_role.deployer[0].id
   policy = data.aws_iam_policy_document.deployer[0].json
 }

@@ -2,19 +2,25 @@
 # tras una aprobación manual (when: manual + entorno protegido production).
 # La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
 #
-# Configura en Settings > CI/CD > Variables (protegidas y enmascaradas, con alcance por entorno):
-#   AZURE_ACR_NAME, AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (principal de servicio con AcrPush
-#   sobre el registro y Contributor sobre el grupo de recursos de ese entorno). La credencial federada de
-#   infra/terraform está configurada para GitHub Actions.
-# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+# Sin claves: cada job pide a GitLab un token OIDC (id_tokens) y entra en Azure con la credencial federada de la
+# identidad de despliegue que crea infra/terraform (gitlab_project_path, gitlab_url y gitlab_ref).
+# Configura en Settings > CI/CD > Variables (protegidas, con alcance por entorno staging / production):
+#   AZURE_ACR_NAME
+#   AZURE_TENANT_ID: el output tenant_id.
+#   AZURE_CLIENT_ID: el output deployer_client_id de ese entorno.
+# La identidad solo confía en la rama gitlab_ref de este proyecto: protégela en Settings > Repository > Protected
+# branches. Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
 stages:
   - staging
   - production
 
 .deploy:
   image: mcr.microsoft.com/azure-cli:2.67.0
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: api://AzureADTokenExchange
   script:
-    - az login --service-principal --username "$AZURE_CLIENT_ID" --password "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    - az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$GITLAB_OIDC_TOKEN"
     # ACR construye la imagen con el Dockerfile del repositorio: el runner no necesita Docker.
     - az acr build --registry "$AZURE_ACR_NAME" --image "<<APP_NAME>>:$CI_COMMIT_SHA" .
     - >-

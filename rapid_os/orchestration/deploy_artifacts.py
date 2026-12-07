@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from rapid_os.domain import deploy_checks
-from rapid_os.domain.deploy_plan import STORE_PLATFORMS, DeployPlan
+from rapid_os.domain.deploy_plan import STORE_PLATFORMS, TERRAFORM_PLATFORMS, DeployPlan
 from rapid_os.domain.security import render_conditionals
 from rapid_os.orchestration.deploy import (
     TERRAFORM_DIR,
@@ -32,6 +32,8 @@ TOOL_MISSING_CODE = "RAPID1448"
 
 # Platforms with a generated pipeline (the other platforms deploy with their own git integration).
 CI_PLATFORMS = ("aws", "azure", "gcp", "cloudflare", "eas", "fastlane")
+# The CI systems whose cloud pipelines are keyless (OIDC): verify fails on a long-lived cloud key in them.
+KEYLESS_CI = ("github-actions", "gitlab-ci")
 # The mobile stacks with a Fastfile template (an Expo app goes to EAS, or gets its native folders first).
 FASTLANE_STACKS = ("flutter", "android-kotlin", "ios-swift")
 # Where Gradle reads the release signing of each stack (relative to the app's folder).
@@ -207,8 +209,9 @@ def scaffold_items(
         for source in sorted(tf_dir.glob("*.tf")):
             items.append(ScaffoldItem(source, f"{TERRAFORM_DIR}/{source.name}"))
         for environment in plan.environments:
+            # Each CI system has its own keyless identity: the tfvars only ask for the plan's.
             items.append(ScaffoldItem(tf_dir / "environment.tfvars", f"{TERRAFORM_DIR}/{environment}.tfvars",
-                                      {"<<ENVIRONMENT>>": environment}))
+                                      {"<<ENVIRONMENT>>": environment}, regions=frozenset({plan.ci})))
     target = ci_target(plan)
     if target:
         source = deploy_dir / "ci" / plan.ci.replace("-", "_") / f"{plan.platform}{CI_TEMPLATE_SUFFIX[plan.ci]}"
@@ -412,6 +415,10 @@ def verify(
     elif ci_file and "production" in plan.environments and ci_file in texts:
         checks.append(_check("aprobación manual de producción",
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))
+    if ci_file in texts and plan.platform in TERRAFORM_PLATFORMS and plan.ci in KEYLESS_CI:
+        checks.append(_check("CI sin claves de larga duración", [
+            f"{ci_file} {problem}" for problem in deploy_checks.static_cloud_credentials(texts[ci_file])
+        ]))
     tomls = [path for path in present if path.endswith(".toml")]
     if tomls:
         checks.append(_check("TOML válido", [

@@ -2,25 +2,47 @@
 # tras una aprobación manual (when: manual + entorno protegido production).
 # La infraestructura (infra/terraform) la aplica la persona con terraform plan/apply: este pipeline no la cambia.
 #
+# Sin claves (Workload Identity Federation): cada job pide a GitLab un token OIDC (id_tokens) y gcloud lo cambia
+# por credenciales temporales de la cuenta de servicio de despliegue que crea infra/terraform
+# (gitlab_project_path, gitlab_url y gitlab_ref). El proveedor solo acepta la rama protegida gitlab_ref de este
+# proyecto y el entorno de su módulo: un job de staging no entra en producción.
 # Configura en Settings > CI/CD > Variables (protegidas, con alcance por entorno staging / production):
 #   GCP_PROJECT_ID, GCP_REGION
-#   GCP_CREDENTIALS: variable de tipo File con las credenciales de una cuenta de servicio con
-#     roles/run.developer, roles/cloudbuild.builds.editor y roles/iam.serviceAccountUser sobre la del servicio.
-#     La federación sin claves de infra/terraform está configurada para GitHub Actions; para GitLab, adapta
-#     el emisor (https://gitlab.com) y la condición antes de usarla.
-# Protege el entorno production en Settings > CI/CD > Protected environments (aprobadores).
+#   GCP_WORKLOAD_IDENTITY_PROVIDER: el output workload_identity_provider de ese entorno.
+#   GCP_SERVICE_ACCOUNT: el output deployer_service_account de ese entorno.
+# Protege la rama en Settings > Repository > Protected branches y el entorno production en
+# Settings > CI/CD > Protected environments (aprobadores).
 stages:
   - staging
   - production
 
 .deploy:
   image: google/cloud-sdk:502.0.0-slim
-  script:
-    - gcloud auth activate-service-account --key-file "$GCP_CREDENTIALS"
+  services:
+    - docker:27-dind
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: $CI_SERVER_URL
+  variables:
+    # Cliente de Docker contra el servicio docker:dind con TLS (la imagen de gcloud no trae Docker).
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends docker.io
+    - printf '%s' "$GITLAB_OIDC_TOKEN" > /tmp/gitlab-oidc-token
+    - >-
+      gcloud iam workload-identity-pools create-cred-config "$GCP_WORKLOAD_IDENTITY_PROVIDER"
+      --service-account "$GCP_SERVICE_ACCOUNT" --credential-source-file /tmp/gitlab-oidc-token
+      --output-file /tmp/gcp-credentials.json
+    - gcloud auth login --cred-file /tmp/gcp-credentials.json
     - gcloud config set project "$GCP_PROJECT_ID"
+  script:
     - IMAGE="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT_ID/$SERVICE/<<APP_NAME>>:$CI_COMMIT_SHA"
-    # Cloud Build construye la imagen con el Dockerfile del repositorio: el runner no necesita Docker.
-    - gcloud builds submit --tag "$IMAGE" .
+    - gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
+    - docker build -t "$IMAGE" .
+    - docker push "$IMAGE"
     - gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$GCP_REGION" --quiet
     # Comprobación tras desplegar: <<SMOKE_CHECK>>
     - URL=$(gcloud run services describe "$SERVICE" --region "$GCP_REGION" --format 'value(status.url)')

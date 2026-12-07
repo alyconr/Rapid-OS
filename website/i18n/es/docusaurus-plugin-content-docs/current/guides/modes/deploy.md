@@ -103,9 +103,9 @@ Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un a
 
 | Plan | Archivos |
 | :--- | :--- |
-| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` y un `<entorno>.tfvars` por entorno. El backend del estado va comentado: configúralo antes del primer `terraform init`. |
+| `iac: terraform` (aws, azure, gcp) | `infra/terraform/{versions,variables,main,outputs}.tf` y un `<entorno>.tfvars` por entorno. El backend del estado va comentado: configúralo antes del primer `terraform init`. Cada `.tfvars` pide solo la identidad sin claves del CI del plan: `github_repository` con GitHub Actions, o `gitlab_project_path`, `gitlab_url` y `gitlab_ref` con GitLab CI/CD. |
 | `ci: github-actions` | `.github/workflows/rapid-deploy.yml`: un job por entorno, sin claves (OIDC/WIF), acciones fijadas por SHA y `production` tras los revisores obligatorios del entorno. |
-| `ci: gitlab-ci` | `.gitlab-ci.yml`: `production` con `when: manual` en un entorno protegido. |
+| `ci: gitlab-ci` | `.gitlab-ci.yml`: sin claves en aws, azure y gcp (cada job pide a GitLab un token OIDC con `id_tokens`), `production` con `when: manual` en un entorno protegido. Consulta [GitLab CI/CD sin claves](#gitlab-cicd-sin-claves). |
 | `ci: jenkins` | `Jenkinsfile`: un paso `input` antes de `production`. |
 | Una plataforma de contenedores (aws, azure; gcp, render, railway, dokploy por encima de `prototype`) | `Dockerfile` para Python, TypeScript/JavaScript, Go o Java/Kotlin: multi-stage, `USER` sin privilegios, `HEALTHCHECK`. |
 | `platform: cloudflare`, `iac: native` | `wrangler.toml` con `[env.staging]` y los bindings de D1, KV, R2, Hyperdrive y Queues comentados. |
@@ -116,6 +116,20 @@ Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un a
 
 Se generan pipelines para `aws`, `azure`, `gcp`, `cloudflare`, `eas` y `fastlane`. En las demás plataformas despliega su propia integración con git, y `scaffold` lo dice.
 
+### GitLab CI/CD sin claves
+
+En `aws`, `azure` y `gcp` el pipeline de GitLab no guarda ninguna clave de la nube. Cada job pide a GitLab un token de identidad (`id_tokens`) y lo cambia por credenciales temporales de la identidad de despliegue que crea el módulo de Terraform cuando `gitlab_project_path` tiene valor:
+
+| Nube | El job | Lo que crea Terraform y en qué confía |
+| :--- | :--- | :--- |
+| `aws` | `aud: sts.amazonaws.com`; la CLI de AWS asume `AWS_ROLE_ARN` con el archivo del token (`AWS_WEB_IDENTITY_TOKEN_FILE`) | Un proveedor OIDC de IAM para `gitlab_url` (`create_gitlab_oidc_provider = false` en el segundo entorno de la misma cuenta) y el rol de despliegue, para el `sub` `project_path:<gitlab_project_path>:ref_type:branch:ref:<gitlab_ref>` |
+| `azure` | `aud: api://AzureADTokenExchange`; `az login --service-principal ... --federated-token` | Una credencial federada en la identidad de despliegue, con emisor `gitlab_url` y el mismo `sub` |
+| `gcp` | `aud: $CI_SERVER_URL`; `gcloud iam workload-identity-pools create-cred-config` y `gcloud auth login --cred-file` | Un proveedor `gitlab` en el pool (emisor `gitlab_url/`, audiencia `gitlab_url`) que solo acepta ese proyecto, `gitlab_ref` como rama protegida y el entorno del módulo |
+
+Rellena las variables de CI/CD del pipeline con `terraform output` de cada entorno, con alcance a ese entorno, y protege `gitlab_ref` y el entorno `production`. El `sub` por defecto de GitLab no lleva el entorno, así que en `aws` y `azure` las identidades de staging y de producción confían en el mismo proyecto y la misma rama: las separan las variables con alcance por entorno (`AWS_ROLE_ARN`, `AZURE_CLIENT_ID`) y el entorno protegido `production`. En `gcp` el proveedor comprueba además la claim `environment` del token.
+
+El job de GCP construye la imagen con Docker-in-Docker, como el workflow de GitHub, así que la cuenta de servicio de despliegue no necesita ningún rol de Cloud Build. Los pipelines de Jenkins siguen leyendo sus claves del almacén de credenciales de Jenkins.
+
 ## Qué comprueba `rapid deploy verify`
 
 Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla alguna (`RAPID1446`):
@@ -125,6 +139,7 @@ Imprime `PASS`, `FAIL` o `SKIPPED` por comprobación y sale con 1 cuando falla a
 - el Dockerfile corre con un `USER` sin privilegios y tiene `HEALTHCHECK`;
 - cada `uses:` del workflow está fijado a un SHA de 40 caracteres con su versión en un comentario;
 - `production` tiene una aprobación manual en el CI elegido;
+- un pipeline de GitHub Actions o GitLab CI/CD para `aws`, `azure` o `gcp` no nombra ninguna clave de la nube de larga duración: `AWS_SECRET_ACCESS_KEY`, `AZURE_CLIENT_SECRET` o un `az login` con contraseña, `activate-service-account`, `--key-file` o `credentials_json` (los comentarios no cuentan);
 - `wrangler.toml` es TOML válido.
 - En un plan de tiendas: `eas.json` tiene los builds `preview` y `production` y un perfil de submit por pista para cada tienda; todo job que sube a una tienda (`eas submit`, `deliver`, `supply`, `pilot`, `upload_to_*`, una lane `beta` o `release` de fastlane) espera una aprobación; git no sigue material de firma (`*.jks`, `*.keystore`, `*.p8`, `*.p12`, `*.mobileprovision`, `key.properties`; leído con `git ls-files`); y un `.gitignore` del proyecto o de la app lista esos patrones. Con `npx` y Expo instalado en la app también ejecuta `npx expo config --json`. Nunca ejecuta `eas build`, `eas submit` ni `eas credentials`.
 - En fastlane: el Fastfile tiene las lanes `beta` y `release` de cada tienda, lee la clave de App Store Connect con `app_store_connect_api_key` y ninguna clave de Play desde un archivo; todo job de iOS corre en macOS; y ningún archivo de Gradle de la app escribe una contraseña de firma. Con `bundle`, el Fastfile y `Gemfile.lock` ejecuta `bundle exec fastlane lanes`, que solo lista las lanes; nunca ejecuta una.

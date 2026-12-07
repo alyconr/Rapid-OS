@@ -60,3 +60,21 @@ variable "github_repository" {
   type        = string
   default     = ""
 }
+
+variable "gitlab_project_path" {
+  description = "grupo/proyecto de GitLab que puede desplegar con OIDC (sin claves). Vacío si el CI no es GitLab CI/CD."
+  type        = string
+  default     = ""
+}
+
+variable "gitlab_url" {
+  description = "URL de la instancia de GitLab que emite los tokens (gitlab.com o la tuya), sin barra final."
+  type        = string
+  default     = "https://gitlab.com"
+}
+
+variable "gitlab_ref" {
+  description = "Rama protegida de GitLab que despliega (la rama principal del proyecto)."
+  type        = string
+  default     = "main"
+}

@@ -186,9 +186,16 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
   end_ip_address   = "0.0.0.0"
 }
 
-# Despliegue desde GitHub Actions sin claves: una identidad con credencial federada para ese repositorio.
+# Despliegue sin claves desde el CI del plan: una identidad con una credencial federada para ese repositorio
+# (GitHub Actions, por entorno) o para ese proyecto y su rama protegida (GitLab CI/CD: GitLab no pone el entorno en
+# el sub; staging y producción se separan con la rama protegida, las variables con alcance por entorno y el entorno
+# protegido production).
+locals {
+  ci_enabled = var.github_repository != "" || var.gitlab_project_path != ""
+}
+
 resource "azurerm_user_assigned_identity" "deployer" {
-  count               = var.github_repository == "" ? 0 : 1
+  count               = local.ci_enabled ? 1 : 0
   name                = "id-${local.name}-deploy"
   location            = azurerm_resource_group.app.location
   resource_group_name = azurerm_resource_group.app.name
@@ -203,15 +210,24 @@ resource "azurerm_federated_identity_credential" "github" {
   subject                   = "repo:${var.github_repository}:environment:${var.environment}"
 }
 
+resource "azurerm_federated_identity_credential" "gitlab" {
+  count                     = var.gitlab_project_path == "" ? 0 : 1
+  name                      = "gitlab-${var.environment}"
+  user_assigned_identity_id = azurerm_user_assigned_identity.deployer[0].id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = trimsuffix(var.gitlab_url, "/")
+  subject                   = "project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}"
+}
+
 resource "azurerm_role_assignment" "deployer_push" {
-  count                = var.github_repository == "" ? 0 : 1
+  count                = local.ci_enabled ? 1 : 0
   scope                = azurerm_container_registry.app.id
   role_definition_name = "AcrPush"
   principal_id         = azurerm_user_assigned_identity.deployer[0].principal_id
 }
 
 resource "azurerm_role_assignment" "deployer_app" {
-  count                = var.github_repository == "" ? 0 : 1
+  count                = local.ci_enabled ? 1 : 0
   scope                = azurerm_resource_group.app.id
   role_definition_name = "Contributor"
   principal_id         = azurerm_user_assigned_identity.deployer[0].principal_id
