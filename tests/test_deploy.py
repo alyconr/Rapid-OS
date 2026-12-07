@@ -44,6 +44,27 @@ PLAN = {
 }
 
 
+def tfvars_alignment(text: str) -> list[str]:
+    """What `terraform fmt` would change in a tfvars of simple `key = value` lines: in each run of consecutive
+    assignments, the `=` sits one space after the longest key (a blank or comment line ends the run)."""
+    problems, block = [], []
+
+    def close():
+        if block:
+            width = max(len(key) for _number, key, _gap in block)
+            problems.extend(f"línea {number}: {key}" for number, key, gap in block if len(key) + len(gap) != width + 1)
+        block.clear()
+
+    for number, line in enumerate(text.splitlines(), start=1):
+        match = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)( +)= ", line)
+        if match:
+            block.append((number, match.group(1), match.group(2)))
+        else:
+            close()
+    close()
+    return problems
+
+
 def plan(**changes) -> DeployPlan:
     return DeployPlan.from_dict({**PLAN, **changes})
 
@@ -411,11 +432,24 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
                     scaffold(DeployRun("run-1", plan(platform=platform, ci=ci), Path(tmp), Path(tmp)), TEMPLATES)
                     text = (Path(tmp) / "infra" / "terraform" / "staging.tfvars").read_text(encoding="utf-8")
                     self.assertNotRegex(text, r"(?m)^#\s*(if|endif)\b")
-                    self.assertIn('environment       = "staging"', text)
+                    self.assertRegex(text, r'(?m)^environment += "staging"$')
+                    self.assertEqual(tfvars_alignment(text), [])
                     for needle in present:
                         self.assertIn(needle, text)
                     for needle in absent:
                         self.assertNotIn(needle, text)
+
+    def test_the_tfvars_are_terraform_fmt_clean_for_every_ci(self):
+        """Removing a region must not leave the other lines aligned to a key that is gone (terraform fmt -check,
+        which verify runs, would fail)."""
+        for platform in TERRAFORM_PLATFORMS:
+            for ci, ci_auth in (("github-actions", ""), ("gitlab-ci", ""), ("jenkins", "oidc"), ("jenkins", "store"),
+                                ("none", "")):
+                with self.subTest(platform=platform, ci=ci, ci_auth=ci_auth), tempfile.TemporaryDirectory() as tmp:
+                    changes = {"profile": "mvp", "platform": platform, "ci": ci, "ci_auth": ci_auth}
+                    scaffold(DeployRun("run-1", plan(**changes), Path(tmp), Path(tmp)), TEMPLATES)
+                    for path in (Path(tmp) / "infra" / "terraform").glob("*.tfvars"):
+                        self.assertEqual(tfvars_alignment(path.read_text(encoding="utf-8")), [], path.name)
 
     def test_jenkins_renders_oidc_or_the_credential_store(self):
         for platform in TERRAFORM_PLATFORMS:
