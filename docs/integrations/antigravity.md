@@ -78,6 +78,8 @@ They are invoked with `/` in the chat:
 
 `rapid extras install ponytail codegraph --harness antigravity` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), the six ponytail skills in `~/.gemini/config/skills`, and CodeGraph registered with its `antigravity` target in `~/.gemini/config/mcp_config.json`. In each project, `rapid extras use ponytail codegraph` adds to Antigravity's agent file the rules that tell Antigravity when to use them, and `codegraph init` builds the index. If `rapid extras list` shows CodeGraph as `missing` for `antigravity` after installing it, your `mcp_config.json` is probably a link that CodeGraph removed: the guide's limits explain how to add the entry by hand. See [Third-party extras](../guides/extras.md).
 
+`rapid mcp --ide antigravity --scope global` writes the project's MCP servers to `~/.gemini/config/mcp_config.json`, the file Antigravity 2.0, its IDE and its CLI share, merged with the servers already there. Before 3.4 it wrote the old `~/.gemini/antigravity/mcp_config.json`: if that file is still there, `rapid mcp` says so and does not touch it; copy any server you want to keep to the new file.
+
 ## Advanced mode (v3 commands)
 
 The v3 commands (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing, and you do not need to run them by hand in day-to-day work either. Section 4 keeps the complete manual workflow.

@@ -15,6 +15,7 @@ from rapid_os.domain.security import CI_ADDED_NOTE, CI_PLANNED_NOTE, CI_WORKFLOW
 from rapid_os.orchestration.git import person_action_lines, person_actions
 
 from rapid_os.adapters.mcp import (
+    leftover_legacy_file,
     render_mcp_install_content,
     resolve_mcp_install_target,
     resolve_supported_mcp_scopes,
@@ -1004,6 +1005,12 @@ def generate_mcp_config(args):
         print_error(str(exc))
         return
     print_success(f"Configuracion MCP: {written_path}")
+    legacy = leftover_legacy_file(target)
+    if legacy is not None:
+        print_warning(
+            f"{legacy} es el archivo antiguo de Antigravity y no se tocó; Antigravity usa {written_path}. "
+            "Si tiene servidores que quieras conservar, cópialos al nuevo."
+        )
 
 
 def scope_feature(args):

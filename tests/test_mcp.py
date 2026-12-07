@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from rapid_os.adapters.mcp import (
+    leftover_legacy_file,
     render_antigravity_mcp_json,
     render_claude_desktop_config,
     render_claude_mcp_json,
@@ -335,8 +336,25 @@ class McpDomainTests(unittest.TestCase):
         )
         self.assertEqual(
             resolve_mcp_install_target("antigravity", "global", current_dir, home_dir).path,
-            home_dir / ".gemini" / "antigravity" / "mcp_config.json",
+            home_dir / ".gemini" / "config" / "mcp_config.json",
         )
+
+    def test_antigravity_points_at_its_old_file_without_touching_it(self):
+        # Antigravity reads ~/.gemini/config/mcp_config.json; Rapid OS wrote the old IDE file.
+        with workspace_tempdir() as tmp:
+            home = Path(tmp)
+            target = resolve_mcp_install_target("antigravity", "global", home / "project", home)
+            self.assertIsNone(leftover_legacy_file(target))
+            legacy = home / ".gemini" / "antigravity" / "mcp_config.json"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text('{"mcpServers": {"mine": {"command": "mine"}}}', encoding="utf-8")
+
+            write_mcp_install_target(target, render_mcp_install_content(target, McpConfig((context7_server(),))))
+
+            self.assertEqual(leftover_legacy_file(target), legacy)
+            self.assertIn("mine", legacy.read_text(encoding="utf-8"))
+            self.assertIn("context7", json.loads(target.path.read_text(encoding="utf-8"))["mcpServers"])
+            self.assertIsNone(leftover_legacy_file(resolve_mcp_install_target("cursor", "global", home, home)))
 
     def test_resolve_mcp_install_target_rejects_unsupported_scope(self):
         with self.assertRaises(ValueError):

@@ -460,7 +460,7 @@ Rapid OS models MCP servers internally and then renders each editor's specific f
 - Claude -> `.mcp.json` or `~/.claude.json` with `mcpServers`
 - Cursor -> `.cursor/mcp.json` or `~/.cursor/mcp.json` with `mcpServers`
 - VS Code -> `.vscode/mcp.json` with `servers`
-- Antigravity -> `~/.gemini/antigravity/mcp_config.json` with a conservative JSON structure based on `mcpServers`
+- Antigravity -> `~/.gemini/config/mcp_config.json` with `mcpServers` (the file Antigravity 2.0, its IDE and its CLI share)
 
 If the project has not been initialized with `rapid init` yet, `rapid mcp` offers to create only the minimal structure needed to generate MCP, or to cancel without writing files.
 
