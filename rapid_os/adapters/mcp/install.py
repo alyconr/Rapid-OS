@@ -28,6 +28,8 @@ class McpInstallTarget:
     path: Path
     format: str
     json_key: str | None = None
+    # A file the editor used to read, which Rapid OS no longer writes (Antigravity before ~/.gemini/config).
+    legacy_path: Path | None = None
 
 
 def resolve_supported_mcp_scopes(ide: str):
@@ -93,13 +95,29 @@ def resolve_mcp_install_target(ide: str, scope: str, current_dir: Path, home_dir
             json_key="servers",
         )
 
+    # Antigravity 2.0, its IDE and its CLI share ~/.gemini/config/mcp_config.json (Google's Developer Knowledge
+    # MCP codelab); ~/.gemini/antigravity/mcp_config.json is the old IDE file.
     return McpInstallTarget(
         ide=ide,
         scope=scope,
-        path=home_dir / ".gemini" / "antigravity" / "mcp_config.json",
+        path=home_dir / ".gemini" / "config" / "mcp_config.json",
         format="json",
         json_key="mcpServers",
+        legacy_path=home_dir / ".gemini" / "antigravity" / "mcp_config.json",
     )
+
+
+def leftover_legacy_file(target: McpInstallTarget) -> Path | None:
+    """The old file of the editor when it still exists and is not the new one (a link to it), else None."""
+    legacy = target.legacy_path
+    if legacy is None or not legacy.is_file():
+        return None
+    try:
+        if target.path.exists() and legacy.samefile(target.path):
+            return None
+    except OSError:
+        return None
+    return legacy
 
 
 def _render_server_definition(server):

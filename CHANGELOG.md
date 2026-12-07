@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`rapid mcp --ide antigravity` wrote a file Antigravity no longer uses.** It wrote `~/.gemini/antigravity/mcp_config.json`; Antigravity 2.0, its IDE and its CLI share `~/.gemini/config/mcp_config.json`, which is also where CodeGraph registers itself. `rapid mcp` now writes there, merged server by server. If the old file is still there, it says so and leaves it untouched: copy any server you want to keep.
+
 ---
 
 ## [3.3.2] - 2026-12-06
