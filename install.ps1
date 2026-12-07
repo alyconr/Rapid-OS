@@ -90,14 +90,14 @@ Write-Host "👉 Terminals and coding agents that were already open do not see t
 
 # Opt-in, never by default and never without a terminal: /rapid-init and the /rapid-<mode>
 # shortcuts in your user-level skills folder, so they work in every project without a per-project
-# install. Supported: claude, codex, cursor, antigravity (VS Code has no user-level folder).
+# install. Supported: claude, codex, cursor, antigravity, opencode (VS Code has no user-level folder).
 # Only offered when the installed version has `--global` (releases before 3.2.0 do not).
 $HasGlobal = (& (Join-Path $BinDir "rapid.exe") shortcuts install --help | Out-String) -match "--global"
 $HarnessArgs = @()
 if (-not $HasGlobal) {
     # This version has no user-level install: nothing to offer.
 } elseif (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
-    $Harnesses = Read-Host "Install /rapid-init and the /rapid-* shortcuts for your coding agents in your home folder (all projects)? Harnesses (comma-separated: claude,codex,cursor,antigravity) or Enter for none"
+    $Harnesses = Read-Host "Install /rapid-init and the /rapid-* shortcuts for your coding agents in your home folder (all projects)? Harnesses (comma-separated: claude,codex,cursor,antigravity,opencode) or Enter for none"
     if ($Harnesses -and $Harnesses.Trim()) {
         foreach ($H in ($Harnesses -split "[,\s]+" | Where-Object { $_ })) { $HarnessArgs += @("--harness", $H) }
         & (Join-Path $BinDir "rapid.exe") shortcuts install --global @HarnessArgs

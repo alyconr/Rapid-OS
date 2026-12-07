@@ -8,7 +8,7 @@
 
 Evidence it runs itself and your approval, before any work counts as finished.
 
-Works with Claude Code, Codex, Cursor, VS Code and Antigravity ([what each one guarantees](#harness-guarantees)).
+Works with Claude Code, Codex, Cursor, VS Code, Antigravity and OpenCode ([what each one guarantees](#harness-guarantees)).
 
 </div>
 
@@ -88,8 +88,9 @@ Rapid OS runs on the same machine and with the same permissions as your agent, s
 | **Cursor** | **Partly**: only the TTY check, with the same limit as Codex. | **Refused** (see below). | **Not prevented.** There are no hooks. |
 | **VS Code** | **Partly**: only the TTY check, with the same limit as Codex. | **Refused** (see below). | **Not prevented.** There are no hooks. |
 | **Antigravity** | **Partly**: only the TTY check, with the same limit as Codex. | **Refused** (see below). | **Not prevented.** There are no hooks. |
+| **OpenCode** | **Refused** when launched from OpenCode: `rapid approve` recognizes an `opencode` ancestor process and requires a TTY (`RAPID1310`). | **Refused** (see below). | **Not prevented.** There are no hooks. |
 
-- **Plumbing, the same in all five.** In runs with ruleset 3, test gates count only evidence produced by `rapid check` from a counted test summary or the exact `test_command`. `rapid evidence add` refuses the reserved producers (`rapid:*`), a `review` from `user` and the review fields only Rapid OS writes (`RAPID1430`), and `rapid run gate` refuses human gates (`RAPID1431`). A test command other than the baseline's blocks `rapid finish` until you accept it in your terminal (`RAPID1435`).
+- **Plumbing, the same in all six.** In runs with ruleset 3, test gates count only evidence produced by `rapid check` from a counted test summary or the exact `test_command`. `rapid evidence add` refuses the reserved producers (`rapid:*`), a `review` from `user` and the review fields only Rapid OS writes (`RAPID1430`), and `rapid run gate` refuses human gates (`RAPID1431`). A test command other than the baseline's blocks `rapid finish` until you accept it in your terminal (`RAPID1435`).
 - **What this does not cover.** Evidence is not signed. An agent that can write to `.rapid-os/` can forge records there that look valid, which also undoes the plumbing refusals: that is the real gap outside Claude Code, and closing it needs a channel outside the agent's reach. Rapid OS also does not judge the quality of the tests: an agent can weaken them, and your review is what catches that.
 - **Claude Code hooks.** Only Claude Code has hooks (`PreToolUse` and `Stop`, which keeps the agent working until the run needs a person). `rapid setup finish` adds them when Claude is one of the project's agents; otherwise use `rapid init --hooks` or `rapid shortcuts install --hooks`. Without them, Claude Code keeps the `rapid approve` checks but `.rapid-os/` is not protected. If `rapid` is not on the `PATH` the hooks cannot start, and `rapid doctor` warns about it (`RAPID1339`).
 
@@ -125,7 +126,7 @@ The public portal includes the complete documentation, organized into the follow
   - [Manual walkthrough with v3 commands (advanced)](https://alyconr.github.io/Rapid-OS/tutorials/first-governed-project)
 - **Coding Harness Integrations**:
   - [Codex](https://alyconr.github.io/Rapid-OS/integrations/codex) · [Claude Code](https://alyconr.github.io/Rapid-OS/integrations/claude-code)
-  - [Cursor](https://alyconr.github.io/Rapid-OS/integrations/cursor) · [VS Code](https://alyconr.github.io/Rapid-OS/integrations/vscode) · [Google Antigravity](https://alyconr.github.io/Rapid-OS/integrations/antigravity)
+  - [Cursor](https://alyconr.github.io/Rapid-OS/integrations/cursor) · [VS Code](https://alyconr.github.io/Rapid-OS/integrations/vscode) · [Google Antigravity](https://alyconr.github.io/Rapid-OS/integrations/antigravity) · [OpenCode](https://alyconr.github.io/Rapid-OS/integrations/opencode)
 - **Governance and Cookbooks**:
   - [Execution Policies and Contracts](https://alyconr.github.io/Rapid-OS/cookbooks/policies-and-contracts)
   - [Harness Profiles and Capabilities](https://alyconr.github.io/Rapid-OS/cookbooks/harness-profiles)
@@ -150,7 +151,7 @@ Rapid OS `v3.1.0` is complete and preserves full backward compatibility with all
 | Workstream | Status | Included in v3.1.0 |
 | :-- | :-- | :-- |
 | Core package & PEP 517 packaging | Complete | `rapid_os` package, `rapid` console script, `rapid.py` compatibility entrypoint, and `rapid --version`. |
-| Agent adapter architecture | Complete | Cursor, Claude, Antigravity, VS Code, and Codex adapters behind a registry. |
+| Agent adapter architecture | Complete | Cursor, Claude, Antigravity, VS Code, Codex and OpenCode adapters behind a registry. |
 | First-class Codex support | Complete | Opt-in `AGENTS.md` generation through the adapter system. |
 | Structured scope generation | Complete | `SPECS.md`, `TASKS.md`, and `ACCEPTANCE.md` from `rapid scope`. |
 | Validation and diagnostics | Complete | `rapid validate`, `rapid doctor`, and `rapid inspect-context` across all v2 and v3 registries. |
@@ -163,7 +164,7 @@ Rapid OS `v3.1.0` is complete and preserves full backward compatibility with all
 | Porcelain layer (v3.1) | Complete | `rapid start`, `next`, `check`, `task`, `attach`, `finish`, `approve`, `status` and `abort` drive a governed run on top of the plumbing; a pure Conductor asks the `BehavioralEvaluator` what is missing; `.rapid-os/session.json` remembers the active run. |
 | Behavioral ruleset v2 (v3.1) | Complete | `rapid check --expect fail` (`expectation: "fail"` produces a `reproduction.<task>` assertion) and `harness:*` producers can no longer close human gates; `--ruleset 1` remains available and v1 reports stay valid. |
 | Engineering modes (v3.1) | Complete | Playbooks for `feature`, `bugfix`, `refactor`, `hardening` (isolated worktree with `rapid start --worktree`) and `research` (`rapid attach`). |
-| Shortcuts (v3.1) | Complete | `rapid shortcuts install\|list\|remove` and `rapid init --shortcuts` generate ten shortcuts (`/rapid-init` plus one per mode, including `/rapid-deploy`, and three helpers) for Claude Code, Codex, Antigravity, Cursor and VS Code; `RAPID1321` warns about overlapping folders. |
+| Shortcuts (v3.1) | Complete | `rapid shortcuts install\|list\|remove` and `rapid init --shortcuts` generate ten shortcuts (`/rapid-init` plus one per mode, including `/rapid-deploy`, and three helpers) for Claude Code, Codex, Antigravity, Cursor, VS Code and OpenCode; `RAPID1321` warns about overlapping folders. |
 | Claude Code hooks (v3.1) | Complete | `rapid hook stop\|pre-tool` installed with `--hooks`: keep the agent working until a person is needed and deny reserved commands and edits inside `.rapid-os/`. |
 | Hardened human approval (v3.1) | Complete | `rapid approve` requires a TTY, refuses agent sessions and Claude Code ancestors (`RAPID1310`), and supports `--waive` / `--reject`. Best-effort: see the known limits in the release notes. |
 | MCP abstraction | Complete | Structured MCP model with editor-specific rendering and package metadata. |
@@ -253,7 +254,7 @@ This project is built with native technologies to ensure maximum compatibility a
 - **🧰 Hybrid Skills Manager**: Installs active capabilities for your AI from two sources:
   - _Remote_: Direct access to the community ecosystem (`npx skills`) to install thousands of tools.
   - _Local_: Use your own private templates (`templates/skills`) to standardize your team's workflows.
-- **🤖 Modular Multi-Agent**: No more noise. Choose exactly which configuration files to generate: Cursor (`.cursorrules`), Claude Code (`CLAUDE.md`), Google Antigravity (`.agent/rules`), VS Code (`INSTRUCTIONS.md`) or Codex (`AGENTS.md`). Generation uses internal adapters to keep each agent isolated and ready to grow without changing your commands.
+- **🤖 Modular Multi-Agent**: No more noise. Choose exactly which configuration files to generate: Cursor (`.cursorrules`), Claude Code (`CLAUDE.md`), Google Antigravity (`.agent/rules`), VS Code (`INSTRUCTIONS.md`), Codex or OpenCode (`AGENTS.md`). Generation uses internal adapters to keep each agent isolated and ready to grow without changing your commands.
 - **🧠 Smart Business Context**: Business rules live in `docs/BUSINESS_RULES.md`: pasted by you, drafted by the agent or skipped, always with their provenance visible (an agent draft enters the context as an assumption until you confirm it). No reusable templates.
 - **🏗️ Architectural Topologies**: Define whether your project is Frontend Only, BaaS (Supabase), Separated Fullstack or **Documentation Site** to avoid code hallucinations.
 - **🔌 MCP Tools (Model Context Protocol)**: Automatically configures database servers (Postgres/Supabase) and research tools (Context7, Firecrawl).
@@ -452,6 +453,7 @@ rapid mcp --ide claude --scope global
 rapid mcp --ide cursor --scope project
 rapid mcp --ide vscode --scope project
 rapid mcp --ide antigravity --scope global
+rapid mcp --ide opencode --scope project
 ```
 
 Rapid OS models MCP servers internally and then renders each editor's specific format:
@@ -461,6 +463,7 @@ Rapid OS models MCP servers internally and then renders each editor's specific f
 - Cursor -> `.cursor/mcp.json` or `~/.cursor/mcp.json` with `mcpServers`
 - VS Code -> `.vscode/mcp.json` with `servers`
 - Antigravity -> `~/.gemini/config/mcp_config.json` with `mcpServers` (the file Antigravity 2.0, its IDE and its CLI share)
+- OpenCode -> `opencode.json` or `~/.config/opencode/opencode.json` with `mcp.servers` (an `opencode.jsonc` is not rewritten)
 
 If the project has not been initialized with `rapid init` yet, `rapid mcp` offers to create only the minimal structure needed to generate MCP, or to cancel without writing files.
 

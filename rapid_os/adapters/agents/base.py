@@ -65,6 +65,12 @@ class AgentAdapter(ABC):
     global_docs_url: str | None = None
 
     @property
+    def global_skill_folder(self) -> tuple[str, ...] | None:
+        """User-level folder of `<id>/SKILL.md` skills (the extras, such as ponytail). The same folder as the
+        shortcuts for every harness whose shortcuts are skills; OpenCode's shortcuts are commands."""
+        return self.global_skills_root
+
+    @property
     def output_files(self):
         return tuple(output.relative_path for output in self.outputs)
 

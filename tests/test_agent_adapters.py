@@ -32,7 +32,7 @@ class AgentAdapterTests(unittest.TestCase):
 
         self.assertEqual(
             registry.ids(),
-            ("cursor", "claude", "antigravity", "vscode", "codex"),
+            ("cursor", "claude", "antigravity", "vscode", "codex", "opencode"),
         )
 
     def test_adapters_declare_output_files_and_metadata(self):
@@ -125,8 +125,8 @@ class AgentAdapterTests(unittest.TestCase):
             codex.render("project context"),
             {
                 Path("AGENTS.md"): (
-                    "# RAPID OS - CODEX PROJECT INSTRUCTIONS\n"
-                    "# SOURCE OF TRUTH FOR CODEX.\n\n"
+                    "# RAPID OS - PROJECT INSTRUCTIONS\n"
+                    "# SOURCE OF TRUTH FOR AI AGENTS.\n\n"
                     "project context"
                 )
             },
@@ -145,8 +145,8 @@ class AgentAdapterTests(unittest.TestCase):
 
             self.assertEqual(
                 (current_dir / "AGENTS.md").read_text(encoding="utf-8"),
-                "# RAPID OS - CODEX PROJECT INSTRUCTIONS\n"
-                "# SOURCE OF TRUTH FOR CODEX.\n\n"
+                "# RAPID OS - PROJECT INSTRUCTIONS\n"
+                "# SOURCE OF TRUTH FOR AI AGENTS.\n\n"
                 "project context",
             )
             self.assertFalse((current_dir / ".cursorrules").exists())

@@ -243,6 +243,11 @@ def _outputs_by_path(
     return merged
 
 
+def _shortcut_folder(relative: Path) -> Path:
+    """The folder of the shortcuts: `<folder>/<name>/SKILL.md` or `<folder>/<name>.md`."""
+    return relative.parent.parent if relative.name == "SKILL.md" else relative.parent
+
+
 def _shortcut_of(relative: Path, by_name: Mapping[str, ShortcutTemplate]) -> str:
     for name in by_name:
         if name in relative.parts or relative.name.startswith(f"{name}."):
@@ -312,8 +317,8 @@ def detect_scope_duplicates(
                 continue
             if (home / relative).is_file() and (project_root / counterpart).is_file():
                 shortcuts.append(name)
-                user_folder = user_folder or relative.parent.parent.as_posix()
-                project_folder = project_folder or counterpart.parent.parent.as_posix()
+                user_folder = user_folder or _shortcut_folder(relative).as_posix()
+                project_folder = project_folder or _shortcut_folder(counterpart).as_posix()
         if shortcuts:
             found.append(ScopeDuplicate(harness_id, tuple(sorted(set(shortcuts))), user_folder, project_folder))
     return found

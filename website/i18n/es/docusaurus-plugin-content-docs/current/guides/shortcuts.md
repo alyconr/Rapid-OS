@@ -1,6 +1,6 @@
 ---
 title: Shortcuts por harness
-description: Instala y usa los comandos /rapid-<modo> en Claude Code, Codex, Cursor, Antigravity y VS Code; el bucle que siguen, la aprobación humana y los errores más comunes.
+description: Instala y usa los comandos /rapid-<modo> en Claude Code, Codex, Cursor, Antigravity, VS Code y OpenCode; el bucle que siguen, la aprobación humana y los errores más comunes.
 ---
 
 # Shortcuts por harness
@@ -60,6 +60,7 @@ rapid shortcuts remove --harness codex                  # quita solo lo generado
 | `codex` | `~/.agents/skills/<nombre>/SKILL.md` | [Skills de Codex](https://learn.chatgpt.com/docs/build-skills) |
 | `cursor` | `~/.cursor/skills/<nombre>/SKILL.md` | [Skills de Cursor](https://cursor.com/docs/context/skills) |
 | `antigravity` | `~/.gemini/config/skills/<nombre>/SKILL.md` (Antigravity App e IDE; el CLI de Antigravity lee `~/.gemini/antigravity-cli/skills/`, que `--global` no escribe) | [Skills de Antigravity](https://antigravity.google/docs/skills) |
+| `opencode` | `~/.config/opencode/commands/<nombre>.md` | [Comandos de OpenCode](https://opencode.ai/docs/commands) |
 | `vscode` | **No soportado**: la documentación de los prompt files solo dice «Your user data (specific to your VS Code profile)», sin una ruta. | [Prompt files de VS Code](https://code.visualstudio.com/docs/copilot/customization/prompt-files) |
 
 Pedir `--global` para `vscode` (solo o junto a otros) da `RAPID1413` y no escribe nada. `rapid setup finish` hace solo la mitad del proyecto cuando `claude` está entre los agentes: instala los hooks en el proyecto y ningún skill, para que cada `/rapid-*` salga una sola vez. Si el mismo `/rapid-*` queda a la vez en tu carpeta de usuario y en el proyecto, `rapid shortcuts install` y `rapid doctor` avisan con `RAPID1321` y dicen qué lado quitar (`rapid shortcuts remove --harness claude` o `rapid shortcuts remove --global --harness claude`). `install.sh` e `install.ps1` ofrecen este paso al terminar (solo si hay una terminal interactiva, y nunca por defecto).
@@ -88,18 +89,21 @@ Todo sale de los adaptadores de `rapid_os/adapters/agents/`; cada fila cita la d
 | `antigravity` (Google Antigravity) | `.agents/skills/<nombre>/SKILL.md` (la misma carpeta que Codex) | `/rapid-feature <objetivo>` | [Skills de Antigravity](https://antigravity.google/docs/skills) |
 | `cursor` (Cursor) | `.cursor/skills/<nombre>/SKILL.md` | `/rapid-feature <objetivo>` en el chat del Agent | [Skills de Cursor](https://cursor.com/docs/context/skills) |
 | `vscode` (VS Code / Copilot) | `.github/prompts/<nombre>.prompt.md` (prompt files) | `/rapid-feature <objetivo>` en el chat | [Prompt files de VS Code](https://code.visualstudio.com/docs/copilot/customization/prompt-files) |
+| `opencode` (OpenCode) | `.opencode/commands/<nombre>.md` (comandos) | `/rapid-feature <objetivo>` | [Comandos de OpenCode](https://opencode.ai/docs/commands) |
 
 Qué hace cada harness con el shortcut:
 
 | Harness | Ejecuta solo el `context-command` | Hooks |
 | :--- | :--- | :--- |
 | `claude` | **Sí**: `` !`rapid setup next --json` `` (o `rapid next --json`) corre antes del prompt; si falla, el skill se aborta. | **Solo aquí** (`--hooks`). |
+| `opencode` | **Sí**: la misma línea `` !`…` `` corre antes de enviar el prompt. | No hay hooks de Rapid OS. |
 | `codex`, `antigravity`, `cursor`, `vscode` | No: el texto le pide al agente que ejecute el comando él mismo. | No hay hooks de Rapid OS. |
 
 Detalles que conviene conocer:
 
 - **Codex y Antigravity comparten `.agents/skills`.** Si seleccionas ambos, cada archivo se escribe una sola vez.
-- **Solo Claude Code** ejecuta la línea `` !`rapid next --json` `` antes de enviar el prompt (y si ese comando falla, el skill se aborta, así que `rapid` debe estar en el `PATH`). En el resto de harnesses el texto le pide al agente que ejecute `rapid next --json` primero.
+- **Codex y OpenCode comparten `AGENTS.md`.** Los dos lo generan con el mismo encabezado, así que con ambos se escribe una sola vez.
+- **Solo Claude Code y OpenCode** ejecutan la línea `` !`rapid next --json` `` antes de enviar el prompt (en Claude Code, si ese comando falla, el skill se aborta, así que `rapid` debe estar en el `PATH`). En el resto de harnesses el texto le pide al agente que ejecute `rapid next --json` primero.
 - `rapid-approve` lleva `disable-model-invocation` en Claude Code y Cursor, que lo documentan: solo lo lanza la persona, el agente no lo invoca por su cuenta.
 
 ### Si combinas harnesses
@@ -110,6 +114,7 @@ Algunas herramientas leen más carpetas que la suya, según su documentación of
 | :--- | :--- | :--- |
 | Cursor | `.cursor/skills/`, `.agents/skills/` y, por compatibilidad, `.claude/skills/` y `.codex/skills/` | [Cursor: skills](https://cursor.com/docs/context/skills) |
 | VS Code / Copilot | `.github/skills/`, `.claude/skills/`, `.agents/skills/` (además de los prompt files de `.github/prompts/`) | [VS Code: agent skills](https://code.visualstudio.com/docs/copilot/customization/agent-skills) |
+| OpenCode | sus comandos en `.opencode/commands/`, y como skills `.opencode/skills/` y, por compatibilidad, `.claude/skills/` y `.agents/skills/` | [OpenCode: skills](https://opencode.ai/docs/skills) |
 
 Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `antigravity` deja el mismo `/rapid-*` en dos carpetas que esa herramienta lee. La documentación oficial de Cursor y de VS Code **no especifica** cómo muestran dos skills del mismo nombre en carpetas distintas (la de VS Code solo indica que, para skills de marketplace con el mismo nombre en otra ubicación, ambos aparecen en su página de Skills), así que aquí no se afirma que el menú los duplique. `rapid shortcuts install`, `rapid shortcuts list` y `rapid init --shortcuts` avisan con `WARNING RAPID1321` (en stderr, y como `warnings` con `--json`) cuando tu selección entra en este caso; es solo un aviso, no cambia el exit code ni lo que se escribe. Para no depender de ello:
 
@@ -118,6 +123,7 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 | Una sola herramienta | `--harness <su-id>` | Sin solapes. |
 | Codex y/o Antigravity, y quizá Cursor o VS Code | `--harness codex` (o `antigravity`) | `.agents/skills` lo leen las cuatro herramientas; no hace falta añadir `cursor` ni `vscode`. |
 | Claude Code y Codex/Antigravity | `--harness claude --harness codex` | Sin solapes documentados: Claude Code documenta `.claude/skills` y Codex `.agents/skills`. |
+| OpenCode con Claude Code o Codex/Antigravity | `--harness opencode` y los demás | OpenCode le lista al modelo los skills `/rapid-*` de `.claude/skills` o `.agents/skills` además de sus propios comandos `/rapid-*`, y `RAPID1321` lo avisa. No se rompe nada: invoca el comando; el skill hace lo mismo si el modelo lo carga. |
 | Claude Code y Cursor o VS Code | `--harness claude` | Cursor y VS Code leen `.claude/skills`. En ellos la línea `` !`rapid next --json` `` no está documentada como ejecutable: el agente debe correr `rapid next --json` por sí mismo. Si prefieres la variante propia de cada herramienta, añade `cursor` o `vscode` sabiendo que el mismo shortcut vivirá en dos carpetas. |
 
 ---

@@ -414,6 +414,7 @@ class DocumentationContractTests(unittest.TestCase):
         "cursor.md": ("cursor", "/rapid-feature"),
         "antigravity.md": ("antigravity", "/rapid-feature"),
         "vscode.md": ("vscode", "/rapid-feature"),
+        "opencode.md": ("opencode", "/rapid-feature"),
     }
     MODE_NAMES = ("feature", "bugfix", "refactor", "hardening", "research", "deploy")
 

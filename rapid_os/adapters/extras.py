@@ -102,7 +102,7 @@ def ponytail_harnesses(
     harness_ids: Sequence[str], registry: AgentRegistry = DEFAULT_AGENT_REGISTRY
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(harnesses with a user-level skills folder, harnesses without one)."""
-    supported = tuple(h for h in harness_ids if registry.get(h).global_skills_root is not None)
+    supported = tuple(h for h in harness_ids if registry.get(h).global_skill_folder is not None)
     return supported, tuple(h for h in harness_ids if h not in supported)
 
 
@@ -118,7 +118,7 @@ def _ponytail_outputs(
 ) -> dict[Path, tuple[str, list[str], str]]:
     merged: dict[Path, tuple[str, list[str], str]] = {}
     for harness_id in harness_ids:
-        root = registry.get(harness_id).global_skills_root
+        root = registry.get(harness_id).global_skill_folder
         if root is None:
             continue
         for skill in PONYTAIL_SKILLS:
@@ -187,7 +187,7 @@ def plan_ponytail_removal(
 
 def ponytail_state(home: Path, harness_id: str, bundle: PonytailBundle, registry: AgentRegistry = DEFAULT_AGENT_REGISTRY) -> str:
     """installed | outdated | missing | unmanaged | unsupported, over the six skills of one harness."""
-    root = registry.get(harness_id).global_skills_root
+    root = registry.get(harness_id).global_skill_folder
     if root is None:
         return "unsupported"
     states = set()
