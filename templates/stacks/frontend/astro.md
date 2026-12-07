@@ -1,5 +1,5 @@
 # 🚀 TECH STACK: ASTRO
-- **Runtime:** Node.js 24 (Active LTS), TypeScript strict.
+- **Runtime:** Node.js 26 (Active LTS), TypeScript strict.
 - **Framework:** Astro 7 (static by default, islands).
 - **Content:** Markdown / MDX content collections.
 - **Testing:** Vitest (`getViteConfig`) + Playwright.

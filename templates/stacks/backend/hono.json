@@ -6,6 +6,7 @@
     "backend"
   ],
   "summary": "API en TypeScript con Hono sobre Cloudflare Workers: Web Standards, pocas dependencias y despliegue en el edge.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "APIs en el edge sobre Cloudflare Workers",

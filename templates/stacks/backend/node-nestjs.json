@@ -6,6 +6,7 @@
     "backend"
   ],
   "summary": "API en TypeScript con NestJS: módulos, inyección de dependencias y decoradores.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "APIs grandes con equipos que valoran una estructura impuesta por el framework",

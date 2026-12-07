@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from rapid_os.domain.project import ProjectModel
@@ -187,6 +188,9 @@ class StackEntry:
     data_access: DataAccess | None = None
     # engine -> what to use instead, for an engine the stack rejects.
     service_alternatives: dict[str, str] = field(default_factory=dict)
+    # When the version claims of the stack's Markdown were last checked against their official sources
+    # (YYYY-MM-DD). The onboarding shows it beside the stack, so the person knows how old the catalog is.
+    checked: str = ""
 
     def test_command(self, root: str = "") -> list[str]:
         """The test command for this stack, run from the project root: `root` is the component's folder.
@@ -444,7 +448,29 @@ def _load_stack(path: Path, topologies: dict[str, TopologyEntry], known_topologi
         service_roles=service_roles,
         covers=tuple(covers),
         template=data["id"],
+        checked=_checked(path, data, required=False),
     )
+
+
+def checked_date(value: object, *, today: "date | None" = None) -> str | None:
+    """The `YYYY-MM-DD` text of a real date that is not in the future, or None."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return None
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return value if day <= (today or date.today()) else None
+
+
+def _checked(path: Path, data: dict, *, required: bool) -> str:
+    if "checked" not in data and not required:
+        return ""
+    value = checked_date(data.get("checked"))
+    if value is None:
+        raise _fail(path, "field 'checked' must be the date (YYYY-MM-DD, not in the future) when the stack's version "
+                          "claims were checked against their official sources.")
+    return value
 
 
 def _url_list(path: Path, value: object, label: str) -> tuple[str, ...]:
@@ -669,6 +695,7 @@ def _load_component_stack(
         template=f"{component}/{data['id']}",
         data_access=_load_data_access(path, data, supported),
         service_alternatives=alternatives,
+        checked=_checked(path, data, required=True),
     )
 
 

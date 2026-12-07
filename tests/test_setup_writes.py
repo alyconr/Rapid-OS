@@ -567,7 +567,8 @@ class InitSharesTheSetupTests(unittest.TestCase):
             text = strip_standard_stamp((root / ".rapid-os" / "standards" / name).read_text(encoding="utf-8"))
             # The database lines follow the services decision (setup) or the template (init).
             if name == "tech-stack.md":
-                text = text.split("\n\n# ")[0]  # `init` takes one stack: compare the backend's block
+                # `init` takes one stack: compare the backend's block (Verificación lists every stack decided).
+                text = text.split("\n\n# ")[0].split("\n\n## Verificación")[0]
             return "\n".join(
                 l for l in text.strip().split("\n") if not l.startswith(("- **Database:**", "- **ORM:**"))
             )

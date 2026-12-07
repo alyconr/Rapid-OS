@@ -6,6 +6,7 @@
     "mobile"
   ],
   "summary": "App nativa de Android en Kotlin con Jetpack Compose.",
+  "checked": "2026-12-07",
   "language": "Kotlin",
   "fits": [
     "una app solo para Android que aprovecha todo lo que ofrece la plataforma",

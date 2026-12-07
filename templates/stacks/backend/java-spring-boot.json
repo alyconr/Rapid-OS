@@ -6,6 +6,7 @@
     "backend"
   ],
   "summary": "Sistemas empresariales en Java con Spring Boot y Spring Modulith.",
+  "checked": "2026-12-07",
   "language": "Java",
   "fits": [
     "sistemas empresariales con equipos grandes",
@@ -53,7 +54,7 @@
     "productivity": "alto: starters y autoconfiguración para datos, mensajería y seguridad",
     "learning_curve": "media: Java y un ecosistema Spring extenso",
     "maintainability": "alta: Spring Modulith verifica que los módulos solo accedan a los paquetes de API de otros módulos",
-    "ecosystem_maturity": "muy alto: Spring Boot 4.1 con versiones de soporte publicadas y starters para datos y mensajería",
+    "ecosystem_maturity": "muy alto: Spring Boot 4.2 con versiones de soporte publicadas y starters para datos y mensajería",
     "hiring_pool": "alto: Java lo usa el 29,6 % y Spring Boot el 15,6 % de los desarrolladores profesionales (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },

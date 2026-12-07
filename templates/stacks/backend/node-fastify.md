@@ -1,5 +1,5 @@
 # 📦 TECH STACK: NODE FASTIFY
-- **Runtime:** Node.js 24 (Active LTS), TypeScript strict.
+- **Runtime:** Node.js 26 (Active LTS), TypeScript strict.
 - **Framework:** Fastify 5.
 - **Validation:** JSON Schema with a type provider (TypeBox).
 - **ORM:** Drizzle ORM + drizzle-kit (migrations).

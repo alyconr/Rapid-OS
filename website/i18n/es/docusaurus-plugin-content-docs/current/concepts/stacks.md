@@ -104,6 +104,12 @@ Los comandos locales los ejecuta la persona, como `docker compose up -d`: `rapid
 
 **Quién decidió.** Cada decisión de stack en `setup.json` registra `decided_by` (`person` o `agent`). Si la persona delega («decide tú»), el agente elige, lo dice con sus razones y lo registra con `--decided-by agent`; `tech-stack.md` indica que la eligió el agente y que no es una decisión confirmada.
 
+## Cuándo se revisó el catálogo
+
+Cada perfil de stack salvo `generic` lleva `checked`, la fecha (`YYYY-MM-DD`) en que sus afirmaciones de versión (runtime, framework, herramientas de test, toolchains) se compararon por última vez con sus fuentes oficiales; un stack de componente sin una fecha pasada válida no carga (`RAPID1401`). Un catálogo revisado en una fecha puede quedar desfasado: las líneas LTS de Node.js, las versiones mayores de los frameworks y los requisitos de las tiendas cambian.
+
+Por eso el agente puede comprobar las opciones en línea antes de que la persona decida y registrar lo que encontró con `rapid setup research <id> --source <url-https> --date YYYY-MM-DD --result matches|differs [--note ...]` (ver [la referencia de la CLI](../cli.md#onboarding-rapid-setup)). Una diferencia se le dice a la persona y no cambia nada por sí sola. `tech-stack.md` termina con `## Verificación`: cada stack, servicio y opción de acceso a datos decididos con su fuente y su fecha, o `sin verificar` y la fecha del catálogo. `rapid setup finish` lista lo que nadie comprobó en `unverified[]`; nunca bloquea.
+
 ## Cómo recomienda el agente
 
 `choose_stack` entrega al agente las opciones con sus factores, las preguntas de `templates/setup/stack-questions.json` (lenguajes que domina el equipo, carga y latencia esperadas, presupuesto de infraestructura, tiempo real, cómputo intensivo o IA/ML, horizonte de mantenimiento y restricciones de la organización) y esta instrucción:

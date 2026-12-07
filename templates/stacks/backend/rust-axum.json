@@ -6,6 +6,7 @@
     "backend"
   ],
   "summary": "Servicios HTTP en Rust con Axum y Tokio: sin recolector de basura y con tipado estático fuerte.",
+  "checked": "2026-12-07",
   "language": "Rust",
   "fits": [
     "servicios con requisitos estrictos de latencia y memoria",

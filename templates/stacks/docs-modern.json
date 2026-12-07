@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "docs-modern",
   "summary": "Documentation site built with Docusaurus.",
+  "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
     "documentation sites",

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 from typing import Any, Mapping
 
@@ -25,6 +27,10 @@ SERVICE_WHEN = ("now", "later")
 DECIDED_BY = ("person", "agent")
 # A data access option can also be fixed by Rapid OS: it was the only one compatible with the engine.
 DATA_ACCESS_DECIDED_BY = (*DECIDED_BY, "auto")
+# What the agent checked online before a decision (`rapid setup research`): a stack, a service engine or a data
+# access option, and whether its official source matches the catalog.
+RESEARCH_SUBJECTS = ("stack", "service", "data_access")
+RESEARCH_RESULTS = ("matches", "differs")
 
 
 class SetupStateError(ValueError):
@@ -92,6 +98,71 @@ class DataAccessChoice:
 
 
 @dataclass(frozen=True)
+class ResearchRecord:
+    """One check of a catalog option against its official source: where, when, and whether it matched."""
+
+    subject: str
+    id: str
+    source: str
+    checked: str
+    result: str
+    note: str = ""
+    component: str = ""
+
+    def __post_init__(self):
+        problem = research_problem(self)
+        if problem:
+            raise _fail(f"research: {problem}")
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        """A newer record of the same option (and component) replaces the older one."""
+        return (self.subject, self.id, self.component)
+
+    def to_dict(self) -> dict[str, str]:
+        data = {"subject": self.subject, "id": self.id}
+        if self.component:
+            data["component"] = self.component
+        data.update(source=self.source, checked=self.checked, result=self.result)
+        if self.note:
+            data["note"] = self.note
+        return data
+
+
+def research_problem(record: ResearchRecord, *, today: date | None = None) -> str | None:
+    """What is wrong with a research record, in words; None when it is valid. With `today`, a date after it is
+    refused too (a record cannot come from the future)."""
+    if record.subject not in RESEARCH_SUBJECTS:
+        return f"subject must be one of {list(RESEARCH_SUBJECTS)}."
+    if not isinstance(record.id, str) or not record.id.strip():
+        return "id must be a non-empty string."
+    if record.component and record.component not in STACK_COMPONENTS:
+        return f"component must be one of {list(STACK_COMPONENTS)}."
+    if not isinstance(record.source, str) or not re.fullmatch(r"https://\S+", record.source):
+        return "source must be an https URL."
+    if not isinstance(record.checked, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", record.checked):
+        return "checked must be a date (YYYY-MM-DD)."
+    try:
+        day = date.fromisoformat(record.checked)
+    except ValueError:
+        return "checked must be a date (YYYY-MM-DD)."
+    if today is not None and day > today:
+        return f"checked ({record.checked}) is in the future."
+    if record.result not in RESEARCH_RESULTS:
+        return f"result must be one of {list(RESEARCH_RESULTS)}."
+    if not isinstance(record.note, str):
+        return "note must be a string."
+    if record.result == "differs" and not record.note.strip():
+        return "a result 'differs' needs a note: what the official source says."
+    return None
+
+
+def merge_research(records: "tuple[ResearchRecord, ...]", record: ResearchRecord) -> tuple[ResearchRecord, ...]:
+    """The records with `record` added, replacing an older one of the same option."""
+    return (*(item for item in records if item.key != record.key), record)
+
+
+@dataclass(frozen=True)
 class SetupState:
     """Decisions taken so far. `None` means undecided; `test_command == ()` means "none"."""
 
@@ -115,6 +186,9 @@ class SetupState:
     services: tuple[ServiceChoice, ...] | None = None
     # The data access option of each component. Optional: a file without it is still valid.
     data_access: Mapping[str, DataAccessChoice] = field(default_factory=dict)
+    # What the agent checked online before the decisions (`rapid setup research`). Optional: a file without it is
+    # still valid, and it never reopens a decision.
+    research: tuple[ResearchRecord, ...] = ()
 
     def doc(self, doc_id: str) -> DocState:
         return self.docs.get(doc_id, DocState())
@@ -159,6 +233,8 @@ class SetupState:
             payload["services"] = [s.to_dict() for s in self.services]
         if self.data_access:
             payload["data_access"] = {c: self.data_access[c].to_dict() for c in sorted(self.data_access)}
+        if self.research:
+            payload["research"] = [record.to_dict() for record in self.research]
         return payload
 
     @classmethod
@@ -239,6 +315,7 @@ class SetupState:
                 parsed.append(ServiceChoice(item["role"], item["engine"], item.get("when", "now")))
             services = tuple(parsed)
         data_access = _read_data_access(data.get("data_access", {}))
+        research = _read_research(data.get("research", []))
 
         return cls(
             schema_version=SETUP_SCHEMA_VERSION,
@@ -253,7 +330,27 @@ class SetupState:
             ai=ai,
             services=services,
             data_access=data_access,
+            research=research,
         )
+
+
+def _read_research(raw: object) -> tuple[ResearchRecord, ...]:
+    if not isinstance(raw, list):
+        raise _fail("research must be a list of {subject, id, source, checked, result}.")
+    records: tuple[ResearchRecord, ...] = ()
+    for item in raw:
+        if not isinstance(item, dict) or set(item) - {"subject", "id", "component", "source", "checked", "result", "note"}:
+            raise _fail("each research record must be {subject, id, component?, source, checked, result, note?}.")
+        records = merge_research(records, ResearchRecord(
+            subject=item.get("subject", ""),
+            id=item.get("id", ""),
+            source=item.get("source", ""),
+            checked=item.get("checked", ""),
+            result=item.get("result", ""),
+            note=item.get("note", ""),
+            component=item.get("component", ""),
+        ))
+    return records
 
 
 def _read_data_access(raw: object) -> dict[str, DataAccessChoice]:
