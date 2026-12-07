@@ -63,10 +63,17 @@ class RapidInitTemplateTests(unittest.TestCase):
             "rapid setup next --json", "action.kind", "action.command", "alt_command", "recommended",
             "questions", "notes", "legacy_source", "--source drafted", "--source provided",
             "SOLO si la persona dice explícitamente", "unconfirmed_docs", "/rapid-feature",
-            "Nunca edites `.rapid-os/` ni `docs/`",
+            "Nunca edites `.rapid-os/` ni `docs/`", "action.verify.command", "no cambies la recomendación por tu cuenta",
+            "Sin acceso web, dilo y sigue",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, body)
+
+    def test_the_agent_checks_before_the_person_decides(self):
+        # H-37: the old rule ("claim nothing the catalog does not say") gave way to checking the sources online.
+        body = self.templates["rapid-init"].body
+        self.assertNotIn("No afirmes nada que el catálogo no diga", body)
+        self.assertIn("comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa", body)
 
     def test_rendered_for_every_harness_and_only_claude_runs_the_context_command(self):
         for harness in HARNESSES:

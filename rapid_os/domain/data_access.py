@@ -14,8 +14,10 @@ from rapid_os.domain.setup import DataAccessChoice, SetupState
 
 BACKEND = "backend"
 DATA_ACCESS_INSTRUCTION = (
-    "Recomienda `recommended` y una alternativa, con las `notes` de cada opción aplicadas a este producto; no afirmes "
-    "nada que el catálogo no diga: cada opción trae sus `sources`. La persona decide."
+    "Recomienda `recommended` y una alternativa, con las `notes` de cada opción aplicadas a este producto. Antes de "
+    "que la persona decida, comprueba en línea lo que el catálogo afirma de las dos en sus `sources` oficiales, "
+    "cita URL y fecha y regístralo con `verify.command`; si algo difiere, díselo a la persona y no cambies la "
+    "recomendación por tu cuenta. Sin acceso web, dilo y sigue. La persona decide."
 )
 DATA_ACCESS_DELEGATION = (
     "Si la persona delega la decisión («decide tú»), elige tú con esas razones, dile cuál elegiste y por qué, y "

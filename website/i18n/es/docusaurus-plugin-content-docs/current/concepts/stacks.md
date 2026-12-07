@@ -114,7 +114,9 @@ Por eso el agente puede comprobar las opciones en línea antes de que la persona
 
 `choose_stack` entrega al agente las opciones con sus factores, las preguntas de `templates/setup/stack-questions.json` (lenguajes que domina el equipo, carga y latencia esperadas, presupuesto de infraestructura, tiempo real, cómputo intensivo o IA/ML, horizonte de mantenimiento y restricciones de la organización) y esta instrucción:
 
-> Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y concurrencia frente a velocidad de desarrollo). No afirmes nada que el catálogo no diga. La persona decide.
+> Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y concurrencia frente a velocidad de desarrollo). Antes de que la persona decida, comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa en sus fuentes oficiales (herramientas web de tu harness o Context7), cita URL y fecha y regístralo con `rapid setup research`; si algo difiere del catálogo, díselo a la persona y no cambies la recomendación por tu cuenta. Sin acceso web, dilo y sigue. La persona decide.
+
+La acción añade `verify`: el comando `rapid setup research` del componente, y en cada opción `claims[]` (las líneas Runtime, Language, Framework y Testing de su Markdown) y `checked`. `choose_services` y `choose_data_access` traen el mismo `verify`, para los motores (con su `image` y sus `sources`) y las opciones de acceso a datos (con sus `sources`).
 
 `recommended` es lo que el escáner detectó en un repositorio existente (por ejemplo `go.mod`, `Cargo.toml` con `axum`, `Gemfile` con `rails`, `*.csproj`, `pom.xml` o `build.gradle(.kts)` con `spring-boot`, `composer.json` con `laravel/framework`, `angular.json`, o `vue`, `nuxt`, `svelte`, `@sveltejs/kit` y `astro` en `package.json`). Con más de un backend (o frontend) en el mismo repositorio no sugiere nada para ese componente.
 

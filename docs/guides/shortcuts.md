@@ -128,7 +128,7 @@ That is why selecting `cursor` or `vscode` **together with** `claude`, `codex` o
 
 | Shortcut | What it does | Argument |
 | :--- | :--- | :--- |
-| `rapid-init` | Drives the project onboarding with `rapid setup`: decisions, documents (drafted, pasted or skipped) and closing. It never confirms a draft for you. | Project description (optional). |
+| `rapid-init` | Drives the project onboarding with `rapid setup`: decisions, documents (drafted, pasted or skipped) and closing. Before you choose a stack, a service or a data access option, it checks the versions of the recommended option and the alternative online and records the source (`rapid setup research`). It never confirms a draft for you. | Project description (optional). |
 | `rapid-feature` | Implements a feature with a governed run (`feature` mode). | Feature goal. |
 | `rapid-bugfix` | Fixes a bug: reproduces it first with a failing test (`bugfix` mode). | Bug description. |
 | `rapid-refactor` | Refactors without breaking tests that pass (`refactor` mode). | Refactor scope. |

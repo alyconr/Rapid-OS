@@ -126,7 +126,7 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 
 | Shortcut | Qué hace | Argumento |
 | :--- | :--- | :--- |
-| `rapid-init` | Conduce el onboarding del proyecto con `rapid setup`: decisiones, documentos (borrador, pegado u omitido) y cierre. Nunca confirma un borrador por ti. | Descripción del proyecto (opcional). |
+| `rapid-init` | Conduce el onboarding del proyecto con `rapid setup`: decisiones, documentos (borrador, pegado u omitido) y cierre. Antes de que elijas un stack, un servicio o una opción de acceso a datos, comprueba en línea las versiones de la opción recomendada y de la alternativa y registra la fuente (`rapid setup research`). Nunca confirma un borrador por ti. | Descripción del proyecto (opcional). |
 | `rapid-feature` | Implementa una funcionalidad con un run gobernado (modo `feature`). | Objetivo de la funcionalidad. |
 | `rapid-bugfix` | Corrige un bug: reproduce primero con un test en rojo (modo `bugfix`). | Descripción del bug. |
 | `rapid-refactor` | Refactoriza sin que bajen los tests que pasan (modo `refactor`). | Alcance del refactor. |

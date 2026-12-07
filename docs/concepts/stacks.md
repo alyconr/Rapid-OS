@@ -114,7 +114,9 @@ So the agent can check the options online before the person decides and record w
 
 `choose_stack` provides options and factors, questions from `templates/setup/stack-questions.json` (team expertise, expected load and latency, infrastructure budget, real-time needs, compute-intensive or AI/ML workloads, maintenance horizon, and organizational constraints), and this instruction:
 
-> Ask questions the brief does not answer. Recommend one option and an alternative, explain the difference using catalog factors applied to this product (for example, memory use and concurrency versus development speed), and do not claim anything the catalog does not say. The person decides.
+> Ask questions the brief does not answer. Recommend one option and an alternative, explain the difference using catalog factors applied to this product (for example, memory use and concurrency versus development speed). Before the person decides, check the versions and claims of the recommended option and the alternative online in their official sources (your harness's web tools or Context7), cite URL and date and record it with `rapid setup research`; if something differs from the catalog, tell the person and do not change the recommendation on your own. Without web access, say so and go on. The person decides.
+
+The payload adds `verify`: the `rapid setup research` command for the component, and in each option `claims[]` (the Runtime, Language, Framework and Testing lines of its Markdown) and `checked`. `choose_services` and `choose_data_access` carry the same `verify`, for the engines (with their `image` and `sources`) and the data access options (with their `sources`).
 
 `recommended` is what the scanner detected in an existing repository (for example, `go.mod`, `Cargo.toml` with `axum`, `Gemfile` with `rails`, `*.csproj`, `pom.xml` or `build.gradle(.kts)` with `spring-boot`, `composer.json` with `laravel/framework`, `angular.json`, or frontend packages in `package.json`). If a repository has more than one backend or frontend, it makes no recommendation for that component.
 

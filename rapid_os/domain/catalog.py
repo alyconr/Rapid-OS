@@ -191,6 +191,9 @@ class StackEntry:
     # When the version claims of the stack's Markdown were last checked against their official sources
     # (YYYY-MM-DD). The onboarding shows it beside the stack, so the person knows how old the catalog is.
     checked: str = ""
+    # The version claims of the stack's Markdown (its Runtime, Framework, Testing... lines): what the agent
+    # checks online before the person decides.
+    claims: tuple[str, ...] = ()
 
     def test_command(self, root: str = "") -> list[str]:
         """The test command for this stack, run from the project root: `root` is the component's folder.
@@ -449,7 +452,28 @@ def _load_stack(path: Path, topologies: dict[str, TopologyEntry], known_topologi
         covers=tuple(covers),
         template=data["id"],
         checked=_checked(path, data, required=False),
+        claims=stack_claims(path.with_suffix(".md")),
     )
+
+
+# The lines of a stack's Markdown that state versions: what the agent checks in the official sources.
+CLAIM_LABELS = ("Runtime", "Language", "Framework", "Testing", "Backend como servicio")
+_CLAIM_LINE = re.compile(r"^- \*\*(" + "|".join(re.escape(label) for label in CLAIM_LABELS) + r"):\*\* (.+)$")
+
+
+def stack_claims(markdown: Path) -> tuple[str, ...]:
+    """`Label: text` of the version lines of a stack's Markdown; empty without the file."""
+    try:
+        text = markdown.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ()
+    claims = []
+    for line in text.splitlines():
+        match = _CLAIM_LINE.match(line.strip())
+        if match:
+            # `{python_version}` is filled per project when tech-stack.md is written.
+            claims.append(f"{match.group(1)}: {match.group(2)}".replace("{python_version}", "(la del proyecto)"))
+    return tuple(claims)
 
 
 def checked_date(value: object, *, today: "date | None" = None) -> str | None:
@@ -696,6 +720,7 @@ def _load_component_stack(
         data_access=_load_data_access(path, data, supported),
         service_alternatives=alternatives,
         checked=_checked(path, data, required=True),
+        claims=stack_claims(path.with_suffix(".md")),
     )
 
 
