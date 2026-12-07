@@ -6,7 +6,6 @@ execution mode, harness identifier, and starting git HEAD commit.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -17,7 +16,7 @@ from typing import Any, Iterable
 from rapid_os.adapters.run_registry import RunRegistry
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.execution import RunStatus
-from rapid_os.domain.file_changes import is_tool_artifact, normalize_path
+from rapid_os.domain.file_changes import content_digest as digest_bytes, is_tool_artifact, normalize_path
 from rapid_os.orchestration.git import is_untrusted_message, run_git
 from rapid_os.domain.validation import ERROR, WARNING, Diagnostic, ValidationReport
 
@@ -125,9 +124,10 @@ class Session:
 
 
 def content_digest(path: Path | str) -> str:
-    """sha256 of a file's bytes, or "" when it does not exist (deleted)."""
+    """Digest of a file's content (line endings as LF, see `file_changes.content_digest`), or "" when it does not
+    exist (deleted)."""
     try:
-        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        return digest_bytes(Path(path).read_bytes())
     except FileNotFoundError:
         return ""
     except OSError:
