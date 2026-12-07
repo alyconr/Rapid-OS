@@ -6085,8 +6085,9 @@ def shortcuts_command(args):
         for e in entries:
             if e.action != "absent":
                 print(f"{prefix}{e.action:<13} {_display_shortcut_path(root, e.path, scope)}")
-        if hooks_plan is not None and hooks_plan.action != "absent":
-            print(f"{prefix}{hooks_plan.action:<13} {hooks_plan.path.as_posix()} [hooks: Stop, PreToolUse]")
+        for hooks_plan in hooks_plans or ():
+            if hooks_plan.action != "absent":
+                print(f"{prefix}{hooks_plan.action:<13} {hooks_plan.path.as_posix()} [hooks: {', '.join(hooks_plan.events)}]")
         print(f"{prefix}{sum(1 for e in entries if e.action == 'remove')} archivo(s) a eliminar.")
         for warning in warnings:
             print(f"WARNING {warning}", file=sys.stderr)
