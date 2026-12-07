@@ -36,7 +36,7 @@ The files are generated from a single source (`templates/shortcuts/`), one per h
 rapid init --shortcuts                                  # on init, for the chosen agents
 rapid shortcuts install                                 # for the "tools" harnesses in .rapid-os/config.json
 rapid shortcuts install --harness claude --harness codex
-rapid shortcuts install --harness claude --hooks        # also the Claude Code hooks
+rapid shortcuts install --harness claude --hooks        # also the hooks (Claude Code, Cursor, Codex)
 rapid shortcuts install --harness claude --dry-run   # what it would write, without writing
 rapid shortcuts install --harness claude --only rapid-init   # only one shortcut
 rapid shortcuts install --global --harness claude   # all 10, in your user folder (see below)
@@ -97,9 +97,11 @@ What each harness does with the shortcut:
 
 | Harness | Runs the `context-command` on its own | Hooks |
 | :--- | :--- | :--- |
-| `claude` | **Yes**: `` !`rapid setup next --json` `` (or `rapid next --json`) runs before the prompt; if it fails, the skill aborts. | **Only here** (`--hooks`). |
+| `claude` | **Yes**: `` !`rapid setup next --json` `` (or `rapid next --json`) runs before the prompt; if it fails, the skill aborts. | **Yes** (`--hooks`): `.claude/settings.json`. |
 | `opencode` | **Yes**: the same `` !`…` `` line runs before the prompt is sent. | There are no Rapid OS hooks. |
-| `codex`, `antigravity`, `cursor`, `vscode`, `pi` | No: the text asks the agent to run the command itself. | There are no Rapid OS hooks. |
+| `cursor` | No: the text asks the agent to run the command itself. | **Yes** (`--hooks`): `.cursor/hooks.json`. |
+| `codex` | No: the text asks the agent to run the command itself. | **Yes** (`--hooks`): `.codex/hooks.json`, once you trust them in `/hooks`. |
+| `antigravity`, `vscode`, `pi` | No: the text asks the agent to run the command itself. | There are no Rapid OS hooks. |
 
 Details worth knowing:
 
@@ -189,9 +191,23 @@ The solution is always the same: run it yourself in your own terminal (an editor
 
 ---
 
-## 6. Claude Code hooks
+## 6. Hooks (Claude Code, Cursor, Codex)
 
-The `Stop` and `PreToolUse` hooks (optional, Claude Code only) keep the agent from stopping midway through a run and deny it the commands reserved for the person and the editing of `.rapid-os/`: `rapid shortcuts install --harness claude --hooks`. All the detail is in [section 6 of the Claude Code integration](../integrations/claude-code.md#6-claude-code-hooks-optional-loop-enforcement).
+The hooks are optional. They keep the agent from stopping midway through a run, and they deny it the commands reserved for the person and any edit inside `.rapid-os/`. Each harness has its own file, and the handlers run `rapid hook <event> --harness <id>`:
+
+| Harness | File | Events |
+| :--- | :--- | :--- |
+| `claude` | `.claude/settings.json` | `Stop`, `PreToolUse` (shell and file tools) |
+| `cursor` | `.cursor/hooks.json` | `beforeShellExecution`, `preToolUse` (`Write`, `Edit`, `Delete`), `stop` (with a `followup_message`) |
+| `codex` | `.codex/hooks.json` | `PreToolUse` (`Bash` and `apply_patch`), `Stop` |
+
+- `rapid setup finish` installs them for each chosen agent that has them. `rapid shortcuts install --harness <id> --hooks` (or `rapid init --hooks`) installs them by hand, and `rapid shortcuts remove --hooks` removes them. Your own hooks in those files are never touched.
+- **Codex** runs project hooks only in a trusted project, and only once you trust each new or changed hook: open Codex in the project, run `/hooks` and trust the `rapid hook` entries. `rapid doctor` reminds you (`RAPID1457`).
+- **Cursor** runs project hooks in a trusted workspace. On Windows it runs them through PowerShell.
+- If `rapid` does not start (for example, it is not on the agent's `PATH`), the three harnesses let the action through, and `rapid doctor` warns with `RAPID1339`. Rapid OS does not set Cursor's `failClosed`: a Cursor opened without `rapid` on its `PATH` would then refuse every command and every edit.
+- The analysis of shell commands is best-effort: it cannot stop an agent that builds a command at runtime.
+
+The Claude Code detail is in [section 6 of the Claude Code integration](../integrations/claude-code.md#6-claude-code-hooks-optional-loop-enforcement); the Cursor and Codex details are in their integrations ([Cursor](../integrations/cursor.md#hooks-run-enforcement), [Codex](../integrations/codex.md#hooks-run-enforcement)).
 
 ---
 
@@ -211,8 +227,9 @@ The full catalog of codes is in [diagnostics](../troubleshooting/diagnostics.md)
 | `RAPID1315` | A mode shortcut was skipped because that mode has no playbook. | Informational; run `rapid shortcuts install` again once it exists. |
 | `RAPID1320` | `rapid check --expect fail` without a task (or tied to a gate). | Pass `--task T001` or leave exactly one task in progress. |
 | `RAPID1321` | Warning: the selection leaves the same `/rapid-*` in two folders that Cursor or VS Code read, or a `/rapid-*` is installed both for the user and in the project. | Install only the combination recommended in the warning (see "If you combine harnesses"); it blocks nothing. |
-| `RAPID1337` | `--hooks` without the `claude` harness. | Select `--harness claude` or remove `--hooks`. |
-| `RAPID1339` | `rapid doctor`: hooks are installed but `rapid` is not on the `PATH`. | Install Rapid OS where Claude Code can see it or add its scripts directory to the `PATH`. |
+| `RAPID1337` | `--hooks` without a harness that has hooks (`claude`, `cursor`, `codex`). | Select one of them with `--harness` or remove `--hooks`. |
+| `RAPID1339` | `rapid doctor`: hooks are installed but `rapid` is not on the `PATH`. | Install Rapid OS where the agent can see it or add its scripts directory to the `PATH`. |
+| `RAPID1457` | `rapid doctor` (and `rapid shortcuts install --hooks` when it writes them): Codex runs the project hooks only once you trust them. | Open Codex in the project, run `/hooks` and trust the `rapid hook` entries. |
 
 Without an error code:
 

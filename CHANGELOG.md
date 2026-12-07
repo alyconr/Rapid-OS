@@ -25,6 +25,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `rapid approve` refuses under a Pi session (`pi`, or Node running `pi-coding-agent`), and a run started from Pi records `pi` as its harness.
   - `rapid extras install ponytail --harness pi` writes to `~/.pi/agent/skills/`, and `rapid extras install codegraph --harness pi` uses CodeGraph's `pi` target (`~/.pi/agent/mcp.json`).
   - There are no Rapid OS hooks in Pi yet.
+- **Hooks in Cursor and Codex.** Until now only Claude Code had Rapid OS hooks. Now Cursor and Codex also deny the agent the reserved commands (`rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, `rapid spec status`) and any write inside `.rapid-os/`, and keep it working until the run needs a person.
+  - `rapid setup finish` installs them for each chosen agent that has them. `rapid shortcuts install --hooks` and `rapid init --hooks` accept `cursor` and `codex` as well as `claude`; `RAPID1337` now means "no harness with hooks selected".
+  - Cursor: `.cursor/hooks.json`, with `beforeShellExecution`, `preToolUse` (`Write`, `Edit`, `Delete`) and `stop`. A stop block is a `followup_message`, and a turn you aborted is never continued. The hooks are not `failClosed`: if `rapid` does not start, Cursor lets the action through and `rapid doctor` warns (`RAPID1339`).
+  - Codex: `.codex/hooks.json`, with `PreToolUse` (`Bash` and `apply_patch`, whose patch paths are checked) and `Stop`. Codex runs them only once you trust them in `/hooks`; `rapid doctor` and `rapid shortcuts install --hooks` say so (`RAPID1457`, INFO).
+  - `rapid hook stop|pre-tool` takes `--harness claude|cursor|codex` (default `claude`, so existing `.claude/settings.json` files keep working).
+  - Your own hooks in those files are kept, as in `.claude/settings.json`.
+  - **JSON contract:** with `--hooks`, `rapid shortcuts install|remove --json` now gives `hooks` as a list of `{harness, path, action, events}`, one per file, instead of a single object.
 
 ---
 

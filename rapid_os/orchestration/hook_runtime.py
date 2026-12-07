@@ -1,4 +1,4 @@
-"""Runtime for `rapid hook stop|pre-tool`: project resolution, loop-guard state and log.
+"""Runtime for `rapid hook stop|pre-tool [--harness <id>]`: project resolution, loop-guard state and log.
 
 The decisions themselves are pure (`rapid_os.orchestration.hooks`). Everything that can go wrong
 here is swallowed: a hook must never break the agent, so internal errors become "exit 0, no
@@ -23,8 +23,10 @@ from rapid_os.orchestration.hooks import (
     StopGuard,
     decide_pre_tool,
     decide_stop,
+    no_decision_output,
     parse_payload,
     pre_tool_output,
+    stop_output,
 )
 from rapid_os.orchestration.lifecycle import execute_next
 from rapid_os.orchestration.session import load_session
@@ -34,6 +36,8 @@ GUARD_FILE = "hooks.json"
 LOG_FILE = "hooks.log"
 LOG_MAX_BYTES = 256_000
 GUARD_MAX_SESSIONS = 20
+# The variable each harness sets to the project directory, for when the payload has no `cwd`.
+PROJECT_DIR_ENV = {"claude": "CLAUDE_PROJECT_DIR", "cursor": "CURSOR_PROJECT_DIR"}
 
 
 @dataclass(frozen=True)
@@ -160,9 +164,11 @@ def max_stop_blocks(project: HookProject) -> int:
 # ------------------------------------------------------------------------------ hooks
 
 
-def _handle_stop(payload, project: HookProject, templates_dir) -> str:
+def _handle_stop(payload, project: HookProject, templates_dir, harness: str = "claude") -> str:
     session = load_session(project.rapid_dir)
     key = payload.session_id or "default"
+    if harness != "claude":
+        key = f"{harness}:{key}"
     sessions = _read_guards(project)
     if session is None:
         if key in sessions:
@@ -191,12 +197,12 @@ def _handle_stop(payload, project: HookProject, templates_dir) -> str:
         changed = True
     if changed:
         _write_guards(project, sessions)
-    return json.dumps(output) if output else ""
+    return json.dumps(stop_output(output, harness)) if output else ""
 
 
-def _handle_pre_tool(payload, project: HookProject) -> str:
+def _handle_pre_tool(payload, project: HookProject, harness: str = "claude") -> str:
     decision = decide_pre_tool(payload, project.protected_dirs)
-    return json.dumps(pre_tool_output(decision)) if decision else ""
+    return json.dumps(pre_tool_output(decision, harness)) if decision else ""
 
 
 def describe_stdin(raw_bytes: bytes) -> str:
@@ -209,27 +215,42 @@ def describe_stdin(raw_bytes: bytes) -> str:
 
 
 def run_hook(
-    event: str, raw_stdin: str, env: Mapping[str, str], templates_dir=None, raw_bytes: bytes | None = None
+    event: str,
+    raw_stdin: str,
+    env: Mapping[str, str],
+    templates_dir=None,
+    raw_bytes: bytes | None = None,
+    harness: str = "claude",
 ) -> tuple[int, str]:
-    """Run one hook invocation. Always exits 0; returns (exit_code, stdout_text)."""
+    """Run one hook invocation. Always exits 0; returns (exit_code, stdout_text).
+
+    `harness` is the dialect of the payload and of the answer (see hooks.HARNESS_DIALECTS). When
+    there is nothing to decide (no project, invalid stdin, an internal error) the answer is the
+    harness's "no decision", which for Cursor's permission hooks is an explicit allow."""
+    output = _run(event, raw_stdin, env, templates_dir, raw_bytes, harness)
+    return 0, output or no_decision_output(event, harness)
+
+
+def _run(event, raw_stdin, env, templates_dir, raw_bytes, harness) -> str:
     project: HookProject | None = None
+    fallback_dir = env.get(PROJECT_DIR_ENV.get(harness, "")) or None
     try:
         try:
             data = json.loads(raw_stdin)
         except ValueError:
-            project = find_project(env.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+            project = find_project(fallback_dir or os.getcwd())
             received = raw_bytes if raw_bytes is not None else raw_stdin.encode("utf-8", errors="replace")
             log_event(project, event, f"stdin is not valid JSON ({describe_stdin(received)}); ignored")
-            return 0, ""
-        payload = parse_payload(data)
-        project = find_project(payload.cwd or env.get("CLAUDE_PROJECT_DIR"))
+            return ""
+        payload = parse_payload(data, harness)
+        project = find_project(payload.cwd or fallback_dir or (None if harness == "claude" else os.getcwd()))
         if project is None:
-            return 0, ""
+            return ""
         if event == "stop":
-            return 0, _handle_stop(payload, project, templates_dir)
+            return _handle_stop(payload, project, templates_dir, harness)
         if event == "pre-tool":
-            return 0, _handle_pre_tool(payload, project)
-        return 0, ""
+            return _handle_pre_tool(payload, project, harness)
+        return ""
     except Exception as exc:  # noqa: BLE001 - a hook must never break the agent
         log_event(project, event, f"internal error: {type(exc).__name__}: {exc}")
-        return 0, ""
+        return ""
