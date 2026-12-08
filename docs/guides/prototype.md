@@ -100,4 +100,43 @@ Each note keeps the time, the commit, who wrote it and the files changed since t
 
 ## Moving on
 
-A prototype that works can become an `mvp` with `rapid setup set archetype mvp --refresh`. This rewrites `coding-rules.md` and `security.md` and keeps copies in `.rapid-os/backups/`. The architecture rule becomes the modular monolith at the next `rapid setup finish`.
+### The demo
+
+`rapid prototype summary` writes `DEMO.md`, which tells:
+- the hypothesis and its outcome;
+- the commits and files of the prototype;
+- every kind of note;
+- the next steps.
+
+It is built from the facts alone, so you can run it again at any time. Ask the agent to polish its wording for a demo or a pitch.
+
+### Graduating to `mvp`
+
+When the prototype becomes a product, run this in your own terminal (the agent cannot):
+
+```bash
+rapid prototype graduate
+```
+
+After your `s`:
+- The project becomes an `mvp`: governed runs with tests and your approval.
+- The architecture stays a layered monolith, and from now on `gate.architecture` checks it in every run.
+- `coding-rules.md` and `security.md` are regenerated, with copies in `.rapid-os/backups/`.
+- The documents the prototype skipped are asked for again: `/rapid-init` drafts them from `JOURNAL.md` and `GRADUATION.md`, and you confirm them.
+- `GRADUATION.md` lists:
+  - the open layer violations;
+  - the debt and the questions;
+  - what an mvp still needs (a test command, `rapid setup ci --regenerate`);
+  - the decisions of the prototype.
+
+The journal stays.
+
+### From layers to modules
+
+As the product grows, group the code by business capability. In your terminal:
+
+```bash
+rapid setup set architecture-style modular
+```
+
+It rewrites `architecture.json` and `architecture.md` with the modular rule of the stack, keeping `.bak` copies. Then a `/rapid-refactor` run moves the code; its `gate.architecture` checks the new rule. Staying layered is also valid: `rapid doctor` only mentions it (`RAPID1462`).

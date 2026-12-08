@@ -436,10 +436,13 @@ _RESERVED = {
     ("run", "status"): "run status",
     ("evidence", "add"): "evidence add",
     ("spec", "status"): "spec status",
+    ("prototype", "graduate"): "prototype graduate",
+    ("setup", "set", "architecture-style"): "setup set architecture-style",
 }
 
 _PYTHON_CODE_HINT = re.compile(
     r"\b(approve|abort)\b|run['\", ]+(gate|status)|evidence['\", ]+add|spec['\", ]+status"
+    r"|prototype['\", ]+graduate|architecture-style"
 )
 
 
@@ -737,6 +740,10 @@ def _reserved_in_words(words: list[str], depth: int) -> ReservedUse | None:
             at = args.index("-c") + 1
             code = args[at] if at < len(args) else ""
             if "rapid_os" in code and _PYTHON_CODE_HINT.search(code):
+                if "graduate" in code:
+                    return ReservedUse("prototype graduate")
+                if "architecture-style" in code:
+                    return ReservedUse("setup set architecture-style")
                 return ReservedUse("approve" if "approve" in code else "abort")
         return None
     if base == "find":
@@ -982,6 +989,12 @@ def _approve_reason(use: ReservedUse) -> str:
         return (
             "Aborting a run is the person's decision. Explain why the run cannot continue and ask "
             "them to run `rapid abort` in their own terminal; meanwhile follow `rapid next --json`."
+        )
+    if use.command in ("prototype graduate", "setup set architecture-style"):
+        return (
+            f"`rapid {use.command}` is the person's decision: how the project goes on is not the agent's to choose. "
+            "Explain what it changes (see GRADUATION.md or `rapid prototype summary`) and ask them to run it in "
+            "their own terminal."
         )
     return (
         f"`rapid {use.command}` is reserved for the person and changes the ledger outside the porcelain "

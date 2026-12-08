@@ -98,6 +98,7 @@ from rapid_os.orchestration.git import LINE_ENDINGS_RULE, run_git
 from rapid_os.orchestration.session import git_trust_command, git_work_tree_state
 from rapid_os.domain.setup import (
     ARCHETYPES,
+    ARCHITECTURE_STYLES,
     DECIDED_BY,
     COMPONENT_ORDER,
     SETUP_DOC_ORDER,
@@ -113,7 +114,9 @@ from rapid_os.domain.setup import (
     research_problem,
 )
 
-DECISION_KEYS = ("stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command")
+DECISION_KEYS = (
+    "stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command", "architecture-style",
+)
 NO_TEST_COMMAND = "none"
 AI_ANSWERS = {"yes": True, "y": True, "si": True, "sí": True, "true": True, "no": False, "n": False, "false": False}
 SECURITY_TEMPLATE = ("security", "baseline.md")
@@ -312,6 +315,13 @@ def set_decision(
             raise _fail("RAPID1413", f"Unknown archetype '{value}'. Use one of: {', '.join(ARCHETYPES)}.")
         updated = replace(state, archetype=archetype, finished=False)
         if archetype != "prototype":
+            if state.archetype == "prototype" and state.architecture_style is None:
+                # Leaving a prototype keeps its layers: migrating to modules is a decision of its own.
+                updated = replace(updated, architecture_style="layered")
+                return updated, (
+                    "La arquitectura sigue como monolito por capas. Para migrar a modular, la persona ejecuta "
+                    "rapid setup set architecture-style modular en su terminal.",
+                )
             return updated, ()
         # A prototype is discovered as it goes: only the brief (the hypothesis) is asked for.
         skipped = [d for d in SETUP_DOC_ORDER if d not in PROTOTYPE_DOCS and updated.doc(d).status == "pending"]
@@ -323,6 +333,18 @@ def set_decision(
                 "Puedes escribirlos cuando quieras con rapid setup doc <id> --reopen."
             )
         return updated, tuple(notes)
+
+    if key == "architecture-style":
+        style = value.lower()
+        if style not in ARCHITECTURE_STYLES:
+            raise _fail("RAPID1413", f"Unknown architecture style '{value}'. Use one of: {', '.join(ARCHITECTURE_STYLES)}.")
+        if style == "modular" and state.archetype == "prototype":
+            raise _fail(
+                "RAPID1461",
+                "A prototype stays a layered monolith. Graduate it first (rapid prototype graduate), then migrate.",
+            )
+        # The rule is rewritten by the command itself: the onboarding is not reopened.
+        return replace(state, architecture_style=style), ()
 
     if key == "services":
         try:
@@ -869,8 +891,41 @@ PROTOTYPE_DOCS = ("brief",)
 
 
 def architecture_style(state: SetupState) -> str:
-    """`layered` for a `prototype`, `modular` otherwise."""
+    """The style the person chose; without one, `layered` for a `prototype` and `modular` otherwise."""
+    if state.architecture_style is not None:
+        return state.architecture_style
     return "layered" if state.archetype == "prototype" else "modular"
+
+
+def _write_architecture_pair(template: Path, arch_md: Path, arch_json: Path, stacks: dict, style: str) -> None:
+    """`architecture.md` from `template` and `architecture.json`, both in `style`; the previous copies as .bak."""
+    try:
+        body = template.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
+    safe_write_text(arch_md, render_architecture_markdown(body, rules_for(stacks, style)),
+                    encoding="utf-8", backup=True, create_parents=True)
+    safe_write_text(arch_json, json.dumps(architecture_document(stacks, style), indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8", backup=True, create_parents=True)
+
+
+def rewrite_architecture(rapid_dir: Path, templates_dir: Path, state: SetupState) -> tuple[str, ...]:
+    """`rapid setup set architecture-style`: rewrite the rule in the style of `state` (previous copies as .bak).
+    Returns the files written; none when the stacks have no architecture rule."""
+    style = architecture_style(state)
+    stacks = {c: choice.id for c, choice in state.stacks.items()}
+    if not architecture_document(stacks, style):
+        return ()
+    name = LAYERED_ARCHITECTURE_TEMPLATE if style == "layered" else ARCHITECTURE_TEMPLATE
+    try:
+        template = resolve_child_path(Path(templates_dir) / "architecture", name, single_segment=True)
+    except ValueError as exc:
+        raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
+    if not template.is_file():
+        raise _fail("RAPID1413", f"No se encontró templates/architecture/{name}.")
+    standards = Path(rapid_dir) / "standards"
+    _write_architecture_pair(template, standards / "architecture.md", standards / "architecture.json", stacks, style)
+    return (".rapid-os/standards/architecture.md", ".rapid-os/standards/architecture.json")
 
 
 def _layout_on_disk(path: Path) -> str:
@@ -1652,24 +1707,7 @@ def apply_setup(
                 )
                 template = None
         if template is not None:
-            try:
-                body = template.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError) as exc:
-                raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
-            safe_write_text(
-                arch_md,
-                render_architecture_markdown(body, rules_for({c: choice.id for c, choice in wanted.items()}, style)),
-                encoding="utf-8",
-                backup=True,
-                create_parents=True,
-            )
-            safe_write_text(
-                arch_json,
-                json.dumps(architecture, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-                backup=True,
-                create_parents=True,
-            )
+            _write_architecture_pair(template, arch_md, arch_json, {c: choice.id for c, choice in wanted.items()}, style)
             written.extend([rel(arch_md), rel(arch_json)])
 
     # Local services: the containers to test the data model from the first feature.

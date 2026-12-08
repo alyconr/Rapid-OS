@@ -1,0 +1,216 @@
+"""`rapid prototype summary|graduate` and `rapid setup set architecture-style`."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+
+from rapid_os.domain.explore import ExploreSession
+from rapid_os.domain.journal import next_entry
+from rapid_os.domain.prototype import PrototypeFacts, render_demo, render_graduation
+from rapid_os.domain.setup import SetupState
+from rapid_os.orchestration.hooks import find_reserved_use
+from tests.test_security_baseline import Project
+
+
+def _entries():
+    entries = []
+    for kind, text in (("decision", "SQLite"), ("learning", "API lenta"), ("dead-end", "WebSockets"),
+                       ("debt", "sin validación"), ("question", "¿escala?")):
+        entries.append(next_entry(entries, kind=kind, text=text, created_at="2026-12-08T10:00:00Z", author="person",
+                                  files=["app/x.py"], session_id="E001"))
+    return tuple(entries)
+
+
+SESSION = ExploreSession(id="E001", hypothesis="¿X con Y?", started_at="2026-12-08T09:00:00Z",
+                         ended_at="2026-12-08T12:00:00Z", outcome="validated", conclusion="Sí, con caché")
+
+
+class RenderTests(unittest.TestCase):
+    def test_the_demo_tells_hypothesis_outcome_and_every_kind(self):
+        facts = PrototypeFacts("demo", (SESSION,), _entries(), commits=("abc1234 primera versión",))
+        text = render_demo(facts)
+        self.assertEqual(text, render_demo(facts))
+        for needle in ("# Demo: demo", "¿X con Y?", "validada", "Sí, con caché", "abc1234 primera versión",
+                       "`app/x.py`", "SQLite (N001)", "API lenta", "WebSockets", "sin validación",
+                       "Resolver: ¿escala?", "Pagar la deuda: sin validación"):
+            self.assertIn(needle, text)
+
+    def test_graduation_lists_the_open_problems_first_and_proposes_modular(self):
+        facts = PrototypeFacts("demo", (SESSION,), _entries(), violations=("RAPID1427 app/domain/a.py:1 importa 'app.api'",),
+                               reopened_docs=("business",), missing=("Un comando de test.",))
+        text = render_graduation(facts)
+        self.assertLess(text.index("Violaciones de arquitectura"), text.index("Deuda del prototipo"))
+        for needle in ("app/domain/a.py", "sin validación", "¿escala?", "Un comando de test.", "`business`",
+                       "rapid setup set architecture-style modular", "rapid start refactor"):
+            self.assertIn(needle, text)
+
+    def test_the_style_round_trips_and_is_omitted_by_default(self):
+        self.assertNotIn("architecture_style", SetupState().to_dict())
+        state = SetupState.from_dict({**SetupState().to_dict(), "architecture_style": "layered"})
+        self.assertEqual(state.architecture_style, "layered")
+        with self.assertRaises(ValueError):
+            SetupState.from_dict({**SetupState().to_dict(), "architecture_style": "hexagonal"})
+
+
+class LeavingThePrototypeTests(unittest.TestCase):
+    def test_set_archetype_keeps_the_layers_and_a_prototype_refuses_modular(self):
+        from rapid_os.orchestration.setup_apply import SetupApplyError, architecture_style, set_decision
+        from tests.test_security_baseline import CATALOG
+
+        prototype = SetupState(archetype="prototype")
+        mvp, notes = set_decision(prototype, "archetype", "mvp", CATALOG, ("codex",))
+        self.assertEqual((mvp.architecture_style, architecture_style(mvp)), ("layered", "layered"))
+        self.assertIn("architecture-style modular", notes[0])
+        self.assertEqual(architecture_style(set_decision(SetupState(), "archetype", "mvp", CATALOG, ("codex",))[0]),
+                         "modular")
+        with self.assertRaises(SetupApplyError) as ctx:
+            set_decision(prototype, "architecture-style", "modular", CATALOG, ("codex",))
+        self.assertEqual(ctx.exception.code, "RAPID1461")
+
+
+class ReservedTests(unittest.TestCase):
+    def test_the_agent_may_summarize_but_not_graduate_nor_change_the_style(self):
+        self.assertIsNone(find_reserved_use("rapid prototype summary --json"))
+        self.assertIsNone(find_reserved_use("rapid setup set archetype mvp"))
+        self.assertEqual(find_reserved_use("rapid prototype graduate").command, "prototype graduate")
+        self.assertEqual(find_reserved_use("rapid setup set architecture-style modular").command,
+                         "setup set architecture-style")
+        self.assertEqual(
+            find_reserved_use("python -c \"import rapid_os.cli.main as m; m.main(['prototype', 'graduate'])\"").command,
+            "prototype graduate",
+        )
+
+
+class GraduationProjectTests(Project):
+    def setUp(self):
+        super().setUp()
+        self.env["RAPID_HARNESS"] = "claude"
+        self.finish("python-api", archetype="prototype", ai="no")
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "init")
+
+    def tty(self, *args, answers=("s",)):
+        """`rapid <args>` with a faked interactive terminal and no agent in the process tree."""
+        code = (
+            "import sys, unittest.mock as mock, rapid_os.cli.main as m; "
+            f"sys.argv = ['rapid'] + {list(args)!r}; "
+            "mock.patch('sys.stdin.isatty', return_value=True).start(); "
+            "mock.patch('rapid_os.orchestration.lifecycle.stdin_is_windows_nul', return_value=False).start(); "
+            "mock.patch('rapid_os.orchestration.lifecycle.read_ancestry', "
+            "return_value=__import__('rapid_os.core.ancestry', fromlist=['x']).AncestryResult(())).start(); "
+            f"mock.patch('builtins.input', side_effect={list(answers)!r}).start(); "
+            "sys.exit(m.main())"
+        )
+        return subprocess.run([sys.executable, "-c", code], cwd=self.root, capture_output=True, text=True,
+                              encoding="utf-8", env=self.env)
+
+    def ok(self, *args):
+        result = self.rapid(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def setup_state(self):
+        return json.loads((self.root / ".rapid-os" / "setup.json").read_text(encoding="utf-8"))
+
+    def rule(self):
+        data = json.loads((self.standards / "architecture.json").read_text(encoding="utf-8"))
+        return data["rules"][0] if "rules" in data else data
+
+    def explore_and_note(self):
+        self.ok("explore", "start", "¿X con Y?", "--timebox", "2h")
+        (self.root / "app").mkdir(exist_ok=True)
+        (self.root / "app" / "main.py").write_text("print('hola')\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "main")
+        self.ok("note", "decision", "usar SQLite")
+        self.ok("note", "debt", "sin validación de entrada")
+
+    def test_summary_writes_demo_md(self):
+        self.explore_and_note()
+        summary = json.loads(self.ok("prototype", "summary", "--json").stdout)
+        self.assertEqual(summary["file"], "DEMO.md")
+        self.assertEqual(summary["notes"], 2)
+        self.assertTrue(any("main" in c for c in summary["commits"]))
+        demo = (self.root / "DEMO.md").read_text(encoding="utf-8")
+        self.assertIn("usar SQLite", demo)
+        self.assertIn("en curso", demo)
+        unknown = self.rapid("prototype", "summary", "--session", "E009")
+        self.assertEqual(unknown.returncode, 1)
+        self.assertIn("RAPID1460", unknown.stderr)
+        outside = self.rapid("prototype", "summary", "--out", "../fuera.md")
+        self.assertEqual(outside.returncode, 1)
+        self.assertIn("RAPID1413", outside.stderr)
+
+    def test_graduate_is_for_a_person_and_never_with_an_active_session(self):
+        refused = self.rapid("prototype", "graduate")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("RAPID1310", refused.stderr)
+        self.explore_and_note()
+        active = self.tty("prototype", "graduate")
+        self.assertEqual(active.returncode, 1)
+        self.assertIn("RAPID1460", active.stderr)
+        no = self.tty("prototype", "graduate", answers=("n",))
+        self.assertIn("Nothing changed", no.stdout)
+        self.assertEqual(self.setup_state()["archetype"], "prototype")
+
+    def test_graduate_moves_to_mvp_and_keeps_the_layers_as_a_gate(self):
+        self.explore_and_note()
+        self.ok("explore", "end", "--outcome", "validated", "--conclusion", "funciona")
+        result = self.tty("prototype", "graduate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        state = self.setup_state()
+        self.assertEqual((state["archetype"], state["architecture_style"], state["finished"]), ("mvp", "layered", False))
+        self.assertEqual(state["docs"]["business"]["status"], "pending")
+        self.assertEqual(self.rule()["layout"], "layered")
+        self.assertNotIn("PROTOTYPE", (self.standards / "coding-rules.md").read_text(encoding="utf-8"))
+        self.assertIn("ASVS 5.0.0 nivel L1", self.security())
+        self.assertTrue(any((self.root / ".rapid-os" / "backups").iterdir()))
+        graduation = (self.root / "GRADUATION.md").read_text(encoding="utf-8")
+        self.assertIn("sin validación de entrada", graduation)
+        self.assertIn("`business`", graduation)
+        notes = json.loads(self.ok("note", "list", "--kind", "decision", "--json").stdout)["entries"]
+        self.assertIn("pasa a mvp", notes[-1]["text"])
+
+        # The onboarding asks for the documents again; skipped, `finish` keeps the layered rule.
+        for doc in ("business", "data-model", "architecture", "deployment"):
+            self.ok("setup", "doc", doc, "--skip")
+        self.ok("setup", "finish")
+        self.assertEqual(self.rule()["layout"], "layered")
+        codes = {d["code"] for d in json.loads(self.rapid("doctor", "--json").stdout)["diagnostics"]}
+        self.assertIn("RAPID1462", codes)
+        start = self.rapid("start", "feature", "x")
+        self.assertNotIn("RAPID1461", start.stderr)
+        again = self.tty("prototype", "graduate")
+        self.assertEqual(again.returncode, 1)
+        self.assertIn("not a prototype", again.stderr)
+
+        # The person migrates to the modular monolith.
+        refused = self.rapid("setup", "set", "architecture-style", "modular")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("RAPID1310", refused.stderr + refused.stdout)
+        modular = self.tty("setup", "set", "architecture-style", "modular")
+        self.assertEqual(modular.returncode, 0, modular.stderr)
+        self.assertNotIn("layout", self.rule())
+        self.assertTrue(list(self.standards.glob("architecture.json*.bak")) or
+                        any(p.name.startswith("architecture.json") for p in self.standards.iterdir() if p.suffix == ".bak"))
+        self.assertEqual(self.setup_state()["architecture_style"], "modular")
+        self.assertIn("rapid start refactor", modular.stderr + modular.stdout)
+        codes = {d["code"] for d in json.loads(self.rapid("doctor", "--json").stdout)["diagnostics"]}
+        self.assertNotIn("RAPID1462", codes)
+
+    def test_a_prototype_stays_layered(self):
+        result = self.tty("setup", "set", "architecture-style", "modular")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("RAPID1461", result.stderr + result.stdout)
+        self.assertEqual(self.rule()["layout"], "layered")
+
+
+if __name__ == "__main__":
+    unittest.main()
