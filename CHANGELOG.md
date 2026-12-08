@@ -32,6 +32,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - With hooks installed, the stop hook reminds the agent once per turn to note its changes.
   - In a prototype `rapid start` is refused with `RAPID1461`, and so is `rapid explore start` outside one.
   - New shortcut `/rapid-explore`, for every harness (11 shortcuts).
+- **New command: `rapid prototype`.**
+  - `summary [--out DEMO.md] [--session] [--json]` writes a deterministic `DEMO.md` from the exploration sessions, the journal and `git log`.
+  - `graduate` moves a prototype to `mvp`. Only the person runs it, in their own terminal; it is denied to the agent and needs a TTY (`RAPID1310`).
+    - The layered architecture stays, now as a gate.
+    - The standards are regenerated with backups.
+    - The documents the prototype skipped are asked for again, and `/rapid-init` drafts them from the journal.
+    - `GRADUATION.md` lists the open layer violations, the debt, the questions, what an mvp still needs and the migration to a modular monolith.
+- **`rapid setup set architecture-style layered|modular`.** Only the person runs it, in their own terminal. It rewrites `architecture.json` and `architecture.md` with `.bak` copies and records a `decision` note; a prototype stays layered (`RAPID1461`). `setup.json` keeps the choice (`architecture_style`).
+  - Leaving `prototype` keeps the layers.
+  - `rapid doctor` notes an `mvp` or `corporate` project that is still layered (`RAPID1462`, INFO).
+- In a prototype, `RAPID1461` and the expired timebox now point to `rapid prototype summary` and `rapid prototype graduate`. `/rapid-explore` closes with the demo, and `/rapid-init` drafts the documents of a graduated project from `JOURNAL.md` and `GRADUATION.md`.
 
 ---
 

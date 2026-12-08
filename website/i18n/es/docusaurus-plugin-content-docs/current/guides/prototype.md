@@ -100,4 +100,43 @@ El `security.md` de un prototipo no verifica un nivel de ASVS. Mantiene la base 
 
 ## Después del prototipo
 
-Un prototipo que funciona puede pasar a `mvp` con `rapid setup set archetype mvp --refresh`. Esto reescribe `coding-rules.md` y `security.md` y guarda copias en `.rapid-os/backups/`. La regla de arquitectura pasa a ser el monolito modular en el siguiente `rapid setup finish`.
+### La demo
+
+`rapid prototype summary` escribe `DEMO.md`, que cuenta:
+- la hipótesis y su resultado;
+- los commits y archivos del prototipo;
+- cada tipo de nota;
+- los próximos pasos.
+
+Sale solo de los hechos, así que puedes repetirlo cuando quieras. Pídele al agente que pula la redacción para una demo o un pitch.
+
+### Graduar a `mvp`
+
+Cuando el prototipo pasa a ser un producto, ejecuta esto en tu propia terminal (el agente no puede):
+
+```bash
+rapid prototype graduate
+```
+
+Después de tu `s`:
+- El proyecto pasa a `mvp`: runs gobernados con tests y tu aprobación.
+- La arquitectura sigue como monolito por capas, y desde ahora `gate.architecture` la comprueba en cada run.
+- `coding-rules.md` y `security.md` se regeneran, con copias en `.rapid-os/backups/`.
+- Los documentos que el prototipo omitió se piden de nuevo: `/rapid-init` los redacta a partir de `JOURNAL.md` y `GRADUATION.md`, y tú los confirmas.
+- `GRADUATION.md` lista:
+  - las violaciones de capas abiertas;
+  - la deuda y las preguntas;
+  - lo que le falta a un mvp (un comando de test, `rapid setup ci --regenerate`);
+  - las decisiones del prototipo.
+
+El diario se conserva.
+
+### De capas a módulos
+
+Cuando el producto crezca, agrupa el código por capacidad de negocio. En tu terminal:
+
+```bash
+rapid setup set architecture-style modular
+```
+
+Reescribe `architecture.json` y `architecture.md` con la regla modular del stack y deja copias `.bak`. Después un run `/rapid-refactor` mueve el código; su `gate.architecture` comprueba la regla nueva. Seguir por capas también es válido: `rapid doctor` solo lo menciona (`RAPID1462`).

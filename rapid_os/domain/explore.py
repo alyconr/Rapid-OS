@@ -213,8 +213,9 @@ class ExploreView:
         lines = [f"Explora la hipótesis de {self.session.id}: {self.session.hypothesis}"]
         if self.expired:
             lines.append(
-                "El timebox venció: propón a la persona cerrar con `rapid explore end --outcome "
-                "validated|refuted|open --conclusion \"...\"` o ampliarlo con `rapid explore extend <duración>`."
+                "El timebox venció: propón a la persona resumir con `rapid prototype summary` (DEMO.md), cerrar "
+                "con `rapid explore end --outcome validated|refuted|open --conclusion \"...\"` o ampliarlo con "
+                "`rapid explore extend <duración>`."
             )
         if self.unnoted_files:
             lines.append(
@@ -260,7 +261,8 @@ class ExploreView:
             + (f" (hasta {self.session.deadline})" if self.session.deadline else ""),
         ]
         if self.expired:
-            out.append("Next: explore -> rapid explore end --outcome validated|refuted|open (o rapid explore extend <duración>)")
+            out.append("Next: explore -> rapid prototype summary, rapid explore end --outcome validated|refuted|open "
+                       "(o rapid explore extend <duración>)")
         else:
             out.append("Next: explore -> construye y registra con rapid note")
         if self.unnoted_files:

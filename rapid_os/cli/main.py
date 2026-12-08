@@ -1476,6 +1476,76 @@ def explore_command(args):
     return 0
 
 
+def prototype_command(args):
+    """`rapid prototype summary` (DEMO.md) and `rapid prototype graduate` (a person, in their terminal)."""
+    from rapid_os.domain.explore import ExploreError
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.orchestration import prototype
+
+    as_json = getattr(args, "json", False)
+    if not PROJECT_RAPID_DIR.is_dir():
+        print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
+        sys.exit(1)
+    if args.prototype_action == "summary":
+        out = args.out or prototype.DEMO_FILE
+        try:
+            target = resolve_child_path(CURRENT_DIR, out)
+        except ValueError as exc:
+            print(f"RAPID1413 --out must be a path inside the project: {exc}", file=sys.stderr)
+            sys.exit(1)
+        try:
+            path, facts = prototype.write_summary(CURRENT_DIR, PROJECT_RAPID_DIR, out=str(target.relative_to(CURRENT_DIR)),
+                                                  session_id=args.session or "")
+        except (ExploreError, JournalError) as exc:
+            print(f"{exc.code} {exc}", file=sys.stderr)
+            sys.exit(1)
+        rel = path.relative_to(CURRENT_DIR).as_posix()
+        if as_json:
+            print(json.dumps({
+                "schema_version": 1,
+                "file": rel,
+                "sessions": [s.to_dict() for s in facts.sessions],
+                "commits": list(facts.commits),
+                "notes": len(facts.entries),
+                "violations": list(facts.violations),
+            }, ensure_ascii=False, indent=2))
+        else:
+            print_success(f"{rel} written: {len(facts.sessions)} session(s), {len(facts.entries)} note(s).")
+        return 0
+
+    from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+    refusal = human_terminal_refusal(
+        dict(os.environ), None, sys.stdin.isatty(), "Graduating a prototype (rapid prototype graduate)",
+        "The person decides that a prototype becomes a product, in their own terminal.",
+    )
+    if refusal:
+        print(refusal, file=sys.stderr)
+        sys.exit(1)
+    print("rapid prototype graduate pasa este proyecto a mvp: runs gobernados con tests y aprobación humana. "
+          "La arquitectura sigue por capas (ahora la comprueba gate.architecture), coding-rules.md y security.md "
+          "se regeneran (copias en .rapid-os/backups/) y los documentos omitidos se piden de nuevo.")
+    answer = input("¿Graduar el prototipo? [s/N]: ").strip().lower()
+    if answer not in ("s", "si", "sí", "y", "yes"):
+        print("Nothing changed.")
+        return 0
+    try:
+        result = prototype.graduate(CURRENT_DIR, PROJECT_RAPID_DIR, CONFIG_FILE, TEMPLATES_DIR)
+    except (prototype.PrototypeError, ExploreError, JournalError) as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        sys.exit(1)
+    for warning in result.warnings:
+        print(f"WARNING {warning}", file=sys.stderr)
+    regenerate_context()
+    print_success(f"The project is an mvp now. Read GRADUATION.md (recorded as {result.note_id} in JOURNAL.md).")
+    if result.reopened:
+        print(f"Next: /rapid-init drafts {', '.join(result.reopened)} from JOURNAL.md and GRADUATION.md; then "
+              "review the drafts and run rapid setup finish.")
+    else:
+        print("Next: rapid setup finish, then /rapid-feature.")
+    return 0
+
+
 def _print_explore_next(as_json):
     from rapid_os.domain.explore import ExploreError
     from rapid_os.orchestration.explore import explore_view
@@ -1974,6 +2044,7 @@ def doctor_command(args):
 
         diagnostics.extend(_signing_diagnostics())
         diagnostics.extend(_client_secret_diagnostics())
+        diagnostics.extend(_layered_mvp_diagnostics())
 
         from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
 
@@ -4320,7 +4391,7 @@ def start_command(args):
         print(
             f"{ARCHETYPE_MISMATCH_CODE} This project is a prototype: it has no governed runs. Explore with "
             '`rapid explore start "<hypothesis>"` (or /rapid-explore) and record with `rapid note`. To use runs, '
-            "graduate it to mvp: rapid setup set archetype mvp --refresh.",
+            "the person graduates it to mvp in their terminal: rapid prototype graduate.",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -4535,6 +4606,15 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             command = combine_test_commands([item["command"] for item in items],
                                             [item.get("dir", "") for item in items])
             value, shown = shlex.join(command), display_command(command)
+        if key == "architecture-style":
+            from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+            refusal = human_terminal_refusal(
+                dict(os.environ), None, sys.stdin.isatty(), "Changing the architecture style",
+                "The person decides how the code is organized, in their own terminal.",
+            )
+            if refusal:
+                raise apply.SetupApplyError("RAPID1310", refusal.partition(" ")[2])
         new_state, notes = apply.set_decision(
             state,
             key,
@@ -4546,6 +4626,21 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
         )
         write_setup(PROJECT_RAPID_DIR, new_state)
         summary = f"Setup: {key} = {shown}"
+        if key == "architecture-style":
+            written = apply.rewrite_architecture(PROJECT_RAPID_DIR, TEMPLATES_DIR, new_state)
+            if written:
+                summary += " (architecture.md y architecture.json reescritos; copias anteriores como .bak)"
+            from rapid_os.domain.journal import JournalError
+            from rapid_os.orchestration.journal import add_note
+
+            try:
+                add_note(CURRENT_DIR, PROJECT_RAPID_DIR, kind="decision",
+                         text=f"La arquitectura pasa a {new_state.architecture_style} (rapid setup set architecture-style).")
+            except JournalError as exc:
+                print(f"WARNING {exc.code} the decision was not added to the journal: {exc}", file=sys.stderr)
+            if new_state.architecture_style == "modular":
+                notes = (*notes, "Siguiente paso: un run `rapid start refactor` (o /rapid-refactor) con la spec "
+                         "«migrar a monolito modular»; su gate.architecture comprueba la regla nueva.")
         if getattr(args, "decided_by", None) == "agent":
             summary += " (decidido por el agente: la persona delegó)"
         if refresh:
@@ -5444,6 +5539,31 @@ def _client_secret_diagnostics() -> list:
             "variable (without the public prefix), and rotate any key that was committed or deployed.",
         ))
     return found
+
+
+def _layered_mvp_diagnostics() -> list:
+    """RAPID1462 (INFO): an mvp or corporate project still organized as a layered monolith."""
+    from rapid_os.adapters.architecture_files import config_path, load_config
+    from rapid_os.domain.architecture import ArchitectureConfigError
+    from rapid_os.domain.prototype import LAYERED_MVP_CODE
+
+    if not PROJECT_RAPID_DIR.is_dir() or _current_archetype() == "prototype":
+        return []
+    try:
+        configs = load_config(PROJECT_RAPID_DIR) or []
+    except (ArchitectureConfigError, OSError, ValueError):
+        return []
+    if not any(getattr(c, "layout", "modular") == "layered" for c in configs):
+        return []
+    return [Diagnostic(
+        INFO, LAYERED_MVP_CODE,
+        "The project is organized as a layered monolith (it graduated from a prototype). gate.architecture checks "
+        "the direction between layers; as the product grows, a modular monolith groups the code by business "
+        "capability.",
+        config_path(PROJECT_RAPID_DIR),
+        hint="When the person decides it: rapid setup set architecture-style modular (in their terminal), then a "
+        "refactor run to move the code. Staying layered is a valid decision.",
+    )]
 
 
 def _signing_diagnostics() -> list:
@@ -7387,6 +7507,22 @@ def create_parser():
     note_p.add_argument("--session", help="With list: only the notes of this exploration session.")
     note_p.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    # rapid prototype
+    prototype_p = subparsers.add_parser(
+        "prototype",
+        help="summary writes DEMO.md from the exploration and the journal; graduate moves a prototype to mvp (a person, in their terminal).",
+        description=(
+            "summary [--out DEMO.md] [--session E001] [--json]: a deterministic DEMO.md (hypotheses and outcomes, "
+            "commits, decisions, learnings, dead ends, debt, questions, next steps). graduate: the person moves the "
+            "prototype to mvp in their own terminal (RAPID1310 otherwise): the layers stay, the standards are "
+            "regenerated with backups, the skipped documents are asked for again and GRADUATION.md is written."
+        ),
+    )
+    prototype_p.add_argument("prototype_action", choices=["summary", "graduate"], help="What to do.")
+    prototype_p.add_argument("--out", help="summary: the file to write (default DEMO.md, inside the project).")
+    prototype_p.add_argument("--session", help="summary: only this exploration session.")
+    prototype_p.add_argument("--json", action="store_true", help="summary: emit JSON output.")
+
     # rapid explore
     explore_p = subparsers.add_parser(
         "explore",
@@ -7440,7 +7576,7 @@ def create_parser():
             "test-command '<cmd>' ('none' for no command)."
         ),
     )
-    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents or test-command.")
+    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents, test-command or architecture-style.")
     _sp.add_argument("value", nargs="?", help="Value of the decision.")
     _sp.add_argument(
         "--recommended",
@@ -7737,7 +7873,7 @@ def create_parser():
 # installation (RAPID_HOME), not a project, and they would write state into the installed checkout.
 STATE_WRITING_COMMANDS = frozenset({
     "init", "start", "finish", "approve", "abort", "attach", "check", "task", "evidence", "spec", "run",
-    "eval", "scope", "refine", "vision", "skill", "setup", "note", "explore",
+    "eval", "scope", "refine", "vision", "skill", "setup", "note", "explore", "prototype",
 })
 SETUP_READ_ONLY = frozenset({"next", "show"})
 NOT_A_PROJECT_MESSAGE = (
@@ -7807,6 +7943,8 @@ def _dispatch(parser, args):
         attach_command(args)
     elif args.command == "note":
         note_command(args)
+    elif args.command == "prototype":
+        prototype_command(args)
     elif args.command == "explore":
         if args.explore_action == "end" and not args.outcome:
             print("RAPID1413 rapid explore end needs --outcome validated|refuted|open.", file=sys.stderr)

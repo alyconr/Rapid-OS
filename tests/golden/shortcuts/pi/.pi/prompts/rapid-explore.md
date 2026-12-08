@@ -22,9 +22,9 @@ Este proyecto es un prototipo (arquetipo `prototype`): no hay spec, tareas, gate
    - `question`: lo que queda abierto y necesita a la persona o más datos.
    No edites `JOURNAL.md` ni nada de `.rapid-os/`: el diario se escribe solo con `rapid note`.
 4. Ejecuta `rapid next --json` de vez en cuando. Si trae `action.unnoted_files`, registra la nota que falta. Si trae `action.architecture`, corrige la violación de capas o anótala como `decision` o `debt`. Si trae `action.client_secrets`, mueve esa clave al backend antes de seguir.
-5. Si `action.expired` es `true`, el timebox venció: no cortes el trabajo por tu cuenta. Dile a la persona qué falta para contestar la hipótesis y ofrécele las salidas: cerrar o ampliar con `rapid explore extend <duración>`.
-6. Cuando la hipótesis tenga respuesta, o la persona quiera parar, propón el resultado (`validated`, `refuted` u `open`) y una conclusión de una o dos frases. Con su visto bueno, ejecuta `rapid explore end --outcome <resultado> --conclusion "<conclusión>"`. Luego resume para la persona las decisiones, los aprendizajes, los callejones sin salida y la deuda que quedaron en `JOURNAL.md`.
+5. Si `action.expired` es `true`, el timebox venció: no cortes el trabajo por tu cuenta. Dile a la persona qué falta para contestar la hipótesis y ofrécele las salidas: resumir con `rapid prototype summary` (escribe `DEMO.md`), cerrar o ampliar con `rapid explore extend <duración>`.
+6. Cuando la hipótesis tenga respuesta, o la persona quiera parar, propón el resultado (`validated`, `refuted` u `open`) y una conclusión de una o dos frases. Con su visto bueno, ejecuta `rapid explore end --outcome <resultado> --conclusion "<conclusión>"`. Luego ejecuta `rapid prototype summary` y presenta a la persona el `DEMO.md`: puedes pulir su redacción para una demo o un pitch, pero no cambies los hechos (hipótesis, resultado, notas y commits).
 
-No ejecutes `rapid start`: en un prototipo se niega (`RAPID1461`). Si el prototipo debe seguir como producto, la persona lo gradúa a `mvp` en su terminal; no lo hagas tú.
+No ejecutes `rapid start`: en un prototipo se niega (`RAPID1461`). Si el prototipo debe seguir como producto, la persona lo gradúa a `mvp` en su terminal con `rapid prototype graduate`: díselo y explícale qué cambia, pero no lo ejecutes tú (el hook lo niega).
 
 Lo que escribió la persona al invocar este comando: $ARGUMENTS

@@ -23,6 +23,8 @@ STACK_SOURCES = ("catalog", "custom", "generic")
 DOC_STATUSES = ("pending", "provided", "drafted", "skipped")
 SETUP_DOC_ORDER = ("brief", "business", "data-model", "architecture", "deployment")
 SERVICE_WHEN = ("now", "later")
+# How the code is organized: `layered` (a prototype, and an mvp that graduated from one) or `modular`.
+ARCHITECTURE_STYLES = ("layered", "modular")
 # Who took a stack decision: the person, or the agent because the person delegated ("decide tú").
 DECIDED_BY = ("person", "agent")
 # A data access option can also be fixed by Rapid OS: it was the only one compatible with the engine.
@@ -189,6 +191,9 @@ class SetupState:
     # What the agent checked online before the decisions (`rapid setup research`). Optional: a file without it is
     # still valid, and it never reopens a decision.
     research: tuple[ResearchRecord, ...] = ()
+    # The architecture style the person chose (`rapid setup set architecture-style`, or kept when a prototype
+    # graduates). `None`: the archetype's default (layered for a prototype, modular otherwise). Omitted while None.
+    architecture_style: str | None = None
 
     def doc(self, doc_id: str) -> DocState:
         return self.docs.get(doc_id, DocState())
@@ -235,6 +240,8 @@ class SetupState:
             payload["data_access"] = {c: self.data_access[c].to_dict() for c in sorted(self.data_access)}
         if self.research:
             payload["research"] = [record.to_dict() for record in self.research]
+        if self.architecture_style is not None:
+            payload["architecture_style"] = self.architecture_style
         return payload
 
     @classmethod
@@ -316,6 +323,9 @@ class SetupState:
             services = tuple(parsed)
         data_access = _read_data_access(data.get("data_access", {}))
         research = _read_research(data.get("research", []))
+        architecture_style = data.get("architecture_style")
+        if architecture_style is not None and architecture_style not in ARCHITECTURE_STYLES:
+            raise _fail(f"architecture_style must be null or one of {list(ARCHITECTURE_STYLES)}.")
 
         return cls(
             schema_version=SETUP_SCHEMA_VERSION,
@@ -331,6 +341,7 @@ class SetupState:
             services=services,
             data_access=data_access,
             research=research,
+            architecture_style=architecture_style,
         )
 
 

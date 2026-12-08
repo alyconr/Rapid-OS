@@ -625,6 +625,33 @@ rapid note list [--kind <kind>] [--session <id>] [--json]
 - `RAPID1413` for an unknown kind or an empty text. `RAPID1459` when an entry was changed, removed or inserted: `rapid note` refuses to extend a broken journal, and `rapid validate` and `rapid doctor` report it as an error. `RAPID907` outside a Rapid OS project.
 - `list` prints the notes, filtered by kind or session; `--json` gives `{"schema_version": 1, "entries": [...]}`.
 
+## Prototype (`rapid prototype`)
+
+What a prototype leaves behind. See [Prototypes and hackathons](./guides/prototype.md).
+
+```bash
+rapid prototype summary [--out DEMO.md] [--session E001] [--json]
+rapid prototype graduate
+```
+
+- `summary` writes `DEMO.md` (or `--out`, a path inside the project; a previous copy is kept as `.bak`). The file is deterministic, built from the exploration sessions, the journal and `git log` since the first session:
+  - hypotheses and outcomes;
+  - what was built (commits and files);
+  - decisions, learnings, dead ends, debt and open questions;
+  - next steps.
+
+  The agent may polish its wording for a demo, never its facts. `--session` limits it to one session (`RAPID1460` for an unknown one). The agent may run it.
+- `graduate` moves a prototype to `mvp`. Only the person runs it, in their own terminal: from an agent session or without a TTY it fails with `RAPID1310`, and the hooks deny it to the agent. It asks `[s/N]`, and with no exploration session active (`RAPID1460`) and a sound journal (`RAPID1459`) it:
+  - keeps the layered architecture (`architecture_style: layered` in `setup.json`), now checked by `gate.architecture` in every run;
+  - regenerates `coding-rules.md` and `security.md` (OWASP ASVS 5.0.0 L1), with copies in `.rapid-os/backups/`;
+  - asks again for the documents the prototype skipped: `/rapid-init` drafts them from `JOURNAL.md` and `GRADUATION.md`, and they stay drafts until the person confirms them;
+  - writes `GRADUATION.md`: open layer violations, debt, questions, what an mvp still needs, the decisions and the recommended migration to a modular monolith;
+  - records the graduation as a `decision` note.
+
+  Outside a prototype it fails with `RAPID1461`.
+
+---
+
 ## Exploration (`rapid explore`)
 
 The free session of a prototype: one hypothesis, an optional timebox and the journal, without spec, tasks, gates or approvals. Only in the `prototype` archetype; the agent runs it from `/rapid-explore`. See [Prototypes and hackathons](./guides/prototype.md).
@@ -760,6 +787,7 @@ Completes the onboarding with commands only, the way `rapid start`/`rapid next` 
 rapid setup next [--json]
 rapid setup show [--json]
 rapid setup set stack|topology|archetype|ai|services|data-access|agents|test-command <value> [--refresh] [--json]
+rapid setup set architecture-style layered|modular [--json]
 rapid setup set data-access <id>|--recommended [--component backend] [--decided-by person|agent] [--json]
 rapid setup set test-command --recommended [--json]
 rapid setup stack --custom --file <path|-> [--json]
@@ -810,6 +838,7 @@ They create `.rapid-os/` and `setup.json` when they do not exist, write atomical
 - `doc business --from-legacy`: imports `.rapid-os/standards/business.md` as `docs/BUSINESS_RULES.md` with `source: provided` (backup of any existing file; the original is not deleted). `--replace` allows importing over an existing file.
 - The frontmatter of the document is the source of truth for `status`/`confirmed`; `setup.json` is updated in the same operation and never contradicts it. Every `doc` write (`provided`, `drafted`, `--confirm`, `--skip`, `--reopen`, `--from-legacy`) regenerates the agent files (`CLAUDE.md`, `.cursorrules`, ...) when the project already has standards and agents in its config; otherwise `finish` does it.
 - `finish` also gives the project a git repository when it is not inside one (a parent repository counts: it never nests): `git init` plus `git symbolic-ref HEAD refs/heads/<branch>` before the first commit, where `<branch>` is always `main` (any `init.defaultBranch` of the machine, such as Git for Windows' `master`, is ignored). It makes no commit and prints `Repositorio git creado en la rama main (Rapid OS observa los cambios con git)`. Without git installed it only warns (`Instala git: ...`) and the onboarding finishes. When git refuses the folder (`detected dubious ownership`) it does not run `git init`: it warns with the `git config` command that adds the folder to git's `safe.directory` list (the exact command is in `docs/troubleshooting/diagnostics.md`), using the path git prints; `rapid start` fails with `RAPID1416` and the same command, and `rapid finish` names the cause in `unverified_reason`. `rapid init` does the same, before updating `.gitignore`. The check runs on every `rapid setup finish`, not only the first one, so it is also the repair for a project whose `.git` was removed afterwards (`RAPID1416` suggests it). Decisions worth knowing: a `init.defaultBranch` that is not a valid branch name falls back to `main`; the creation note goes to stdout (stderr with `--json`) and is printed once, because later runs find the repository already there; and `rapid start --resume` does not repeat the git check, since the run already exists and `rapid finish` explains an UNVERIFIED caused by missing git.
+- `set architecture-style layered|modular`: how the code is organized. Only the person changes it, in their own terminal (`RAPID1310` otherwise; the hooks deny it to the agent). It rewrites `architecture.json` and `architecture.md` in that style (previous copies as `.bak`), records a `decision` note and does not reopen the onboarding. A prototype stays `layered` (`RAPID1461`). After `modular`, a `refactor` run moves the code; its `gate.architecture` checks the new rule. Leaving `prototype` (with `rapid prototype graduate` or `set archetype`) keeps `layered`; `rapid doctor` notes it with `RAPID1462` (INFO).
 - `set archetype <id> --refresh`: regenerates `standards/security.md` (the security baseline at the archetype's level: MVP is OWASP ASVS 5.0.0 L1, Corporate is L2 plus SLSA Build L2, Prototype is the baseline as practice plus a floor with no ASVS level, and `RAPID1421` does not apply to it) and `standards/coding-rules.md` from the current templates, keeps the previous copies as `.bak` in `.rapid-os/backups/` (the 5 most recent per file) and rebuilds the agent files. It is how a project initialized before the baseline gets it (`rapid doctor` suggests it with `RAPID1421`). `--refresh` goes only with `archetype` (`RAPID1413` otherwise). Without `--refresh`, a `security.md` that Rapid OS did not write is never rewritten.
 - `ci [--regenerate]`: lists the security workflows of the project (`.github/workflows/rapid-security-<language>.yml`, one per language of its stacks) with their state: `current`, `outdated` (written by an earlier version and not edited since: its `# rapid-os-ci:` stamp matches, or it is one of the workflows 3.2.0rc1 to rc3 wrote), `edited` or `missing`. Read-only. `--regenerate` writes what this version generates: an outdated workflow is replaced (the previous copy goes to `.rapid-os/backups/`), a missing one is written, and an edited one is never overwritten: the new one goes beside it as `<file>.new`. `--json` gives `workflows[]` (`file`, `language`, `status`, and with `--regenerate` `action`: `unchanged`, `replaced`, `written` or `new`, and `written`). The jobs that read a manifest or a lockfile run in the folder of each component (`backend/`, `frontend/` with `fullstack-separated`; the root otherwise). See [the security baseline](concepts/security-baseline.md#what-the-dependencies-job-audits-per-component).
 - `standards [--regenerate]` (H-79): lists the standards Rapid OS writes from templates (`.rapid-os/standards/security.md` and `coding-rules.md`) with their state: `current`, `outdated` (written by an earlier version and not edited since: its last line, `<!-- rapid-os-standard: <name> sha256=<digest> -->`, still matches the body), `edited` (stamped, changed by the person), `unstamped` (no stamp, but already the body this version writes: `--regenerate` only adds the stamp, action `stamped`), `unmarked` (no stamp and another body: written before 3.2.0rc5, or by the person) or `missing`. Read-only. `--regenerate` writes what this version generates: an outdated standard is replaced (the previous copy goes to `.rapid-os/backups/`), a missing one is written, and an edited or unmarked one is never overwritten: the new one goes beside it as `<file>.new`; after renaming it, run the command again so the agent files take it (`rapid doctor` reports a `.new` left beside a standard, info `RAPID1444`). Then it regenerates the agent files (`AGENTS.md`, `CLAUDE.md`...) like `setup finish`. `--json` gives `standards[]` (`file`, `status`, and with `--regenerate` `action`: `unchanged`, `replaced`, `written`, `stamped` or `new`, and `written`). The stamp is an HTML comment that the agent files leave out. See [the security baseline](concepts/security-baseline.md#bringing-the-standards-of-an-existing-project-up-to-date).

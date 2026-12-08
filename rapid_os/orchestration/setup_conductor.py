@@ -577,7 +577,7 @@ def _resolve_doc(
     if doc_id == "architecture" and state is not None:
         standard = architecture_standard(
             {component: choice.id for component, choice in state.stacks.items()},
-            "layered" if state.archetype == "prototype" else "modular",
+            state.architecture_style or ("layered" if state.archetype == "prototype" else "modular"),
         )
         if standard:
             # `standards/architecture.md` is only written by `finish`: the draft cites this, not an invention.
