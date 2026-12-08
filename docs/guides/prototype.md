@@ -53,6 +53,28 @@ Six stacks keep their modular rule, because their modules cannot be read as laye
 - the Swift app (a target per feature);
 - the functions of Supabase and Firebase.
 
+## Exploring
+
+A prototype has no runs: `rapid start` is refused with `RAPID1461`. Ask the agent `/rapid-explore` with what you want to prove:
+
+```text
+/rapid-explore Can we answer support emails with the docs as the only source? --timebox 48h
+```
+
+The agent opens a session with `rapid explore start "<hypothesis>" --timebox 48h`, builds in small steps and records each step in the journal. `rapid next` and `rapid explore status` show:
+- the time left;
+- the files changed without a note;
+- a new violation of the layers;
+- an API key in the client.
+
+None of them blocks. With hooks installed, the stop hook reminds the agent once per turn to note what it changed. When the timebox ends nothing stops: the agent proposes to close or to extend (`rapid explore extend 4h`). The session ends with an answer:
+
+```bash
+rapid explore end --outcome validated --conclusion "It works for 80% of the emails; the rest need a person"
+```
+
+The outcome is `validated`, `refuted` or `open`, and it goes to the journal as a `learning` note. One session is active at a time; start another for the next hypothesis.
+
 ## The journal
 
 A prototype leaves a conclusion, not only code. While it builds, the agent records each step with `rapid note`, in one sentence:

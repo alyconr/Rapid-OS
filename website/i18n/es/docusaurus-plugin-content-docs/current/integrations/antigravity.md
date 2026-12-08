@@ -39,7 +39,7 @@ Capacidades declaradas:
 
 ## Flujo principal: shortcuts
 
-La forma recomendada de trabajar con Antigravity es con los shortcuts `/rapid-<modo>`. Los 10 shortcuts, el bucle que siguen, la aprobación humana y los errores frecuentes están en la [guía de shortcuts](../guides/shortcuts.md).
+La forma recomendada de trabajar con Antigravity es con los shortcuts `/rapid-<modo>`. Los 11 shortcuts, el bucle que siguen, la aprobación humana y los errores frecuentes están en la [guía de shortcuts](../guides/shortcuts.md).
 
 ### Instalación
 
@@ -48,7 +48,7 @@ rapid init --shortcuts                                # al inicializar el proyec
 rapid shortcuts install --harness antigravity         # en un proyecto ya inicializado
 ```
 
-Genera `.agents/skills/rapid-*/SKILL.md` (los 10 shortcuts; [documentación de skills de Antigravity](https://antigravity.google/docs/skills)). Es la misma carpeta que usa Codex: si seleccionas ambos, se escribe una sola vez. Tras actualizar Rapid OS, vuelve a ejecutar `rapid shortcuts install`.
+Genera `.agents/skills/rapid-*/SKILL.md` (los 11 shortcuts; [documentación de skills de Antigravity](https://antigravity.google/docs/skills)). Es la misma carpeta que usa Codex: si seleccionas ambos, se escribe una sola vez. Tras actualizar Rapid OS, vuelve a ejecutar `rapid shortcuts install`.
 
 ### Primer paso: `/rapid-init` (onboarding)
 

@@ -138,7 +138,7 @@ That is why selecting `cursor` or `vscode` **together with** `claude`, `codex` o
 
 ---
 
-## 3. The 10 shortcuts
+## 3. The 11 shortcuts
 
 | Shortcut | What it does | Argument |
 | :--- | :--- | :--- |
@@ -149,6 +149,7 @@ That is why selecting `cursor` or `vscode` **together with** `claude`, `codex` o
 | `rapid-hardening` | Hardens security or robustness in an isolated worktree (`hardening` mode). | Area to harden. |
 | `rapid-research` | Research spike, no required tests (`research` mode). | Question or topic. |
 | `rapid-deploy` | Prepares the deployment (`deploy` mode): analyzes the repository, agrees on the profile, platform, IaC and CI/CD with you, generates the artifacts and verifies them. **Never deploys.** | Platform or environment (optional). |
+| `rapid-explore` | In a prototype: explores a hypothesis without spec, tasks or gates, records each decision and finding with `rapid note`, and closes with the outcome. | The hypothesis, optionally with `--timebox 48h`. |
 | `rapid-next` | Continues the active run with the next deterministic action. | None. |
 | `rapid-status` | Summarizes the active run: tasks, gates and last verdict (read-only). | None. |
 | `rapid-approve` | **Does not approve**: shows the pending human gates, the evidence and the command for your terminal. | Optional: the gate (`gate.final-verification`). |

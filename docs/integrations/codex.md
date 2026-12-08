@@ -41,7 +41,7 @@ To override these capabilities and declare that your local environment authorize
 
 ## Main workflow: shortcuts
 
-The recommended way to work with Codex is with the Rapid OS shortcuts. The 10 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
+The recommended way to work with Codex is with the Rapid OS shortcuts. The 11 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
 
 ### Install
 
@@ -50,7 +50,7 @@ rapid init --shortcuts                                # when initializing the pr
 rapid shortcuts install --harness codex               # in an already initialized project
 ```
 
-It generates `.agents/skills/rapid-*/SKILL.md` (the 10 shortcuts; [Codex skills documentation](https://learn.chatgpt.com/docs/build-skills)). It is the same folder Antigravity uses: if you select both, it is written only once. After updating Rapid OS, run `rapid shortcuts install` again.
+It generates `.agents/skills/rapid-*/SKILL.md` (the 11 shortcuts; [Codex skills documentation](https://learn.chatgpt.com/docs/build-skills)). It is the same folder Antigravity uses: if you select both, it is written only once. After updating Rapid OS, run `rapid shortcuts install` again.
 
 ### Invoke: Codex CLI and IDE extension
 

@@ -9,7 +9,7 @@ How to work with **Rapid OS** from [Pi](https://github.com/earendil-works/pi) (t
 | What | Where | Pi documentation |
 | :--- | :--- | :--- |
 | Project context | `AGENTS.md` (the same file as Codex and OpenCode, with the same header: selecting several writes it once) | [README](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md) |
-| The 10 shortcuts | `.pi/prompts/rapid-*.md`, or `~/.pi/agent/prompts/` with `--global` | [Prompt templates](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md) |
+| The 11 shortcuts | `.pi/prompts/rapid-*.md`, or `~/.pi/agent/prompts/` with `--global` | [Prompt templates](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md) |
 | MCP servers | `.pi/mcp.json` (project) or `~/.pi/agent/mcp.json` (global), under `mcpServers` | [MCP](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md) |
 
 Select Pi during onboarding (`rapid setup set agents pi`, or option 7 in `rapid init`), or install the shortcuts in an existing project:

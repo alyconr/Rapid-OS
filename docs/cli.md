@@ -625,6 +625,29 @@ rapid note list [--kind <kind>] [--session <id>] [--json]
 - `RAPID1413` for an unknown kind or an empty text. `RAPID1459` when an entry was changed, removed or inserted: `rapid note` refuses to extend a broken journal, and `rapid validate` and `rapid doctor` report it as an error. `RAPID907` outside a Rapid OS project.
 - `list` prints the notes, filtered by kind or session; `--json` gives `{"schema_version": 1, "entries": [...]}`.
 
+## Exploration (`rapid explore`)
+
+The free session of a prototype: one hypothesis, an optional timebox and the journal, without spec, tasks, gates or approvals. Only in the `prototype` archetype; the agent runs it from `/rapid-explore`. See [Prototypes and hackathons](./guides/prototype.md).
+
+```bash
+rapid explore start "<hypothesis>" [--timebox 90m|48h|2d|<ISO time>] [--json]
+rapid explore status [--json]
+rapid explore extend <duration|ISO time> [--json]
+rapid explore end --outcome validated|refuted|open [--conclusion "<text>"] [--json]
+```
+
+- `start` saves `.rapid-os/explore/E001.json` (then `E002`…) with the hypothesis, the time, the commit and the deadline. There is one active session at a time (`RAPID1460`, also while a run is active). Outside a prototype it fails with `RAPID1461`. A timebox is at most 30 days ahead.
+- While a session is active, `rapid note` records the notes in it (`session_id`).
+- `status`, and `rapid next` in a prototype without a run, show:
+  - the hypothesis and the time left;
+  - the files changed since the last note of the session;
+  - the new violations of the layered rule, which a later note answers;
+  - the API keys a client can read (`RAPID1463`).
+  They only warn. Once the timebox has passed, they propose to `end` or `extend`.
+- `extend` adds a duration to the deadline (or to now, once it passed), or sets a new time.
+- `end` closes the session and records the outcome and the conclusion as a `learning` note.
+- In a prototype `rapid start` fails with `RAPID1461`. With hooks installed, the stop hook reminds the agent, once per turn, to note the changes of an active session. `hooks.max_stop_blocks: 0` turns it off.
+
 ---
 
 ## Approval signing (`rapid signing`)

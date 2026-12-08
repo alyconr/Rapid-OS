@@ -501,7 +501,7 @@ class DocumentationContractTests(unittest.TestCase):
 
         guide = (DOCS / "guides" / "shortcuts.md").read_text(encoding="utf-8")
         templates = load_templates(ROOT / "templates")
-        self.assertEqual(len(templates), 10)
+        self.assertEqual(len(templates), 11)
         for template in templates:
             self.assertIn(f"`{template.name}`", guide)
         for adapter in DEFAULT_AGENT_REGISTRY.adapters():

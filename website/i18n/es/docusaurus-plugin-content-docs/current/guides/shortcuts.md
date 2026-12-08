@@ -136,7 +136,7 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 
 ---
 
-## 3. Los 10 shortcuts
+## 3. Los 11 shortcuts
 
 | Shortcut | Qué hace | Argumento |
 | :--- | :--- | :--- |
@@ -147,6 +147,7 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 | `rapid-hardening` | Endurece seguridad o robustez en un worktree aislado (modo `hardening`). | Área a endurecer. |
 | `rapid-research` | Spike de investigación, sin tests obligatorios (modo `research`). | Pregunta o tema. |
 | `rapid-deploy` | Prepara el despliegue (modo `deploy`): analiza el repositorio, acuerda contigo el perfil, la plataforma, la IaC y el CI/CD, genera los artefactos y los verifica. **Nunca despliega.** | Plataforma o entorno (opcional). |
+| `rapid-explore` | En un prototipo: explora una hipótesis sin spec, tareas ni gates, registra cada decisión y hallazgo con `rapid note` y cierra con el resultado. | La hipótesis, opcionalmente con `--timebox 48h`. |
 | `rapid-next` | Continúa el run activo con la siguiente acción determinista. | Ninguno. |
 | `rapid-status` | Resume el run activo: tareas, gates y último veredicto (solo lectura). | Ninguno. |
 | `rapid-approve` | **No aprueba**: muestra los gates humanos pendientes, la evidencia y el comando para tu terminal. | Opcional: el gate (`gate.final-verification`). |

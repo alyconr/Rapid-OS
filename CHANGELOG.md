@@ -26,6 +26,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `JOURNAL.md`, at the project root, is rewritten after every note, by session and by kind.
   - `rapid note list [--kind] [--session] [--json]` shows the notes.
   - The notes are chained by digest. `RAPID1459` (ERROR, in `rapid validate`, `rapid doctor` and `rapid note`) reports an entry changed, removed or inserted by hand, and `rapid note` does not extend a broken journal.
+- **New command: `rapid explore`, the free session of a prototype.**
+  - `start "<hypothesis>" [--timebox 48h]` opens it, with one active at a time (`RAPID1460`); `status`, `extend <duration>` and `end --outcome validated|refuted|open [--conclusion]` follow, and `end` records the outcome in the journal. While it is active, `rapid note` records into it.
+  - In a prototype without a run, `rapid next` shows the session, the time left, the files changed without a note, the new layer violations and the API keys a client can read. It only warns, also once the timebox has passed.
+  - With hooks installed, the stop hook reminds the agent once per turn to note its changes.
+  - In a prototype `rapid start` is refused with `RAPID1461`, and so is `rapid explore start` outside one.
+  - New shortcut `/rapid-explore`, for every harness (11 shortcuts).
 
 ---
 

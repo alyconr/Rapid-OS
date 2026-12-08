@@ -21,6 +21,7 @@ from rapid_os.core.paths import RAPID_HOME
 from rapid_os.orchestration.hooks import (
     DEFAULT_MAX_STOP_BLOCKS,
     StopGuard,
+    decide_explore_stop,
     decide_pre_tool,
     decide_stop,
     no_decision_output,
@@ -170,24 +171,21 @@ def _handle_stop(payload, project: HookProject, templates_dir, harness: str = "c
     if harness != "claude":
         key = f"{harness}:{key}"
     sessions = _read_guards(project)
-    if session is None:
-        if key in sessions:
-            sessions.pop(key)
-            _write_guards(project, sessions)
-        return ""
-
-    code, action = execute_next(
-        project.root,
-        project.rapid_dir,
-        config_file=project.rapid_dir / "config.json",
-        templates_dir=templates_dir,
-    )
-    if code != 0:
-        return ""
-
     entry = sessions.get(key)
     guard = StopGuard(str(entry["key"]), int(entry["count"])) if isinstance(entry, dict) and "key" in entry else None
-    output, new_guard = decide_stop(payload, action, guard, max_stop_blocks(project))
+    if session is None:
+        # No run: in a prototype, the exploration session may remind the agent to write its notes.
+        output, new_guard = decide_explore_stop(payload, _explore_reminder(project), guard, max_stop_blocks(project))
+    else:
+        code, action = execute_next(
+            project.root,
+            project.rapid_dir,
+            config_file=project.rapid_dir / "config.json",
+            templates_dir=templates_dir,
+        )
+        if code != 0:
+            return ""
+        output, new_guard = decide_stop(payload, action, guard, max_stop_blocks(project))
 
     changed = False
     if new_guard is None:
@@ -198,6 +196,20 @@ def _handle_stop(payload, project: HookProject, templates_dir, harness: str = "c
     if changed:
         _write_guards(project, sessions)
     return json.dumps(stop_output(output, harness)) if output else ""
+
+
+def _explore_reminder(project: HookProject) -> str | None:
+    """The reminder of the active exploration session, if it has one; never an error."""
+    try:
+        from rapid_os.domain.explore import stop_reminder
+        from rapid_os.orchestration.explore import explore_view, sessions_dir
+
+        if not sessions_dir(project.rapid_dir).is_dir():
+            return None
+        return stop_reminder(explore_view(project.root, project.rapid_dir, with_secrets=False))
+    except Exception as exc:  # noqa: BLE001 - a hook never breaks the agent
+        log_event(project, "stop", f"explore reminder skipped: {exc}")
+        return None
 
 
 def _handle_pre_tool(payload, project: HookProject, harness: str = "claude") -> str:
