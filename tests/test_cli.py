@@ -33,6 +33,7 @@ class CliSmokeTests(unittest.TestCase):
                 "setup",
                 "arch",
                 "signing",
+                "note",
                 "skill",
                 "scope",
                 "spec",

@@ -611,6 +611,22 @@ rapid abort [--reason <text>]
 
 ---
 
+## Journal (`rapid note`)
+
+Record what you decide and learn while you build, in any archetype. The agent runs it (the hooks do not deny it); nobody writes the journal by hand. See [Prototypes and hackathons](./guides/prototype.md).
+
+```bash
+rapid note <decision|learning|dead-end|debt|question> "<text>" [--file <path>]... [--json]
+rapid note list [--kind <kind>] [--session <id>] [--json]
+```
+
+- A note keeps one line of text (up to 2000 characters), the time (UTC), the commit `HEAD`, who wrote it (`RAPID_HARNESS`, else the agent found in the process tree, else `person`) and the files changed since the previous note (`git diff` from its commit, plus untracked files; never `.rapid-os/` nor `JOURNAL.md`). `--file` adds a path by hand.
+- The notes are appended to `.rapid-os/journal/entries.jsonl`, numbered `N001`, `N002`…, each with a `content_digest` and the `previous_digest` of the one before. `JOURNAL.md`, at the project root, is rewritten after every note, by session and by kind. Commit both.
+- `RAPID1413` for an unknown kind or an empty text. `RAPID1459` when an entry was changed, removed or inserted: `rapid note` refuses to extend a broken journal, and `rapid validate` and `rapid doctor` report it as an error. `RAPID907` outside a Rapid OS project.
+- `list` prints the notes, filtered by kind or session; `--json` gives `{"schema_version": 1, "entries": [...]}`.
+
+---
+
 ## Approval signing (`rapid signing`)
 
 Sign your approvals with your SSH key (`ssh-keygen -Y sign`, namespace `rapid-os-approval`). `setup` and `remove` are for the person who approves, in their own terminal: from an agent session or without a TTY they fail with `RAPID1310`. See [Signed approvals](./guides/signed-approvals.md).

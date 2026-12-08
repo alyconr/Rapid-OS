@@ -606,6 +606,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             "setup",
             "arch",
             "signing",
+            "note",
         }
         self.assertEqual(registered_commands, expected_commands)
 
