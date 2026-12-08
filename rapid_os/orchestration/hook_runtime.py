@@ -201,7 +201,15 @@ def _handle_stop(payload, project: HookProject, templates_dir, harness: str = "c
 
 
 def _handle_pre_tool(payload, project: HookProject, harness: str = "claude") -> str:
-    decision = decide_pre_tool(payload, project.protected_dirs)
+    signing_key = None
+    try:  # best effort: a hook never fails because the signing config cannot be read
+        from rapid_os.adapters.ssh_signing import load_signing_config
+
+        config = load_signing_config()
+        signing_key = str(config.key) if config else None
+    except Exception:
+        signing_key = None
+    decision = decide_pre_tool(payload, project.protected_dirs, signing_key)
     return json.dumps(pre_tool_output(decision, harness)) if decision else ""
 
 

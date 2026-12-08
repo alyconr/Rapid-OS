@@ -21,6 +21,10 @@ Every project starts with concrete security rules, each traceable to a standard,
 
 Each rule cites its supporting standard in brackets. Category names match the official source, and source URLs are included in a comment at the end of `security.md`.
 
+## Signed approvals
+
+In `corporate` projects every `rapid approve` is signed with the person's SSH key, and `rapid finish` verifies the signatures against `.rapid-os/allowed_signers`. In `mvp` projects it is optional. See [Signed approvals](../guides/signed-approvals.md) for the setup and for what it does not protect.
+
 ## Levels
 
 | | MVP | Corporate |

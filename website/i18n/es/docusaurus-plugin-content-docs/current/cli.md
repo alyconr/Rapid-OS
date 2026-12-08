@@ -519,6 +519,8 @@ Options:
 - `--reject`: Record a `review` evidence with outcome `changes_requested`. This leaves the gate in `FAIL` for the rest of that run: `rapid next` returns `blocked` with the command `rapid abort`, and a new run is needed. `--reason` is mandatory. It shows the gate, the reason and the consequence (`FAIL`, `rapid abort` and a new run) and asks `¿Rechazas <gate-id> con el motivo «…»? [s/N]`; any answer but yes changes nothing.
 - `--reason <text>`: Reason for `--waive` or `--reject`. `RAPID1333` if it is missing or explains nothing: it needs at least 10 characters that are not only yes/no answers (`S`, `si si si si si`), and nothing changes. Both checks come after the TTY and agent barriers, so an agent always gets `RAPID1310`, with or without a reason. A rejection keeps it in the evidence (`payload.reason`) and `rapid next` hands it to the agent (see `action.rejection`).
 
+Aprobaciones firmadas: en un proyecto `corporate`, y en cualquier proyecto donde la persona ejecutó `rapid signing setup`, el review lleva además `signature` y `signer`. La firma cubre el run, el contrato, el gate, la decisión, el revisor, el motivo, el árbol aprobado y el `evidence_set_digest` de la evidencia anterior. `rapid approve` en un proyecto `corporate` sin la firma configurada falla con `RAPID1453` antes de preguntar nada. `rapid finish` verifica cada firma contra `.rapid-os/allowed_signers` y rechaza con `RAPID1454` la que no verifica (en `corporate`, también una aprobación sin firma). `--waive` no se firma. Ver [Aprobaciones firmadas](./guides/signed-approvals.md).
+
 La aprobación queda como evidencia `review` con producer `user`, `via: rapid:approve` (un campo que `rapid evidence add` no puede poner) y `tree`, la huella del árbol de trabajo aprobado. En el ruleset 3 solo un review así satisface un gate humano, y `rapid finish` se niega a terminar un run cuyo código cambió después (`RAPID1433`); entonces `rapid approve <gate>` vuelve a aprobar el gate reconocido sobre el código actual. `rapid finish` también se niega cuando el último check de tests usó otro comando que la baseline (`RAPID1435`), salvo que la persona lo acepte en su terminal con `--accept-test-command <motivo>`, respondiendo `s` a `¿Aceptas el comando de tests? [s/N]` (las mismas comprobaciones que `rapid approve`, `RAPID1310`); la aceptación queda como evidencia con el motivo. `rapid run gate` no acepta gates humanos (`RAPID1431`).
 
 After the last pending human gate is approved, `rapid approve` prints `Siguiente: rapid finish (o /rapid-next en tu agente). Tras finish el run ya no se puede cancelar.` When the run has a worktree it prints `Siguiente: rapid finish --merge (hace el commit en rapid/<run-id> y el merge tras tu [s/N])` instead, because a plain `rapid finish` leaves the change uncommitted in the worktree (H-88); `/rapid-next` and `/rapid-approve` give the person the same step. Approving, waiving or rejecting a gate that is already decided is `RAPID1332`, and the message says how to take it back: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run. The full procedure is in [Undo an approval](./guides/undo-approval.md).
@@ -589,6 +591,24 @@ Sobre un run que ya terminó (`rapid finish` le dio un veredicto) no queda sesi�
 ```bash
 rapid abort [--reason <text>]
 ```
+
+---
+
+## Approval signing (`rapid signing`)
+
+Sign your approvals with your SSH key (`ssh-keygen -Y sign`, namespace `rapid-os-approval`). `setup` and `remove` are for the person who approves, in their own terminal: from an agent session or without a TTY they fail with `RAPID1310`. See [Signed approvals](./guides/signed-approvals.md).
+
+```bash
+rapid signing setup [--key <path.pub>] [--principal <email>]
+rapid signing status [--json]
+rapid signing remove
+```
+
+- `setup` adds the line `<principal> namespaces="rapid-os-approval" <type> <key>` to `.rapid-os/allowed_signers` (commit it), and keeps the path of the private key in your own `~/.rapid-os/signing.json`, never in the project. `RAPID1453` without `ssh-keygen`, without a key, or without a principal.
+- `--key <path.pub>`: the public key to use. By default the first of `~/.ssh/id_ed25519`, `id_ecdsa`, `id_ed25519_sk`, `id_ecdsa_sk` with both halves.
+- `--principal <email>`: who signs, as written in `allowed_signers`. Defaults to `git config user.email`.
+- `status` says whether `ssh-keygen` is there, which key and principal this machine uses, who is in `allowed_signers`, and whether this machine can sign. `--json` gives the same as an object.
+- `remove` deletes `~/.rapid-os/signing.json`: this machine stops signing. Your line stays in `allowed_signers`, so the approvals you signed still verify; remove it there (and commit) to stop trusting the key.
 
 ---
 

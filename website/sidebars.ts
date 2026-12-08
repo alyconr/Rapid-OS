@@ -133,6 +133,7 @@ const sidebars: SidebarsConfig = {
         'guides/mobile',
         'guides/setup-json-migration',
         'guides/undo-approval',
+        'guides/signed-approvals',
       ],
     },
     {

@@ -536,6 +536,8 @@ Options:
 
 The approval is recorded as `review` evidence with producer `user`, `via: rapid:approve` (a field `rapid evidence add` cannot set) and `tree`, the fingerprint of the working tree that was approved. In ruleset 3 only such a review satisfies a human gate, and `rapid finish` refuses to end a run whose code changed after it (`RAPID1433`); `rapid approve <gate>` then approves the acknowledged gate again on the current code.
 
+Signed approvals: in a `corporate` project, and in any project where the person ran `rapid signing setup`, the review also carries `signature` and `signer`. The signature covers the run, the contract, the gate, the decision, the reviewer, the reason, the approved tree, and the `evidence_set_digest` of the evidence before it. `rapid approve` in a `corporate` project without signing set up fails with `RAPID1453` before asking anything. `rapid finish` verifies each signature against `.rapid-os/allowed_signers` and refuses with `RAPID1454` one that does not verify (in `corporate`, also an approval without a signature). `--waive` is not signed. See [Signed approvals](./guides/signed-approvals.md).
+
 After the last pending human gate is approved, `rapid approve` prints `Siguiente: rapid finish (o /rapid-next en tu agente). Tras finish el run ya no se puede cancelar.` When the run has a worktree it prints `Siguiente: rapid finish --merge (hace el commit en rapid/<run-id> y el merge tras tu [s/N])` instead, because a plain `rapid finish` leaves the change uncommitted in the worktree (H-88); `/rapid-next` and `/rapid-approve` give the person the same step. Approving, waiving or rejecting a gate that is already decided is `RAPID1332`, and the message says how to take it back: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run. The full procedure is in [Undo an approval](./guides/undo-approval.md).
 
 ### `rapid attach`
@@ -606,6 +608,24 @@ On a run that already ended (`rapid finish` gave it a verdict) there is no sessi
 ```bash
 rapid abort [--reason <text>]
 ```
+
+---
+
+## Approval signing (`rapid signing`)
+
+Sign your approvals with your SSH key (`ssh-keygen -Y sign`, namespace `rapid-os-approval`). `setup` and `remove` are for the person who approves, in their own terminal: from an agent session or without a TTY they fail with `RAPID1310`. See [Signed approvals](./guides/signed-approvals.md).
+
+```bash
+rapid signing setup [--key <path.pub>] [--principal <email>]
+rapid signing status [--json]
+rapid signing remove
+```
+
+- `setup` adds the line `<principal> namespaces="rapid-os-approval" <type> <key>` to `.rapid-os/allowed_signers` (commit it), and keeps the path of the private key in your own `~/.rapid-os/signing.json`, never in the project. `RAPID1453` without `ssh-keygen`, without a key, or without a principal.
+- `--key <path.pub>`: the public key to use. By default the first of `~/.ssh/id_ed25519`, `id_ecdsa`, `id_ed25519_sk`, `id_ecdsa_sk` with both halves.
+- `--principal <email>`: who signs, as written in `allowed_signers`. Defaults to `git config user.email`.
+- `status` says whether `ssh-keygen` is there, which key and principal this machine uses, who is in `allowed_signers`, and whether this machine can sign. `--json` gives the same as an object.
+- `remove` deletes `~/.rapid-os/signing.json`: this machine stops signing. Your line stays in `allowed_signers`, so the approvals you signed still verify; remove it there (and commit) to stop trusting the key.
 
 ---
 
