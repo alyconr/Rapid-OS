@@ -326,6 +326,9 @@ def confirm_scan_suggestions(scan, suggestions, stack_override=None):
 # Pi reads the project's .pi/prompts, .pi/mcp.json and .pi/extensions only after the person trusts the project
 # (https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md).
 PI_TRUST_CODE = "RAPID1456"
+# Codex runs a new or changed project hook only after the person trusts it in /hooks
+# (https://developers.openai.com/codex/hooks, "Review and trust hooks").
+CODEX_HOOKS_TRUST_CODE = "RAPID1457"
 
 INIT_DOCS_PENDING_MESSAGE = "Completa la documentación con /rapid-init o rapid setup next"
 
@@ -780,16 +783,19 @@ def _install_hooks_for_init(args, selected_tools):
     """`rapid init --hooks`: only with the explicit flag, never as a side effect of --shortcuts."""
     if not getattr(args, "hooks", False):
         return False
-    from rapid_os.adapters import claude_hooks
+    from rapid_os.adapters import agent_hooks
     from rapid_os.adapters.shortcut_installer import ShortcutError
 
     try:
-        plan = _plan_claude_hooks("install", tuple(selected_tools))
-        claude_hooks.apply_plan(CURRENT_DIR, plan)
+        plans = _plan_agent_hooks("install", tuple(selected_tools))
+        for plan in plans:
+            agent_hooks.apply_plan(CURRENT_DIR, plan)
     except ShortcutError as exc:
         print_warning(str(exc))
         return False
-    print_success(f"Hooks de Claude Code: {plan.action} ({plan.path.as_posix()}).")
+    for plan in plans:
+        label = agent_hooks.TARGETS[plan.harness].label
+        print_success(f"Hooks de {label}: {plan.action} ({plan.path.as_posix()}).")
     return True
 
 
@@ -1330,10 +1336,10 @@ def validate_command(args):
 
 def _agent_shortcuts_or_hooks_installed():
     """True when the project has /rapid-<mode> shortcuts or Rapid OS hooks that call `rapid`."""
-    from rapid_os.adapters.claude_hooks import hooks_installed
+    from rapid_os.adapters.agent_hooks import installed_targets
     from rapid_os.adapters.shortcut_installer import ShortcutError, list_entries, resolve_harness_ids
 
-    if hooks_installed(CURRENT_DIR):
+    if installed_targets(CURRENT_DIR):
         return True
     try:
         tools = load_project_config(CONFIG_FILE).get("tools", [])
@@ -1740,17 +1746,31 @@ def doctor_command(args):
             )
         )
 
-    from rapid_os.adapters.claude_hooks import hooks_installed
+    from rapid_os.adapters.agent_hooks import installed_targets
 
-    if hooks_installed(CURRENT_DIR) and shutil.which("rapid") is None:
+    hook_targets = installed_targets(CURRENT_DIR)
+    if shutil.which("rapid") is None:
+        for target in hook_targets:
+            diagnostics.append(
+                Diagnostic(
+                    WARNING,
+                    "RAPID1339",
+                    f"{target.label} hooks are installed in {target.path.as_posix()} but 'rapid' is not on PATH; "
+                    f"the hooks cannot start ({target.label} lets the action through) and the run is not enforced.",
+                    CURRENT_DIR / target.path,
+                    hint=f"Install Rapid OS where {target.label} can find it (for example 'pipx install "
+                    "git+https://github.com/alyconr/Rapid-OS.git') or add its scripts directory to PATH.",
+                )
+            )
+    if any(target.harness == "codex" for target in hook_targets):
         diagnostics.append(
             Diagnostic(
-                WARNING,
-                "RAPID1339",
-                "Claude Code hooks are installed in .claude/settings.json but 'rapid' is not on PATH; "
-                "the hooks cannot start (Claude Code treats that as a non-blocking error) and the run is not enforced.",
-                CURRENT_DIR / ".claude" / "settings.json",
-                hint="Install Rapid OS where Claude Code can find it (for example 'pipx install git+https://github.com/alyconr/Rapid-OS.git') or add its scripts directory to PATH.",
+                INFO,
+                CODEX_HOOKS_TRUST_CODE,
+                "Codex runs the Rapid OS hooks of .codex/hooks.json only in a trusted project and once you trust "
+                "them; after each change to that file (for example `rapid shortcuts install --hooks`) review them again.",
+                CURRENT_DIR / ".codex" / "hooks.json",
+                hint="Open Codex in this folder, run /hooks and trust the 'rapid hook' entries.",
             )
         )
 
@@ -4815,24 +4835,26 @@ def setup_command(args):
                 added_files.append({"file": name, "note": LOCAL_SERVICES_NOTE})
                 print(f"{LOCAL_SERVICES_NOTE}: {name}")
 
-    def install_claude_hooks(final_state):
-        """Claude Code: the project gets the hooks (the run enforcement) but not a copy of the skills.
+    def install_agent_hooks(final_state):
+        """Each chosen agent with hooks (Claude Code, Cursor, Codex) gets them in the project.
 
-        The skills are installed once for the user (`rapid shortcuts install --global`); copying
-        them here too would show every /rapid-* twice."""
-        if "claude" not in final_state.agents:
-            return
-        from rapid_os.adapters import claude_hooks
+        Claude Code gets the hooks but not a copy of the skills: they are installed once for the user
+        (`rapid shortcuts install --global`); copying them here too would show every /rapid-* twice."""
+        from rapid_os.adapters import agent_hooks
         from rapid_os.adapters.shortcut_installer import ShortcutError
 
-        try:
-            plan = claude_hooks.plan_install(CURRENT_DIR)
-            claude_hooks.apply_plan(CURRENT_DIR, plan)
-        except ShortcutError as exc:
-            print(f"WARNING {exc}", file=sys.stderr)
-            return
-        added_files.append({"file": ".claude/settings.json", "note": HOOKS_ADDED_NOTE})
-        print(f"{HOOKS_ADDED_NOTE}: .claude/settings.json")
+        for harness in agent_hooks.HOOK_HARNESSES:
+            if harness not in final_state.agents:
+                continue
+            try:
+                plan = agent_hooks.plan_install(CURRENT_DIR, harness)
+                agent_hooks.apply_plan(CURRENT_DIR, plan)
+            except ShortcutError as exc:
+                print(f"WARNING {exc}", file=sys.stderr)
+                continue
+            note = HOOKS_ADDED_NOTE if harness == "claude" else _hooks_added_note(harness)
+            added_files.append({"file": plan.path.as_posix(), "note": note})
+            print(f"{note}: {plan.path.as_posix()}")
 
     def write_section():
         """The writing subcommands. Returns `(state, summary)`."""
@@ -4864,7 +4886,7 @@ def setup_command(args):
                 apply.update_gitignore(CURRENT_DIR, apply.stack_gitignore_entries(state, catalog))
                 state = dc_replace(state, finished=True)
                 write_setup(PROJECT_RAPID_DIR, state)
-                install_claude_hooks(state)
+                install_agent_hooks(state)
                 extras_note = _extras_onboarding_note()
                 if extras_note:
                     print(f"NOTE {extras_note}", file=sys.stderr)
@@ -5115,6 +5137,18 @@ HOOKS_ADDED_NOTE = (
     "Rapid OS instaló los hooks de Claude Code (Stop, PreToolUse) en el proyecto; los /rapid-* no se copiaron "
     "aquí (instálalos una vez para tu usuario con `rapid shortcuts install --global --harness claude`)"
 )
+
+
+def _hooks_added_note(harness):
+    from rapid_os.adapters.agent_hooks import TARGETS
+
+    target = TARGETS[harness]
+    note = f"Rapid OS instaló los hooks de {target.label} ({', '.join(target.events)}) en el proyecto"
+    if harness == "codex":
+        note += "; Codex los ejecuta cuando confíes en ellos con /hooks"
+    return note
+
+
 NO_COMMIT_LINE = "Rapid OS no hace commit: revisa los cambios y haz commit tú"
 NO_ISOLATION_LINE = "Sin aislamiento: el repositorio aún no tiene commits"
 
@@ -5863,24 +5897,24 @@ def _install_shortcuts(harness_ids, *, dry_run, scope="project", only=None):
     return plan, written
 
 
-def _plan_claude_hooks(action, harness_ids):
-    """Plan the .claude/settings.json hooks change; RAPID1337/RAPID1338 when it cannot apply."""
-    from rapid_os.adapters import claude_hooks
+def _plan_agent_hooks(action, harness_ids):
+    """Plan the hook files of the selected harnesses that have hooks; RAPID1337/RAPID1338 when it cannot apply."""
+    from rapid_os.adapters import agent_hooks
     from rapid_os.adapters.shortcut_installer import ShortcutError
 
-    if "claude" not in harness_ids:
+    harnesses = [h for h in agent_hooks.HOOK_HARNESSES if h in harness_ids]
+    if not harnesses:
         raise ShortcutError(
             "RAPID1337",
-            "--hooks only applies to Claude Code: select the claude harness "
-            "(--harness claude, or add 'claude' to 'tools' in .rapid-os/config.json).",
+            "--hooks only applies to Claude Code, Cursor and Codex: select one of those harnesses "
+            "(--harness claude|cursor|codex, or add it to 'tools' in .rapid-os/config.json).",
         )
-    if action == "install":
-        return claude_hooks.plan_install(CURRENT_DIR)
-    return claude_hooks.plan_remove(CURRENT_DIR)
+    plan = agent_hooks.plan_install if action == "install" else agent_hooks.plan_remove
+    return [plan(CURRENT_DIR, harness) for harness in harnesses]
 
 
 def hook_command(args):
-    """Execute rapid hook stop|pre-tool: read the Claude Code hook JSON on stdin.
+    """Execute rapid hook stop|pre-tool [--harness <id>]: read the harness's hook JSON on stdin.
 
     Never fails the agent: internal errors, invalid stdin or a missing project produce no output
     and exit 0 (see rapid_os.orchestration.hook_runtime).
@@ -5889,14 +5923,17 @@ def hook_command(args):
 
     event = getattr(args, "hook_event", None)
     if not event:
-        print("Usage: rapid hook {stop,pre-tool}  (reads the Claude Code hook JSON from stdin)", file=sys.stderr)
+        print("Usage: rapid hook {stop,pre-tool} [--harness claude|cursor|codex]  (reads the hook JSON from stdin)", file=sys.stderr)
         return 0
     try:
         raw_bytes = sys.stdin.buffer.read()
         raw_stdin = raw_bytes.decode("utf-8-sig", errors="replace")
     except Exception:
         raw_bytes, raw_stdin = b"", ""
-    code, output = run_hook(event, raw_stdin, os.environ, templates_dir=TEMPLATES_DIR, raw_bytes=raw_bytes)
+    code, output = run_hook(
+        event, raw_stdin, os.environ, templates_dir=TEMPLATES_DIR, raw_bytes=raw_bytes,
+        harness=getattr(args, "hook_harness", None) or "claude",
+    )
     if output:
         sys.stdout.write(output + "\n")
         sys.stdout.flush()
@@ -5928,8 +5965,9 @@ def shortcuts_command(args):
         if scope == "global" and getattr(args, "hooks", False) and not (PROJECT_RAPID_DIR.is_dir() and not in_rapid_home()):
             raise ShortcutError(
                 "RAPID1413",
-                "--hooks escribe el .claude/settings.json del proyecto: ejecuta este comando dentro de un proyecto "
-                "Rapid OS (la carpeta con .rapid-os/), o quita --hooks para instalar solo los skills globales.",
+                "--hooks escribe los hooks en el proyecto (.claude/settings.json, .cursor/hooks.json, .codex/hooks.json): "
+                "ejecuta este comando dentro de un proyecto Rapid OS (la carpeta con .rapid-os/), o quita --hooks para "
+                "instalar solo los skills globales.",
             )
         if scope == "global" and not getattr(args, "harness", None):
             raise ShortcutError("RAPID1413", "--global needs --harness <id>: there is no project config to choose the harnesses from.")
@@ -5943,15 +5981,16 @@ def shortcuts_command(args):
         harness_ids = resolve_harness_ids(getattr(args, "harness", None), config_tools)
 
         if action == "install":
-            from rapid_os.adapters import claude_hooks
+            from rapid_os.adapters import agent_hooks
 
-            hooks_plan = _plan_claude_hooks("install", harness_ids) if getattr(args, "hooks", False) else None
+            hooks_plans = _plan_agent_hooks("install", harness_ids) if getattr(args, "hooks", False) else None
             plan, written = _install_shortcuts(harness_ids, dry_run=dry_run, scope=scope, only=only)
             overlaps = _warn_folder_overlaps(
                 harness_ids, (item.shortcut for item in plan.files)
             ) if scope == "project" else []
-            if hooks_plan is not None and not dry_run:
-                claude_hooks.apply_plan(CURRENT_DIR, hooks_plan)
+            if hooks_plans is not None and not dry_run:
+                for hooks_plan in hooks_plans:
+                    agent_hooks.apply_plan(CURRENT_DIR, hooks_plan)
             duplicates = [] if dry_run else _warn_scope_duplicates(harness_ids)
             if as_json:
                 payload = {
@@ -5968,8 +6007,8 @@ def shortcuts_command(args):
                         *(d.to_dict() for d in duplicates),
                     ],
                 }
-                if hooks_plan is not None:
-                    payload["hooks"] = hooks_plan.to_dict()
+                if hooks_plans is not None:
+                    payload["hooks"] = [p.to_dict() for p in hooks_plans]
                 print(json.dumps(payload, indent=2, ensure_ascii=False))
                 return 0
             prefix = "[dry-run] " if dry_run else ""
@@ -5977,8 +6016,10 @@ def shortcuts_command(args):
                 owners = ",".join(planned.harnesses)
                 path_text = _display_shortcut_path(root, planned.path, scope)
                 print(f"{prefix}{planned.action:<9} {path_text} [{owners}]")
-            if hooks_plan is not None:
-                print(f"{prefix}{hooks_plan.action:<9} {hooks_plan.path.as_posix()} [hooks: Stop, PreToolUse]")
+            for hooks_plan in hooks_plans or ():
+                print(f"{prefix}{hooks_plan.action:<9} {hooks_plan.path.as_posix()} [hooks: {', '.join(hooks_plan.events)}]")
+            if not dry_run and any(p.harness == "codex" and p.action in ("create", "update") for p in hooks_plans or ()):
+                print(f"NOTE {CODEX_HOOKS_TRUST_CODE} Codex runs the new hooks once you trust them: open Codex here and run /hooks.", file=sys.stderr)
             changed = sum(1 for f in plan.files if f.action != "unchanged")
             print(f"{prefix}{changed} archivo(s) a escribir, {len(plan.files) - changed} sin cambios.")
             for warning in plan.warnings:
@@ -6011,13 +6052,14 @@ def shortcuts_command(args):
             return 0
 
         # remove
-        from rapid_os.adapters import claude_hooks
+        from rapid_os.adapters import agent_hooks
 
-        hooks_plan = _plan_claude_hooks("remove", harness_ids) if getattr(args, "hooks", False) else None
+        hooks_plans = _plan_agent_hooks("remove", harness_ids) if getattr(args, "hooks", False) else None
         entries = plan_removal(root, harness_ids, TEMPLATES_DIR, scope=scope, only=only)
         removed = () if dry_run else apply_removal(root, entries)
-        if hooks_plan is not None and not dry_run:
-            claude_hooks.apply_plan(CURRENT_DIR, hooks_plan)
+        if hooks_plans is not None and not dry_run:
+            for hooks_plan in hooks_plans:
+                agent_hooks.apply_plan(CURRENT_DIR, hooks_plan)
         warnings = [
             f"RAPID1317 {_display_shortcut_path(root, e.path, scope)} has no generated marker; left untouched."
             for e in entries if e.action == "skip_unmarked"
@@ -6035,16 +6077,17 @@ def shortcuts_command(args):
                 ],
                 "warnings": warnings,
             }
-            if hooks_plan is not None:
-                payload["hooks"] = hooks_plan.to_dict()
+            if hooks_plans is not None:
+                payload["hooks"] = [p.to_dict() for p in hooks_plans]
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
         prefix = "[dry-run] " if dry_run else ""
         for e in entries:
             if e.action != "absent":
                 print(f"{prefix}{e.action:<13} {_display_shortcut_path(root, e.path, scope)}")
-        if hooks_plan is not None and hooks_plan.action != "absent":
-            print(f"{prefix}{hooks_plan.action:<13} {hooks_plan.path.as_posix()} [hooks: Stop, PreToolUse]")
+        for hooks_plan in hooks_plans or ():
+            if hooks_plan.action != "absent":
+                print(f"{prefix}{hooks_plan.action:<13} {hooks_plan.path.as_posix()} [hooks: {', '.join(hooks_plan.events)}]")
         print(f"{prefix}{sum(1 for e in entries if e.action == 'remove')} archivo(s) a eliminar.")
         for warning in warnings:
             print(f"WARNING {warning}", file=sys.stderr)
@@ -6330,7 +6373,7 @@ def create_parser():
     init.add_argument(
         "--hooks",
         action="store_true",
-        help="Also install the Rapid OS hooks in .claude/settings.json (requires the claude agent; independent of --shortcuts).",
+        help="Also install the Rapid OS hooks of the selected agents that have them (claude, cursor, codex); independent of --shortcuts.",
     )
     init.add_argument(
         "--shortcuts",
@@ -7162,7 +7205,7 @@ def create_parser():
             _sp.add_argument(
                 "--hooks",
                 action="store_true",
-                help="Also install (or remove) the Rapid OS hooks in .claude/settings.json; requires the claude harness.",
+                help="Also install (or remove) the Rapid OS hooks of the selected harnesses that have them: claude (.claude/settings.json), cursor (.cursor/hooks.json), codex (.codex/hooks.json).",
             )
 
     # rapid extras
@@ -7199,12 +7242,24 @@ def create_parser():
     # rapid hook
     hook_p = subparsers.add_parser(
         "hook",
-        help="Claude Code hook entry points (read the hook JSON from stdin; never fail the agent).",
-        description="Run as a Claude Code hook: 'stop' keeps the agent working until the run needs a person; 'pre-tool' denies reserved commands and edits inside .rapid-os/.",
+        help="Agent hook entry points (read the hook JSON from stdin; never fail the agent).",
+        description="Run as an agent hook (Claude Code, Cursor, Codex): 'stop' keeps the agent working until the run needs a person; 'pre-tool' denies reserved commands and edits inside .rapid-os/.",
     )
     hook_sub = hook_p.add_subparsers(dest="hook_event")
-    hook_sub.add_parser("stop", help="Stop hook: block the stop while the run still has agent work.")
-    hook_sub.add_parser("pre-tool", help="PreToolUse hook: deny reserved rapid commands and writes to .rapid-os/.")
+    from rapid_os.orchestration.hooks import HARNESS_DIALECTS
+
+    for _name, _help in (
+        ("stop", "Stop hook: block the stop while the run still has agent work."),
+        ("pre-tool", "Pre-tool hook: deny reserved rapid commands and writes to .rapid-os/."),
+    ):
+        _hp = hook_sub.add_parser(_name, help=_help)
+        _hp.add_argument(
+            "--harness",
+            dest="hook_harness",
+            choices=HARNESS_DIALECTS,
+            default="claude",
+            help="Dialect of the hook JSON and of the answer (default: claude).",
+        )
 
     return parser
 

@@ -43,7 +43,7 @@ project/
 │       ├── hooks.json
 │       └── hooks.log
 ├── .claude/skills/  .agents/skills/  .cursor/skills/  .github/prompts/   (shortcuts)
-├── .claude/settings.json                                                 (Claude Code hooks)
+├── .claude/settings.json  .cursor/hooks.json  .codex/hooks.json         (hooks)
 ├── docs/
 │   ├── PRODUCT_BRIEF.md            (onboarding doc: brief)
 │   ├── BUSINESS_RULES.md           (onboarding doc: business)
@@ -73,6 +73,8 @@ Not all files exist from the start; they appear when the corresponding module is
 | `.cursor/skills/<name>/SKILL.md` | `rapid shortcuts install` | Cursor shortcuts. |
 | `.github/prompts/<name>.prompt.md` | `rapid shortcuts install` | VS Code / Copilot shortcuts (prompt files). |
 | `.claude/settings.json` | `rapid shortcuts install --hooks`, `rapid init --hooks` | The Claude Code `Stop` and `PreToolUse` hooks (`rapid hook stop`, `rapid hook pre-tool`). They are merged with your existing configuration. |
+| `.cursor/hooks.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | The Cursor hooks (`beforeShellExecution`, `preToolUse`, `stop`; `rapid hook <event> --harness cursor`). Merged with your own hooks. |
+| `.codex/hooks.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | The Codex hooks (`PreToolUse`, `Stop`; `rapid hook <event> --harness codex`). Merged with your own hooks; trust them in Codex with `/hooks`. |
 | `../<repo>-<run-id>` | `rapid start --worktree` | Isolated git worktree of the run, on the branch `rapid/<run-id>`; its path is stored in the session's `workspace_path`. It is a sibling directory of the repository, not a subfolder. |
 
 Adding the following to `.gitignore` is recommended:

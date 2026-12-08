@@ -77,6 +77,15 @@ Las dos variantes leen la misma carpeta (`.agents/skills/` del proyecto, y `~/.a
 
 ---
 
+## Hooks (refuerzo del run)
+
+`rapid setup finish` (con `codex` entre los agentes) o `rapid shortcuts install --harness codex --hooks` escribe los hooks de Rapid OS en `.codex/hooks.json`. Tus propios hooks de ese archivo se conservan.
+
+- `PreToolUse` (`Bash` y `apply_patch`) ejecuta `rapid hook pre-tool --harness codex`. Le deniega al agente `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` y `rapid spec status`, y cualquier parche que cree, modifique, borre o mueva un archivo dentro de `.rapid-os/`.
+- `Stop` ejecuta `rapid hook stop --harness codex`. Mientras el run aún tiene trabajo para el agente, responde `{"decision": "block", "reason": ...}` y Codex continúa con ese motivo como el siguiente prompt. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto).
+- **Confía en ellos una vez.** Codex carga `.codex/hooks.json` solo en un proyecto de confianza, y ejecuta un hook nuevo o cambiado solo después de que confíes en él: abre Codex en el proyecto, ejecuta `/hooks` y confía en las entradas `rapid hook`. Cuando `rapid shortcuts install --hooks` cambia el archivo, vuelve a revisarlas. `rapid doctor` te lo recuerda (`RAPID1457`).
+- Si `rapid` no arranca, Codex deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks-claude-code-cursor-codex).
+
 ## Extras de terceros (opcional)
 
 `rapid extras install ponytail codegraph --harness codex` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), las seis skills de ponytail en `~/.agents/skills` (`$ponytail`...), y CodeGraph como `[mcp_servers.codegraph]` en `~/.codex/config.toml`. En cada proyecto, `rapid extras use ponytail codegraph` añade a `AGENTS.md` las reglas que le dicen a Codex cuándo usarlos, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).

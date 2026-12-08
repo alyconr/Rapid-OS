@@ -89,7 +89,7 @@ After initializing a project, `rapid doctor` also checks the porcelain layer. Th
 
 - **`RAPID1319`**: The process tree could not be read, so `rapid approve` cannot check whether an agent launched it. Approval still requires an interactive terminal.
 - **`RAPID1414`**: Shortcuts or hooks are installed, but `rapid` is not on the PATH used by the agent's shell. This is a warning (exit 0), not an error. Install Rapid OS with the installer or `pipx install git+https://github.com/alyconr/Rapid-OS.git`, then launch the agent from a terminal where `rapid --version` works. Global `/rapid-init` is checked the same way: the skill runs `rapid` from that shell.
-- **`RAPID1339`**: Claude Code hooks are installed, but Claude Code cannot resolve `rapid` on its PATH. Install Rapid OS where Claude Code can find it (for example, with `pipx install git+https://github.com/alyconr/Rapid-OS.git`) or add its scripts directory to PATH. This warning does not appear if you do not use hooks.
+- **`RAPID1339`**: Rapid OS hooks are installed (Claude Code, Cursor or Codex), but `rapid` does not resolve on the PATH. Install Rapid OS where the agent can find it (for example, with `pipx install git+https://github.com/alyconr/Rapid-OS.git`) or add its scripts directory to PATH. This warning does not appear if you do not use hooks.
 
 ## All set
 

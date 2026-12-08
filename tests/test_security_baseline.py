@@ -354,6 +354,8 @@ class CiWorkflowTests(Project):
         added = {item["file"]: item["note"] for item in payload["added_files"]}
         self.assertEqual(added.pop(ci_workflow_path("python")), "Rapid OS añadió este workflow; revísalo antes del primer commit")
         self.assertIn("finales de línea", added.pop(".gitattributes"))
+        # The project's agent (codex) gets its Rapid OS hooks.
+        self.assertIn("hooks de Codex", added.pop(".codex/hooks.json"))
         self.assertEqual(added, {})
 
     def test_the_review_of_the_drafts_announces_it_beforehand(self):

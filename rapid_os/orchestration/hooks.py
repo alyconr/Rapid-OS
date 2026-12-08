@@ -1,4 +1,4 @@
-"""Pure decision logic for the Claude Code hooks (`rapid hook stop|pre-tool`).
+"""Pure decision logic for the agent hooks (`rapid hook stop|pre-tool [--harness <id>]`).
 
 No I/O here: a parsed payload (plus the NextAction and guard state, resolved by the caller)
 goes in, an optional decision comes out. Project resolution, the loop-guard file and the log
@@ -24,6 +24,26 @@ Claude Code hook contract, verified against the official documentation:
     document NotebookEdit's input fields, so any of `file_path`, `notebook_path` and `path` is
     inspected.
 
+Other harnesses (dialects), verified against their official documentation on 2026-12-07:
+- Cursor (`.cursor/hooks.json`, https://cursor.com/docs/hooks, now served by the Grok Build docs):
+  * `beforeShellExecution` sends `command` and `cwd`; `preToolUse` sends `tool_name` (`Shell`,
+    `Write`, `Delete`, ...), `tool_input` and `cwd`; both answer `{"permission": "allow"|"deny",
+    "user_message", "agent_message"}`. For these permission hooks invalid JSON *blocks* the action,
+    so the Cursor dialect always answers, with `allow` when there is nothing to deny.
+  * `stop` sends `status` (`completed`, `aborted`, `error`) and `loop_count` (follow-ups already
+    sent); it keeps the agent going with `{"followup_message": "..."}`. The common fields carry
+    `conversation_id` and `workspace_roots`, not `cwd`.
+  * The docs do not list the input fields of `Write` and `Delete`, so every path-like key is read.
+- Codex (`.codex/hooks.json`, https://developers.openai.com/codex/hooks):
+  * The Claude Code format: `session_id`, `cwd`, `tool_name`, `tool_input`, `stop_hook_active`;
+    `PreToolUse` denies with `hookSpecificOutput.permissionDecision: "deny"` and `Stop` continues
+    with `{"decision": "block", "reason": ...}`.
+  * The shell tool is `Bash`; file edits are `apply_patch`, whose patch text comes in
+    `tool_input.command` (`*** Add File: <path>`, `*** Update File:`, `*** Delete File:`,
+    `*** Move to:`).
+  * `Stop` expects JSON on stdout when it exits 0, so the Codex dialect answers `{}` when the agent
+    may stop.
+
 The shell analysis is best-effort: it recognises the common ways of invoking a reserved command
 (chains, subshells, wrappers, `python -m rapid_os`) but cannot stop an agent determined to hide
 a command (for example by building the string at runtime).
@@ -31,7 +51,8 @@ a command (for example by building the string at runtime).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import json
 import posixpath
 import re
 import shlex
@@ -40,6 +61,8 @@ from typing import Mapping, Sequence
 from rapid_os.orchestration.actions import ActionKind, NextAction
 
 DEFAULT_MAX_STOP_BLOCKS = 3
+
+HARNESS_DIALECTS = ("claude", "cursor", "codex")
 
 STOP_BLOCKING_KINDS = frozenset(
     {
@@ -54,10 +77,13 @@ STOP_BLOCKING_KINDS = frozenset(
 SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
 FILE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 PATH_KEYS = ("file_path", "notebook_path", "path")
+# Cursor does not document the input of its Write and Delete tools: any of these keys is read.
+CURSOR_PATH_KEYS = (*PATH_KEYS, "target_file", "filePath", "target_path", "old_path", "new_path")
+_PATCH_PATH = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to):\s*(.+?)\s*$", re.M)
 
 
 class HookPayloadError(ValueError):
-    """The hook stdin is not the JSON object Claude Code documents."""
+    """The hook stdin is not the JSON object the harness documents."""
 
 
 @dataclass(frozen=True)
@@ -68,20 +94,100 @@ class HookPayload:
     tool_name: str = ""
     tool_input: Mapping[str, object] | None = None
     stop_hook_active: bool = False
+    # Paths the tool is about to write, when the harness does not use the Claude Code file tools
+    # (Codex apply_patch, Cursor Write/Delete): checked against .rapid-os/ like a Write.
+    write_paths: tuple[str, ...] = ()
+    # Cursor's stop `status`: only a completed turn is continued (never an aborted or failed one).
+    stop_status: str = ""
 
 
-def parse_payload(raw: object) -> HookPayload:
-    if not isinstance(raw, dict):
-        raise HookPayloadError("hook payload must be a JSON object")
-    tool_input = raw.get("tool_input")
+def patch_paths(patch: str) -> tuple[str, ...]:
+    """Paths an apply_patch text adds, updates, deletes or moves to."""
+    return tuple(match.group(1) for match in _PATCH_PATH.finditer(patch))
+
+
+def _tool_input(raw: Mapping[str, object]) -> dict:
+    value = raw.get("tool_input")
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _parse_claude(raw: dict) -> HookPayload:
     return HookPayload(
         event=str(raw.get("hook_event_name") or ""),
         session_id=str(raw.get("session_id") or ""),
         cwd=str(raw.get("cwd") or ""),
         tool_name=str(raw.get("tool_name") or ""),
-        tool_input=tool_input if isinstance(tool_input, dict) else {},
+        tool_input=_tool_input(raw),
         stop_hook_active=raw.get("stop_hook_active") is True,
     )
+
+
+def _parse_codex(raw: dict) -> HookPayload:
+    payload = _parse_claude(raw)
+    if payload.tool_name == "apply_patch":
+        command = (payload.tool_input or {}).get("command")
+        paths = patch_paths(command) if isinstance(command, str) else ()
+        return replace(payload, write_paths=paths)
+    return payload
+
+
+def _parse_cursor(raw: dict) -> HookPayload:
+    event = str(raw.get("hook_event_name") or "")
+    roots = raw.get("workspace_roots")
+    root = str(roots[0]) if isinstance(roots, list) and roots and isinstance(roots[0], str) else ""
+    session = str(raw.get("conversation_id") or raw.get("session_id") or "")
+    cwd = str(raw.get("cwd") or "") or root
+    if event == "stop" or "loop_count" in raw:
+        loops = raw.get("loop_count")
+        return HookPayload(
+            event=event,
+            session_id=session,
+            cwd=cwd,
+            stop_hook_active=isinstance(loops, int) and not isinstance(loops, bool) and loops > 0,
+            stop_status=str(raw.get("status") or ""),
+        )
+    if event == "beforeShellExecution" or ("command" in raw and "tool_name" not in raw):
+        command = raw.get("command")
+        return HookPayload(
+            event=event,
+            session_id=session,
+            cwd=cwd,
+            tool_name="Bash",
+            tool_input={"command": command} if isinstance(command, str) else {},
+        )
+    tool_input = _tool_input(raw)
+    tool_name = str(raw.get("tool_name") or "")
+    if tool_name == "Shell":
+        workdir = tool_input.get("working_directory")
+        return HookPayload(
+            event=event,
+            session_id=session,
+            cwd=workdir if isinstance(workdir, str) and workdir else cwd,
+            tool_name="Bash",
+            tool_input=tool_input,
+        )
+    paths = tuple(
+        value for key in CURSOR_PATH_KEYS if isinstance(value := tool_input.get(key), str) and value
+    )
+    return HookPayload(
+        event=event, session_id=session, cwd=cwd, tool_name=tool_name, tool_input=tool_input, write_paths=paths
+    )
+
+
+def parse_payload(raw: object, harness: str = "claude") -> HookPayload:
+    """Normalise the hook stdin of `harness` (see HARNESS_DIALECTS) to a HookPayload."""
+    if not isinstance(raw, dict):
+        raise HookPayloadError("hook payload must be a JSON object")
+    if harness == "cursor":
+        return _parse_cursor(raw)
+    if harness == "codex":
+        return _parse_codex(raw)
+    return _parse_claude(raw)
 
 
 # ----------------------------------------------------------------------------- Stop
@@ -134,6 +240,8 @@ def decide_stop(
     """
     if action is None or action.kind not in STOP_BLOCKING_KINDS:
         return None, None
+    if payload.stop_status and payload.stop_status != "completed":
+        return None, None  # Cursor: the person aborted the turn, or it failed
 
     key = action_key(action)
     # A stop that does not come from a previous block is a fresh attempt: the count restarts.
@@ -792,18 +900,25 @@ def decide_pre_tool(payload: HookPayload, protected_dirs: Sequence[str]) -> PreT
             )
         return None
 
+    candidates = list(payload.write_paths)
     if payload.tool_name in FILE_TOOLS:
-        for key in PATH_KEYS:
-            value = tool_input.get(key)
-            if isinstance(value, str) and is_protected_path(value, cwd, protected_dirs):
-                return PreToolDecision(
-                    f"`{value}` is inside .rapid-os/, which only the rapid commands may change (the ledger "
-                    "is append-only). Run `rapid next --json` and use its commands instead of editing there."
-                )
+        candidates.extend(value for key in PATH_KEYS if isinstance(value := tool_input.get(key), str))
+    for value in candidates:
+        if is_protected_path(value, cwd, protected_dirs):
+            return PreToolDecision(
+                f"`{value}` is inside .rapid-os/, which only the rapid commands may change (the ledger "
+                "is append-only). Run `rapid next --json` and use its commands instead of editing there."
+            )
     return None
 
 
-def pre_tool_output(decision: PreToolDecision) -> dict:
+def pre_tool_output(decision: PreToolDecision, harness: str = "claude") -> dict:
+    if harness == "cursor":
+        return {
+            "permission": "deny",
+            "user_message": f"Rapid OS: {decision.reason}",
+            "agent_message": decision.reason,
+        }
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -811,3 +926,22 @@ def pre_tool_output(decision: PreToolDecision) -> dict:
             "permissionDecisionReason": decision.reason,
         }
     }
+
+
+def stop_output(output: dict, harness: str = "claude") -> dict:
+    """The Claude Code stop block (`decide_stop`) in the harness's own words."""
+    if harness == "cursor":
+        return {"followup_message": str(output.get("reason") or "")}
+    return output
+
+
+def no_decision_output(event: str, harness: str) -> str:
+    """What the hook prints when it has nothing to deny or block.
+
+    Cursor blocks a permission hook whose output is not valid JSON, so it gets an explicit allow;
+    Codex expects JSON from Stop. Claude Code takes an empty stdout as "no decision"."""
+    if harness == "cursor" and event == "pre-tool":
+        return json.dumps({"permission": "allow"})
+    if harness == "codex" and event == "stop":
+        return "{}"
+    return ""

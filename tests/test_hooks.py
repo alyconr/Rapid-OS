@@ -693,9 +693,10 @@ class HookCliTests(unittest.TestCase):
         res = self.rapid("shortcuts", "install", "--harness", "claude", "--hooks", "--dry-run", "--json")
         self.assertEqual(res.returncode, 0, res.stderr)
         payload = json.loads(res.stdout)
-        self.assertEqual(payload["hooks"]["action"], "create")
-        self.assertEqual(payload["hooks"]["path"], ".claude/settings.json")
-        self.assertEqual(payload["hooks"]["events"], ["Stop", "PreToolUse"])
+        self.assertEqual(
+            payload["hooks"],
+            [{"harness": "claude", "path": ".claude/settings.json", "action": "create", "events": ["Stop", "PreToolUse"]}],
+        )
         self.assertEqual(self.tree(), [])
 
     def test_hooks_flag_is_optional_in_the_json_contract(self):
@@ -708,7 +709,7 @@ class HookCliTests(unittest.TestCase):
         settings = json.loads((self.root / ".claude" / "settings.json").read_text(encoding="utf-8"))
         self.assertIn("Stop", settings["hooks"])
         again = self.rapid("shortcuts", "install", "--harness", "claude", "--hooks", "--json")
-        self.assertEqual(json.loads(again.stdout)["hooks"]["action"], "unchanged")
+        self.assertEqual(json.loads(again.stdout)["hooks"][0]["action"], "unchanged")
         res = self.rapid("shortcuts", "remove", "--harness", "claude", "--hooks")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
@@ -717,10 +718,10 @@ class HookCliTests(unittest.TestCase):
         self.assertTrue(self.tree()[0].startswith(".claude/settings.json."))
         self.assertTrue(self.tree()[0].endswith(".bak"))
 
-    def test_hooks_require_the_claude_harness(self):
+    def test_hooks_require_a_harness_with_hooks(self):
         for verb in ("install", "remove"):
             with self.subTest(verb=verb):
-                res = self.rapid("shortcuts", verb, "--harness", "codex", "--hooks")
+                res = self.rapid("shortcuts", verb, "--harness", "antigravity", "--hooks")
                 self.assertEqual(res.returncode, 1)
                 self.assertIn("RAPID1337", res.stderr)
                 self.assertNotIn("Traceback", res.stderr)
@@ -744,8 +745,8 @@ class HookCliTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertTrue((self.root / ".claude" / "settings.json").exists())
 
-    def test_init_hooks_without_claude_warns_and_continues(self):
-        res = self.rapid("init", "--yes", "--no-scan", "--agents", "codex", "--hooks")
+    def test_init_hooks_without_a_harness_with_hooks_warns_and_continues(self):
+        res = self.rapid("init", "--yes", "--no-scan", "--agents", "antigravity", "--hooks")
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("RAPID1337", res.stdout + res.stderr)
         self.assertFalse((self.root / ".claude" / "settings.json").exists())

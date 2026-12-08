@@ -77,6 +77,14 @@ In the Agent chat, type `/` and search for the shortcut:
 
 ---
 
+## Hooks (run enforcement)
+
+`rapid setup finish` (with `cursor` among the agents) or `rapid shortcuts install --harness cursor --hooks` writes the Rapid OS hooks to `.cursor/hooks.json`. Your own hooks in that file are kept.
+
+- `beforeShellExecution` and `preToolUse` (`Write`, `Edit`, `Delete`) run `rapid hook pre-tool --harness cursor`. They deny the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` and `rapid spec status`, and any write inside `.rapid-os/`; the agent receives the reason and what to do instead.
+- `stop` runs `rapid hook stop --harness cursor`. While the run still has work for the agent, it answers with a `followup_message`, which Cursor sends as the next message. It never continues a turn you aborted. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3), and Cursor's `loop_limit` is 10.
+- Cursor runs project hooks in a trusted workspace; on Windows, through PowerShell. If `rapid` does not start, Cursor lets the action through and `rapid doctor` warns (`RAPID1339`). See [shortcuts, section 6](../guides/shortcuts.md#6-hooks-claude-code-cursor-codex).
+
 ## Third-party extras (optional)
 
 `rapid extras install ponytail codegraph --harness cursor` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), the six ponytail skills in `~/.cursor/skills`, and CodeGraph in `~/.cursor/mcp.json`. In each project, `rapid extras use ponytail codegraph` adds to `.cursorrules` the rules that tell Cursor when to use them, and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).

@@ -92,10 +92,23 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "Stop"])
         self.assertFalse((self.root / ".claude" / "skills").exists())
 
-    def test_other_agents_get_no_hooks(self):
-        self.decide("backend-only", "python-fastapi", agents="codex")
+    def test_agents_without_hooks_get_none(self):
+        self.decide("backend-only", "python-fastapi", agents="antigravity")
         output = self.finish_onboarding()
-        self.assertNotIn("hooks de Claude Code", output)
+        self.assertNotIn("instaló los hooks", output)
+        self.assertFalse((self.root / ".claude" / "settings.json").exists())
+
+    def test_setup_finish_installs_the_cursor_and_codex_hooks(self):
+        self.decide("backend-only", "python-fastapi", agents="cursor,codex")
+        output = self.finish_onboarding()
+        self.assertIn("instaló los hooks de Cursor", output)
+        self.assertIn("instaló los hooks de Codex", output)
+        self.assertIn("/hooks", output)
+        cursor = json.loads((self.root / ".cursor" / "hooks.json").read_text("utf-8"))
+        self.assertEqual(cursor["version"], 1)
+        self.assertEqual(sorted(cursor["hooks"]), ["beforeShellExecution", "preToolUse", "stop"])
+        codex = json.loads((self.root / ".codex" / "hooks.json").read_text("utf-8"))
+        self.assertEqual(sorted(codex["hooks"]), ["PreToolUse", "Stop"])
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
 
     def test_global_with_hooks_outside_a_project_is_rapid1413_with_the_way_out(self):
