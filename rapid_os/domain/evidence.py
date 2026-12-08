@@ -89,6 +89,12 @@ class EvidenceOverwriteError(EvidenceError):
     default_code = "RAPID1211"
 
 
+class EvidenceChainError(EvidenceError):
+    """A record of a chained run (ruleset 4) does not chain to the record before it."""
+
+    default_code = "RAPID1452"
+
+
 class ReservedEvidenceInputError(EvidenceError):
     """`rapid evidence add` with a producer or review fields only Rapid OS writes."""
 
@@ -971,6 +977,8 @@ class RunEvidence:
     capability_ids: tuple[str, ...]
     payload: Mapping[str, object]
     artifacts: tuple[EvidenceArtifact, ...] = ()
+    # The content_digest of the record before this one, in a chained run (ruleset 4); "" for E001 and in older runs.
+    previous_digest: str = ""
     content_digest: str = ""
 
     def __post_init__(self):
@@ -1092,6 +1100,15 @@ class RunEvidence:
                 "RunEvidence of kind 'artifact' must include at least one EvidenceArtifact."
             )
 
+        if self.previous_digest:
+            object.__setattr__(
+                self,
+                "previous_digest",
+                _validate_sha256(self.previous_digest, "RunEvidence.previous_digest", InvalidRunEvidenceError),
+            )
+        elif self.previous_digest != "":
+            raise InvalidRunEvidenceError("RunEvidence.previous_digest must be a SHA-256 hex digest.")
+
         computed_digest = self._compute_content_digest()
         if self.content_digest:
             validated_digest = _validate_sha256(
@@ -1106,7 +1123,10 @@ class RunEvidence:
         object.__setattr__(self, "content_digest", computed_digest)
 
     def _canonical_digest_payload(self) -> dict[str, object]:
+        # previous_digest only when set, so the records of runs before ruleset 4 keep their digest.
+        chain = {"previous_digest": self.previous_digest} if self.previous_digest else {}
         return {
+            **chain,
             "schema_version": self.schema_version,
             "id": self.id,
             "run_id": self.run_id,
@@ -1146,7 +1166,7 @@ class RunEvidence:
             raise InvalidRunEvidenceError(
                 "RunEvidence payload must be a JSON object."
             )
-        unknown = set(payload.keys()) - CANONICAL_RUN_EVIDENCE_KEYS
+        unknown = set(payload.keys()) - CANONICAL_RUN_EVIDENCE_KEYS - {"previous_digest"}
         if unknown:
             raise InvalidRunEvidenceError(
                 f"Unexpected fields in RunEvidence: {sorted(unknown)}."
@@ -1179,6 +1199,7 @@ class RunEvidence:
             artifacts=tuple(
                 EvidenceArtifact.from_dict(item) for item in raw_artifacts
             ),
+            previous_digest=payload.get("previous_digest", ""),  # type: ignore[arg-type]
             content_digest=raw_digest,
         )
 
@@ -1273,6 +1294,30 @@ def verify_evidence_against_run(
             raise InvalidEvidenceReferenceError(
                 f"Evidence '{evidence.id}' references unknown capability '{cap_id}'."
             )
+
+
+def evidence_chain_break(records: Iterable[RunEvidence]) -> tuple[RunEvidence, str] | None:
+    """The first record of a chained run that does not chain to the one before it, and why; None when all do.
+
+    Each record carries the content_digest of the record before it, and E001 carries none. So a record rewritten
+    with a valid digest of its own still breaks the chain at the record after it, and so does a record written
+    by hand in between."""
+    previous: RunEvidence | None = None
+    for record in sorted(records, key=lambda item: parse_evidence_ordinal(item.id)):
+        expected = previous.content_digest if previous else ""
+        if record.previous_digest != expected:
+            if previous is None:
+                reason = f"Evidence '{record.id}' is the first record of the run and cannot chain to an earlier one."
+            elif not record.previous_digest:
+                reason = f"Evidence '{record.id}' does not chain to '{previous.id}': it has no previous_digest."
+            else:
+                reason = (
+                    f"Evidence '{record.id}' does not chain to '{previous.id}': its previous_digest is not the "
+                    f"content_digest of '{previous.id}', so '{previous.id}' or '{record.id}' changed after it was written."
+                )
+            return record, reason
+        previous = record
+    return None
 
 
 def compute_evidence_set_digest(

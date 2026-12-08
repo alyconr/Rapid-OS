@@ -347,3 +347,7 @@ Este comando verifica:
 - **Binding de Estado y Contrato**: Los digests `contract_digest` y `state_digest` de cada evidencia corresponden exactamente al contrato y estado activo del run.
 - **Integridad de Artefactos**: Cada archivo en la carpeta de artefactos coincide en bytes y hash SHA-256 con su declaración en el registro JSON.
 - **Hash de Conjunto (`evidence_set_digest`)**: Computa el digest canónico global del conjunto ordenado de evidencias, el cual es insumo para la evaluación de comportamiento con `rapid eval run`.
+- **Cadena (runs del ruleset 4)**: Cada registro lleva `previous_digest`, el `content_digest` del registro anterior; `E001` no lleva ninguno. Un registro reescrito con un digest propio correcto ya no coincide con el `previous_digest` del siguiente, y un registro escrito a mano tampoco encadena (`RAPID1452`, con el primer registro que rompe la cadena). Los runs creados antes del ruleset 4 no tienen cadena y se leen como antes; sus registros y su `evidence_set_digest` no cambian.
+
+> [!NOTE]
+> La cadena hace visible el cambio de un registro; no impide que alguien que puede escribir en `.rapid-os/` reescriba también todos los registros posteriores. La aprobación firmada con la clave SSH de la persona (Rapid OS 3.5) ata la cadena a lo que la persona aprobó.

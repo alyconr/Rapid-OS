@@ -6706,7 +6706,7 @@ def create_parser():
         description="Evaluate a run's lifecycle, tasks, gates, and observable capabilities. Read-only unless --write is passed.",
     )
     eval_run.add_argument("--run", dest="run", required=True, help="Target run identifier.")
-    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3], default=None, help="Behavioral ruleset version to evaluate (1, 2 or 3; defaults to the one the run was created with).")
+    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3, 4], default=None, help="Behavioral ruleset version to evaluate (1 to 4; defaults to the one the run was created with).")
     eval_run.add_argument("--require", action="append", help="Extra additive canonical capability ID to evaluate (repeatable).")
     eval_run.add_argument("--write", action="store_true", help="Persist append-only EvaluationReport under .rapid-os/evals/<run-id>/reports/.")
     eval_run.add_argument(
@@ -7305,6 +7305,17 @@ def main(argv=None):
         print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
         sys.exit(1)
 
+    try:
+        return _dispatch(parser, args)
+    except EvidenceError as exc:
+        # A record that fails its integrity checks (its digest, the chain of a ruleset 4 run, a gap): the commands
+        # that read the run's evidence stop here, with the code, instead of a traceback.
+        where = f" ({exc.path})" if exc.path else ""
+        print(f"{exc.code} {exc}{where}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _dispatch(parser, args):
     if args.command == "init":
         init_project(args)
     elif args.command == "scan":

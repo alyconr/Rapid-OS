@@ -14,6 +14,7 @@ from rapid_os.domain.evidence import (
     EvidenceArtifact,
     EvidenceArtifactIntegrityError,
     EvidenceBindingMismatchError,
+    EvidenceChainError,
     EvidenceError,
     EvidenceKind,
     EvidenceNotFoundError,
@@ -27,6 +28,7 @@ from rapid_os.domain.evidence import (
     RunEvidence,
     UnsafeEvidencePathError,
     compute_evidence_set_digest,
+    evidence_chain_break,
     format_evidence_file_name,
     format_evidence_id,
     is_canonical_evidence_file_name,
@@ -38,6 +40,7 @@ from rapid_os.domain.evidence import (
     validate_relative_posix_path,
     verify_evidence_against_run,
 )
+from rapid_os.domain.evals import evidence_chain_required
 from rapid_os.domain.execution import (
     ExecutionContract,
     ExecutionError,
@@ -607,6 +610,7 @@ class EvidenceRegistry:
 
         state_cache: dict[int, RunState] = {}
         verified_records: list[RunEvidence] = []
+        chained = evidence_chain_required(contract)
         for ordinal in sorted(record_files_by_ordinal.keys()):
             ev_id, rec_file = record_files_by_ordinal[ordinal]
             verified_records.append(
@@ -620,6 +624,10 @@ class EvidenceRegistry:
                     state_cache=state_cache,
                 )
             )
+        if chained:
+            broken = evidence_chain_break(verified_records)
+            if broken is not None:
+                raise EvidenceChainError(broken[1], path=record_files_by_ordinal[parse_evidence_ordinal(broken[0].id)][1])
 
         orphan_dirs: list[Path] = []
         for ordinal in sorted(artifact_dirs_by_ordinal.keys()):
@@ -1003,6 +1011,12 @@ class EvidenceRegistry:
             default=0,
         )
         evidence_id = format_evidence_id(max_ordinal + 1)
+        # A chained run (ruleset 4): the new record carries the digest of the last one.
+        previous_digest = (
+            existing_records[-1].content_digest
+            if existing_records and evidence_chain_required(contract)
+            else ""
+        )
 
         # 3. Validate declarative fields and pre-read source artifacts before mutating disk
         raw_artifacts = payload_map.get("artifacts", ())
@@ -1053,6 +1067,7 @@ class EvidenceRegistry:
             capability_ids=payload_map.get("capability_ids", ()),  # type: ignore[arg-type]
             payload=payload_map["payload"],  # type: ignore[arg-type]
             artifacts=provisional_artifacts,
+            previous_digest=previous_digest,
         )
         verify_evidence_against_run(
             provisional_evidence,
@@ -1099,6 +1114,7 @@ class EvidenceRegistry:
             capability_ids=provisional_evidence.capability_ids,
             payload=provisional_evidence.payload,
             artifacts=tuple(written_artifacts),
+            previous_digest=previous_digest,
         )
         verify_evidence_against_run(
             final_evidence,

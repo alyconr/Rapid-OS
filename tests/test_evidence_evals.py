@@ -830,9 +830,9 @@ class BehavioralEvaluatorAndRegistryTests(unittest.TestCase):
                 a for a in rep_pass.assertions if a.id == "gate.gate.tests.evidence"
             )
             self.assertEqual(gate_tests.status, EvalAssertionStatus.PASS)
-            # Ruleset 3 (this run's): evidence not run by `rapid check` never satisfies a test gate.
+            # Ruleset 4 (this run's, with the rules of 3): evidence not run by `rapid check` never satisfies a test gate.
             rep_v3 = eval_reg.evaluate_run(run_id)
-            self.assertEqual(rep_v3.ruleset_version, 3)
+            self.assertEqual(rep_v3.ruleset_version, 4)
             gate_tests_v3 = next(a for a in rep_v3.assertions if a.id == "gate.gate.tests.evidence")
             self.assertEqual(gate_tests_v3.status, EvalAssertionStatus.UNVERIFIED)
             self.assertIn("RAPID1432", gate_tests_v3.reason)

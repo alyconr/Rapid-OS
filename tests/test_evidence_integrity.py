@@ -142,7 +142,7 @@ class EvidenceIntegrityTests(LabScenarioBase):
         })
         self.assertEqual(added.returncode, 0, added.stderr)
         report = EvalRegistry(self.project, self.project / ".rapid-os").evaluate_run(run_id)
-        self.assertEqual(report.ruleset_version, 3)
+        self.assertEqual(report.ruleset_version, 4)
         gate = next(a for a in report.assertions if a.id == "gate.gate.final-verification.evidence")
         self.assertEqual(gate.status.value, "unverified")
 
@@ -292,5 +292,5 @@ class EvidenceIntegrityTests(LabScenarioBase):
         validated = self._rapid("validate")
         self.assertEqual(validated.returncode, 0, validated.stdout + validated.stderr)
         entries = EvalRegistry(self.project, self.project / ".rapid-os").list_report_entries(run_id)
-        self.assertEqual([report.ruleset_version for _rev, _path, report, _stale in entries], [3, 2])
+        self.assertEqual([report.ruleset_version for _rev, _path, report, _stale in entries], [4, 2])
         self.assertEqual([stale for *_rest, stale in entries], [False, False])
