@@ -332,13 +332,21 @@ def plan_remove(project_root: Path, harness: str) -> HooksPlan:
 
 
 def apply_plan(project_root: Path, plan: HooksPlan) -> bool:
-    """Write the plan; returns True when the filesystem changed."""
-    if isinstance(plan.settings, str) and plan.action in ("create", "update"):
+    """Write the plan; returns True when the filesystem changed.
+
+    The plugin and the extension are files Rapid OS generates (they carry MARKER), so they get no backup: a
+    backup left in .opencode/plugins or .pi/extensions would only be clutter next to the code the harness loads.
+    """
+    if isinstance(TARGETS[plan.harness].text, str) and plan.action in ("create", "update", "remove"):
+        target = resolve_child_path(project_root, plan.path)
         try:
-            safe_write_text(
-                resolve_child_path(project_root, plan.path), plan.settings,
-                encoding="utf-8", backup=True, create_parents=True,
-            )
+            if plan.action == "remove":
+                target.unlink()
+                for folder in (target.parent, target.parent.parent):
+                    if folder != project_root and folder.is_dir() and not any(folder.iterdir()):
+                        folder.rmdir()
+            else:
+                safe_write_text(target, plan.settings, encoding="utf-8", backup=False, create_parents=True)
         except OSError as exc:
             raise ShortcutError("RAPID1338", f"Cannot write {plan.path.as_posix()}: {exc}") from exc
         return True

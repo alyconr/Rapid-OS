@@ -367,9 +367,12 @@ class PluginFileTests(unittest.TestCase):
                 self.assertEqual(agent_hooks.plan_install(self.root, harness).action, "unchanged")
                 path.write_text(path.read_text(encoding="utf-8") + "// stale\n", encoding="utf-8")
                 self.assertEqual(agent_hooks.plan_install(self.root, harness).action, "update")
+                agent_hooks.apply_plan(self.root, agent_hooks.plan_install(self.root, harness))
+                self.assertNotIn("// stale", path.read_text(encoding="utf-8"))
                 self.assertTrue(agent_hooks.hooks_installed(self.root, harness))
                 agent_hooks.apply_plan(self.root, agent_hooks.plan_remove(self.root, harness))
-                self.assertFalse(path.exists())
+                # No backup is left next to the code the harness loads, and the emptied folders go.
+                self.assertFalse((self.root / relative.split("/")[0]).exists())
 
     def test_a_file_of_the_person_is_never_overwritten(self):
         path = self.root / ".opencode" / "plugins" / "rapid-os.js"

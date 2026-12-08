@@ -1804,7 +1804,7 @@ def doctor_command(args):
                     INFO,
                     PI_TRUST_CODE,
                     f"Pi loads {', '.join(pi_protected)} only once you trust this project; until then the /rapid-* "
-                    "prompts (and the project MCP servers) do not show up in Pi.",
+                    "prompts, the Rapid OS hooks and the project MCP servers do not work in Pi.",
                     CURRENT_DIR / ".pi",
                     hint="Open Pi in this folder and run /trust (the decision is saved in ~/.pi/agent/trust.json).",
                 )
