@@ -670,7 +670,7 @@ rapid explore end --outcome validated|refuted|open [--conclusion "<text>"] [--js
   - the files changed since the last note of the session;
   - the new violations of the layered rule, which a later note answers;
   - the API keys a client can read (`RAPID1463`).
-  They only warn. Once the timebox has passed, they propose to `end` or `extend`.
+  They only warn. Once the timebox has passed, they propose to `end` or `extend`, and `rapid doctor` mentions it with `RAPID1464` (INFO).
 - `extend` adds a duration to the deadline (or to now, once it passed), or sets a new time.
 - `end` closes the session and records the outcome and the conclusion as a `learning` note.
 - In a prototype `rapid start` fails with `RAPID1461`. With hooks installed, the stop hook reminds the agent, once per turn, to note the changes of an active session. `hooks.max_stop_blocks: 0` turns it off.

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`rapid doctor` tells an expired timebox.** `rapid next`, `rapid status` and `rapid explore status` showed it, `rapid doctor` did not. It now reports `RAPID1464` (INFO) with the session, its hypothesis and when the timebox ended, and proposes `rapid prototype summary`, `rapid explore extend` or `rapid explore end`. It never stops anything nor changes the exit code.
 - **Leaving and entering `prototype` keep the governance.** An agent could move a prototype to `mvp` with `rapid setup set archetype mvp`, skipping `GRADUATION.md`, the reopened documents and the person. Now, once a prototype had an exploration session, it leaves `prototype` only with `rapid prototype graduate` (`RAPID1461`); before any session the archetype can still be corrected. The other way, turning an `mvp` or `corporate` project whose onboarding finished into a `prototype` dropped the human approvals; now only the person does it, in their own terminal (`RAPID1310`). `rapid init` over an existing project follows the same rules.
 
 ### Changed
