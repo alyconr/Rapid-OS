@@ -95,13 +95,13 @@ gh release create v3.1.1 \
 
 ---
 
-## 4. Publishing the documentation portal (mandatory after the tag)
+## 4. Publishing the documentation portal (after the release)
 
-The portal is **not** published automatically: `.github/workflows/docs-deploy.yml` only runs on `workflow_dispatch`, so merging to `main` or pushing the tag does not update https://alyconr.github.io/Rapid-OS/. After tagging, a person must run it:
+The portal is published automatically when the release is published on GitHub (not a prerelease): `.github/workflows/docs-deploy.yml` listens to `release: published` and starts itself on `main`. Merging to `main` or pushing the tag alone does not update https://alyconr.github.io/Rapid-OS/. Check the run after publishing the release, and run it by hand only if it did not start or failed:
 
 ```bash
-gh workflow run docs-deploy.yml --ref main
-gh run list --workflow docs-deploy.yml --limit 1
+gh run list --workflow docs-deploy.yml --limit 2
+gh workflow run docs-deploy.yml --ref main   # only if needed
 ```
 
 - [ ] `Deploy Documentation` finished with `build`, `deploy` and `smoke-test` green

@@ -19,9 +19,11 @@ This runbook describes the formal, secure, and deterministic procedure to publis
 | Component | Workflow | Event | Permissions |
 | :--- | :--- | :--- | :--- |
 | **CI Validation** | `.github/workflows/docs.yml` | Pull Request and Push to `main` | `contents: read` |
-| **Publication** | `.github/workflows/docs-deploy.yml` | `workflow_dispatch` only (manual) | `contents: read`, `pages: write`, `id-token: write` |
+| **Publication** | `.github/workflows/docs-deploy.yml` | published release or `workflow_dispatch` | `contents: read`, `pages: write`, `id-token: write` (the release run only needs `actions: write`) |
 
-> **Publication is never automatic.** `docs-deploy.yml` is launched **by hand** from Actions; a merge to `main` does not publish the portal. After tagging a release, running it is a **mandatory step**: without it, the published portal keeps showing the previous version (see the [release checklist](../release-checklist.md)).
+> **Publishing a release publishes the portal.** When a release is published on GitHub (not a prerelease), `docs-deploy.yml` starts itself on `main` and deploys. A merge to `main` or a pushed tag alone does not publish the portal. You can still launch it by hand from Actions, for example to fix the docs between releases (see the [release checklist](../release-checklist.md)).
+
+> **Why it deploys from `main`.** A release event runs on its tag, and the `github-pages` environment only accepts `main`. So the `dispatch` job, with `actions: write`, runs `gh workflow run docs-deploy.yml --ref main`, and that second run builds and deploys. In Actions you see two runs: the short one from the release and the deployment on `main`.
 
 > **Security Note:** No Pull Request or fork has access to publish to GitHub Pages. Temporary OIDC tokens are only issued in the protected `github-pages` environment.
 
@@ -57,9 +59,9 @@ Before authorizing or running a deployment, the team must verify:
 
 ---
 
-## 4. Running the Controlled Manual Deployment (`workflow_dispatch`)
+## 4. Running the Deployment by Hand (`workflow_dispatch`)
 
-Deploying to production is strictly manual and requires the code to be on the `main` branch:
+A published release deploys on its own. To deploy by hand, the code must be on the `main` branch:
 
 1. Navigate to **Actions** in the GitHub repository.
 2. Select the **Deploy Documentation** workflow.

@@ -3,15 +3,32 @@ run-name: Deploy Documentation (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
 
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
+  # A release runs on its tag, and the github-pages environment only accepts
+  # main. So a published release (not a prerelease) starts this same workflow
+  # on main; a workflow_dispatch sent with GITHUB_TOKEN does start a run.
+  dispatch:
+    name: Dispatch Deployment on main
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Run Deploy Documentation on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs-deploy.yml --repo "${{ github.repository }}" --ref main
+
   build:
     name: Build Documentation Artifact
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -60,7 +60,7 @@ python -m unittest tests.test_documentation_deployment.TestDocumentationStaticBu
 
 ### Paso 5: Despliegue Manual Autorizado
 
-Dado que `.github/workflows/docs-deploy.yml` no realiza publicaciones automáticas:
+Dado que un merge a `main` no publica (`.github/workflows/docs-deploy.yml` despliega por su cuenta únicamente cuando se publica una release), hay que lanzarlo a mano:
 
 1. El operador autorizado debe ingresar a la pestaña **Actions** en GitHub.
 2. Seleccionar el workflow **Deploy Documentation**.
