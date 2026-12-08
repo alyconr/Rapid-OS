@@ -352,6 +352,23 @@ def decide_stop(
     return output, StopGuard(key, previous + 1)
 
 
+EXPLORE_GUARD_KEY = "explore"
+
+
+def decide_explore_stop(
+    payload: HookPayload, reminder: str | None, guard: StopGuard | None, max_blocks: int = DEFAULT_MAX_STOP_BLOCKS
+) -> tuple[dict | None, StopGuard | None]:
+    """The reminder of an exploration session (`rapid explore`): changes without a note. It blocks at most
+    once per turn: the stop that follows the reminder always passes, and `max_blocks` 0 turns it off."""
+    if not reminder or max_blocks <= 0:
+        return None, None
+    if payload.stop_status and payload.stop_status != "completed":
+        return None, None
+    if payload.stop_hook_active and guard is not None and guard.key == EXPLORE_GUARD_KEY:
+        return None, guard
+    return {"decision": "block", "reason": reminder}, StopGuard(EXPLORE_GUARD_KEY, 1)
+
+
 # ------------------------------------------------------------------------- PreToolUse
 
 _ENV_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")

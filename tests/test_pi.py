@@ -42,7 +42,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_templates_ask_the_agent_to_run_the_context_command_and_end_with_the_arguments(self):
         outputs = self.adapter.shortcut_outputs(self.templates)
-        self.assertEqual(len(outputs), 10)
+        self.assertEqual(len(outputs), 11)
         feature = outputs[Path(".pi/prompts/rapid-feature.md")]
         frontmatter = feature.split("---\n", 2)[1]
         self.assertEqual([line.split(":", 1)[0] for line in frontmatter.splitlines()], ["description", "argument-hint"])

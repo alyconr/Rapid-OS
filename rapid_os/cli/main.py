@@ -1380,9 +1380,15 @@ def note_command(args):
         if not PROJECT_RAPID_DIR.is_dir():
             print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
             sys.exit(1)
+        session = _active_exploration()
         entry = add_note(
             CURRENT_DIR, PROJECT_RAPID_DIR, kind=args.kind, text=args.text or "", files=args.file or (),
+            session_id=session.id if session else "",
         )
+        if session is not None:
+            from rapid_os.orchestration.explore import acknowledge_violations
+
+            acknowledge_violations(CURRENT_DIR, PROJECT_RAPID_DIR, session)
     except JournalError as exc:
         print(f"{exc.code} {exc}", file=sys.stderr)
         sys.exit(1)
@@ -1390,6 +1396,100 @@ def note_command(args):
         print(json.dumps(entry.to_dict(), ensure_ascii=False, indent=2))
     else:
         print_success(f"{entry.id} {entry.kind}: {entry.text}")
+    return 0
+
+
+def _active_exploration():
+    """The active `rapid explore` session, or None (also when a session file cannot be read)."""
+    from rapid_os.domain.explore import ExploreError
+    from rapid_os.orchestration.explore import active_session
+
+    try:
+        return active_session(PROJECT_RAPID_DIR)
+    except ExploreError:
+        return None
+
+
+def _no_active_run():
+    from rapid_os.orchestration.session import load_session
+
+    sess = load_session(PROJECT_RAPID_DIR)
+    return not sess or not sess.active_run_id
+
+
+def explore_command(args):
+    """`rapid explore start|status|extend|end`: the free session of a prototype."""
+    from rapid_os.domain.explore import ARCHETYPE_MISMATCH_CODE, ExploreError
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.orchestration import explore
+
+    as_json = getattr(args, "json", False)
+    action = args.explore_action
+    if not PROJECT_RAPID_DIR.is_dir():
+        print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
+        sys.exit(1)
+    try:
+        if action == "status":
+            view = explore.explore_view(CURRENT_DIR, PROJECT_RAPID_DIR)
+            if as_json:
+                print(json.dumps(view.to_dict(), ensure_ascii=False, indent=2))
+            else:
+                for line in view.lines():
+                    print(line)
+            return 0
+        if action == "start":
+            archetype = _current_archetype()
+            if archetype != "prototype":
+                print(
+                    f"{ARCHETYPE_MISMATCH_CODE} rapid explore is for the prototype archetype; this project is "
+                    f"'{archetype}'. Use rapid start <mode> (or /rapid-<mode>), or `rapid note` to record a decision.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            if not _no_active_run():
+                print("RAPID1460 A run is active: finish or abort it before exploring.", file=sys.stderr)
+                sys.exit(1)
+            session = explore.start_exploration(
+                CURRENT_DIR, PROJECT_RAPID_DIR, hypothesis=args.text or "", timebox=args.timebox or ""
+            )
+            result = session.to_dict()
+            message = f"{session.id} started: {session.hypothesis}" + (
+                f" (timebox until {session.deadline})" if session.deadline else ""
+            )
+        elif action == "extend":
+            session = explore.extend_exploration(PROJECT_RAPID_DIR, args.text or "")
+            result = session.to_dict()
+            message = f"{session.id} extended until {session.deadline}"
+        else:  # end
+            session, note = explore.end_exploration(
+                CURRENT_DIR, PROJECT_RAPID_DIR, outcome=args.outcome, conclusion=args.conclusion or ""
+            )
+            result = {**session.to_dict(), "note": note.to_dict()}
+            message = f"{session.id} ended ({session.outcome}); recorded as {note.id} in JOURNAL.md"
+    except (ExploreError, JournalError) as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        sys.exit(1)
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print_success(message)
+    return 0
+
+
+def _print_explore_next(as_json):
+    from rapid_os.domain.explore import ExploreError
+    from rapid_os.orchestration.explore import explore_view
+
+    try:
+        view = explore_view(CURRENT_DIR, PROJECT_RAPID_DIR)
+    except ExploreError as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        sys.exit(1)
+    if as_json:
+        print(json.dumps(view.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        for line in view.lines():
+            print(line)
     return 0
 
 
@@ -4214,6 +4314,17 @@ def start_command(args):
         print("RAPID1306 Mode is required when starting a run (e.g. 'rapid start feature'). Use --resume to continue an existing session.", file=sys.stderr)
         sys.exit(1)
 
+    if not resume and _current_archetype() == "prototype":
+        from rapid_os.domain.explore import ARCHETYPE_MISMATCH_CODE
+
+        print(
+            f"{ARCHETYPE_MISMATCH_CODE} This project is a prototype: it has no governed runs. Explore with "
+            '`rapid explore start "<hypothesis>"` (or /rapid-explore) and record with `rapid note`. To use runs, '
+            "graduate it to mvp: rapid setup set archetype mvp --refresh.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     objective = getattr(args, "objective", None)
     spec_id = getattr(args, "spec", None)
     spec_file = getattr(args, "spec_file", None)
@@ -5064,6 +5175,8 @@ def next_command(args):
     from rapid_os.orchestration.lifecycle import execute_next
 
     _refuse_foreign_worktree()
+    if PROJECT_RAPID_DIR.is_dir() and _no_active_run() and _current_archetype() == "prototype":
+        return _print_explore_next(getattr(args, "json", False))
     code, action = execute_next(
         CURRENT_DIR,
         PROJECT_RAPID_DIR,
@@ -5858,14 +5971,24 @@ def status_command(args):
                 last_progress = run_progress(CURRENT_DIR, PROJECT_RAPID_DIR, last_run_reg, last_id)
             except Exception:
                 last_progress = None
+        exploration = _active_exploration() if PROJECT_RAPID_DIR.is_dir() else None
         if getattr(args, "json", False):
             payload = {"session": None, "run": None}
+            if exploration is not None:
+                payload["exploration"] = exploration.to_dict()
             if last_progress is not None:
                 payload["last_run"] = last_progress
             if actions:
                 payload["person_actions"] = actions
-            print(json.dumps(payload, indent=2))
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
             return 0
+        if exploration is not None:
+            from datetime import datetime, timezone
+
+            from rapid_os.domain.explore import describe_remaining, remaining
+
+            left = remaining(exploration, datetime.now(timezone.utc))
+            print(f"Exploration:   {exploration.id} ({describe_remaining(left)}): {exploration.hypothesis}")
         print("No active run session found (.rapid-os/session.json).")
         if last_progress is not None:
             print(f"Last Run:      {last_progress['run_id']} ({last_progress['status']})")
@@ -7264,6 +7387,24 @@ def create_parser():
     note_p.add_argument("--session", help="With list: only the notes of this exploration session.")
     note_p.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    # rapid explore
+    explore_p = subparsers.add_parser(
+        "explore",
+        help="The free exploration session of a prototype: a hypothesis, a timebox and notes (writes state).",
+        description=(
+            "start \"<hypothesis>\" [--timebox 48h|<ISO>] opens a session (one at a time, RAPID1460; prototype only, "
+            "RAPID1461); status shows it with the changes without a note and the layer warnings; extend <duration> "
+            "moves the timebox; end --outcome validated|refuted|open [--conclusion] closes it and records the "
+            "conclusion in the journal."
+        ),
+    )
+    explore_p.add_argument("explore_action", choices=["start", "status", "extend", "end"], help="What to do.")
+    explore_p.add_argument("text", nargs="?", help="start: the hypothesis. extend: a duration (90m, 48h, 2d) or an ISO time.")
+    explore_p.add_argument("--timebox", help="start: a duration (90m, 48h, 2d) or an ISO time; it warns, never stops.")
+    explore_p.add_argument("--outcome", choices=["validated", "refuted", "open"], help="end: the answer to the hypothesis.")
+    explore_p.add_argument("--conclusion", help="end: what was learned, in one or two sentences.")
+    explore_p.add_argument("--json", action="store_true", help="Emit JSON output.")
+
     # rapid abort
     abort_p = subparsers.add_parser(
         "abort",
@@ -7596,7 +7737,7 @@ def create_parser():
 # installation (RAPID_HOME), not a project, and they would write state into the installed checkout.
 STATE_WRITING_COMMANDS = frozenset({
     "init", "start", "finish", "approve", "abort", "attach", "check", "task", "evidence", "spec", "run",
-    "eval", "scope", "refine", "vision", "skill", "setup", "note",
+    "eval", "scope", "refine", "vision", "skill", "setup", "note", "explore",
 })
 SETUP_READ_ONLY = frozenset({"next", "show"})
 NOT_A_PROJECT_MESSAGE = (
@@ -7666,6 +7807,11 @@ def _dispatch(parser, args):
         attach_command(args)
     elif args.command == "note":
         note_command(args)
+    elif args.command == "explore":
+        if args.explore_action == "end" and not args.outcome:
+            print("RAPID1413 rapid explore end needs --outcome validated|refuted|open.", file=sys.stderr)
+            sys.exit(1)
+        explore_command(args)
     elif args.command == "hook":
         hook_command(args)
     elif args.command == "shortcuts":

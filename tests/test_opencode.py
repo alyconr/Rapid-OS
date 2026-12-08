@@ -56,7 +56,7 @@ class AdapterTests(unittest.TestCase):
     def test_commands_are_markdown_with_a_description_and_the_inline_context(self):
         templates = installer.load_templates(TEMPLATES)
         outputs = DEFAULT_AGENT_REGISTRY.get("opencode").shortcut_outputs(templates)
-        self.assertEqual(len(outputs), 10)
+        self.assertEqual(len(outputs), 11)
         feature = outputs[Path(".opencode/commands/rapid-feature.md")]
         self.assertTrue(feature.startswith('---\ndescription: "'))
         self.assertIn("!`rapid next --json`", feature)

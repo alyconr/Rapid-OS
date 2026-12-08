@@ -53,6 +53,28 @@ Seis stacks mantienen su regla modular, porque sus módulos no se pueden leer co
 - la app de Swift (un target por funcionalidad);
 - las funciones de Supabase y Firebase.
 
+## Explorar
+
+Un prototipo no tiene runs: `rapid start` se niega con `RAPID1461`. Pídele al agente `/rapid-explore` con lo que quieres probar:
+
+```text
+/rapid-explore ¿Podemos contestar los correos de soporte usando solo la documentación? --timebox 48h
+```
+
+El agente abre una sesión con `rapid explore start "<hipótesis>" --timebox 48h`, construye en pasos pequeños y registra cada paso en el diario. `rapid next` y `rapid explore status` muestran:
+- el tiempo restante;
+- los archivos cambiados sin nota;
+- una violación nueva de las capas;
+- una clave de API en el cliente.
+
+Nada de eso bloquea. Con los hooks instalados, el hook de stop le recuerda al agente una vez por turno que anote lo que cambió. Cuando vence el timebox no se corta nada: el agente propone cerrar o ampliar (`rapid explore extend 4h`). La sesión termina con una respuesta:
+
+```bash
+rapid explore end --outcome validated --conclusion "Funciona para el 80% de los correos; el resto necesita a una persona"
+```
+
+El resultado es `validated`, `refuted` u `open`, y queda en el diario como nota `learning`. Hay una sesión activa a la vez; abre otra para la siguiente hipótesis.
+
 ## El diario
 
 Un prototipo deja una conclusión, no solo código. Mientras construye, el agente registra cada paso con `rapid note`, en una frase:

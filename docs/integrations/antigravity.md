@@ -39,7 +39,7 @@ Declared capabilities:
 
 ## Main workflow: shortcuts
 
-The recommended way to work with Antigravity is with the `/rapid-<mode>` shortcuts. The 10 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
+The recommended way to work with Antigravity is with the `/rapid-<mode>` shortcuts. The 11 shortcuts, the loop they follow, human approval, and common errors are in the [shortcuts guide](../guides/shortcuts.md).
 
 ### Install
 
@@ -48,7 +48,7 @@ rapid init --shortcuts                                # when initializing the pr
 rapid shortcuts install --harness antigravity         # in an already initialized project
 ```
 
-It generates `.agents/skills/rapid-*/SKILL.md` (the 10 shortcuts; [Antigravity skills documentation](https://antigravity.google/docs/skills)). It is the same folder Codex uses: if you select both, it is written only once. After updating Rapid OS, run `rapid shortcuts install` again.
+It generates `.agents/skills/rapid-*/SKILL.md` (the 11 shortcuts; [Antigravity skills documentation](https://antigravity.google/docs/skills)). It is the same folder Codex uses: if you select both, it is written only once. After updating Rapid OS, run `rapid shortcuts install` again.
 
 ### First step: `/rapid-init` (onboarding)
 

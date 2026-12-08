@@ -41,7 +41,7 @@ So that the model in Cursor automatically respects the RAPID OS rules, add a `.c
 
 ## Main workflow: shortcuts
 
-The recommended way to work with Cursor is through the `/rapid-<mode>` shortcuts. The 10 shortcuts, the loop they follow, human approval, and common errors are covered in the [shortcuts guide](../guides/shortcuts.md).
+The recommended way to work with Cursor is through the `/rapid-<mode>` shortcuts. The 11 shortcuts, the loop they follow, human approval, and common errors are covered in the [shortcuts guide](../guides/shortcuts.md).
 
 ### Install
 
@@ -50,7 +50,7 @@ rapid init --shortcuts                                # when initializing the pr
 rapid shortcuts install --harness cursor              # in an already initialized project
 ```
 
-This generates `.cursor/skills/rapid-*/SKILL.md` (the 10 shortcuts; [Cursor skills documentation](https://cursor.com/docs/context/skills)). After updating Rapid OS, run `rapid shortcuts install` again. `.cursorrules` continues to provide the project rules.
+This generates `.cursor/skills/rapid-*/SKILL.md` (the 11 shortcuts; [Cursor skills documentation](https://cursor.com/docs/context/skills)). After updating Rapid OS, run `rapid shortcuts install` again. `.cursorrules` continues to provide the project rules.
 
 ### First step: `/rapid-init` (onboarding)
 

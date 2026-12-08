@@ -9,7 +9,7 @@ How to work with **Rapid OS** from [OpenCode](https://opencode.ai/docs): the `/r
 | What | Where | OpenCode documentation |
 | :--- | :--- | :--- |
 | Project context | `AGENTS.md` (the same file as Codex, with the same header: selecting both writes it once) | [Rules](https://opencode.ai/docs/rules) |
-| The 10 shortcuts | `.opencode/commands/rapid-*.md`, or `~/.config/opencode/commands/` with `--global` | [Commands](https://opencode.ai/docs/commands) |
+| The 11 shortcuts | `.opencode/commands/rapid-*.md`, or `~/.config/opencode/commands/` with `--global` | [Commands](https://opencode.ai/docs/commands) |
 | MCP servers | `opencode.json` (project) or `~/.config/opencode/opencode.json` (global), under `mcp.servers` | [MCP servers](https://opencode.ai/docs/mcp-servers) |
 
 Select OpenCode during onboarding (`rapid setup set agents opencode`, or option 6 in `rapid init`), or install the shortcuts in an existing project:
