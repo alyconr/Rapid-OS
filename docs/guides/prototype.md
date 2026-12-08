@@ -131,6 +131,8 @@ After your `s`:
 
 The journal stays.
 
+Once the prototype had an exploration session, graduating is the only way out of `prototype`: `rapid setup set archetype mvp` is refused with `RAPID1461`. Before any session you can still correct the archetype chosen in the onboarding. The other way, turning an `mvp` or `corporate` project into a prototype drops the human approvals, so only you can do it, in your own terminal.
+
 ### From layers to modules
 
 As the product grows, group the code by business capability. In your terminal:

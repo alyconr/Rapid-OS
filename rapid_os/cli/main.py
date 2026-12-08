@@ -627,6 +627,7 @@ def init_project(args):
         print(" 3) prototype  (Exploración: prueba de concepto, hackathon)")
         sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--archetype {prototype,mvp,corporate}")
         archetype = {"2": "corporate", "3": "prototype"}.get(sel, "mvp")
+    _refuse_archetype_change_on_init(archetype)
 
     # 4. Agentes
     explicit_agents = getattr(args, "agents", None)
@@ -4564,6 +4565,49 @@ def _setup_doc_mode(args):
     return "write"
 
 
+def _refuse_archetype_change_on_init(archetype: str) -> None:
+    """`rapid init` over a project with a setup.json follows the same rules as `rapid setup set archetype`."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+    previous, _error = read_setup_file(PROJECT_RAPID_DIR)
+    if previous is None or previous.archetype in (None, archetype):
+        return
+    if previous.archetype == "prototype" and _prototype_was_explored():
+        print_error(
+            "RAPID1461 This prototype was already explored: it leaves the archetype only by graduating. "
+            "The person runs rapid prototype graduate in their terminal."
+        )
+    if _enters_prototype(previous, "archetype", archetype):
+        refusal = human_terminal_refusal(
+            dict(os.environ), None, sys.stdin.isatty(),
+            "Turning a governed project into a prototype (it drops the human approvals)",
+            "Only the person decides it, in their own terminal.",
+        )
+        if refusal:
+            print_error(refusal)
+
+
+def _enters_prototype(state, key, value) -> bool:
+    """`setup set archetype prototype` on a project already governed (mvp or corporate, onboarding done once)."""
+    from rapid_os.orchestration import setup_apply as apply
+
+    return (
+        key == "archetype"
+        and (value or "").strip().lower() == "prototype"
+        and state.archetype not in (None, "prototype")
+        and apply.project_has_standards(PROJECT_RAPID_DIR, CONFIG_FILE)
+    )
+
+
+def _prototype_was_explored() -> bool:
+    """Any exploration session, open or closed, even one that cannot be read."""
+    from rapid_os.orchestration.explore import sessions_dir
+
+    folder = sessions_dir(PROJECT_RAPID_DIR)
+    return folder.is_dir() and any(folder.glob("E*.json"))
+
+
 def _setup_write(args, action_name, state, catalog, doc_banks):
     """Run one writing subcommand. Returns `(new_state, summary, notes, touched_docs)`."""
     from rapid_os.adapters.setup_store import write_setup
@@ -4606,12 +4650,15 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             command = combine_test_commands([item["command"] for item in items],
                                             [item.get("dir", "") for item in items])
             value, shown = shlex.join(command), display_command(command)
-        if key == "architecture-style":
+        if key == "architecture-style" or _enters_prototype(state, key, value):
             from rapid_os.orchestration.lifecycle import human_terminal_refusal
 
             refusal = human_terminal_refusal(
-                dict(os.environ), None, sys.stdin.isatty(), "Changing the architecture style",
-                "The person decides how the code is organized, in their own terminal.",
+                dict(os.environ), None, sys.stdin.isatty(),
+                "Changing the architecture style" if key == "architecture-style"
+                else "Turning a governed project into a prototype (it drops the human approvals)",
+                "The person decides how the code is organized, in their own terminal." if key == "architecture-style"
+                else "Only the person decides it, in their own terminal.",
             )
             if refusal:
                 raise apply.SetupApplyError("RAPID1310", refusal.partition(" ")[2])
@@ -4623,6 +4670,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             DEFAULT_AGENT_REGISTRY.ids(),
             component=getattr(args, "component", None),
             decided_by=getattr(args, "decided_by", None) or "person",
+            explored=key == "archetype" and _prototype_was_explored(),
         )
         write_setup(PROJECT_RAPID_DIR, new_state)
         summary = f"Setup: {key} = {shown}"
