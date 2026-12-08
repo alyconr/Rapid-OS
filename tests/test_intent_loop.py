@@ -553,6 +553,23 @@ class LabScenarioBase(unittest.TestCase):
             init_args += ["--archetype", self.ARCHETYPE]
         res = self._rapid(*init_args)
         self.assertEqual(res.returncode, 0, res.stderr)
+        if self.ARCHETYPE == "corporate":
+            self._set_up_signing()
+
+    def _set_up_signing(self):
+        """A corporate project signs every approval: a key without passphrase in a home of the test's own."""
+        ssh_keygen = shutil.which("ssh-keygen")
+        if ssh_keygen is None:
+            self.skipTest("ssh-keygen (OpenSSH) is not available")
+        home = self.base / "home"
+        (home / ".ssh").mkdir(parents=True)
+        subprocess.run([ssh_keygen, "-q", "-t", "ed25519", "-N", "", "-C", "lab", "-f",
+                        str(home / ".ssh" / "id_ed25519")], check=True, capture_output=True)
+        self.signing_env = {"HOME": str(home), "USERPROFILE": str(home)}
+        res = self._rapid_tty(["signing", "setup", "--principal", "lab@example.com"])
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self._git("add", "-f", ".rapid-os/allowed_signers")
+        self._git("commit", "-qm", "allowed signers")
 
     def tearDown(self):
         # Remove registered worktrees before the temp dir disappears.
@@ -569,6 +586,7 @@ class LabScenarioBase(unittest.TestCase):
     def _env(self, extra=None):
         env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")}
         env["PYTHONPATH"] = str(ROOT)
+        env.update(getattr(self, "signing_env", {}))
         env.update(extra or {})
         return env
 

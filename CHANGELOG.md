@@ -45,7 +45,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Runs created before keep their ruleset and are read as before: their records carry no `previous_digest`, and their record and set digests do not change.
   - `rapid eval run --ruleset` accepts `4`.
   - The commands that read a run's evidence (`rapid next`, `approve`, `finish`, `status`...) now print the code of any evidence integrity error (`RAPID1202`, `RAPID1208`, `RAPID1452`...) and exit 1, instead of a Python traceback.
-  - The chain shows a change to one record; it does not stop someone who can write `.rapid-os/` from rewriting every record after it. The signed approval of the next change binds the chain to what the person approved.
+  - The chain shows a change to one record; it does not stop someone who can write `.rapid-os/` from rewriting every record after it. Signed approvals (below) bind the chain to what the person approved.
+- **Approvals signed with the person's SSH key.** New command `rapid signing setup|status|remove`.
+  - `setup`, in the person's own terminal, adds `<principal> namespaces="rapid-os-approval" <key>` to `.rapid-os/allowed_signers` (commit it) and keeps the path of the private key in `~/.rapid-os/signing.json`, never in the project.
+  - `rapid approve` and `--reject` sign a statement with `ssh-keygen -Y sign`: the run, the contract, the gate, the decision, the reviewer, the reason, the approved tree, and the `evidence_set_digest` of the evidence before it. The review record keeps `signature` and `signer`; `rapid evidence add` cannot set them (`RAPID1430`). `--waive` is not signed.
+  - `rapid finish` verifies every signed approval against `allowed_signers`. One that does not verify is `RAPID1454`, and the run stays open with no verdict.
+  - **`corporate` projects require it:** `rapid approve` without `rapid signing setup` fails with `RAPID1453` before asking anything, and `rapid finish` refuses an approval without a signature. In `mvp` projects it is optional.
+  - `rapid doctor` warns when `allowed_signers` has changes that are not committed (`RAPID1455`) and when a project that signs cannot sign on this machine (`RAPID1453`).
+  - The hooks of every harness deny `ssh-keygen -Y sign` and any command or edit that names the signing key (best effort).
+  - What it does not protect against: a key without a passphrase, or unlocked in an ssh-agent, can be used by an agent that runs as the same user. Use a passphrase or a FIDO key. See the guide "Signed approvals".
 
 ---
 

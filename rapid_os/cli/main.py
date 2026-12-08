@@ -1810,6 +1810,8 @@ def doctor_command(args):
                 )
             )
 
+        diagnostics.extend(_signing_diagnostics())
+
         from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
 
         if PROJECT_RAPID_DIR.exists() and line_endings_rule_missing(CURRENT_DIR):
@@ -5227,6 +5229,180 @@ def _story_lines(run_id, verdict, tick=True):
     return lines
 
 
+def _signing_diagnostics() -> list:
+    """RAPID1455: allowed_signers changed and not committed. RAPID1453: a project that signs and cannot here."""
+    from rapid_os.adapters import ssh_signing
+    from rapid_os.domain.signing import (
+        ALLOWED_SIGNERS_CHANGED_CODE,
+        ALLOWED_SIGNERS_FILE,
+        SIGNING_SETUP_CODE,
+    )
+    from rapid_os.orchestration.approval_signing import SETUP_HINT, signing_required
+
+    found = []
+    if not PROJECT_RAPID_DIR.is_dir():
+        return found
+    allowed = PROJECT_RAPID_DIR / ALLOWED_SIGNERS_FILE
+    if allowed.exists():
+        try:
+            from rapid_os.orchestration.git import run_git
+
+            changed = run_git(CURRENT_DIR, "status", "--porcelain", "--", str(allowed))
+            dirty = changed.returncode == 0 and bool(str(changed.stdout).strip())
+        except OSError:
+            dirty = False
+        if dirty:
+            found.append(Diagnostic(
+                WARNING,
+                ALLOWED_SIGNERS_CHANGED_CODE,
+                ".rapid-os/allowed_signers has changes that are not committed: the keys it lists decide which "
+                "signed approvals verify, and git is their witness.",
+                allowed,
+                hint="Review the change (`git diff .rapid-os/allowed_signers`); commit it if it is yours, restore "
+                "it (`git checkout -- .rapid-os/allowed_signers`) if it is not.",
+            ))
+    config = ssh_signing.load_signing_config()
+    required = signing_required(PROJECT_RAPID_DIR, TEMPLATES_DIR)
+    if required and config is None:
+        found.append(Diagnostic(
+            WARNING, SIGNING_SETUP_CODE,
+            "This corporate project signs every approval with the person's SSH key, and signing is not set up on "
+            "this machine: `rapid approve` refuses until it is.",
+            PROJECT_RAPID_DIR, hint=SETUP_HINT,
+        ))
+    elif (required or config is not None) and ssh_signing.find_ssh_keygen() is None:
+        found.append(Diagnostic(
+            WARNING, SIGNING_SETUP_CODE,
+            "Approvals are signed in this project, and ssh-keygen (OpenSSH) is not on the PATH: they cannot be "
+            "signed or verified here.",
+            PROJECT_RAPID_DIR, hint="Install the OpenSSH client (Windows: optional feature 'OpenSSH Client').",
+        ))
+    return found
+
+
+def _git_config(key: str) -> str | None:
+    from rapid_os.orchestration.git import run_git
+
+    try:
+        result = run_git(CURRENT_DIR, "config", key)
+    except OSError:
+        return None
+    value = result.stdout.strip()
+    return value or None
+
+
+def signing_command(args):
+    """`rapid signing setup|status|remove`: the SSH key that signs this person's approvals."""
+    from rapid_os.adapters import ssh_signing
+    from rapid_os.domain.signing import (
+        ALLOWED_SIGNERS_FILE,
+        SIGNING_SETUP_CODE,
+        SigningError,
+        add_allowed_signer,
+        parse_allowed_signers,
+        parse_public_key,
+        validate_principal,
+    )
+    from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+    action = getattr(args, "signing_action", None)
+    allowed = PROJECT_RAPID_DIR / ALLOWED_SIGNERS_FILE
+    config = ssh_signing.load_signing_config()
+
+    if action == "status":
+        ssh_keygen = ssh_signing.find_ssh_keygen()
+        signers = parse_allowed_signers(allowed.read_text(encoding="utf-8")) if allowed.is_file() else []
+        listed = False
+        if config is not None and config.public_key.is_file():
+            try:
+                key = parse_public_key(config.public_key.read_text(encoding="utf-8"))
+                listed = any(s.principal == config.principal and s.key == key for s in signers)
+            except SigningError:
+                listed = False
+        status = {
+            "ssh_keygen": ssh_keygen,
+            "key": str(config.key) if config else None,
+            "principal": config.principal if config else None,
+            "allowed_signers": str(allowed) if allowed.is_file() else None,
+            "signers": [s.principal for s in signers],
+            "this_key_is_allowed": listed,
+            "ready": bool(ssh_keygen and config and config.key.exists() and listed),
+        }
+        if getattr(args, "json", False):
+            print(json.dumps(status, indent=2, ensure_ascii=False))
+            return 0
+        print(f"ssh-keygen:       {ssh_keygen or 'not found (install the OpenSSH client)'}")
+        print(f"Signing key:      {status['key'] or 'not set up (rapid signing setup)'}")
+        print(f"Principal:        {status['principal'] or '-'}")
+        print(f"allowed_signers:  {', '.join(status['signers']) if signers else 'none in this project'}")
+        print(f"Ready to sign:    {'yes' if status['ready'] else 'no'}")
+        return 0
+
+    refusal = human_terminal_refusal(
+        dict(os.environ), None, sys.stdin.isatty(), "Setting up approval signing (rapid signing)",
+        "Only the person who approves sets up the key that signs their approvals, in their own terminal.",
+    )
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 1
+
+    if action == "remove":
+        if ssh_signing.remove_signing_config():
+            print_success(
+                "This machine no longer signs your approvals. Your key stays in .rapid-os/allowed_signers, so the "
+                "approvals you signed still verify; remove its line there (and commit) to stop trusting it."
+            )
+        else:
+            print("Signing was not set up on this machine; nothing changed.")
+        return 0
+
+    # setup
+    if ssh_signing.find_ssh_keygen() is None:
+        print(f"{SIGNING_SETUP_CODE} ssh-keygen (OpenSSH) is not on the PATH: install the OpenSSH client "
+              "(Windows: optional feature 'OpenSSH Client'; Linux: openssh-client) and repeat.", file=sys.stderr)
+        return 1
+    if not PROJECT_RAPID_DIR.is_dir():
+        print(f"{SIGNING_SETUP_CODE} There is no .rapid-os/ here: run `rapid signing setup` in your project.",
+              file=sys.stderr)
+        return 1
+    if getattr(args, "key", None):
+        given = Path(args.key).expanduser()
+        private = given.with_name(given.name[:-4]) if given.name.endswith(".pub") else given
+    else:
+        private = ssh_signing.default_key()
+    public = private.with_name(private.name + ".pub") if private else None
+    if private is None or not private.is_file() or public is None or not public.is_file():
+        print(
+            f"{SIGNING_SETUP_CODE} No SSH key with both halves was found"
+            + (f" at {private}" if private else " in ~/.ssh (id_ed25519, id_ecdsa, id_ed25519_sk, id_ecdsa_sk)")
+            + ". Create one with a passphrase (`ssh-keygen -t ed25519`) or a FIDO key "
+            "(`ssh-keygen -t ed25519-sk`), or pass --key <path.pub>.",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        key = parse_public_key(public.read_text(encoding="utf-8"))
+        principal = validate_principal(getattr(args, "principal", None) or _git_config("user.email") or "")
+    except SigningError as exc:
+        print(f"{exc.code} {exc} Pass --principal <email> if `git config user.email` is not set.", file=sys.stderr)
+        return 1
+
+    current = allowed.read_text(encoding="utf-8") if allowed.is_file() else ""
+    updated, added = add_allowed_signer(current, principal, key)
+    if added:
+        allowed.write_text(updated, encoding="utf-8", newline="\n")
+    ssh_signing.save_signing_config(ssh_signing.SigningConfig(private, principal))
+    print_success(f"Your approvals will be signed with {private} as {principal}.")
+    if added:
+        print(f"Added your public key to {allowed.relative_to(CURRENT_DIR).as_posix()}. Commit it: git is its "
+              "witness, and `rapid doctor` warns while it has changes that are not committed (RAPID1455).")
+    else:
+        print("Your public key was already in .rapid-os/allowed_signers.")
+    print("Use a key with a passphrase or a FIDO key: a key without one, in a loaded ssh-agent, can also be used "
+          "by an agent that runs as you.")
+    return 0
+
+
 def finish_command(args):
     from rapid_os.orchestration.workspace import (
         FORCE_BEFORE_MERGE_WARNING,
@@ -5549,6 +5725,7 @@ def approve_command(args):
         reject=reject,
         waive=waive,
         reason=reason,
+        templates_dir=TEMPLATES_DIR,
     )
     if code != 0:
         print(msg, file=sys.stderr)
@@ -7145,6 +7322,26 @@ def create_parser():
     _sp.add_argument("--regenerate", action="store_true", help="Write the standards of this version (never over an edited or unmarked one).")
     _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
 
+    # rapid signing
+    signing_p = subparsers.add_parser(
+        "signing",
+        help="Set up the SSH key that signs your approvals (rapid approve).",
+        description=(
+            "Approvals signed with your SSH key (ssh-keygen -Y sign, namespace rapid-os-approval). 'setup' adds your "
+            "public key to .rapid-os/allowed_signers (commit it) and keeps the path of your key in "
+            "~/.rapid-os/signing.json; 'status' says whether this machine can sign; 'remove' stops signing here. "
+            "Corporate projects require it (RAPID1453); in mvp projects it is optional."
+        ),
+    )
+    signing_sub = signing_p.add_subparsers(dest="signing_action")
+    _sp = signing_sub.add_parser("setup", help="Use your SSH key to sign approvals in this project.")
+    _sp.add_argument("--key", default=None, help="Your public key (.pub); default ~/.ssh/id_ed25519.pub, then "
+                     "id_ecdsa, id_ed25519_sk, id_ecdsa_sk.")
+    _sp.add_argument("--principal", default=None, help="Who signs, in allowed_signers (default: git config user.email).")
+    _sp = signing_sub.add_parser("status", help="Say whether this machine can sign approvals here.")
+    _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
+    signing_sub.add_parser("remove", help="Stop signing approvals on this machine (allowed_signers is kept).")
+
     # rapid arch
     arch_p = subparsers.add_parser(
         "arch",
@@ -7378,6 +7575,11 @@ def _dispatch(parser, args):
         validate_command(args)
     elif args.command == "doctor":
         doctor_command(args)
+    elif args.command == "signing":
+        if getattr(args, "signing_action", None) not in ("setup", "status", "remove"):
+            print("RAPID1453 Subcomando de signing requerido (setup, status, remove).", file=sys.stderr)
+            sys.exit(1)
+        sys.exit(signing_command(args))
     elif args.command == "arch":
         if getattr(args, "arch_action", None) != "check":
             print("RAPID1420 Subcomando de arch requerido (check).", file=sys.stderr)

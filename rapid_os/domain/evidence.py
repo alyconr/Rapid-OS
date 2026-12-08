@@ -327,8 +327,9 @@ PAYLOAD_OPTIONAL_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
     ),
     # `reason`: why a person rejected a gate (`rapid next` hands it to the agent that opens the new run), or
     # why they accepted another test command. `via`: the Rapid OS command that wrote it; `tree`: the working
-    # tree that was approved; `accepts`: what `rapid finish` was told to accept.
-    EvidenceKind.REVIEW: frozenset({"reason", "via", "tree", "accepts"}),
+    # tree that was approved; `accepts`: what `rapid finish` was told to accept. `signature`/`signer`: the SSH
+    # signature of the approval and the principal of allowed_signers that made it (rapid_os.domain.signing).
+    EvidenceKind.REVIEW: frozenset({"reason", "via", "tree", "accepts", "signature", "signer"}),
 }
 
 # Producers only Rapid OS writes (check, start, finish, attach, approve). The ledger accepts them on read;
@@ -336,7 +337,7 @@ PAYLOAD_OPTIONAL_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
 # `rapid finish` set.
 RESERVED_PRODUCER_PREFIX = "rapid:"
 RESERVED_REVIEW_PRODUCER = "user"
-RESERVED_REVIEW_PAYLOAD_KEYS = frozenset({"via", "tree", "accepts"})
+RESERVED_REVIEW_PAYLOAD_KEYS = frozenset({"via", "tree", "accepts", "signature", "signer"})
 REVIEW_VIAS = frozenset({"rapid:approve", "rapid:finish", "rapid:task"})
 # `reproduction_inconclusive`: a person accepted the fix of a bugfix whose baseline check could not be read (H-67).
 REVIEW_ACCEPTS = frozenset({"test_command_mismatch", "reproduction_inconclusive"})
@@ -692,6 +693,14 @@ def validate_evidence_payload(
             review["accepts"] = payload["accepts"]
         if "tree" in payload:
             review["tree"] = _validate_tree_digest(payload["tree"])
+        if "signature" in payload or "signer" in payload:
+            signature, signer = payload.get("signature"), payload.get("signer")
+            if not isinstance(signature, str) or not signature.startswith("-----BEGIN SSH SIGNATURE-----"):
+                raise InvalidEvidencePayloadError("review.signature must be an armored SSH signature.")
+            review["signature"] = signature
+            review["signer"] = _validate_portable_text(
+                signer, "review.signer", error_cls=InvalidEvidencePayloadError, forbid_slashes=True
+            )
         return review
 
     if coerced_kind == EvidenceKind.TOOL_INVOCATION:

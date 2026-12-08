@@ -21,6 +21,10 @@ Todo proyecto nace con reglas de seguridad concretas, cada una trazable a un est
 
 Cada regla cita entre corchetes el estándar que la respalda. Los nombres de las categorías son los oficiales de cada fuente (por ejemplo, A09 se llama `Security Logging and Alerting Failures`), y las URL quedan en un comentario al final de `security.md`.
 
+## Aprobaciones firmadas
+
+En los proyectos `corporate` cada `rapid approve` se firma con la clave SSH de la persona, y `rapid finish` verifica las firmas contra `.rapid-os/allowed_signers`. En los proyectos `mvp` es opcional. Ver [Aprobaciones firmadas](../guides/signed-approvals.md) para configurarla y para lo que no protege.
+
 ## Niveles
 
 | | MVP | Corporate |

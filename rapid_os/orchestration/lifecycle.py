@@ -1220,6 +1220,15 @@ def execute_finish(
     if approval is not None:
         return 1, approval.message()
 
+    # 3.f' The approvals are the person's: each signed one verifies, and a corporate project signs them all.
+    from rapid_os.orchestration.approval_signing import approval_signature_refusal, signing_required
+
+    signature_refusal = approval_signature_refusal(
+        project_rapid_dir, evidence_reg.list(run_id), signing_required(project_rapid_dir, templates_dir)
+    )
+    if signature_refusal is not None:
+        return 1, signature_refusal
+
     # 3.g Ruleset 3: tests run with another command than the baseline are not comparable with it. Only the person
     # can accept that, in their terminal; the acceptance stays as evidence with its reason.
     mismatch = test_command_mismatch(contract, evidence_reg.list(run_id)) if _strict(contract) else None
@@ -1645,6 +1654,7 @@ def execute_approve(
     input_func: Any = None,
     environ: dict[str, str] | None = None,
     ancestry: AncestryResult | None = None,
+    templates_dir: Path | None = None,
 ) -> tuple[int, str]:
     """Execute porcelain `rapid approve` workflow.
 
@@ -1809,6 +1819,19 @@ def execute_approve(
     if not reviewer_name:
         return 1, "RAPID1331 A reviewer name is required: pass --reviewer or set 'git config user.name'."
 
+    # The approval (or rejection) is signed with the person's SSH key: required in a corporate project, and done in
+    # any project where this person set up signing. Checked before the question, so a refusal changes nothing.
+    signer = None
+    if not waive:
+        from rapid_os.core.paths import TEMPLATES_DIR
+        from rapid_os.orchestration.approval_signing import approval_signer, signing_required
+
+        signer, signing_refusal = approval_signer(
+            signing_required(project_rapid_dir, templates_dir or TEMPLATES_DIR)
+        )
+        if signing_refusal:
+            return 1, signing_refusal
+
     # The person decides with [s/N] on what they see: the phrase did not stop an agent with a pty (the TTY,
     # the ancestry check, the Claude Code hooks and the recorded reviewer do) and only cost the person work.
     # H-81: approve only approves. An answer that is not yes (Enter, N, anything else) changes nothing: a stray
@@ -1867,6 +1890,27 @@ def execute_approve(
     if reject:
         summary = f"{summary}: {str(reason).strip()}"
 
+    signed: dict[str, str] = {}
+    if signer is not None:
+        from rapid_os.domain.evidence import compute_evidence_set_digest
+        from rapid_os.domain.signing import approval_statement
+        from rapid_os.orchestration.approval_signing import sign_approval
+
+        statement = approval_statement(
+            run_id=run_id,
+            contract_digest=contract.contract_digest,
+            gate_id=gate_id,
+            outcome=outcome,
+            reviewer=reviewer_name,
+            reason=str(reason).strip() if reject else None,
+            tree=approved_tree,
+            evidence_set_digest=compute_evidence_set_digest(run_id, evidence_reg.list(run_id)),
+        )
+        signature, sign_refusal = sign_approval(signer, statement)
+        if sign_refusal:
+            return 1, sign_refusal
+        signed = {"signature": signature, "signer": signer.principal}
+
     evidence_reg.add(
         run_id,
         {
@@ -1884,6 +1928,7 @@ def execute_approve(
                 **({"reason": str(reason).strip()} if reject else {}),
                 "via": APPROVE_VIA,
                 **({"tree": approved_tree} if approved_tree else {}),
+                **signed,
             },
             "artifacts": [],
         },

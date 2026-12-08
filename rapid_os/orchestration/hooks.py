@@ -972,8 +972,32 @@ def _approve_reason(use: ReservedUse) -> str:
     )
 
 
-def decide_pre_tool(payload: HookPayload, protected_dirs: Sequence[str]) -> PreToolDecision | None:
-    """Return a denial for reserved rapid commands and for edits inside `.rapid-os/`, else None."""
+_SSH_SIGN_RE = re.compile(r"ssh-keygen(\.exe)?\b.*\s-Y\s*sign\b", re.IGNORECASE | re.DOTALL)
+SIGNING_DENIAL = (
+    "The SSH key that signs approvals belongs to the person: an agent does not sign, read or change it "
+    "(`{what}`). Approvals are the person's, in their own terminal (`rapid approve`). Run `rapid next --json` "
+    "and follow action.command instead."
+)
+
+
+def find_signing_use(command: str, signing_key: str | None = None) -> str | None:
+    """`ssh-keygen -Y sign`, or a mention of the person's signing key (best effort, like the rest of the hook)."""
+    if _SSH_SIGN_RE.search(command):
+        return "ssh-keygen -Y sign"
+    if signing_key:
+        normalized = command.replace("\\", "/")
+        key = signing_key.replace("\\", "/")
+        for needle in (key, key.rsplit("/", 1)[-1]):
+            if needle and needle in normalized:
+                return needle
+    return None
+
+
+def decide_pre_tool(
+    payload: HookPayload, protected_dirs: Sequence[str], signing_key: str | None = None
+) -> PreToolDecision | None:
+    """Return a denial for reserved rapid commands, for edits inside `.rapid-os/` and for the use of the person's
+    signing key (`signing_key`, from ~/.rapid-os/signing.json), else None."""
     tool_input = payload.tool_input or {}
     cwd = payload.cwd
 
@@ -984,6 +1008,9 @@ def decide_pre_tool(payload: HookPayload, protected_dirs: Sequence[str]) -> PreT
         use = find_reserved_use(command)
         if use:
             return PreToolDecision(_approve_reason(use))
+        signing = find_signing_use(command, signing_key)
+        if signing:
+            return PreToolDecision(SIGNING_DENIAL.format(what=signing))
         tampered = find_env_tamper(command)
         if tampered:
             return PreToolDecision(
@@ -1003,6 +1030,8 @@ def decide_pre_tool(payload: HookPayload, protected_dirs: Sequence[str]) -> PreT
     if payload.tool_name in FILE_TOOLS:
         candidates.extend(value for key in PATH_KEYS if isinstance(value := tool_input.get(key), str))
     for value in candidates:
+        if signing_key and find_signing_use(value, signing_key):
+            return PreToolDecision(SIGNING_DENIAL.format(what=value))
         if is_protected_path(value, cwd, protected_dirs):
             return PreToolDecision(
                 f"`{value}` is inside .rapid-os/, which only the rapid commands may change (the ledger "
