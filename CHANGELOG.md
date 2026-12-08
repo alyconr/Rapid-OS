@@ -8,6 +8,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.5.0] - 2026-12-07
+
+Minor release (git tag `v3.5.0`, version `3.5.0`). The installers, the README and the installation docs now point to `v3.5.0`. This is what 3.5 brings:
+
+- **Two new harnesses: OpenCode (`opencode`) and Pi (`pi`).** Both share `AGENTS.md` with Codex, get the 10 shortcuts, `rapid mcp --ide` and the extras, and `rapid approve` refuses under their sessions.
+- **Rapid OS hooks in every harness.** Until now only Claude Code had them. Cursor, Codex, VS Code, Antigravity, OpenCode and Pi now deny the agent the reserved commands and the writes to `.rapid-os/`, and all of them except OpenCode keep the agent working until the run needs a person. `rapid setup finish` installs them for each chosen agent.
+- **Chained evidence (ruleset 4).** Each evidence record carries the digest of the one before it, so a record rewritten by hand no longer passes as valid (`RAPID1452`).
+- **Approvals signed with the person's SSH key.** `rapid signing setup` once per person; `rapid approve` signs and `rapid finish` verifies (`RAPID1453`-`RAPID1455`). Required in `corporate` projects, optional in `mvp`.
+
+### Upgrading from 3.4.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.5.0`.
+- In each project, run `rapid shortcuts install --hooks` (with `--harness <id>` for each agent you use) to install the hooks of Cursor, Codex, VS Code, Antigravity, OpenCode or Pi. Run `rapid shortcuts install --global` again if you installed the shortcuts that way.
+- Codex: trust the new hooks in `/hooks`; it runs them only after that. VS Code: the workspace must be trusted. Pi: trust the project (`/trust`) so it loads the extension.
+- A Codex project's `AGENTS.md` changes only in its two header lines the next time it is generated.
+- A `corporate` project: each person who approves runs `rapid signing setup` once, in their own terminal, and commits `.rapid-os/allowed_signers`. Until then `rapid approve` fails with `RAPID1453`. Use a key with a passphrase or a FIDO key; see [Signed approvals](docs/guides/signed-approvals.md).
+- With `--hooks`, `rapid shortcuts install|remove --json` gives `hooks` as a list, one entry per file, instead of a single object.
+- Runs started before keep their ruleset (3 or earlier) and are read as before, with no chain and no signature check. Only new runs use ruleset 4.
+- See [Upgrade](docs/installation/upgrade.md), section 9.
+
+### Known issues
+- The known issues of 3.4.0 still apply, except these two, which this release closes:
+  - outside Claude Code there are no hooks;
+  - the evidence is not signed.
+- The hooks are best effort. They catch the reserved commands and the writes to `.rapid-os/` that the harness shows them; an agent can still reach them some other way (a script that it writes and then runs, for example).
+- OpenCode documents no event that keeps a turn going, so it has no stop hook.
+- The signature does not protect against an agent with access to an unprotected key: a key without a passphrase, or unlocked in an ssh-agent, can be used by an agent that runs as the same user.
+- The verdict of `rapid finish` is not signed by the person; it is bound to the signed approval through the evidence chain.
+- The chain shows a change to one record; someone who can write `.rapid-os/` can still rewrite every record after it, unless an approval signed after them stops matching.
+
+### Added
+
 - **OpenCode is a supported harness (`opencode`).** Select it in the onboarding (`rapid setup set agents opencode`, or option 6 of `rapid init`) or with `--harness opencode`.
   - Its context is `AGENTS.md`, the file Codex uses. Both now render it with the same neutral header (`# RAPID OS - PROJECT INSTRUCTIONS`), so selecting both writes it once. A Codex project's `AGENTS.md` changes only in those two header lines the next time it is generated.
   - The 10 shortcuts are OpenCode commands in `.opencode/commands/rapid-*.md` (`~/.config/opencode/commands/` with `--global`). Like Claude Code, OpenCode runs their `` !`rapid next --json` `` line before sending the prompt.

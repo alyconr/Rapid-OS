@@ -285,27 +285,27 @@ Make sure you have the following installed:
 
 ### Install <a name="install"></a>
 
-#### Stable Release (`v3.4.0`)
+#### Stable Release (`v3.5.0`)
 
 Use the installers pinned to that reproducible release:
 
-- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.4.0`**:
+- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.5.0`**:
   ```bash
-  git clone --branch v3.4.0 https://github.com/alyconr/Rapid-OS.git
+  git clone --branch v3.5.0 https://github.com/alyconr/Rapid-OS.git
   cd Rapid-OS
   python -m pip install .
   rapid --version
   ```
-- **Option B: Linux, macOS or WSL (Stable `v3.4.0`)**:
+- **Option B: Linux, macOS or WSL (Stable `v3.5.0`)**:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.sh | bash
   ```
-- **Option C: Windows PowerShell (Stable `v3.4.0`)**:
+- **Option C: Windows PowerShell (Stable `v3.5.0`)**:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.ps1 | iex
   ```
 
-Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.4.0`).
+Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.5.0`).
 
 If you choose agents for the shortcuts, the installers then offer, each with `[s/N]` and never by default, two third-party extras: the **ponytail** skill and the **CodeGraph** MCP (`rapid extras install`). See [Third-party extras](https://alyconr.github.io/Rapid-OS/guides/extras).
 
@@ -324,25 +324,25 @@ python -m pip install -e .
 
 ### Update <a name="update"></a>
 
-#### Update to the stable version `v3.4.0`
+#### Update to the stable version `v3.5.0`
 
-- **Windows PowerShell (Stable `v3.4.0`)**:
+- **Windows PowerShell (Stable `v3.5.0`)**:
   ```powershell
   git -C "$HOME\.rapid-os" fetch --tags --force origin
-  git -C "$HOME\.rapid-os" checkout --detach v3.4.0
+  git -C "$HOME\.rapid-os" checkout --detach v3.5.0
   ```
   Or by running the stable installer:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.ps1 | iex
   ```
-- **Linux, macOS or WSL (Stable `v3.4.0`)**:
+- **Linux, macOS or WSL (Stable `v3.5.0`)**:
   ```bash
   git -C "$HOME/.rapid-os" fetch --tags --force origin
-  git -C "$HOME/.rapid-os" checkout --detach v3.4.0
+  git -C "$HOME/.rapid-os" checkout --detach v3.5.0
   ```
   Or by running the stable installer:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.4.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.sh | bash
   ```
 
 #### Update a development environment (`latest development version` on `main`)
