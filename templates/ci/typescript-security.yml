@@ -29,6 +29,7 @@ jobs:
       - name: Buscar secretos en el historial
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
+# if not prototype
 
   # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
   # todos los hallazgos de una vez.
@@ -47,6 +48,7 @@ jobs:
         run: python -m pip install semgrep==1.182.1
       - name: semgrep con las reglas OWASP Top 10
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
+# endif
 
   # Una vez por carpeta de componente (frontend/, backend/, o la raíz en un proyecto de una carpeta): el gestor
   # de paquetes sale del lockfile de esa carpeta (pnpm-lock.yaml, package-lock.json o yarn.lock) y la versión de
@@ -57,6 +59,9 @@ jobs:
   # https://yarnpkg.com/cli/npm/audit ,
   # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
   dependencies:
+# if prototype
+    continue-on-error: true
+# endif
     name: Dependencias (auditoría del gestor de paquetes) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:

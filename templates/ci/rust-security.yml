@@ -29,6 +29,7 @@ jobs:
       - name: Buscar secretos en el historial
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
+# if not prototype
 
   # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
   # todos los hallazgos de una vez.
@@ -86,12 +87,16 @@ jobs:
             echo "::error title=Falta Cargo.toml::$DIR tiene código Rust pero no tiene Cargo.toml: el análisis lo necesita."
             exit 1
           fi
+# endif
 
   # Una vez por carpeta de componente (backend/, o la raíz en un proyecto de una carpeta): el manifiesto y
   # el lockfile están ahí.
   # Fuentes: https://github.com/rustsec/rustsec/tree/main/cargo-audit ,
   # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
   dependencies:
+# if prototype
+    continue-on-error: true
+# endif
     name: Dependencias (cargo audit) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:

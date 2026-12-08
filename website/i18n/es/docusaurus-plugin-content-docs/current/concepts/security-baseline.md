@@ -27,11 +27,13 @@ En los proyectos `corporate` cada `rapid approve` se firma con la clave SSH de l
 
 ## Niveles
 
-| | MVP | Corporate |
-| :--- | :--- | :--- |
-| OWASP ASVS 5.0.0 | Nivel L1 | Nivel L2 |
-| SLSA 1.2 | Lockfile, dependencias y acciones fijadas | Además Build L2 (procedencia firmada del artefacto) y Source L2 |
-| CI | Secretos, análisis estático, dependencias | Además SBOM y procedencia |
+| | Prototype | MVP | Corporate |
+| :--- | :--- | :--- | :--- |
+| OWASP ASVS 5.0.0 | Sin nivel: un piso que no se relaja | Nivel L1 | Nivel L2 |
+| SLSA 1.2 | Lockfile fijado | Lockfile, dependencias y acciones fijadas | Además Build L2 (procedencia firmada del artefacto) y Source L2 |
+| CI | Bloquea por secretos; la auditoría de dependencias solo avisa | Secretos, análisis estático, dependencias | Además SBOM y procedencia |
+
+El piso de un prototipo: ningún secreto en el repositorio, ninguna clave de API en el cliente, solo datos ficticios, nada de producción, dependencias fijadas. Ver [Prototipos y hackathons](../guides/prototype.md).
 
 La velocidad de MVP nunca rebaja la base: `coding-rules.md` de MVP lo dice (*La velocidad nunca rebaja la base de seguridad ni la arquitectura modular*) y ya no permite tipado suelto con `any`.
 

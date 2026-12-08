@@ -93,9 +93,22 @@ REVIEW_CONSEQUENCES = {
     ),
 }
 ARCHETYPE_SUMMARIES = {
+    "prototype": (
+        "Exploration first (proof of concept, weekend prototype, hackathon): a layered monolith, no human approval, "
+        "a journal of what was decided and learned; the security baseline as practice, with a floor that is never relaxed (no secrets, fake data, no production)"
+    ),
     "mvp": "Speed first; includes the security baseline (OWASP ASVS L1)",
     "corporate": "Security first; includes the security baseline at OWASP ASVS L2 and SLSA Build L2",
 }
+# A `prototype` asks for less: the brief is the hypothesis and the test command is optional.
+PROTOTYPE_BRIEF_FOCUS = (
+    "Es un prototipo: el brief es la hipótesis. Pregunta solo qué quiere probar la persona, cómo sabrá si funcionó "
+    "y qué queda fuera; unas pocas líneas bastan."
+)
+PROTOTYPE_TEST_NOTE = (
+    "En un prototipo el comando de test es opcional: propón el del stack, y si la persona no quiere tests todavía, "
+    "fíjalo como none."
+)
 AI_COMMAND = ("rapid", "setup", "set", "ai", "<yes|no>")
 SERVICES_COMMAND = ("rapid", "setup", "set", "services", "<role>:<engine>[@now|@later],...")
 # The documents that come after the services decision (the agent needs the product first).
@@ -189,6 +202,8 @@ def next_setup_action(
                                                 [item.get("dir", "") for item in per_component])
         if per_component:
             extra["components"] = per_component
+        if state.archetype == "prototype":
+            extra["note"] = PROTOTYPE_TEST_NOTE
         provider = state.stacks.get("baas")
         if provider is not None and provider.id in BAAS_PROVIDERS:
             extra["rules_test"] = {
@@ -539,6 +554,8 @@ def _resolve_doc(
 ) -> SetupAction:
     command = [doc_id if token == "<id>" else token for token in DOC_COMMAND]
     extra = {"legacy_source": legacy_business} if doc_id == "business" and legacy_business else {}
+    if doc_id == "brief" and state is not None and state.archetype == "prototype":
+        extra["focus"] = PROTOTYPE_BRIEF_FOCUS
     conditions = active_conditions(state.services, state.stacks) if state is not None else frozenset()
     if doc_id in ("data-model", "architecture", "deployment") and state is not None and catalog is not None:
         # Only the decided services: the document describes them and invents no others.
@@ -558,7 +575,10 @@ def _resolve_doc(
         if notes:
             extra["platform_notes"] = notes
     if doc_id == "architecture" and state is not None:
-        standard = architecture_standard({component: choice.id for component, choice in state.stacks.items()})
+        standard = architecture_standard(
+            {component: choice.id for component, choice in state.stacks.items()},
+            "layered" if state.archetype == "prototype" else "modular",
+        )
         if standard:
             # `standards/architecture.md` is only written by `finish`: the draft cites this, not an invention.
             extra["standard"] = standard

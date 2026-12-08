@@ -371,7 +371,7 @@ rapid doctor
 3.  Follow the interactive wizard:
     - **Safe scanner**: Rapid OS checks local signals such as `package.json`, `tsconfig.json`, Docker, tests, monorepo, database and deploy provider to suggest a stack/topology. Nothing is applied without confirmation.
     - **Tech Stack**: Defines the allowed technologies (e.g. "Only React Functional Components").
-    - **Archetype**: "Corporate" for strict code with tests, or "MVP" for speed.
+    - **Archetype**: "Corporate" for strict code with tests, "MVP" for speed, or "Prototype" for proofs of concept and hackathons (a short onboarding, a layered monolith, a security floor).
     - **Project documentation**: For each document (brief, business rules, data model and architecture) you choose: 1) paste or import a file, 2) write it right there, 3) leave it for your agent (`/rapid-init`) or 4) skip it. With `--business-file <path>` you import the business rules without being asked.
     - **Research Capabilities**: Enables `Context7` (Docs) and `Firecrawl` (Web Scraping) so your AI can research libraries and websites by itself.
 
@@ -389,7 +389,7 @@ If you pass `--stack`, that value takes precedence over any scanner suggestion:
 rapid init --stack nextjs
 ```
 
-You can also set the archetype directly from the CLI (`mvp` or `corporate`) without an interactive prompt:
+You can also set the archetype directly from the CLI (`prototype`, `mvp` or `corporate`) without an interactive prompt:
 
 ```bash
 rapid init --archetype corporate
@@ -572,7 +572,7 @@ For CI, debugging and auditing. Full table of the commands available in Rapid OS
 
 | Command                      | Description                                                                                     | Result / Output                                                                                   |
 | :--------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `rapid init`                 | **Initializes Rapid OS**. Scans local signals and suggests a stack/topology with confirmation.  | Creates `.cursorrules`, `.agent/rules`, `.rapid-os/` and can create optional docs with backups. Supports `--no-scan`, `--stack` and `--archetype {mvp,corporate}`. |
+| `rapid init`                 | **Initializes Rapid OS**. Scans local signals and suggests a stack/topology with confirmation.  | Creates `.cursorrules`, `.agent/rules`, `.rapid-os/` and can create optional docs with backups. Supports `--no-scan`, `--stack` and `--archetype {prototype,mvp,corporate}`. |
 | `rapid scan`                 | **Project Intelligence**. Scans the repository and builds the deterministic `ProjectModel` with traceable evidence. | Read-only by default. Supports `--verbose` (shows evidence), `--json` (pure JSON on stdout) and `--write` (persists `.rapid-os/project.json` with a backup). |
 | `rapid context`              | **Context Compiler**. Compiles selective, traceable context per task, mode, spec, harness and budget. | Read-only. Supports `--mode`, `--harness`, `--objective`, `--spec`, `--spec-revision`, `--max-chars`, `--manifest` and `--json`. |
 | `rapid spec`                 | **Spec Registry (v3)**. Manages specifications with stable identity, immutable revisions and status (`draft`, `ready`, `archived`). | Subcommands: `create`, `list`, `show`, `revise`, `status` and `export-legacy`. Persists under `.rapid-os/specs/<spec-id>/`. |

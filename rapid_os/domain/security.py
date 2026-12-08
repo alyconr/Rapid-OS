@@ -34,6 +34,7 @@ BAAS_PROVIDERS = ("supabase", "firebase")
 DOCUMENT_STACKS = frozenset({"firebase"})
 DOCUMENT_ENGINES = frozenset({"mongodb"})
 # OWASP ASVS 5.0.0 level each archetype verifies.
+# A `prototype` has none: its security.md is the floor (secrets, fake data, no production), not an ASVS level.
 ASVS_LEVELS: Mapping[str, str] = {"mvp": "L1", "corporate": "L2"}
 # The language of the CI workflow for each stack (`generic` depends on what the scanner finds).
 CI_LANGUAGE_BY_STACK: Mapping[str, str] = {
@@ -99,7 +100,8 @@ AI_SECTION_HEADING = "## Seguridad de IA"
 ASVS_LEVEL_TOKEN = "{ASVS_LEVEL}"
 
 _MARKER = re.compile(
-    r"^\s*(?:<!--\s*(?P<md>if\s+[\w-]+|endif)\s*-->|#\s*(?P<yml>if\s+[\w-]+|endif)|//\s*(?P<js>if\s+[\w-]+|endif))\s*$"
+    r"^\s*(?:<!--\s*(?P<md>if\s+(?:not\s+)?[\w-]+|endif)\s*-->|#\s*(?P<yml>if\s+(?:not\s+)?[\w-]+|endif)"
+    r"|//\s*(?P<js>if\s+(?:not\s+)?[\w-]+|endif))\s*$"
 )
 
 
@@ -124,14 +126,16 @@ def effective_ai(stack_id: "str | Iterable[str] | None", decision: bool | None) 
 
 
 def render_conditionals(text: str, active: Collection[str]) -> str:
-    """Keep the regions whose condition is in `active`; drop the marker lines."""
+    """Keep the regions whose condition is in `active` (`if not x`: not in it); drop the marker lines."""
     kept: list[str] = []
     stack: list[bool] = []
     for line in text.splitlines(keepends=True):
         marker = _MARKER.match(line.rstrip("\r\n"))
         if marker is not None:
             directive = (marker.group("md") or marker.group("yml") or marker.group("js")).split()
-            if directive[0] == "if":
+            if directive[0] == "if" and directive[1] == "not":
+                stack.append(directive[2] not in active)
+            elif directive[0] == "if":
                 stack.append(directive[1] in active)
             elif stack:
                 stack.pop()

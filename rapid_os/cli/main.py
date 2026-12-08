@@ -187,7 +187,7 @@ from rapid_os.domain.validation import (
 
 
 EXIT_TOKENS = {"0", "q", "quit", "exit", "salir", "cancelar"}
-SUPPORTED_ARCHETYPES = ("mvp", "corporate")
+SUPPORTED_ARCHETYPES = ("prototype", "mvp", "corporate")
 
 def is_exit_token(value):
     return value.strip().lower() in EXIT_TOKENS
@@ -615,7 +615,7 @@ def init_project(args):
             return
         if archetype not in SUPPORTED_ARCHETYPES:
             print_error(
-                f"Arquetipo no soportado: '{archetype}'. Usa 'mvp' o 'corporate'."
+                f"Arquetipo no soportado: '{archetype}'. Usa 'prototype', 'mvp' o 'corporate'."
             )
             return
     elif getattr(args, "yes", False):
@@ -624,8 +624,9 @@ def init_project(args):
         print("\n📊 SELECCIONA ARQUETIPO:")
         print(" 1) mvp        (Velocidad)")
         print(" 2) corporate  (Seguridad)")
-        sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--archetype {mvp,corporate}")
-        archetype = "corporate" if sel == "2" else "mvp"
+        print(" 3) prototype  (Exploración: prueba de concepto, hackathon)")
+        sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--archetype {prototype,mvp,corporate}")
+        archetype = {"2": "corporate", "3": "prototype"}.get(sel, "mvp")
 
     # 4. Agentes
     explicit_agents = getattr(args, "agents", None)
@@ -1583,9 +1584,12 @@ def _current_archetype():
         return state.archetype
     rules = PROJECT_RAPID_DIR / "standards" / "coding-rules.md"
     try:
-        return "corporate" if "CORPORATE" in rules.read_text(encoding="utf-8").upper() else "mvp"
+        text = rules.read_text(encoding="utf-8").upper()
     except (OSError, UnicodeDecodeError):
         return "mvp"
+    if "PROTOTYPE" in text:
+        return "prototype"
+    return "corporate" if "CORPORATE" in text else "mvp"
 
 
 def _extras_onboarding_note():
@@ -1705,7 +1709,7 @@ def doctor_command(args):
             security_text = security_file.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             security_text = None
-        if security_text is not None and not security_mentions_asvs(security_text):
+        if security_text is not None and not security_mentions_asvs(security_text) and _current_archetype() != "prototype":
             diagnostics.append(
                 Diagnostic(
                     WARNING,
@@ -1811,6 +1815,7 @@ def doctor_command(args):
             )
 
         diagnostics.extend(_signing_diagnostics())
+        diagnostics.extend(_client_secret_diagnostics())
 
         from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
 
@@ -5229,6 +5234,46 @@ def _story_lines(run_id, verdict, tick=True):
     return lines
 
 
+def _client_secret_diagnostics() -> list:
+    """RAPID1458: an `.env` file git tracks or would not ignore. RAPID1463: an API key a client can read."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.domain.client_secrets import CLIENT_SECRET_CODE
+    from rapid_os.orchestration.client_secrets import ENV_FILES_CODE, env_file_problems, scan_project
+
+    found = []
+    tracked, unignored = env_file_problems(CURRENT_DIR)
+    if tracked:
+        found.append(Diagnostic(
+            WARNING, ENV_FILES_CODE,
+            f"git tracks {', '.join(tracked)}: an .env file holds the project's secrets and must not be committed.",
+            CURRENT_DIR / tracked[0],
+            hint="Add `.env*` to .gitignore (keep `!.env.example`), run `git rm --cached <file>` and rotate the keys "
+            "it held: they are in the history.",
+        ))
+    if unignored:
+        found.append(Diagnostic(
+            WARNING, ENV_FILES_CODE,
+            f"{', '.join(unignored)} is not ignored by git: the next `git add .` would commit its secrets.",
+            CURRENT_DIR / unignored[0],
+            hint="Add `.env*` and `!.env.example` to .gitignore.",
+        ))
+    state, _error = read_setup_file(PROJECT_RAPID_DIR) if PROJECT_RAPID_DIR.is_dir() else (None, None)
+    stacks = {c: choice.id for c, choice in state.stacks.items()} if state is not None else {}
+    secrets = scan_project(CURRENT_DIR, stacks)
+    if secrets:
+        shown = "; ".join(item.message() for item in secrets[:5])
+        more = f" (y {len(secrets) - 5} más)" if len(secrets) > 5 else ""
+        found.append(Diagnostic(
+            WARNING, CLIENT_SECRET_CODE,
+            f"An API key a client can read: {shown}{more}. The code and the public variables of a frontend or an app "
+            "reach every user.",
+            CURRENT_DIR / secrets[0].path,
+            hint="Call that service from the backend or from a provider function, keep its key in a server-side "
+            "variable (without the public prefix), and rotate any key that was committed or deployed.",
+        ))
+    return found
+
+
 def _signing_diagnostics() -> list:
     """RAPID1455: allowed_signers changed and not committed. RAPID1453: a project that signs and cannot here."""
     from rapid_os.adapters import ssh_signing
@@ -6540,7 +6585,7 @@ def create_parser():
         "--archetype",
         type=str.lower,
         choices=list(SUPPORTED_ARCHETYPES),
-        help="Engineering archetype: mvp or corporate.",
+        help="Engineering archetype: prototype, mvp or corporate.",
     )
     init.add_argument("--topology", help="Explicit topology template name (e.g. fullstack-separated, microservices).")
     init.add_argument("--agents", help="Comma-separated agent names or numeric options (e.g. cursor,claude or 1,2).")
@@ -7169,7 +7214,7 @@ def create_parser():
         help="Record a decision: stack, topology, archetype, ai, services, data-access, agents or test-command (writes state).",
         description=(
             "Record one onboarding decision in .rapid-os/setup.json. Standards are written by 'rapid setup finish'. "
-            "Keys: stack <id> [--component frontend|backend|mobile|baas] [--decided-by person|agent], topology <id>, archetype <mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
+            "Keys: stack <id> [--component frontend|backend|mobile|baas] [--decided-by person|agent], topology <id>, archetype <prototype|mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
             "data-access <id> [--component backend] [--recommended] [--decided-by person|agent], agents <id,id>, "
             "test-command '<cmd>' ('none' for no command)."
         ),

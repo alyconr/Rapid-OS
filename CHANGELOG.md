@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- **New archetype: `prototype`, for proofs of concept, weekend prototypes and hackathons.** Choose it with `rapid setup set archetype prototype` (option 3 of `rapid init`). See the guide "Prototypes and hackathons".
+  - **A short onboarding.** Every pending document except the brief is skipped, and the brief becomes the hypothesis. The test command is optional.
+  - **A layered monolith.** The layers of the stack sit once at the root of the code, without modules (`architecture.json` carries `"layout": "layered"`).
+    - `rapid arch check` checks the direction between layers and the pure layer.
+    - Django, Rails, .NET, the Swift app and the BaaS functions keep their modular rule.
+    - A modular `architecture.json` does not change, nor does its digest.
+  - **A security floor that is never relaxed.** `security.md` keeps the baseline as practice, with no ASVS level, and starts with the floor: no secrets in the repository, no API keys in the client, fake data only, no production, pinned dependencies. `RAPID1421` does not apply to it.
+  - **A lighter CI.** Every security workflow, in a prototype, keeps the gitleaks job (it blocks) and the dependency audit with `continue-on-error: true` (it warns); the other scanners are left out. Workflows of `mvp` and `corporate` do not change.
+  - The deploy profile `rapid deploy recommend` proposes for it is `prototype`.
+  - The conditional regions of the templates accept `if not <region>`.
+- **`rapid doctor` warns about two ways of leaking a key, in every archetype.**
+  - `RAPID1458`: git tracks an `.env` file, or would not ignore one at the project root.
+  - `RAPID1463`: an API key a client can read. This is a public variable whose name says it is a secret (`NEXT_PUBLIC_OPENAI_API_KEY`), in an `.env*` file or in the frontend or mobile code, or a value shaped like an OpenAI, Anthropic, Stripe, AWS, GitHub or Slack key in that code. The message names the file, the line and the variable or the provider, never the value.
+
 ---
 
 ## [3.5.0] - 2026-12-07

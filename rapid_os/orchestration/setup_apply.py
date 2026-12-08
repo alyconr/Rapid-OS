@@ -100,6 +100,7 @@ from rapid_os.domain.setup import (
     ARCHETYPES,
     DECIDED_BY,
     COMPONENT_ORDER,
+    SETUP_DOC_ORDER,
     STACK_COMPONENTS,
     DocState,
     ResearchRecord,
@@ -309,7 +310,19 @@ def set_decision(
         archetype = value.lower()
         if archetype not in ARCHETYPES:
             raise _fail("RAPID1413", f"Unknown archetype '{value}'. Use one of: {', '.join(ARCHETYPES)}.")
-        return replace(state, archetype=archetype, finished=False), ()
+        updated = replace(state, archetype=archetype, finished=False)
+        if archetype != "prototype":
+            return updated, ()
+        # A prototype is discovered as it goes: only the brief (the hypothesis) is asked for.
+        skipped = [d for d in SETUP_DOC_ORDER if d not in PROTOTYPE_DOCS and updated.doc(d).status == "pending"]
+        for doc_id in skipped:
+            updated = _with_doc(updated, doc_id, DocState("skipped", False, ""))
+        if skipped:
+            notes.append(
+                f"prototype: {', '.join(skipped)} quedan omitidos; el brief es la hipótesis. "
+                "Puedes escribirlos cuando quieras con rapid setup doc <id> --reopen."
+            )
+        return updated, tuple(notes)
 
     if key == "services":
         try:
@@ -847,6 +860,28 @@ def _copy_template(source: Path, target: Path, label: str) -> None:
 
 
 ARCHITECTURE_TEMPLATE = "modular-monolith.md"
+# A `prototype` starts as a layered monolith; `mvp` can migrate it to the modular one.
+LAYERED_ARCHITECTURE_TEMPLATE = "layered-monolith.md"
+
+
+# The only document a `prototype` asks for: the brief, written as the hypothesis.
+PROTOTYPE_DOCS = ("brief",)
+
+
+def architecture_style(state: SetupState) -> str:
+    """`layered` for a `prototype`, `modular` otherwise."""
+    return "layered" if state.archetype == "prototype" else "modular"
+
+
+def _layout_on_disk(path: Path) -> str:
+    """The layout of the `architecture.json` on disk: `modular` unless its first rule says `layered`."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return "modular"
+    if isinstance(data, dict) and isinstance(data.get("rules"), list) and data["rules"]:
+        data = data["rules"][0]
+    return data.get("layout", "modular") if isinstance(data, dict) else "modular"
 _STACK_SECTION_HEADING = "## Estructura por stack"
 
 
@@ -1597,20 +1632,22 @@ def apply_setup(
     # Architecture: a backend starts as a modular monolith. The text goes to the agent as a
     # standard and the machine form is what `rapid arch check` and `gate.architecture` read.
     wanted = state.stacks
-    architecture = architecture_document({c: choice.id for c, choice in wanted.items()})
+    style = architecture_style(state)
+    architecture = architecture_document({c: choice.id for c, choice in wanted.items()}, style)
     architecture_warning: str | None = None
     if architecture:
         arch_md, arch_json = standards / "architecture.md", standards / "architecture.json"
         template = None
-        if stacks_changed or not arch_md.exists() or not arch_json.exists():
+        template_name = LAYERED_ARCHITECTURE_TEMPLATE if style == "layered" else ARCHITECTURE_TEMPLATE
+        if stacks_changed or not arch_md.exists() or not arch_json.exists() or _layout_on_disk(arch_json) != style:
             try:
-                template = resolve_child_path(templates_dir / "architecture", ARCHITECTURE_TEMPLATE, single_segment=True)
+                template = resolve_child_path(templates_dir / "architecture", template_name, single_segment=True)
             except ValueError as exc:
                 raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
             if not template.is_file():
                 # A templates folder without the rule (a trimmed copy): the project goes without it.
                 architecture_warning = (
-                    f"No se encontró templates/architecture/{ARCHITECTURE_TEMPLATE}: "
+                    f"No se encontró templates/architecture/{template_name}: "
                     "el proyecto queda sin regla de arquitectura."
                 )
                 template = None
@@ -1621,7 +1658,7 @@ def apply_setup(
                 raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
             safe_write_text(
                 arch_md,
-                render_architecture_markdown(body, rules_for({c: choice.id for c, choice in wanted.items()})),
+                render_architecture_markdown(body, rules_for({c: choice.id for c, choice in wanted.items()}, style)),
                 encoding="utf-8",
                 backup=True,
                 create_parents=True,

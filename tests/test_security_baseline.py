@@ -90,7 +90,7 @@ class RenderTests(unittest.TestCase):
             self.assertIn(category, text)  # the base is shared
 
     def test_no_marker_or_placeholder_is_left(self):
-        for archetype in ("mvp", "corporate"):
+        for archetype in ("prototype", "mvp", "corporate"):
             for stack in ("python-api", "python-ai", "docs-modern"):
                 text = render(archetype, stack)
                 for leftover in ("<!-- if", "<!-- endif", "{ASVS_LEVEL}", "TODO", "{{"):

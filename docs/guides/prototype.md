@@ -1,0 +1,67 @@
+---
+title: Prototypes and hackathons
+description: The prototype archetype for proofs of concept, weekend prototypes and hackathons. It brings a short onboarding, a layered monolith, a security floor that is never relaxed, and a CI that blocks only on secrets.
+---
+
+# Prototypes and hackathons
+
+The `prototype` archetype is for work whose goal is to learn: a proof of concept, a weekend prototype, a hackathon. It asks for less, lets you discover the implementation as you go, and keeps a floor of security that is never relaxed.
+
+Choose it during the onboarding (`/rapid-init`) or with:
+
+```bash
+rapid setup set archetype prototype
+```
+
+## What changes compared with `mvp`
+
+| | `prototype` | `mvp` |
+|---|---|---|
+| Onboarding documents | Only the brief, written as the hypothesis. The others are skipped. | Brief, business rules, data model, architecture and deployment |
+| Test command | Optional (`none` is fine) | Asked for |
+| Architecture | Layered monolith: the layers of the stack once, no modules | Modular monolith: modules by business capability |
+| Architecture check | `rapid arch check` warns | `gate.architecture` blocks a run |
+| Security | The baseline as practice, plus a floor that is never relaxed | OWASP ASVS 5.0.0 L1 |
+| CI | Blocks on secrets (gitleaks); the dependency audit only warns | Secrets, static analysis and dependencies |
+| Deploy profile | `prototype` (demo platforms, no production) | `mvp` |
+
+## The short onboarding
+
+With `prototype`, `rapid setup set archetype prototype` marks every document except the brief as skipped. You can write any of them later with `rapid setup doc <id> --reopen`. The brief becomes the hypothesis:
+- what you want to prove;
+- how you will know it worked;
+- what is out of scope.
+
+The test command is still proposed from the stack; answer `none` if you do not want tests yet.
+
+## The layered monolith
+
+A prototype starts with the layers of its stack once, at the root of the code, without modules. For example:
+- FastAPI: `app/api`, `app/application`, `app/domain`, `app/infrastructure`;
+- React: `src/ui`, `src/state`, `src/data-access`, `src/model`.
+
+`architecture.json` carries `"layout": "layered"`, and `architecture.md` describes the layers in the stack's own names. `rapid arch check` still checks two things:
+- the direction between layers, for example the domain does not import infrastructure;
+- that the pure layer (domain, or model in a client) imports no framework.
+
+There are no modules to cross. In a prototype the check only warns.
+
+Six stacks keep their modular rule, because their modules cannot be read as layers:
+- Django (an app per module);
+- Rails (packwerk);
+- .NET (a project per layer and module);
+- the Swift app (a target per feature);
+- the functions of Supabase and Firebase.
+
+## The security floor
+
+`security.md` of a prototype does not verify an ASVS level. It keeps the baseline as good practice, and starts with a floor that is mandatory:
+- **No secrets in the repository.** Keys go in `.env`, ignored by git, or in the platform's secret store. The CI runs gitleaks on every change. `rapid doctor` warns with `RAPID1458` when git tracks an `.env` file or would not ignore one.
+- **No API keys in the client.** No key for AI models, payments or the cloud goes in frontend or mobile code, or in a public variable (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`, `NUXT_PUBLIC_*`, `PUBLIC_*`, `REACT_APP_*`). `rapid doctor` warns with `RAPID1463`, in every archetype. The keys that are public by design are left out: Supabase's publishable or anon key, Firebase's web config, Stripe's publishable key.
+- **Fake data only.** No real personal or customer data, and no copies of production databases.
+- **No production.** The deploy profile is `prototype`: demo platforms, never production accounts, databases or stores.
+- **Pinned dependencies.** Keep a committed lockfile. The CI audits it and reports known vulnerabilities without failing.
+
+## Moving on
+
+A prototype that works can become an `mvp` with `rapid setup set archetype mvp --refresh`. This rewrites `coding-rules.md` and `security.md` and keeps copies in `.rapid-os/backups/`. The architecture rule becomes the modular monolith at the next `rapid setup finish`.

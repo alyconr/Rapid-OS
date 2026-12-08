@@ -27,11 +27,13 @@ In `corporate` projects every `rapid approve` is signed with the person's SSH ke
 
 ## Levels
 
-| | MVP | Corporate |
-|---|---|---|
-| OWASP ASVS 5.0.0 | Level L1 | Level L2 |
-| SLSA 1.2 | Pinned lockfile, dependencies, and actions | Also Build L2 (signed artifact provenance) and Source L2 |
-| CI | Secrets, static analysis, dependencies | Also SBOM and provenance |
+| | Prototype | MVP | Corporate |
+|---|---|---|---|
+| OWASP ASVS 5.0.0 | No level: a floor that is never relaxed | Level L1 | Level L2 |
+| SLSA 1.2 | Pinned lockfile | Pinned lockfile, dependencies, and actions | Also Build L2 (signed artifact provenance) and Source L2 |
+| CI | Blocks on secrets; the dependency audit only warns | Secrets, static analysis, dependencies | Also SBOM and provenance |
+
+The floor of a prototype: no secrets in the repository, no API keys in the client, fake data only, no production, pinned dependencies. See [Prototypes and hackathons](../guides/prototype.md).
 
 MVP speed never lowers the baseline: MVP `coding-rules.md` says "Speed never lowers the security baseline or modular architecture" and no longer permits loose typing with `any`.
 
