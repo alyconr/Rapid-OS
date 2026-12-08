@@ -2046,6 +2046,7 @@ def doctor_command(args):
         diagnostics.extend(_signing_diagnostics())
         diagnostics.extend(_client_secret_diagnostics())
         diagnostics.extend(_layered_mvp_diagnostics())
+        diagnostics.extend(_expired_timebox_diagnostics())
 
         from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
 
@@ -5587,6 +5588,31 @@ def _client_secret_diagnostics() -> list:
             "variable (without the public prefix), and rotate any key that was committed or deployed.",
         ))
     return found
+
+
+def _expired_timebox_diagnostics() -> list:
+    """RAPID1464 (INFO): the active exploration session is past its timebox. It warns, never stops."""
+    from datetime import datetime, timezone
+
+    from rapid_os.domain.explore import EXPIRED_TIMEBOX_CODE, ExploreError, remaining
+    from rapid_os.orchestration.explore import active_session, sessions_dir
+
+    if not sessions_dir(PROJECT_RAPID_DIR).is_dir():
+        return []
+    try:
+        session = active_session(PROJECT_RAPID_DIR)
+    except ExploreError:
+        return []  # an unreadable session is reported by `rapid explore status` (RAPID1460)
+    left = remaining(session, datetime.now(timezone.utc)) if session is not None else None
+    if left is None or left.total_seconds() > 0:
+        return []
+    return [Diagnostic(
+        INFO, EXPIRED_TIMEBOX_CODE,
+        f"The timebox of exploration session {session.id} ended at {session.deadline}: {session.hypothesis}",
+        sessions_dir(PROJECT_RAPID_DIR) / f"{session.id}.json",
+        hint="Summarize it with rapid prototype summary (DEMO.md), extend it with rapid explore extend <duration>, "
+        "or close it with rapid explore end --outcome validated|refuted|open --conclusion \"...\".",
+    )]
 
 
 def _layered_mvp_diagnostics() -> list:

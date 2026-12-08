@@ -67,7 +67,7 @@ The agent opens a session with `rapid explore start "<hypothesis>" --timebox 48h
 - a new violation of the layers;
 - an API key in the client.
 
-None of them blocks. With hooks installed, the stop hook reminds the agent once per turn to note what it changed. When the timebox ends nothing stops: the agent proposes to close or to extend (`rapid explore extend 4h`). The session ends with an answer:
+None of them blocks. With hooks installed, the stop hook reminds the agent once per turn to note what it changed. When the timebox ends nothing stops: the agent proposes to close or to extend (`rapid explore extend 4h`), and `rapid doctor` mentions it (`RAPID1464`). The session ends with an answer:
 
 ```bash
 rapid explore end --outcome validated --conclusion "It works for 80% of the emails; the rest need a person"

@@ -67,7 +67,7 @@ El agente abre una sesión con `rapid explore start "<hipótesis>" --timebox 48h
 - una violación nueva de las capas;
 - una clave de API en el cliente.
 
-Nada de eso bloquea. Con los hooks instalados, el hook de stop le recuerda al agente una vez por turno que anote lo que cambió. Cuando vence el timebox no se corta nada: el agente propone cerrar o ampliar (`rapid explore extend 4h`). La sesión termina con una respuesta:
+Nada de eso bloquea. Con los hooks instalados, el hook de stop le recuerda al agente una vez por turno que anote lo que cambió. Cuando vence el timebox no se corta nada: el agente propone cerrar o ampliar (`rapid explore extend 4h`), y `rapid doctor` lo menciona (`RAPID1464`). La sesión termina con una respuesta:
 
 ```bash
 rapid explore end --outcome validated --conclusion "Funciona para el 80% de los correos; el resto necesita a una persona"

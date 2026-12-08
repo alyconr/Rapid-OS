@@ -274,6 +274,36 @@ class ExploreCliTests(unittest.TestCase):
         self.assertEqual(ended.returncode, 0, ended.stderr)
         self.assertIn("Hipótesis sin resolver", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
 
+    def _doctor(self):
+        result = self._rapid("doctor", "--json")
+        return {d["code"]: d for d in json.loads(result.stdout)["diagnostics"]}
+
+    def test_doctor_tells_an_expired_timebox_and_never_fails_for_it(self):
+        """3.6.1: `rapid next` and `rapid status` showed an expired timebox, `rapid doctor` did not."""
+        self._archetype("prototype")
+        self.assertNotIn("RAPID1464", self._doctor())  # no session
+        self._rapid("explore", "start", "¿X con Y?", "--timebox", "2h")
+        self.assertNotIn("RAPID1464", self._doctor())  # still running
+
+        path = self.project / ".rapid-os" / "explore" / "E001.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["deadline"] = "2020-01-01T00:00:00Z"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        found = self._doctor()["RAPID1464"]
+        self.assertEqual(found["level"], "info")
+        for needle in ("E001", "¿X con Y?", "2020-01-01T00:00:00Z"):
+            self.assertIn(needle, found["message"])
+        for needle in ("rapid prototype summary", "rapid explore extend", "rapid explore end --outcome"):
+            self.assertIn(needle, found["hint"])
+
+        self._rapid("explore", "end", "--outcome", "open")
+        self.assertNotIn("RAPID1464", self._doctor())  # a closed session is not reported
+
+    def test_a_session_without_timebox_is_never_expired(self):
+        self._archetype("prototype")
+        self._rapid("explore", "start", "¿X con Y?")
+        self.assertNotIn("RAPID1464", self._doctor())
+
     def test_explore_is_refused_outside_a_prototype(self):
         self._archetype("mvp")
         result = self._rapid("explore", "start", "h")
