@@ -137,7 +137,7 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         self.assertEqual(detect_scope_duplicates(self.home, self.root, ["claude"], TEMPLATES), [])
         code, _out, err = self.run_text("shortcuts", "install", "--harness", "claude")
         self.assertEqual(code, 0)
-        self.assertIn("RAPID1321 claude: 10 shortcut(s)", err)
+        self.assertIn("RAPID1321 claude: 11 shortcut(s)", err)
         self.assertIn("rapid shortcuts remove --global --harness claude", err)
         found = detect_scope_duplicates(self.home, self.root, ["claude"], TEMPLATES)
         self.assertEqual([d.harness for d in found], ["claude"])
