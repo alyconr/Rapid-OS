@@ -1331,8 +1331,66 @@ def validate_command(args):
     )
     from rapid_os.orchestration.session import validate_session
     session_report = validate_session(PROJECT_RAPID_DIR, CURRENT_DIR)
-    report = report.merge(session_report)
+    report = report.merge(session_report, _journal_report())
     sys.exit(render_validation_report(report, args.json, args.strict))
+
+
+def _journal_report():
+    """RAPID1459: the journal of `rapid note` has an entry that cannot be read or does not chain."""
+    from rapid_os.domain.journal import JOURNAL_CHAIN_CODE, JournalError
+    from rapid_os.orchestration.journal import entries_path, verified_entries
+
+    try:
+        verified_entries(PROJECT_RAPID_DIR)
+    except JournalError as exc:
+        return ValidationReport((
+            Diagnostic(
+                ERROR, JOURNAL_CHAIN_CODE,
+                f"The journal does not hold: {exc}. A note was changed, removed or inserted by hand.",
+                entries_path(PROJECT_RAPID_DIR),
+                hint="Restore .rapid-os/journal/entries.jsonl from git (`git checkout -- .rapid-os/journal/`). "
+                "Notes are added only with `rapid note`.",
+            ),
+        ))
+    return ValidationReport(())
+
+
+def note_command(args):
+    """`rapid note <kind> "<text>"` and `rapid note list`."""
+    from rapid_os.domain.journal import JournalError, JournalSummary
+    from rapid_os.orchestration.journal import add_note, verified_entries
+
+    as_json = getattr(args, "json", False)
+    try:
+        if args.kind == "list":
+            entries = verified_entries(PROJECT_RAPID_DIR)
+            if args.filter_kind:
+                entries = [e for e in entries if e.kind == args.filter_kind]
+            if args.session:
+                entries = [e for e in entries if e.session_id == args.session]
+            if as_json:
+                print(json.dumps(JournalSummary(tuple(entries)).to_dict(), ensure_ascii=False, indent=2))
+                return 0
+            if not entries:
+                print("No notes yet. Add one with: rapid note <decision|learning|dead-end|debt|question> \"...\"")
+            for entry in entries:
+                files = f"  [{', '.join(entry.files)}]" if entry.files else ""
+                print(f"{entry.id}  {entry.kind:<9} {entry.created_at}  {entry.author}: {entry.text}{files}")
+            return 0
+        if not PROJECT_RAPID_DIR.is_dir():
+            print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
+            sys.exit(1)
+        entry = add_note(
+            CURRENT_DIR, PROJECT_RAPID_DIR, kind=args.kind, text=args.text or "", files=args.file or (),
+        )
+    except JournalError as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        sys.exit(1)
+    if as_json:
+        print(json.dumps(entry.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print_success(f"{entry.id} {entry.kind}: {entry.text}")
+    return 0
 
 
 def _agent_shortcuts_or_hooks_installed():
@@ -1915,6 +1973,7 @@ def doctor_command(args):
             validate_capability_lock(PROJECT_RAPID_DIR, CURRENT_DIR),
             validate_evidence_registry(PROJECT_RAPID_DIR, CURRENT_DIR),
             validate_eval_registry(PROJECT_RAPID_DIR, CURRENT_DIR),
+            _journal_report(),
         )
     else:
         report = report.extend(
@@ -7184,6 +7243,27 @@ def create_parser():
     attach_p.add_argument("--label", required=True, help="Short description of what the artifact shows.")
     attach_p.add_argument("--task", dest="task", help="Task identifier the artifact backs (default: the only in_progress task).")
 
+    # rapid note
+    note_p = subparsers.add_parser(
+        "note",
+        help="Add a note to the project journal (decision, learning, dead-end, debt, question) or list them (writes state).",
+        description=(
+            "Append a note to .rapid-os/journal/entries.jsonl (chained, RAPID1459) and rewrite JOURNAL.md, or list "
+            "the notes with `rapid note list`. Each note records the time, the HEAD commit, the files changed since "
+            "the previous note and who wrote it (the agent's harness or `person`)."
+        ),
+    )
+    note_p.add_argument(
+        "kind", choices=["decision", "learning", "dead-end", "debt", "question", "list"],
+        help="The kind of note, or `list`.",
+    )
+    note_p.add_argument("text", nargs="?", help="The note: one or two sentences.")
+    note_p.add_argument("--file", action="append", help="A file the note is about (repeatable); the changed files are added on their own.")
+    note_p.add_argument("--kind", dest="filter_kind", choices=["decision", "learning", "dead-end", "debt", "question"],
+                        help="With list: only this kind.")
+    note_p.add_argument("--session", help="With list: only the notes of this exploration session.")
+    note_p.add_argument("--json", action="store_true", help="Emit JSON output.")
+
     # rapid abort
     abort_p = subparsers.add_parser(
         "abort",
@@ -7516,7 +7596,7 @@ def create_parser():
 # installation (RAPID_HOME), not a project, and they would write state into the installed checkout.
 STATE_WRITING_COMMANDS = frozenset({
     "init", "start", "finish", "approve", "abort", "attach", "check", "task", "evidence", "spec", "run",
-    "eval", "scope", "refine", "vision", "skill", "setup",
+    "eval", "scope", "refine", "vision", "skill", "setup", "note",
 })
 SETUP_READ_ONLY = frozenset({"next", "show"})
 NOT_A_PROJECT_MESSAGE = (
@@ -7584,6 +7664,8 @@ def _dispatch(parser, args):
         abort_command(args)
     elif args.command == "attach":
         attach_command(args)
+    elif args.command == "note":
+        note_command(args)
     elif args.command == "hook":
         hook_command(args)
     elif args.command == "shortcuts":

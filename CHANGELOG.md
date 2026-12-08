@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`rapid doctor` warns about two ways of leaking a key, in every archetype.**
   - `RAPID1458`: git tracks an `.env` file, or would not ignore one at the project root.
   - `RAPID1463`: an API key a client can read. This is a public variable whose name says it is a secret (`NEXT_PUBLIC_OPENAI_API_KEY`), in an `.env*` file or in the frontend or mobile code, or a value shaped like an OpenAI, Anthropic, Stripe, AWS, GitHub or Slack key in that code. The message names the file, the line and the variable or the provider, never the value.
+- **New command: `rapid note`, a journal of what you decide and learn.** It works in every archetype, and the agent may run it.
+  - `rapid note <decision|learning|dead-end|debt|question> "<text>" [--file <path>]` appends a note to `.rapid-os/journal/entries.jsonl`. It records the time, the commit, the author (the harness or `person`) and the files changed since the previous note.
+  - `JOURNAL.md`, at the project root, is rewritten after every note, by session and by kind.
+  - `rapid note list [--kind] [--session] [--json]` shows the notes.
+  - The notes are chained by digest. `RAPID1459` (ERROR, in `rapid validate`, `rapid doctor` and `rapid note`) reports an entry changed, removed or inserted by hand, and `rapid note` does not extend a broken journal.
 
 ---
 

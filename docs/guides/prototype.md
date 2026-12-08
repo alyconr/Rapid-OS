@@ -53,6 +53,20 @@ Six stacks keep their modular rule, because their modules cannot be read as laye
 - the Swift app (a target per feature);
 - the functions of Supabase and Firebase.
 
+## The journal
+
+A prototype leaves a conclusion, not only code. While it builds, the agent records each step with `rapid note`, in one sentence:
+
+```bash
+rapid note decision "SQLite instead of Postgres: one file, enough for the demo"
+rapid note learning "The provider's API answers in 2 s; we need a cache"
+rapid note dead-end "WebSockets through the free plan's proxy: connections drop"
+rapid note debt "No input validation in /upload"
+rapid note question "Will the provider's free tier hold 50 users?"
+```
+
+Each note keeps the time, the commit, who wrote it and the files changed since the previous note. `JOURNAL.md`, at the project root, gathers them by kind; commit it with the code. The notes are chained: one changed, removed or inserted by hand is reported by `rapid doctor` and `rapid validate` with `RAPID1459`. `rapid note list` shows them, and `rapid note` works in `mvp` and `corporate` too.
+
 ## The security floor
 
 `security.md` of a prototype does not verify an ASVS level. It keeps the baseline as good practice, and starts with a floor that is mandatory:

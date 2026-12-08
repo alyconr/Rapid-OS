@@ -53,6 +53,20 @@ Seis stacks mantienen su regla modular, porque sus módulos no se pueden leer co
 - la app de Swift (un target por funcionalidad);
 - las funciones de Supabase y Firebase.
 
+## El diario
+
+Un prototipo deja una conclusión, no solo código. Mientras construye, el agente registra cada paso con `rapid note`, en una frase:
+
+```bash
+rapid note decision "SQLite en vez de Postgres: un archivo, basta para la demo"
+rapid note learning "La API del proveedor responde en 2 s; hace falta una caché"
+rapid note dead-end "WebSockets por el proxy del plan gratuito: las conexiones se cortan"
+rapid note debt "Sin validación de entrada en /upload"
+rapid note question "¿Aguanta el plan gratuito del proveedor 50 usuarios?"
+```
+
+Cada nota guarda la hora, el commit, quién la escribió y los archivos cambiados desde la nota anterior. `JOURNAL.md`, en la raíz del proyecto, las reúne por tipo; súbelo con el código. Las notas están encadenadas: si una se cambia, se quita o se inserta a mano, `rapid doctor` y `rapid validate` lo reportan con `RAPID1459`. `rapid note list` las muestra, y `rapid note` funciona también en `mvp` y `corporate`.
+
 ## El piso de seguridad
 
 El `security.md` de un prototipo no verifica un nivel de ASVS. Mantiene la base como buena práctica y empieza con un piso obligatorio:
