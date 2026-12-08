@@ -802,6 +802,7 @@ rapid eval show --run booking-idempotency-r1-run-001 --revision 1 --json
   - `RAPID1206` (`ERROR`): Invalid `EvidenceKind` or payload (`InvalidEvidencePayloadError`).
   - `RAPID1207` (`ERROR`): Invalid task, gate, or capability reference (`InvalidEvidenceReferenceError`).
   - `RAPID1208` (`ERROR`): Evidence sequence gap or duplicate identity (`EvidenceSequenceGapError`, including any missing historical record even if its `artifacts/E00K/` directory exists).
+  - `RAPID1452` (`ERROR`): In a run of ruleset 4, a record does not chain to the one before it (`EvidenceChainError`): its `previous_digest` is not the `content_digest` of the previous record.
   - `RAPID1209` (`WARNING`): Trailing crash-orphan evidence artifact directory (`artifacts/E00N` without `records/E00N.json` at `max_record_ordinal + 1`; safely blocks `rapid evidence add`).
   - `RAPID1210` (`ERROR`): Evidence not found (`EvidenceNotFoundError`).
   - `RAPID1211` (`ERROR`): Append-only evidence overwrite violation (`EvidenceOverwriteError`).

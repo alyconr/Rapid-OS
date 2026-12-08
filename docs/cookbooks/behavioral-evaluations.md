@@ -129,9 +129,9 @@ Starting with Rapid OS v3.2, the evaluation engine supports multiple rule versio
 | **Expected Failures (`expectation: "fail"`)** | Evaluated as regular failures | Supported for defect reproduction verification (TDD/Bugfix); the evaluator produces `reproduction.<task-id>` assertions |
 | **CLI `--ruleset`** | `--ruleset 1` | `--ruleset 2` (default for runs created before ruleset 3) |
 
-### Ruleset v3 (default for new runs)
+### Ruleset v3
 
-Every run created by Rapid OS 3.2 records `ruleset_version: 3` in its contract and is evaluated with it; a run whose contract has no `ruleset_version` was created by an earlier release and keeps ruleset 2. Ruleset 3 changes three rules:
+Every run created by Rapid OS 3.2 to 3.4 records `ruleset_version: 3` in its contract and is evaluated with it; a run whose contract has no `ruleset_version` was created by an earlier release and keeps ruleset 2. Ruleset 3 changes three rules:
 
 | Rule | Ruleset v2 | Ruleset v3 |
 | :--- | :--- | :--- |
@@ -140,6 +140,10 @@ Every run created by Rapid OS 3.2 records `ruleset_version: 3` in its contract a
 | **Fail closed** | A test evidence without `tree` is not judged | `rapid next`, `rapid approve` and `rapid finish` treat it as unverified code (`RAPID1434`); `rapid finish` also refuses code changed after the approval (`RAPID1433`) and a test command other than the baseline's unless the person accepts it (`RAPID1435`) |
 
 `rapid eval run --ruleset 3` evaluates any run with it.
+
+### Ruleset v4 (default for new runs)
+
+Every run created by Rapid OS 3.5 records `ruleset_version: 4`. Its behavioral rules are those of ruleset 3, so what these docs say of ruleset 3 also holds for 4. It adds the chain of evidence: each record carries the `content_digest` of the one before it, and a record that does not chain stops the run (`RAPID1452`, see [Evidence](evidence-engine.md)). Runs created before keep their ruleset and have no chain.
 
 > [!IMPORTANT]
 > Reports saved with `--write` record their `ruleset_version`. When running `rapid eval show` or `rapid validate`, the semantic replay uses exactly the version declared in the report to guarantee immutable historical reproducibility.

@@ -347,3 +347,7 @@ This command verifies:
 - **State and Contract Binding**: The `contract_digest` and `state_digest` digests of each piece of evidence match exactly the run's contract and active state.
 - **Artifact Integrity**: Each file in the artifacts folder matches, byte for byte and by SHA-256 hash, its declaration in the JSON record.
 - **Set Hash (`evidence_set_digest`)**: Computes the global canonical digest of the ordered set of evidence, which is an input to the behavioral evaluation with `rapid eval run`.
+- **Chain (runs of ruleset 4)**: Each record carries `previous_digest`, the `content_digest` of the record before it; `E001` carries none. A record rewritten with a correct digest of its own no longer matches the `previous_digest` of the next one, and a record written by hand does not chain either (`RAPID1452`, with the first record that breaks). Runs created before ruleset 4 have no chain and are read as before; their records and their `evidence_set_digest` do not change.
+
+> [!NOTE]
+> The chain makes a change to one record visible; it does not stop someone who can write `.rapid-os/` from rewriting every record after it too. The approval signed with the person's SSH key (Rapid OS 3.5) binds the chain to what the person approved.

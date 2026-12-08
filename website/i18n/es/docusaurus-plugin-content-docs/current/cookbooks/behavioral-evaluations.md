@@ -129,7 +129,7 @@ A partir de Rapid OS v3.2, el motor de evaluación soporta múltiples versiones 
 | **Fallas Esperadas (`expectation: "fail"`)** | Evaluadas como fallas regulares | Soportadas para verificación de reproducción de defectos (TDD/Bugfix); el evaluador produce aserciones `reproduction.<task-id>` |
 | **CLI `--ruleset`** | `--ruleset 1` | `--ruleset 2` (por defecto en los runs creados antes del ruleset 3) |
 
-### Ruleset v3 (por defecto en los runs nuevos)
+### Ruleset v3
 
 Todo run creado con Rapid OS 3.2 registra `ruleset_version: 3` en su contrato y se evalúa con él; un run cuyo contrato no tiene `ruleset_version` se creó con una versión anterior y conserva el ruleset 2. El ruleset 3 cambia tres reglas:
 
@@ -140,6 +140,10 @@ Todo run creado con Rapid OS 3.2 registra `ruleset_version: 3` en su contrato y 
 | **Fallar cerrado** | Una evidencia de tests sin `tree` no se juzga | `rapid next`, `rapid approve` y `rapid finish` la tratan como código no verificado (`RAPID1434`); `rapid finish` además rechaza el código que cambió después de la aprobación (`RAPID1433`) y un comando de tests distinto al de la baseline salvo que la persona lo acepte (`RAPID1435`) |
 
 `rapid eval run --ruleset 3` evalúa cualquier run con él.
+
+### Ruleset v4 (por defecto en los runs nuevos)
+
+Cada run creado por Rapid OS 3.5 registra `ruleset_version: 4`. Sus reglas de comportamiento son las del ruleset 3, así que lo que esta documentación dice del ruleset 3 vale también para el 4. Añade la cadena de evidencia: cada registro lleva el `content_digest` del anterior, y un registro que no encadena detiene el run (`RAPID1452`, ver [Evidencia](evidence-engine.md)). Los runs creados antes conservan su ruleset y no tienen cadena.
 
 > [!IMPORTANT]
 > Los reportes guardados con `--write` registran su `ruleset_version`. Al ejecutar `rapid eval show` o `rapid validate`, el replay semántico utiliza exactamente la versión declarada en el reporte para garantizar reproducibilidad histórica inmutable.

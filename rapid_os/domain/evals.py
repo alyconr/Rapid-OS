@@ -39,8 +39,11 @@ from rapid_os.domain.policy import sha256_canonical_json
 
 
 EVALUATION_REPORT_SCHEMA_VERSION = 1
-SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3)
-BEHAVIORAL_RULESET_VERSION = 3
+SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4)
+BEHAVIORAL_RULESET_VERSION = 4
+# From ruleset 4 each evidence record carries the digest of the one before it (RAPID1452 when the chain breaks).
+# Its behavioral rules are those of ruleset 3.
+CHAINED_EVIDENCE_RULESET_VERSION = 4
 # The ruleset of a run whose contract does not record one (created before ruleset 3).
 LEGACY_RULESET_VERSION = 2
 
@@ -379,6 +382,7 @@ BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
     1: DEFAULT_BEHAVIORAL_RULESET_V1,
     2: DEFAULT_BEHAVIORAL_RULESET_V2,
     3: DEFAULT_BEHAVIORAL_RULESET_V3,
+    4: DEFAULT_BEHAVIORAL_RULESET_V3,
 }
 
 DEFAULT_BEHAVIORAL_RULESET: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3
@@ -398,6 +402,11 @@ def contract_ruleset_version(contract: object) -> int:
     """The ruleset a run is evaluated with: the one its contract records, or 2 for older runs."""
     recorded = getattr(contract, "ruleset_version", None)
     return recorded if recorded in SUPPORTED_RULESET_VERSIONS else LEGACY_RULESET_VERSION
+
+
+def evidence_chain_required(contract: object) -> bool:
+    """Whether the run's evidence records must chain (ruleset 4 and later); older runs are read as before."""
+    return contract_ruleset_version(contract) >= CHAINED_EVIDENCE_RULESET_VERSION
 
 
 def test_evidence_ineligibility(evidence: RunEvidence) -> str | None:
@@ -452,7 +461,11 @@ DEFAULT_BEHAVIORAL_RULESET_V3_DIGEST = compute_ruleset_digest(
     DEFAULT_BEHAVIORAL_RULESET_V3,
     version=3,
 )
-DEFAULT_BEHAVIORAL_RULESET_DIGEST = DEFAULT_BEHAVIORAL_RULESET_V3_DIGEST
+DEFAULT_BEHAVIORAL_RULESET_V4_DIGEST = compute_ruleset_digest(
+    DEFAULT_BEHAVIORAL_RULESET_V3,
+    version=4,
+)
+DEFAULT_BEHAVIORAL_RULESET_DIGEST = DEFAULT_BEHAVIORAL_RULESET_V4_DIGEST
 
 
 class EvalAssertionStatus(str, Enum):
