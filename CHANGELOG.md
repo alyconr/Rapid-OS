@@ -8,6 +8,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.6.0] - 2026-12-08
+
+Minor release (git tag `v3.6.0`, version `3.6.0`). The installers, the README and the installation docs now point to `v3.6.0`. This is what 3.6 brings:
+
+- **A third archetype, `prototype`, for proofs of concept, weekend prototypes and hackathons.** It has a short onboarding, a layered monolith and a security floor that is never relaxed, and its CI blocks only on secrets.
+- **A free exploration session instead of governed runs.** `rapid explore` works around one hypothesis and an optional timebox, and it warns without blocking.
+- **A journal of decisions and learnings.** `rapid note` works in every archetype, with notes chained by digest (`RAPID1459`).
+- **What a prototype leaves behind.** `rapid prototype summary` writes `DEMO.md`. `rapid prototype graduate`, run by the person, moves the prototype to `mvp` with its layers, the documents asked for again and a `GRADUATION.md`.
+- **Two warnings about leaked keys in every archetype:** an `.env` file in git (`RAPID1458`) and an API key a client can read (`RAPID1463`).
+
+### Upgrading from 3.5.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.6.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get `/rapid-explore` and the updated `/rapid-next` and `/rapid-init`.
+- Nothing else is required. `mvp` and `corporate` projects do not change: their `architecture.json`, CI workflows and `security.md` are the same, and a `setup.json` from 3.5 loads as it is.
+- `rapid doctor` may now warn with `RAPID1458` or `RAPID1463` in an existing project. Follow its hint, and rotate a key that was committed or deployed.
+- See [Upgrade](docs/installation/upgrade.md), section 10.
+
+### Known issues
+- The known issues of 3.5.0 still apply.
+- OpenCode has no stop hook, so it shows no reminder to write notes during an exploration session.
+- The journal is not signed. Its chain shows a note changed, removed or inserted by hand, but someone who can write `.rapid-os/` can rewrite the whole journal.
+- "Changes without a note" is a heuristic: a file changed in git and modified after the last note of the session. A file changed in the same second as the note can go unnoticed.
+- During exploration, the layer check does not run the delegated checks (Rails packwerk, .NET projects); `gate.architecture` runs them after graduation.
+- An agent can still move a prototype to `mvp` with `rapid setup set archetype mvp`. That path keeps the layers but writes no `GRADUATION.md`; the recommended path is `rapid prototype graduate`, which only the person can run.
+- `rapid doctor` does not mention an expired timebox; `rapid next`, `rapid status` and `rapid explore status` do.
+
+### Added
+
 - **New archetype: `prototype`, for proofs of concept, weekend prototypes and hackathons.** Choose it with `rapid setup set archetype prototype` (option 3 of `rapid init`). See the guide "Prototypes and hackathons".
   - **A short onboarding.** Every pending document except the brief is skipped, and the brief becomes the hypothesis. The test command is optional.
   - **A layered monolith.** The layers of the stack sit once at the root of the code, without modules (`architecture.json` carries `"layout": "layered"`).

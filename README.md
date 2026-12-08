@@ -165,9 +165,10 @@ Rapid OS `v3.1.0` is complete and preserves full backward compatibility with all
 | Porcelain layer (v3.1) | Complete | `rapid start`, `next`, `check`, `task`, `attach`, `finish`, `approve`, `status` and `abort` drive a governed run on top of the plumbing; a pure Conductor asks the `BehavioralEvaluator` what is missing; `.rapid-os/session.json` remembers the active run. |
 | Behavioral ruleset v2 (v3.1) | Complete | `rapid check --expect fail` (`expectation: "fail"` produces a `reproduction.<task>` assertion) and `harness:*` producers can no longer close human gates; `--ruleset 1` remains available and v1 reports stay valid. |
 | Engineering modes (v3.1) | Complete | Playbooks for `feature`, `bugfix`, `refactor`, `hardening` (isolated worktree with `rapid start --worktree`) and `research` (`rapid attach`). |
-| Shortcuts (v3.1) | Complete | `rapid shortcuts install\|list\|remove` and `rapid init --shortcuts` generate ten shortcuts (`/rapid-init` plus one per mode, including `/rapid-deploy`, and three helpers) for Claude Code, Codex, Antigravity, Cursor, VS Code, OpenCode and Pi; `RAPID1321` warns about overlapping folders. |
+| Shortcuts (v3.1) | Complete | `rapid shortcuts install\|list\|remove` and `rapid init --shortcuts` generate eleven shortcuts (`/rapid-init` plus one per mode, including `/rapid-deploy`, `/rapid-explore` for prototypes, and three helpers) for Claude Code, Codex, Antigravity, Cursor, VS Code, OpenCode and Pi; `RAPID1321` warns about overlapping folders. |
 | Claude Code hooks (v3.1) | Complete | `rapid hook stop\|pre-tool` installed with `--hooks`: keep the agent working until a person is needed and deny reserved commands and edits inside `.rapid-os/`. |
 | Signed approvals (v3.5) | Complete | `rapid signing setup` adds your SSH key to `.rapid-os/allowed_signers`; `rapid approve` signs each decision and `rapid finish` verifies it (`RAPID1453`–`RAPID1455`). Required in `corporate`, optional in `mvp`. |
+| Prototype archetype (v3.6) | Complete | `prototype` for proofs of concept and hackathons: a short onboarding, a layered monolith, a security floor, `rapid explore` sessions with a timebox, the `rapid note` journal, `rapid prototype summary` (`DEMO.md`) and `rapid prototype graduate` to `mvp`. |
 | Hardened human approval (v3.1) | Complete | `rapid approve` requires a TTY, refuses agent sessions and Claude Code ancestors (`RAPID1310`), and supports `--waive` / `--reject`. Best-effort: see the known limits in the release notes. |
 | MCP abstraction | Complete | Structured MCP model with editor-specific rendering and package metadata. |
 | Testing and CI hardening | Complete | GitHub Actions: fast suite on pull requests; full `unittest` suite on Python 3.10, 3.11, 3.12 & 3.13 after merge, CLI smoke checks, `python -m build` artifact checks, and clean wheel + sdist installation tests. |
@@ -285,27 +286,27 @@ Make sure you have the following installed:
 
 ### Install <a name="install"></a>
 
-#### Stable Release (`v3.5.0`)
+#### Stable Release (`v3.6.0`)
 
 Use the installers pinned to that reproducible release:
 
-- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.5.0`**:
+- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.6.0`**:
   ```bash
-  git clone --branch v3.5.0 https://github.com/alyconr/Rapid-OS.git
+  git clone --branch v3.6.0 https://github.com/alyconr/Rapid-OS.git
   cd Rapid-OS
   python -m pip install .
   rapid --version
   ```
-- **Option B: Linux, macOS or WSL (Stable `v3.5.0`)**:
+- **Option B: Linux, macOS or WSL (Stable `v3.6.0`)**:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.sh | bash
   ```
-- **Option C: Windows PowerShell (Stable `v3.5.0`)**:
+- **Option C: Windows PowerShell (Stable `v3.6.0`)**:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.ps1 | iex
   ```
 
-Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.5.0`).
+Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.6.0`).
 
 If you choose agents for the shortcuts, the installers then offer, each with `[s/N]` and never by default, two third-party extras: the **ponytail** skill and the **CodeGraph** MCP (`rapid extras install`). See [Third-party extras](https://alyconr.github.io/Rapid-OS/guides/extras).
 
@@ -324,25 +325,25 @@ python -m pip install -e .
 
 ### Update <a name="update"></a>
 
-#### Update to the stable version `v3.5.0`
+#### Update to the stable version `v3.6.0`
 
-- **Windows PowerShell (Stable `v3.5.0`)**:
+- **Windows PowerShell (Stable `v3.6.0`)**:
   ```powershell
   git -C "$HOME\.rapid-os" fetch --tags --force origin
-  git -C "$HOME\.rapid-os" checkout --detach v3.5.0
+  git -C "$HOME\.rapid-os" checkout --detach v3.6.0
   ```
   Or by running the stable installer:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.ps1 | iex
   ```
-- **Linux, macOS or WSL (Stable `v3.5.0`)**:
+- **Linux, macOS or WSL (Stable `v3.6.0`)**:
   ```bash
   git -C "$HOME/.rapid-os" fetch --tags --force origin
-  git -C "$HOME/.rapid-os" checkout --detach v3.5.0
+  git -C "$HOME/.rapid-os" checkout --detach v3.6.0
   ```
   Or by running the stable installer:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.sh | bash
   ```
 
 #### Update a development environment (`latest development version` on `main`)
