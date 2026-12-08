@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **The documentation portal deploys when a release is published.** `docs-deploy.yml` now also listens to `release: published` (prereleases excluded). Because the `github-pages` environment only accepts `main`, the release run dispatches the same workflow on `main`, which builds, deploys and runs the smoke tests. Running it by hand with `workflow_dispatch` still works.
+
 ---
 
 ## [3.6.0] - 2026-12-08

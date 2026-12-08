@@ -833,17 +833,21 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("guides/shortcuts.md", text)
         self.assertIn("diagnostics.md", text)
 
-    def test_docs_deploy_is_documented_as_manual_and_mandatory_after_the_tag(self):
+    def test_docs_deploy_is_documented_as_published_by_the_release(self):
         workflow = (ROOT / ".github" / "workflows" / "docs-deploy.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("release:\n    types: [published]", workflow)
         self.assertNotIn("push:", workflow)
         deployment = (DOCS / "operations" / "documentation-deployment.md").read_text(encoding="utf-8")
-        self.assertIn("`workflow_dispatch` only (manual)", deployment)
+        self.assertIn("published release or `workflow_dispatch`", deployment)
+        self.assertNotIn("`workflow_dispatch` only (manual)", deployment)
         self.assertNotIn("workflow_dispatch` or push to `main`", deployment)
-        self.assertIn("mandatory step", deployment)
         checklist = (DOCS / "release-checklist.md").read_text(encoding="utf-8")
         self.assertIn("docs-deploy.yml", checklist)
-        self.assertIn("mandatory after the tag", checklist)
+        self.assertIn("published automatically when the release is published", checklist)
+        es = (ROOT / "website" / "i18n" / "es" / "docusaurus-plugin-content-docs" / "current"
+              / "operations" / "documentation-deployment.md").read_text(encoding="utf-8")
+        self.assertIn("release publicada o `workflow_dispatch`", es)
 
     def test_quickstart_leads_with_shortcuts_and_keeps_the_advanced_path(self):
         for relative in ("index.md", "getting-started/first-project.md"):

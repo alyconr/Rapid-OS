@@ -19,9 +19,11 @@ Este runbook describe el procedimiento formal, seguro y determinista para public
 | Componente | Workflow | Evento | Permisos |
 | :--- | :--- | :--- | :--- |
 | **Validación CI** | `.github/workflows/docs.yml` | Pull Request y Push a `main` | `contents: read` |
-| **Publicación** | `.github/workflows/docs-deploy.yml` | Solo `workflow_dispatch` (manual) | `contents: read`, `pages: write`, `id-token: write` |
+| **Publicación** | `.github/workflows/docs-deploy.yml` | release publicada o `workflow_dispatch` | `contents: read`, `pages: write`, `id-token: write` (la ejecución de la release solo necesita `actions: write`) |
 
-> **La publicación nunca es automática.** `docs-deploy.yml` se lanza **a mano** desde Actions; un merge a `main` no publica el portal. Tras etiquetar una release, ejecutarlo es un **paso obligatorio**: sin él, el portal publicado sigue mostrando la versión anterior (ver [checklist de release](../release-checklist.md)).
+> **Publicar una release publica el portal.** Cuando se publica una release en GitHub (que no sea prerelease), `docs-deploy.yml` se lanza solo sobre `main` y despliega. Un merge a `main` o una etiqueta empujada no publican el portal por sí solos. Se puede seguir lanzando a mano desde Actions, por ejemplo para corregir la documentación entre releases (ver [checklist de release](../release-checklist.md)).
+
+> **Por qué despliega desde `main`.** El evento de release corre sobre su etiqueta, y el entorno `github-pages` solo acepta `main`. Por eso el job `dispatch`, con `actions: write`, ejecuta `gh workflow run docs-deploy.yml --ref main`, y esa segunda ejecución compila y despliega. En Actions se ven dos ejecuciones: la corta de la release y el despliegue sobre `main`.
 
 > **Nota de Seguridad:** Ningún Pull Request ni fork tiene acceso a publicar en GitHub Pages. Los tokens OIDC temporales solo se emiten en el entorno protegido `github-pages`.
 
@@ -57,9 +59,9 @@ Antes de autorizar o ejecutar un despliegue, el equipo debe verificar:
 
 ---
 
-## 4. Ejecución del Despliegue Manual Controlado (`workflow_dispatch`)
+## 4. Ejecución del Despliegue a Mano (`workflow_dispatch`)
 
-El despliegue a producción es estrictamente manual y requiere que el código se encuentre en la rama `main`:
+Una release publicada despliega sola. Para desplegar a mano, el código debe estar en la rama `main`:
 
 1. Navegar a **Actions** en el repositorio GitHub.
 2. Seleccionar el workflow **Deploy Documentation**.

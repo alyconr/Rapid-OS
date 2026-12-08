@@ -103,6 +103,13 @@ class TestDocumentationWorkflows(unittest.TestCase):
         self.assertTrue(DEPLOY_WORKFLOW.exists(), "Missing docs-deploy.yml")
         content = DEPLOY_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", content)
+        # A published release deploys, by dispatching this workflow on main
+        self.assertIn("release:\n    types: [published]", content)
+        self.assertIn("if: github.event_name == 'release' && !github.event.release.prerelease", content)
+        self.assertIn("actions: write", content)
+        self.assertIn("gh workflow run docs-deploy.yml", content)
+        self.assertIn("--ref main", content)
+        self.assertIn("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", content)
         # Ensure no automatic push trigger exists
         self.assertNotIn("push:", content, "Deployment workflow must never trigger automatically on push")
         self.assertNotIn("pull_request:", content, "Deployment workflow must never trigger on pull_request")
