@@ -719,13 +719,14 @@ class HookCliTests(unittest.TestCase):
         self.assertTrue(self.tree()[0].endswith(".bak"))
 
     def test_hooks_require_a_harness_with_hooks(self):
-        for verb in ("install", "remove"):
-            with self.subTest(verb=verb):
-                res = self.rapid("shortcuts", verb, "--harness", "antigravity", "--hooks")
-                self.assertEqual(res.returncode, 1)
-                self.assertIn("RAPID1337", res.stderr)
-                self.assertNotIn("Traceback", res.stderr)
-                self.assertEqual(self.tree(), [])
+        # Every supported harness has hooks since 3.5: RAPID1337 guards a selection without any.
+        from rapid_os.cli import main as cli
+
+        for action in ("install", "remove"):
+            with self.subTest(action=action):
+                with self.assertRaises(ShortcutError) as caught:
+                    cli._plan_agent_hooks(action, ())
+                self.assertEqual(caught.exception.code, "RAPID1337")
 
     def test_invalid_settings_json_is_rapid1338(self):
         (self.root / ".claude").mkdir()
@@ -745,10 +746,11 @@ class HookCliTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertTrue((self.root / ".claude" / "settings.json").exists())
 
-    def test_init_hooks_without_a_harness_with_hooks_warns_and_continues(self):
+    def test_init_hooks_installs_the_hooks_of_the_chosen_agent(self):
         res = self.rapid("init", "--yes", "--no-scan", "--agents", "antigravity", "--hooks")
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertIn("RAPID1337", res.stdout + res.stderr)
+        self.assertIn("Hooks de Antigravity", res.stdout + res.stderr)
+        self.assertTrue((self.root / ".agents" / "hooks.json").exists())
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
 
     def test_doctor_warns_when_rapid_is_not_on_path(self):

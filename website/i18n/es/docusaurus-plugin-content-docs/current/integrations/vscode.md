@@ -71,6 +71,16 @@ En la vista de Chat escribe `/` seguido del nombre (o usa el comando **Chat: Run
 
 ---
 
+## Hooks (refuerzo del run)
+
+`rapid setup finish` (con `vscode` entre los agentes) o `rapid shortcuts install --harness vscode --hooks` escribe `.github/hooks/rapid-os.json`, un archivo propio. VS Code lo ejecuta en las sesiones **Copilot** (VS Code, la app de Copilot y Copilot CLI comparten este runtime de hooks).
+
+- `preToolUse` (`bash`, `powershell`, `create`, `edit`, `str_replace_editor`, `apply_patch`) ejecuta `rapid hook pre-tool --harness vscode`. Le deniega al agente `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` y `rapid spec status`, y cualquier escritura dentro de `.rapid-os/`.
+- `agentStop` ejecuta `rapid hook stop --harness vscode`. Mientras el run aún tiene trabajo para el agente, responde `{"decision": "block", "reason": ...}` y Copilot empieza otro turno con ese motivo. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto).
+- Los hooks del repositorio necesitan una carpeta de confianza. `chat.useHooks: false` en tu configuración de usuario los desactiva.
+- **Sin `rapid` en el `PATH`, Copilot deniega la herramienta**: un hook `preToolUse` que falla deniega la llamada. Instala Rapid OS donde VS Code lo vea; `rapid doctor` avisa (`RAPID1339`).
+- Copilot también lee el `.claude/settings.json` del repositorio. Con `claude` entre los agentes, una llamada puede revisarse con los dos archivos; la respuesta es la misma.
+
 ## Extras de terceros (opcional)
 
 `rapid extras install codegraph --harness vscode` instala, solo cuando lo ejecutas (el instalador de Rapid OS lo ofrece con `[s/N]`), CodeGraph registrado con su destino `copilot-vscode`. ponytail no está disponible: VS Code no tiene carpeta de skills de usuario (`RAPID1325`). En cada proyecto, `rapid extras use codegraph` añade al archivo de instrucciones de Copilot las reglas que le dicen a VS Code / Copilot cuándo usarlo, y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).

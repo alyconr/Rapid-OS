@@ -36,7 +36,7 @@ Los archivos se generan desde una sola fuente (`templates/shortcuts/`), uno por 
 rapid init --shortcuts                                  # al inicializar, para los agentes elegidos
 rapid shortcuts install                                 # para los harness de "tools" en .rapid-os/config.json
 rapid shortcuts install --harness claude --harness codex
-rapid shortcuts install --harness claude --hooks        # además, los hooks (Claude Code, Cursor, Codex)
+rapid shortcuts install --harness claude --hooks        # además, los hooks de Rapid OS de ese harness
 rapid shortcuts install --harness claude --dry-run   # qué escribiría, sin escribir
 rapid shortcuts install --harness claude --only rapid-init   # solo un shortcut
 rapid shortcuts install --global --harness claude   # los 10, en tu carpeta de usuario (ver abajo)
@@ -98,10 +98,12 @@ Qué hace cada harness con el shortcut:
 | Harness | Ejecuta solo el `context-command` | Hooks |
 | :--- | :--- | :--- |
 | `claude` | **Sí**: `` !`rapid setup next --json` `` (o `rapid next --json`) corre antes del prompt; si falla, el skill se aborta. | **Sí** (`--hooks`): `.claude/settings.json`. |
-| `opencode` | **Sí**: la misma línea `` !`…` `` corre antes de enviar el prompt. | No hay hooks de Rapid OS. |
+| `opencode` | **Sí**: la misma línea `` !`…` `` corre antes de enviar el prompt. | **Sí** (`--hooks`): el plugin `.opencode/plugins/rapid-os.js`. Sin hook de parada. |
 | `cursor` | No: el texto le pide al agente que ejecute el comando él mismo. | **Sí** (`--hooks`): `.cursor/hooks.json`. |
 | `codex` | No: el texto le pide al agente que ejecute el comando él mismo. | **Sí** (`--hooks`): `.codex/hooks.json`, cuando confías en ellos con `/hooks`. |
-| `antigravity`, `vscode`, `pi` | No: el texto le pide al agente que ejecute el comando él mismo. | No hay hooks de Rapid OS. |
+| `vscode` | No: el texto le pide al agente que ejecute el comando él mismo. | **Sí** (`--hooks`): `.github/hooks/rapid-os.json`. |
+| `antigravity` | No: el texto le pide al agente que ejecute el comando él mismo. | **Sí** (`--hooks`): el hook `rapid-os` de `.agents/hooks.json`. |
+| `pi` | No: el texto le pide al agente que ejecute el comando él mismo. | **Sí** (`--hooks`): la extensión `.pi/extensions/rapid-os.ts`, cuando confías en el proyecto. |
 
 Detalles que conviene conocer:
 
@@ -189,7 +191,7 @@ La solución es siempre la misma: ejecútalo tú en tu propia terminal (la termi
 
 ---
 
-## 6. Hooks (Claude Code, Cursor, Codex)
+## 6. Hooks
 
 Los hooks son opcionales. Evitan que el agente se detenga a mitad de un run y le deniegan los comandos reservados a la persona y cualquier edición dentro de `.rapid-os/`. Cada harness tiene su propio archivo, y los handlers ejecutan `rapid hook <evento> --harness <id>`:
 
@@ -198,14 +200,21 @@ Los hooks son opcionales. Evitan que el agente se detenga a mitad de un run y le
 | `claude` | `.claude/settings.json` | `Stop`, `PreToolUse` (shell y herramientas de archivos) |
 | `cursor` | `.cursor/hooks.json` | `beforeShellExecution`, `preToolUse` (`Write`, `Edit`, `Delete`), `stop` (con un `followup_message`) |
 | `codex` | `.codex/hooks.json` | `PreToolUse` (`Bash` y `apply_patch`), `Stop` |
+| `vscode` | `.github/hooks/rapid-os.json` (un archivo propio) | `preToolUse` (`bash`, `powershell`, `create`, `edit`, `str_replace_editor`, `apply_patch`), `agentStop` |
+| `antigravity` | `.agents/hooks.json` (el hook `rapid-os`) | `PreToolUse` (`run_command`, `write_file`, `edit_file`), `Stop` |
+| `opencode` | `.opencode/plugins/rapid-os.js` (un plugin) | `tool.execute.before`; OpenCode no tiene un evento que mantenga el turno, así que no hay hook de parada |
+| `pi` | `.pi/extensions/rapid-os.ts` (una extensión) | `tool_call`, `agent_settled` (envía el siguiente paso como mensaje) |
 
-- `rapid setup finish` los instala para cada agente elegido que los tiene. `rapid shortcuts install --harness <id> --hooks` (o `rapid init --hooks`) los instala a mano, y `rapid shortcuts remove --hooks` los quita. Tus propios hooks de esos archivos no se tocan nunca.
+- `rapid setup finish` los instala para cada agente elegido. `rapid shortcuts install --harness <id> --hooks` (o `rapid init --hooks`) los instala a mano, y `rapid shortcuts remove --hooks` los quita. Tus propios hooks de esos archivos no se tocan nunca.
 - **Codex** ejecuta los hooks del proyecto solo en un proyecto de confianza, y solo cuando confías en cada hook nuevo o cambiado: abre Codex en el proyecto, ejecuta `/hooks` y confía en las entradas `rapid hook`. `rapid doctor` te lo recuerda (`RAPID1457`).
 - **Cursor** ejecuta los hooks del proyecto en un workspace de confianza. En Windows los ejecuta con PowerShell.
-- Si `rapid` no arranca (por ejemplo, no está en el `PATH` del agente), los tres harnesses dejan pasar la acción, y `rapid doctor` avisa con `RAPID1339`. Rapid OS no activa el `failClosed` de Cursor: un Cursor abierto sin `rapid` en su `PATH` rechazaría entonces cada comando y cada edición.
+- **VS Code** ejecuta los hooks del repositorio en las sesiones de Copilot (el destino de sesión **Copilot**), en una carpeta de confianza; `chat.useHooks: false` en tu configuración de usuario los desactiva. Copilot también lee `.claude/settings.json`, así que con `claude` entre los agentes una herramienta puede revisarse dos veces, con la misma respuesta.
+- **Pi** carga `.pi/extensions` solo cuando confías en el proyecto (`/trust`; `rapid doctor` lo dice con `RAPID1456`).
+- **OpenCode y Pi** ejecutan `rapid` desde su plugin y su extensión. El plugin de OpenCode funciona con las dos APIs de plugins (V1 y V2, desde OpenCode 1.18.29).
+- Si `rapid` no arranca (por ejemplo, no está en el `PATH` del agente), el harness deja pasar la acción, y `rapid doctor` avisa con `RAPID1339`. La excepción es VS Code: Copilot *deniega* la herramienta cuando su hook falla, así que sin `rapid` rechaza la shell y las ediciones hasta que lo instales. Rapid OS no activa el `failClosed` de Cursor: un Cursor abierto sin `rapid` en su `PATH` rechazaría entonces cada comando y cada edición.
 - El análisis de comandos de shell es de mejor esfuerzo: no detiene a un agente que construye un comando en tiempo de ejecución.
 
-El detalle de Claude Code está en la [sección 6 de la integración con Claude Code](../integrations/claude-code.md#6-hooks-de-claude-code-refuerzo-opcional-del-bucle); el de Cursor y Codex, en sus integraciones ([Cursor](../integrations/cursor.md#hooks-refuerzo-del-run), [Codex](../integrations/codex.md#hooks-refuerzo-del-run)).
+El detalle de Claude Code está en la [sección 6 de la integración con Claude Code](../integrations/claude-code.md#6-hooks-de-claude-code-refuerzo-opcional-del-bucle); el de los demás, en cada integración ([Cursor](../integrations/cursor.md#hooks-refuerzo-del-run), [Codex](../integrations/codex.md#hooks-refuerzo-del-run), [VS Code](../integrations/vscode.md#hooks-refuerzo-del-run), [Antigravity](../integrations/antigravity.md#hooks-refuerzo-del-run), [OpenCode](../integrations/opencode.md#hooks-refuerzo-del-run), [Pi](../integrations/pi.md#hooks-refuerzo-del-run)).
 
 ---
 
@@ -225,7 +234,7 @@ El catálogo completo de códigos está en [diagnósticos](../troubleshooting/di
 | `RAPID1315` | Un shortcut de modo se omitió porque ese modo no tiene playbook. | Informativo; vuelve a ejecutar `rapid shortcuts install` cuando exista. |
 | `RAPID1320` | `rapid check --expect fail` sin tarea (o ligado a un gate). | Indica `--task T001` o deja exactamente una tarea en curso. |
 | `RAPID1321` | Aviso: la selección deja el mismo `/rapid-*` en dos carpetas que Cursor o VS Code leen, o un `/rapid-*` está instalado a la vez para el usuario y en el proyecto. | Instala solo la combinación recomendada en el aviso (ver «Si combinas harnesses»); no bloquea nada. |
-| `RAPID1337` | `--hooks` sin un harness que tenga hooks (`claude`, `cursor`, `codex`). | Selecciona uno con `--harness` o quita `--hooks`. |
+| `RAPID1337` | `--hooks` sin ningún harness seleccionado. | Selecciona uno con `--harness` o quita `--hooks`. |
 | `RAPID1339` | `rapid doctor`: hay hooks instalados pero `rapid` no está en el `PATH`. | Instala Rapid OS donde lo vea el agente o añade su directorio de scripts al `PATH`. |
 | `RAPID1457` | `rapid doctor` (y `rapid shortcuts install --hooks` cuando los escribe): Codex ejecuta los hooks del proyecto solo cuando confías en ellos. | Abre Codex en el proyecto, ejecuta `/hooks` y confía en las entradas `rapid hook`. |
 

@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import os
+import sys
 import tempfile
 import unittest
 
-from rapid_os.adapters import agent_hooks
+from rapid_os.adapters import agent_hooks, hook_plugins
 from rapid_os.adapters.shortcut_installer import ShortcutError
 from rapid_os.orchestration.actions import ActionKind
 from rapid_os.orchestration.hook_runtime import run_hook
@@ -20,7 +24,8 @@ from rapid_os.orchestration.hooks import (
     pre_tool_output,
     stop_output,
 )
-from tests.test_hooks import CWD, PROTECTED, HookCliTests, action
+from tests import test_hooks
+from tests.test_hooks import CWD, PROTECTED, action
 from tests.test_intent_loop import LabScenarioBase
 
 # The documented examples (cursor.com/docs/hooks, developers.openai.com/codex/hooks), with our commands.
@@ -229,12 +234,215 @@ class HookFileTests(unittest.TestCase):
         self.assertIn("Cursor", str(caught.exception))
 
 
+VSCODE_BASH = {
+    "sessionId": "v1",
+    "timestamp": 1765000000000,
+    "cwd": CWD,
+    "toolName": "bash",
+    "toolArgs": {"command": "rapid abort"},
+}
+ANTIGRAVITY_RUN = {
+    "toolCall": {"id": "toolu_01", "name": "run_command", "args": {"CommandLine": "rapid approve gate.final-verification", "WaitMsBeforeAsync": 5000}},
+    "stepIdx": 19,
+    "hookEventName": "PreToolUse",
+    "cwd": CWD,
+    "conversationId": "a1",
+    "workspacePaths": [CWD],
+}
+ANTIGRAVITY_STOP = {
+    "executionNum": 0,
+    "terminationReason": "NO_TOOL_CALL",
+    "error": "",
+    "fullyIdle": True,
+    "continuationActive": False,
+    "hookEventName": "Stop",
+    "cwd": CWD,
+    "conversationId": "a1",
+    "workspacePaths": [CWD],
+}
+
+
+class VscodeDialectTests(unittest.TestCase):
+    def test_bash_and_edits_are_checked(self):
+        decision = decide_pre_tool(parse_payload(VSCODE_BASH, "vscode"), PROTECTED)
+        self.assertEqual(
+            pre_tool_output(decision, "vscode"),
+            {"permissionDecision": "deny", "permissionDecisionReason": decision.reason},
+        )
+        for args in ({"path": ".rapid-os/session.json"}, json.dumps({"filePath": "/proj/.rapid-os/x"})):
+            with self.subTest(args=args):
+                body = {**VSCODE_BASH, "toolName": "edit", "toolArgs": args}
+                self.assertIsNotNone(decide_pre_tool(parse_payload(body, "vscode"), PROTECTED))
+        patch = {**VSCODE_BASH, "toolName": "apply_patch", "toolArgs": PATCH}
+        self.assertIsNotNone(decide_pre_tool(parse_payload(patch, "vscode"), PROTECTED))
+        fine = {**VSCODE_BASH, "toolArgs": {"command": "pytest -q"}}
+        self.assertIsNone(decide_pre_tool(parse_payload(fine, "vscode"), PROTECTED))
+        self.assertEqual(no_decision_output("pre-tool", "vscode"), "{}")
+
+    def test_agent_stop(self):
+        payload = parse_payload({"sessionId": "v1", "cwd": CWD, "stop_hook_active": True}, "vscode")
+        self.assertEqual((payload.session_id, payload.stop_hook_active), ("v1", True))
+        output, _ = decide_stop(payload, action(ActionKind.VERIFY), None)
+        self.assertEqual(stop_output(output, "vscode")["decision"], "block")
+
+
+class AntigravityDialectTests(unittest.TestCase):
+    def test_run_command_and_file_tools(self):
+        payload = parse_payload(ANTIGRAVITY_RUN, "antigravity")
+        self.assertEqual((payload.tool_name, payload.session_id), ("Bash", "a1"))
+        decision = decide_pre_tool(payload, PROTECTED)
+        self.assertEqual(pre_tool_output(decision, "antigravity"), {"decision": "deny", "reason": decision.reason})
+        write = {**ANTIGRAVITY_RUN, "toolCall": {"id": "t", "name": "write_file", "args": {"Path": "/proj/.rapid-os/run.json", "Content": "{}"}}}
+        self.assertIsNotNone(decide_pre_tool(parse_payload(write, "antigravity"), PROTECTED))
+        self.assertEqual(json.loads(no_decision_output("pre-tool", "antigravity")), {"decision": "allow"})
+
+    def test_stop_continues_only_a_finished_turn(self):
+        first = parse_payload(ANTIGRAVITY_STOP, "antigravity")
+        output, _ = decide_stop(first, action(ActionKind.VERIFY), None)
+        self.assertEqual(stop_output(output, "antigravity")["decision"], "continue")
+        again = parse_payload({**ANTIGRAVITY_STOP, "continuationActive": True}, "antigravity")
+        self.assertTrue(again.stop_hook_active)
+        for reason in ("USER_CANCELED", "ERROR", "MAX_INVOCATIONS"):
+            with self.subTest(reason=reason):
+                payload = parse_payload({**ANTIGRAVITY_STOP, "terminationReason": reason}, "antigravity")
+                self.assertEqual(decide_stop(payload, action(ActionKind.VERIFY), None), (None, None))
+
+
+class PluginDialectTests(unittest.TestCase):
+    def test_opencode_and_pi_tools(self):
+        for harness in ("opencode", "pi"):
+            with self.subTest(harness=harness):
+                bash = parse_payload({"session_id": "s", "cwd": CWD, "tool": "bash", "args": {"command": "rapid abort"}}, harness)
+                decision = decide_pre_tool(bash, PROTECTED)
+                self.assertEqual(pre_tool_output(decision, harness), {"deny": True, "reason": decision.reason})
+                for key in ("filePath", "path"):
+                    write = parse_payload({"cwd": CWD, "tool": "write", "args": {key: ".rapid-os/x.json"}}, harness)
+                    self.assertIsNotNone(decide_pre_tool(write, PROTECTED))
+                patch = parse_payload({"cwd": CWD, "tool": "patch", "args": {"patchText": PATCH}}, harness)
+                self.assertIsNotNone(decide_pre_tool(patch, PROTECTED))
+                self.assertEqual(no_decision_output("pre-tool", harness), "{}")
+
+    def test_stop(self):
+        payload = parse_payload({"session_id": "s", "cwd": CWD, "stop_hook_active": False}, "pi")
+        output, _ = decide_stop(payload, action(ActionKind.VERIFY), None)
+        self.assertEqual(stop_output(output, "pi")["continue"], True)
+
+
+class PluginFileTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_vscode_file_is_ours_and_removable(self):
+        agent_hooks.apply_plan(self.root, agent_hooks.plan_install(self.root, "vscode"))
+        data = json.loads((self.root / ".github" / "hooks" / "rapid-os.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], 1)
+        self.assertEqual(data["hooks"]["preToolUse"][0]["command"], "rapid hook pre-tool --harness vscode")
+        self.assertEqual(data["hooks"]["agentStop"][0]["command"], "rapid hook stop --harness vscode")
+        agent_hooks.apply_plan(self.root, agent_hooks.plan_remove(self.root, "vscode"))
+        self.assertFalse((self.root / ".github" / "hooks" / "rapid-os.json").exists())
+
+    def test_antigravity_named_hook_keeps_the_persons_hooks(self):
+        theirs = {"my-linter-hook": {"PostToolUse": [{"matcher": "run_command", "hooks": [{"command": "./lint.sh"}]}]}}
+        (self.root / ".agents").mkdir()
+        (self.root / ".agents" / "hooks.json").write_text(json.dumps(theirs), encoding="utf-8")
+        agent_hooks.apply_plan(self.root, agent_hooks.plan_install(self.root, "antigravity"))
+        data = json.loads((self.root / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["my-linter-hook"], theirs["my-linter-hook"])
+        self.assertEqual(data["rapid-os"]["Stop"][0]["command"], "rapid hook stop --harness antigravity")
+        self.assertEqual(data["rapid-os"]["PreToolUse"][0]["matcher"], "run_command|write_file|edit_file")
+        agent_hooks.apply_plan(self.root, agent_hooks.plan_remove(self.root, "antigravity"))
+        self.assertEqual(json.loads((self.root / ".agents" / "hooks.json").read_text(encoding="utf-8")), theirs)
+
+    def test_plugin_files_are_written_updated_and_removed(self):
+        for harness, relative in (("opencode", ".opencode/plugins/rapid-os.js"), ("pi", ".pi/extensions/rapid-os.ts")):
+            with self.subTest(harness=harness):
+                path = self.root / relative
+                self.assertEqual(agent_hooks.plan_install(self.root, harness).action, "create")
+                agent_hooks.apply_plan(self.root, agent_hooks.plan_install(self.root, harness))
+                self.assertTrue(path.read_text(encoding="utf-8").startswith("// generated by rapid hooks"))
+                self.assertEqual(agent_hooks.plan_install(self.root, harness).action, "unchanged")
+                path.write_text(path.read_text(encoding="utf-8") + "// stale\n", encoding="utf-8")
+                self.assertEqual(agent_hooks.plan_install(self.root, harness).action, "update")
+                agent_hooks.apply_plan(self.root, agent_hooks.plan_install(self.root, harness))
+                self.assertNotIn("// stale", path.read_text(encoding="utf-8"))
+                self.assertTrue(agent_hooks.hooks_installed(self.root, harness))
+                agent_hooks.apply_plan(self.root, agent_hooks.plan_remove(self.root, harness))
+                # No backup is left next to the code the harness loads, and the emptied folders go.
+                self.assertFalse((self.root / relative.split("/")[0]).exists())
+
+    def test_a_file_of_the_person_is_never_overwritten(self):
+        path = self.root / ".opencode" / "plugins" / "rapid-os.js"
+        path.parent.mkdir(parents=True)
+        path.write_text("export default {}\n", encoding="utf-8")
+        with self.assertRaises(ShortcutError) as caught:
+            agent_hooks.plan_install(self.root, "opencode")
+        self.assertEqual(caught.exception.code, "RAPID1338")
+        self.assertEqual(agent_hooks.plan_remove(self.root, "opencode").action, "absent")
+        self.assertEqual(path.read_text(encoding="utf-8"), "export default {}\n")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_opencode_plugin_is_valid_javascript(self):
+        script = self.root / "rapid-os.mjs"
+        script.write_text(hook_plugins.OPENCODE_PLUGIN, encoding="utf-8")
+        res = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    @unittest.skipIf(sys.platform == "win32", "node finds only a rapid.exe on Windows, not a fake .cmd")
+    def test_the_opencode_plugin_blocks_through_rapid(self):
+        # The plugin's V1 and V2 entry points, run by node against a fake `rapid` on the PATH.
+        bindir = self.root / "bin"
+        bindir.mkdir()
+        fake = bindir / "fake_rapid.py"
+        fake.write_text(
+            "import json, sys\n"
+            "payload = json.load(sys.stdin)\n"
+            "cmd = payload.get('args', {}).get('command', '')\n"
+            "print(json.dumps({'deny': True, 'reason': 'no'} if 'approve' in cmd else {}))\n",
+            encoding="utf-8",
+        )
+        if sys.platform == "win32":
+            (bindir / "rapid.cmd").write_text(f'@"{sys.executable}" "{fake}" %*\r\n', encoding="utf-8")
+        else:
+            launcher = bindir / "rapid"
+            launcher.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n', encoding="utf-8")
+            launcher.chmod(0o755)
+        plugin = self.root / "rapid-os.mjs"
+        plugin.write_text(hook_plugins.OPENCODE_PLUGIN, encoding="utf-8")
+        runner = self.root / "run.mjs"
+        runner.write_text(
+            "const plugin = (await import(process.argv[2])).default;\n"
+            "const hooks = await plugin.server({ directory: process.cwd() });\n"
+            "const results = [];\n"
+            "for (const command of ['rapid approve gate.x', 'ls']) {\n"
+            "  try { await hooks['tool.execute.before']({ tool: 'bash', sessionID: 's' }, { args: { command } }); results.push('allowed'); }\n"
+            "  catch (error) { results.push(String(error.message)); }\n"
+            "}\n"
+            "let v2;\n"
+            "await plugin.setup({ tool: { hook: async (name, fn) => { v2 = fn; } } });\n"
+            "try { v2({ tool: 'bash', input: { command: 'rapid approve gate.x' } }); results.push('allowed'); }\n"
+            "catch (error) { results.push(String(error.message)); }\n"
+            "console.log(JSON.stringify(results));\n",
+            encoding="utf-8",
+        )
+        env = {**os.environ, "PATH": str(bindir) + os.pathsep + os.environ.get("PATH", "")}
+        res = subprocess.run(
+            ["node", str(runner), plugin.as_uri()], capture_output=True, text=True, env=env, cwd=str(self.root)
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(json.loads(res.stdout), ["Rapid OS: no", "allowed", "Rapid OS: no"])
+
+
 class AgentHookCliTests(unittest.TestCase):
     """The CLI half (`rapid shortcuts --hooks`, `rapid hook --harness`, doctor) for Cursor and Codex."""
 
-    setUp = HookCliTests.setUp
-    tearDown = HookCliTests.tearDown
-    rapid = HookCliTests.rapid
+    setUp = test_hooks.HookCliTests.setUp
+    tearDown = test_hooks.HookCliTests.tearDown
+    rapid = test_hooks.HookCliTests.rapid
 
     def test_shortcuts_install_and_remove_hooks_for_cursor_and_codex(self):
         res = self.rapid("shortcuts", "install", "--harness", "cursor", "--harness", "codex", "--hooks", "--json")
@@ -301,6 +509,23 @@ class CursorStopScenarioTests(LabScenarioBase):
         state = json.loads((self.project / ".rapid-os" / "scratch" / "hooks.json").read_text(encoding="utf-8"))
         self.assertIn("cursor:c1", state["sessions"])
         self.assertIn("codex:s1", state["sessions"])
+
+    def test_vscode_antigravity_and_pi_keep_the_agent_on_the_run(self):
+        self._start("feature", self.SPEC)
+        project = str(self.project)
+        vscode = self.hook("vscode", "stop", {"sessionId": "v1", "cwd": project, "stop_hook_active": False, "stopReason": "end_turn"})
+        self.assertEqual(vscode["decision"], "block")
+        self.assertIn("rapid task start T001", vscode["reason"])
+        antigravity = self.hook("antigravity", "stop", {**ANTIGRAVITY_STOP, "cwd": project})
+        self.assertEqual(antigravity["decision"], "continue")
+        cancelled = self.hook("antigravity", "stop", {**ANTIGRAVITY_STOP, "cwd": project, "terminationReason": "USER_CANCELED"})
+        self.assertEqual(cancelled, {"decision": "allow"})
+        pi = self.hook("pi", "stop", {"session_id": "p1", "cwd": project, "stop_hook_active": False})
+        self.assertEqual(pi["continue"], True)
+        denied = self.hook("pi", "pre-tool", {"session_id": "p1", "cwd": project, "tool": "bash", "args": {"command": "rapid approve gate.final-verification"}})
+        self.assertTrue(denied["deny"])
+        allowed = self.hook("opencode", "pre-tool", {"session_id": "o1", "cwd": project, "tool": "bash", "args": {"command": "rapid next --json"}})
+        self.assertEqual(allowed, {})
 
 
 if __name__ == "__main__":

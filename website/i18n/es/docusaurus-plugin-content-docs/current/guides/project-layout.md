@@ -44,6 +44,8 @@ project/
 │       └── hooks.log
 ├── .claude/skills/  .agents/skills/  .cursor/skills/  .github/prompts/   (shortcuts)
 ├── .claude/settings.json  .cursor/hooks.json  .codex/hooks.json         (hooks)
+├── .github/hooks/rapid-os.json  .agents/hooks.json                       (hooks)
+├── .opencode/plugins/rapid-os.js  .pi/extensions/rapid-os.ts            (hooks)
 ├── docs/
 │   ├── PRODUCT_BRIEF.md            (doc del onboarding: brief)
 │   ├── BUSINESS_RULES.md           (doc del onboarding: business)
@@ -75,6 +77,10 @@ No todos los archivos existen desde el inicio; aparecen cuando se usa el módulo
 | `.claude/settings.json` | `rapid shortcuts install --hooks`, `rapid init --hooks` | Los hooks `Stop` y `PreToolUse` de Claude Code (`rapid hook stop`, `rapid hook pre-tool`). Se fusionan con tu configuración existente. |
 | `.cursor/hooks.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | Los hooks de Cursor (`beforeShellExecution`, `preToolUse`, `stop`; `rapid hook <evento> --harness cursor`). Se fusionan con tus propios hooks. |
 | `.codex/hooks.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | Los hooks de Codex (`PreToolUse`, `Stop`; `rapid hook <evento> --harness codex`). Se fusionan con tus propios hooks; confía en ellos en Codex con `/hooks`. |
+| `.github/hooks/rapid-os.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | Los hooks de VS Code (Copilot) (`preToolUse`, `agentStop`; `rapid hook <evento> --harness vscode`). Un archivo propio. |
+| `.agents/hooks.json` | `rapid setup finish`, `rapid shortcuts install --hooks` | El hook `rapid-os` de Antigravity (`PreToolUse`, `Stop`); tus otros hooks con nombre se conservan. |
+| `.opencode/plugins/rapid-os.js` | `rapid setup finish`, `rapid shortcuts install --hooks` | El plugin de OpenCode que ejecuta `rapid hook pre-tool --harness opencode`. |
+| `.pi/extensions/rapid-os.ts` | `rapid setup finish`, `rapid shortcuts install --hooks` | La extensión de Pi que ejecuta `rapid hook pre-tool` y `rapid hook stop` con `--harness pi`. |
 | `../<repo>-<run-id>` | `rapid start --worktree` | Worktree git aislado del run, en la rama `rapid/<run-id>`; su ruta queda en `workspace_path` de la sesión. Es un directorio hermano del repositorio, no una subcarpeta. |
 
 Se recomienda añadir a `.gitignore`:

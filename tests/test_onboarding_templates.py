@@ -92,10 +92,13 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "Stop"])
         self.assertFalse((self.root / ".claude" / "skills").exists())
 
-    def test_agents_without_hooks_get_none(self):
-        self.decide("backend-only", "python-fastapi", agents="antigravity")
+    def test_every_chosen_agent_gets_its_own_hooks(self):
+        self.decide("backend-only", "python-fastapi", agents="antigravity,vscode,opencode,pi")
         output = self.finish_onboarding()
-        self.assertNotIn("instaló los hooks", output)
+        for label in ("Antigravity", "VS Code", "OpenCode", "Pi"):
+            self.assertIn(f"instaló los hooks de {label}", output)
+        for relative in (".agents/hooks.json", ".github/hooks/rapid-os.json", ".opencode/plugins/rapid-os.js", ".pi/extensions/rapid-os.ts"):
+            self.assertTrue((self.root / relative).is_file(), relative)
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
 
     def test_setup_finish_installs_the_cursor_and_codex_hooks(self):

@@ -180,12 +180,17 @@ class CliTests(unittest.TestCase):
             self.ok("setup", "doc", doc, "--skip")
         self.ok("setup", "finish")
         self.assertTrue((self.root / "AGENTS.md").read_text(encoding="utf-8").startswith("# RAPID OS - PROJECT INSTRUCTIONS\n"))
+        # setup finish writes the hooks extension, which Pi loads only in a trusted project.
+        self.assertTrue((self.root / ".pi" / "extensions" / "rapid-os.ts").is_file())
+        doctor = self.ok("doctor").stdout
+        self.assertIn("RAPID1456", doctor)
+        self.assertIn(".pi/extensions", doctor)
+        self.assertIn("/trust", doctor)
+        self.ok("shortcuts", "remove", "--harness", "pi", "--hooks")
         self.assertNotIn("RAPID1456", self.ok("doctor").stdout)
         self.ok("shortcuts", "install", "--harness", "pi")
         self.assertTrue((self.root / ".pi" / "prompts" / "rapid-feature.md").is_file())
-        doctor = self.ok("doctor").stdout
-        self.assertIn("RAPID1456", doctor)
-        self.assertIn("/trust", doctor)
+        self.assertIn("RAPID1456", self.ok("doctor").stdout)
 
 
 if __name__ == "__main__":

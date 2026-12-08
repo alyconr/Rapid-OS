@@ -71,6 +71,16 @@ In the Chat view, type `/` followed by the name (or use the **Chat: Run Prompt**
 
 ---
 
+## Hooks (run enforcement)
+
+`rapid setup finish` (with `vscode` among the agents) or `rapid shortcuts install --harness vscode --hooks` writes `.github/hooks/rapid-os.json`, a file of its own. VS Code runs it in **Copilot** sessions (VS Code, the Copilot app and Copilot CLI share this hook runtime).
+
+- `preToolUse` (`bash`, `powershell`, `create`, `edit`, `str_replace_editor`, `apply_patch`) runs `rapid hook pre-tool --harness vscode`. It denies the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` and `rapid spec status`, and any write inside `.rapid-os/`.
+- `agentStop` runs `rapid hook stop --harness vscode`. While the run still has work for the agent, it answers `{"decision": "block", "reason": ...}` and Copilot starts another turn with that reason. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3).
+- Repository hooks need a trusted folder. `chat.useHooks: false` in your User settings turns them off.
+- **Without `rapid` on the `PATH`, Copilot denies the tool**: a `preToolUse` hook that fails denies the call. Install Rapid OS where VS Code can see it; `rapid doctor` warns (`RAPID1339`).
+- Copilot also reads the repository's `.claude/settings.json`. With `claude` among the agents, a tool call can be checked by both files; the answer is the same.
+
 ## Third-party extras (optional)
 
 `rapid extras install codegraph --harness vscode` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), CodeGraph registered with its `copilot-vscode` target. ponytail is not available: VS Code has no user-level skills folder (`RAPID1325`). In each project, `rapid extras use codegraph` adds to the Copilot instructions file the rules that tell VS Code / Copilot when to use it, and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).
