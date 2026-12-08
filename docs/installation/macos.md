@@ -30,12 +30,12 @@ git --version
 Open Terminal and run:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.5.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.sh | bash
 ```
 
 ### What the script does on macOS
 - Downloads the repository to `~/.rapid-os`.
-- Pins stable version `v3.5.0`.
+- Pins stable version `v3.6.0`.
 - Creates a dedicated Python environment in `~/.rapid-os/.venv`, installs Rapid OS into it, and links the executable at `~/.local/bin/rapid`.
 - Adds `~/.local/bin` to `~/.zshrc` (the default macOS shell) if needed, and removes a `rapid` alias left by older installers.
 - Opens a new terminal, or run `source ~/.zshrc`.
@@ -64,7 +64,7 @@ python3 -m venv ~/.virtualenvs/rapid-env
 source ~/.virtualenvs/rapid-env/bin/activate
 
 # 3. Install the stable version
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.5.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.6.0
 
 # 4. Check the installation
 rapid --version
