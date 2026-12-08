@@ -174,7 +174,7 @@ Approving a human gate requires these checks, from cheapest to strongest:
 2. **Session marker:** `CLAUDE_CODE_CHILD_SESSION=1` rejects the execution.
 3. **Ancestry:** if any ancestor process is an agent harness (Claude Code: `claude`/`claude.exe`; Codex: `codex`/`codex.exe`), it fails with `RAPID1310` even when there is a TTY and no variables remain.
 4. **Confirmation:** after a summary of what is approved (run, gate, acceptance criteria, tasks, `gate.tests` and `gate.architecture`), it asks `¿Apruebas <gate-id>? [s/N]` (`¿Dispensas …?` for `--waive`, `¿Rechazas …?` for `--reject`). Any answer but yes (`N`, Enter, anything else) leaves everything unchanged and names the command to reject: `rapid approve <gate-id> --reject --reason "<motivo>"`.
-5. **Hooks (optional; Claude Code, Cursor, Codex):** the pre-tool hook denies the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, and editing `.rapid-os/`, and denies removing the session variables.
+5. **Hooks (optional, in every harness; OpenCode has no stop hook):** the pre-tool hook denies the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, and editing `.rapid-os/`, and denies removing the session variables.
 6. **Evidence:** the approval is stored as a `review` with producer `user`; the evaluator does not accept one from a `harness:*` (ruleset v2).
 
 **Known limit.** These are best-effort defenses, not a cryptographic guarantee. Ancestry detection does not see a process that detaches from its parent (double fork, `setsid`, `nohup … &`), a renamed `claude.exe`, or a reused pid; a TTY can be emulated; the hooks' command analysis does not detect a command built at runtime; and the reviewer identity is whatever is declared. The underlying rule does not change: **a person approves, in their own terminal.**
@@ -188,7 +188,7 @@ Approving a human gate requires these checks, from cheapest to strongest:
 | Conductor, `NextAction` | `rapid_os/orchestration/conductor.py`, `actions.py` |
 | Porcelain verbs (I/O) | `rapid_os/orchestration/lifecycle.py`, `check.py`, `session.py`, `workspace.py` |
 | Playbooks | `templates/modes/*.json`, `rapid_os/orchestration/playbooks.py` |
-| Hooks | `rapid_os/orchestration/hooks.py` (pure decision), `hook_runtime.py`, `rapid_os/adapters/claude_hooks.py`, `agent_hooks.py` |
+| Hooks | `rapid_os/orchestration/hooks.py` (pure decision), `hook_runtime.py`, `rapid_os/adapters/claude_hooks.py`, `agent_hooks.py`, `hook_plugins.py` (OpenCode plugin, Pi extension) |
 | Shortcuts | `templates/shortcuts/*.md`, `rapid_os/adapters/shortcut_installer.py`, `rapid_os/adapters/agents/` |
 | Process ancestry | `rapid_os/core/ancestry.py` |
 | Governance engine | [Architecture v3](./rapid-os-v3.md) |

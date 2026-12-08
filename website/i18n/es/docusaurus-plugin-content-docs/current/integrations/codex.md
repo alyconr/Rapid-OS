@@ -84,7 +84,7 @@ Las dos variantes leen la misma carpeta (`.agents/skills/` del proyecto, y `~/.a
 - `PreToolUse` (`Bash` y `apply_patch`) ejecuta `rapid hook pre-tool --harness codex`. Le deniega al agente `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` y `rapid spec status`, y cualquier parche que cree, modifique, borre o mueva un archivo dentro de `.rapid-os/`.
 - `Stop` ejecuta `rapid hook stop --harness codex`. Mientras el run aún tiene trabajo para el agente, responde `{"decision": "block", "reason": ...}` y Codex continúa con ese motivo como el siguiente prompt. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto).
 - **Confía en ellos una vez.** Codex carga `.codex/hooks.json` solo en un proyecto de confianza, y ejecuta un hook nuevo o cambiado solo después de que confíes en él: abre Codex en el proyecto, ejecuta `/hooks` y confía en las entradas `rapid hook`. Cuando `rapid shortcuts install --hooks` cambia el archivo, vuelve a revisarlas. `rapid doctor` te lo recuerda (`RAPID1457`).
-- Si `rapid` no arranca, Codex deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks-claude-code-cursor-codex).
+- Si `rapid` no arranca, Codex deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks).
 
 ## Extras de terceros (opcional)
 

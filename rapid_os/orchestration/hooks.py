@@ -43,6 +43,23 @@ Other harnesses (dialects), verified against their official documentation on 202
     `*** Move to:`).
   * `Stop` expects JSON on stdout when it exits 0, so the Codex dialect answers `{}` when the agent
     may stop.
+- VS Code, Copilot harness (`.github/hooks/*.json`, https://docs.github.com/en/copilot/reference/hooks-reference,
+  verified on 2026-12-08): `preToolUse` sends `sessionId`, `cwd`, `toolName` (`bash`, `powershell`,
+  `create`, `edit`, `str_replace_editor`, `apply_patch`, ...) and `toolArgs` (of unspecified type: an
+  object or a JSON string); it denies with top-level `{"permissionDecision": "deny",
+  "permissionDecisionReason": ...}`. `agentStop` sends `stop_hook_active` and continues with
+  `{"decision": "block", "reason": ...}`. The argument names are not documented, so the command is
+  read from `command` and the paths from every path-like key.
+- Antigravity (`.agents/hooks.json`, https://antigravity.google/docs/hooks, verified on
+  2026-12-08): `PreToolUse` sends `toolCall {name, args}` (`run_command` with `CommandLine`,
+  `write_file` and `edit_file` with `Path`) plus `conversationId`, `workspacePaths` and `cwd`, and
+  needs a `decision` (`allow`, `deny`, ...) with an optional `reason`. `Stop` sends
+  `terminationReason` and `continuationActive`, and continues with `{"decision": "continue",
+  "reason": ...}`.
+- OpenCode and Pi run their hooks inside a plugin or an extension that Rapid OS writes
+  (`rapid_os.adapters.hook_plugins`). That code sends `rapid hook` its own small payload,
+  `{"session_id", "cwd", "tool", "args"}` (plus `stop_hook_active` for stop), and reads back
+  `{"deny": true, "reason"}` or `{"continue": true, "reason"}`.
 
 The shell analysis is best-effort: it recognises the common ways of invoking a reserved command
 (chains, subshells, wrappers, `python -m rapid_os`) but cannot stop an agent determined to hide
@@ -62,7 +79,8 @@ from rapid_os.orchestration.actions import ActionKind, NextAction
 
 DEFAULT_MAX_STOP_BLOCKS = 3
 
-HARNESS_DIALECTS = ("claude", "cursor", "codex")
+HARNESS_DIALECTS = ("claude", "cursor", "codex", "vscode", "antigravity", "opencode", "pi")
+PLUGIN_DIALECTS = frozenset({"opencode", "pi"})
 
 STOP_BLOCKING_KINDS = frozenset(
     {
@@ -77,8 +95,9 @@ STOP_BLOCKING_KINDS = frozenset(
 SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
 FILE_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 PATH_KEYS = ("file_path", "notebook_path", "path")
-# Cursor does not document the input of its Write and Delete tools: any of these keys is read.
-CURSOR_PATH_KEYS = (*PATH_KEYS, "target_file", "filePath", "target_path", "old_path", "new_path")
+# Cursor, VS Code, OpenCode and Pi do not document the input of every file tool: any of these keys is
+# read (Antigravity's write_file and edit_file use `Path`).
+CURSOR_PATH_KEYS = (*PATH_KEYS, "target_file", "filePath", "target_path", "old_path", "new_path", "Path")
 _PATCH_PATH = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to):\s*(.+?)\s*$", re.M)
 
 
@@ -179,6 +198,80 @@ def _parse_cursor(raw: dict) -> HookPayload:
     )
 
 
+_SHELL_NAMES = frozenset({"bash", "powershell", "shell", "run_command", "run_in_terminal"})
+
+
+def _generic_tool(event: str, session: str, cwd: str, tool: str, args: dict, command_keys=("command",)) -> HookPayload:
+    """A tool call of a harness with its own tool names: shell tools become Bash, the rest are
+    checked through the paths they name (and the paths of a patch text among their arguments)."""
+    if tool.lower() in _SHELL_NAMES:
+        command = next((args[k] for k in command_keys if isinstance(args.get(k), str)), None)
+        return HookPayload(
+            event=event, session_id=session, cwd=cwd, tool_name="Bash",
+            tool_input={"command": command} if command is not None else {},
+        )
+    paths = [value for key in CURSOR_PATH_KEYS if isinstance(value := args.get(key), str) and value]
+    for value in args.values():
+        if isinstance(value, str) and "*** Begin Patch" in value:
+            paths.extend(patch_paths(value))
+    return HookPayload(
+        event=event, session_id=session, cwd=cwd, tool_name=tool, tool_input=args, write_paths=tuple(paths)
+    )
+
+
+def _args(value: object) -> dict:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return {"input": value}  # a raw patch text, for instance
+    return value if isinstance(value, dict) else {}
+
+
+def _parse_vscode(raw: dict) -> HookPayload:
+    event = str(raw.get("hook_event_name") or raw.get("hookEventName") or "")
+    session = str(raw.get("sessionId") or raw.get("session_id") or "")
+    cwd = str(raw.get("cwd") or "")
+    if "toolName" in raw or "tool_name" in raw:
+        tool = str(raw.get("toolName") or raw.get("tool_name") or "")
+        args = _args(raw.get("toolArgs") if "toolArgs" in raw else raw.get("tool_input"))
+        return _generic_tool(event, session, cwd, tool, args)
+    return HookPayload(
+        event=event, session_id=session, cwd=cwd, stop_hook_active=raw.get("stop_hook_active") is True
+    )
+
+
+def _parse_antigravity(raw: dict) -> HookPayload:
+    event = str(raw.get("hookEventName") or "")
+    roots = raw.get("workspacePaths")
+    root = str(roots[0]) if isinstance(roots, list) and roots and isinstance(roots[0], str) else ""
+    session = str(raw.get("conversationId") or "")
+    cwd = str(raw.get("cwd") or "") or root
+    call = raw.get("toolCall")
+    if isinstance(call, dict):
+        return _generic_tool(
+            event, session, cwd, str(call.get("name") or ""), _args(call.get("args")), ("CommandLine", "command")
+        )
+    reason = str(raw.get("terminationReason") or "")
+    return HookPayload(
+        event=event,
+        session_id=session,
+        cwd=cwd,
+        stop_hook_active=raw.get("continuationActive") is True,
+        # Only a turn that ended because the model had nothing left to call is continued.
+        stop_status="completed" if reason in ("", "NO_TOOL_CALL") else reason,
+    )
+
+
+def _parse_plugin(raw: dict) -> HookPayload:
+    """The payload the Rapid OS OpenCode plugin and Pi extension send (see the module docstring)."""
+    session = str(raw.get("session_id") or "")
+    cwd = str(raw.get("cwd") or "")
+    if "tool" in raw:
+        return _generic_tool("pre-tool", session, cwd, str(raw.get("tool") or ""), _args(raw.get("args")))
+    return HookPayload(event="stop", session_id=session, cwd=cwd, stop_hook_active=raw.get("stop_hook_active") is True)
+
+
 def parse_payload(raw: object, harness: str = "claude") -> HookPayload:
     """Normalise the hook stdin of `harness` (see HARNESS_DIALECTS) to a HookPayload."""
     if not isinstance(raw, dict):
@@ -187,6 +280,12 @@ def parse_payload(raw: object, harness: str = "claude") -> HookPayload:
         return _parse_cursor(raw)
     if harness == "codex":
         return _parse_codex(raw)
+    if harness == "vscode":
+        return _parse_vscode(raw)
+    if harness == "antigravity":
+        return _parse_antigravity(raw)
+    if harness in PLUGIN_DIALECTS:
+        return _parse_plugin(raw)
     return _parse_claude(raw)
 
 
@@ -919,6 +1018,12 @@ def pre_tool_output(decision: PreToolDecision, harness: str = "claude") -> dict:
             "user_message": f"Rapid OS: {decision.reason}",
             "agent_message": decision.reason,
         }
+    if harness == "vscode":
+        return {"permissionDecision": "deny", "permissionDecisionReason": decision.reason}
+    if harness == "antigravity":
+        return {"decision": "deny", "reason": decision.reason}
+    if harness in PLUGIN_DIALECTS:
+        return {"deny": True, "reason": decision.reason}
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -930,18 +1035,28 @@ def pre_tool_output(decision: PreToolDecision, harness: str = "claude") -> dict:
 
 def stop_output(output: dict, harness: str = "claude") -> dict:
     """The Claude Code stop block (`decide_stop`) in the harness's own words."""
+    reason = str(output.get("reason") or "")
     if harness == "cursor":
-        return {"followup_message": str(output.get("reason") or "")}
-    return output
+        return {"followup_message": reason}
+    if harness == "antigravity":
+        return {"decision": "continue", "reason": reason}
+    if harness in PLUGIN_DIALECTS:
+        return {"continue": True, "reason": reason}
+    return output  # Claude Code, Codex and VS Code: {"decision": "block", "reason": ...}
 
 
 def no_decision_output(event: str, harness: str) -> str:
     """What the hook prints when it has nothing to deny or block.
 
     Cursor blocks a permission hook whose output is not valid JSON, so it gets an explicit allow;
-    Codex expects JSON from Stop. Claude Code takes an empty stdout as "no decision"."""
+    Codex expects JSON from Stop and Antigravity requires a `decision`. VS Code and the Rapid OS
+    plugins get `{}`. Claude Code takes an empty stdout as "no decision"."""
     if harness == "cursor" and event == "pre-tool":
         return json.dumps({"permission": "allow"})
     if harness == "codex" and event == "stop":
+        return "{}"
+    if harness == "antigravity":
+        return json.dumps({"decision": "allow"})
+    if harness == "vscode" or harness in PLUGIN_DIALECTS:
         return "{}"
     return ""

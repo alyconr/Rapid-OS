@@ -74,6 +74,14 @@ They are invoked with `/` in the chat:
 
 ---
 
+## Hooks (run enforcement)
+
+`rapid setup finish` (with `antigravity` among the agents) or `rapid shortcuts install --harness antigravity --hooks` adds the `rapid-os` hook to `.agents/hooks.json`. Your other named hooks in that file are kept.
+
+- `PreToolUse` (`run_command`, `write_file`, `edit_file`) runs `rapid hook pre-tool --harness antigravity`. It answers `{"decision": "deny", "reason": ...}` for `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, `rapid spec status` and any write inside `.rapid-os/`, and `{"decision": "allow"}` otherwise.
+- `Stop` runs `rapid hook stop --harness antigravity`. When the model stops with work left in the run, it answers `{"decision": "continue", "reason": ...}`. It never continues a turn you cancelled or one that failed. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3).
+- The App, the CLI and the IDE read the same `.agents/hooks.json`. If `rapid` does not start, the action goes through and `rapid doctor` warns (`RAPID1339`).
+
 ## Third-party extras (optional)
 
 `rapid extras install ponytail codegraph --harness antigravity` installs, only when you run it (the Rapid OS installer offers it with `[s/N]`), the six ponytail skills in `~/.gemini/config/skills`, and CodeGraph registered with its `antigravity` target in `~/.gemini/config/mcp_config.json`. In each project, `rapid extras use ponytail codegraph` adds to Antigravity's agent file the rules that tell Antigravity when to use them, and `codegraph init` builds the index. If `rapid extras list` shows CodeGraph as `missing` for `antigravity` after installing it, your `mcp_config.json` is probably a link that CodeGraph removed: the guide's limits explain how to add the entry by hand. See [Third-party extras](../guides/extras.md).

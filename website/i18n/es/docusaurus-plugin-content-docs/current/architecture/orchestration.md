@@ -188,7 +188,7 @@ Aprobar un gate humano exige estas comprobaciones, de la más barata a la más f
 | Conductor, `NextAction` | `rapid_os/orchestration/conductor.py`, `actions.py` |
 | Verbos del porcelain (E/S) | `rapid_os/orchestration/lifecycle.py`, `check.py`, `session.py`, `workspace.py` |
 | Playbooks | `templates/modes/*.json`, `rapid_os/orchestration/playbooks.py` |
-| Hooks | `rapid_os/orchestration/hooks.py` (decisión pura), `hook_runtime.py`, `rapid_os/adapters/claude_hooks.py`, `agent_hooks.py` |
+| Hooks | `rapid_os/orchestration/hooks.py` (decisión pura), `hook_runtime.py`, `rapid_os/adapters/claude_hooks.py`, `agent_hooks.py`, `hook_plugins.py` (plugin de OpenCode, extensión de Pi) |
 | Shortcuts | `templates/shortcuts/*.md`, `rapid_os/adapters/shortcut_installer.py`, `rapid_os/adapters/agents/` |
 | Ascendencia de procesos | `rapid_os/core/ancestry.py` |
 | Motor de gobernanza | [Arquitectura v3](./rapid-os-v3.md) |

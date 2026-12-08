@@ -104,4 +104,4 @@ The porcelain verbs drive the loop above for you (see the [orchestration archite
 | `rapid approve <gate>` | `rapid evidence add` (`review`, producer `user`) + `rapid run gate <run-id> <gate> acknowledged\|waived`; only a person can run it |
 | `rapid status` | `rapid run show` / `rapid run status` + `rapid eval list` |
 | `rapid abort` | `rapid run status <run-id> cancelled` |
-| `rapid shortcuts` / `rapid hook` | Nothing: they generate and enforce the agent-side files (`/rapid-<mode>` skills and the Claude Code, Cursor and Codex hooks) |
+| `rapid shortcuts` / `rapid hook` | Nothing: they generate and enforce the agent-side files (`/rapid-<mode>` skills and the hooks of each harness) |

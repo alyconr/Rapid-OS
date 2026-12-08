@@ -83,7 +83,7 @@ En el chat del Agent escribe `/` y busca el shortcut:
 
 - `beforeShellExecution` y `preToolUse` (`Write`, `Edit`, `Delete`) ejecutan `rapid hook pre-tool --harness cursor`. Le deniegan al agente `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` y `rapid spec status`, y cualquier escritura dentro de `.rapid-os/`; el agente recibe el motivo y qué hacer en su lugar.
 - `stop` ejecuta `rapid hook stop --harness cursor`. Mientras el run aún tiene trabajo para el agente, responde con un `followup_message`, que Cursor envía como el siguiente mensaje. Nunca continúa un turno que tú abortaste. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto), y el `loop_limit` de Cursor es 10.
-- Cursor ejecuta los hooks del proyecto en un workspace de confianza; en Windows, con PowerShell. Si `rapid` no arranca, Cursor deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks-claude-code-cursor-codex).
+- Cursor ejecuta los hooks del proyecto en un workspace de confianza; en Windows, con PowerShell. Si `rapid` no arranca, Cursor deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks).
 
 ## Extras de terceros (opcional)
 

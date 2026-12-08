@@ -1756,7 +1756,7 @@ def doctor_command(args):
                     WARNING,
                     "RAPID1339",
                     f"{target.label} hooks are installed in {target.path.as_posix()} but 'rapid' is not on PATH; "
-                    f"the hooks cannot start ({target.label} lets the action through) and the run is not enforced.",
+                    f"the hooks cannot start ({target.label} {target.without_rapid}) and the run is not enforced.",
                     CURRENT_DIR / target.path,
                     hint=f"Install Rapid OS where {target.label} can find it (for example 'pipx install "
                     "git+https://github.com/alyconr/Rapid-OS.git') or add its scripts directory to PATH.",
@@ -5146,6 +5146,12 @@ def _hooks_added_note(harness):
     note = f"Rapid OS instaló los hooks de {target.label} ({', '.join(target.events)}) en el proyecto"
     if harness == "codex":
         note += "; Codex los ejecuta cuando confíes en ellos con /hooks"
+    elif harness == "vscode":
+        note += "; Copilot los ejecuta en una carpeta de confianza"
+    elif harness == "pi":
+        note += "; Pi carga la extensión cuando confías en el proyecto con /trust"
+    elif harness == "opencode":
+        note += "; OpenCode carga el plugin al abrir el proyecto"
     return note
 
 
@@ -5906,8 +5912,8 @@ def _plan_agent_hooks(action, harness_ids):
     if not harnesses:
         raise ShortcutError(
             "RAPID1337",
-            "--hooks only applies to Claude Code, Cursor and Codex: select one of those harnesses "
-            "(--harness claude|cursor|codex, or add it to 'tools' in .rapid-os/config.json).",
+            "--hooks needs a harness with Rapid OS hooks: select one with --harness <id> "
+            "(or add it to 'tools' in .rapid-os/config.json).",
         )
     plan = agent_hooks.plan_install if action == "install" else agent_hooks.plan_remove
     return [plan(CURRENT_DIR, harness) for harness in harnesses]
@@ -5923,7 +5929,7 @@ def hook_command(args):
 
     event = getattr(args, "hook_event", None)
     if not event:
-        print("Usage: rapid hook {stop,pre-tool} [--harness claude|cursor|codex]  (reads the hook JSON from stdin)", file=sys.stderr)
+        print("Usage: rapid hook {stop,pre-tool} [--harness <id>]  (reads the hook JSON from stdin)", file=sys.stderr)
         return 0
     try:
         raw_bytes = sys.stdin.buffer.read()
@@ -5965,7 +5971,7 @@ def shortcuts_command(args):
         if scope == "global" and getattr(args, "hooks", False) and not (PROJECT_RAPID_DIR.is_dir() and not in_rapid_home()):
             raise ShortcutError(
                 "RAPID1413",
-                "--hooks escribe los hooks en el proyecto (.claude/settings.json, .cursor/hooks.json, .codex/hooks.json): "
+                "--hooks escribe los hooks en el proyecto (.claude/settings.json, .cursor/hooks.json, .codex/hooks.json...): "
                 "ejecuta este comando dentro de un proyecto Rapid OS (la carpeta con .rapid-os/), o quita --hooks para "
                 "instalar solo los skills globales.",
             )
@@ -6373,7 +6379,7 @@ def create_parser():
     init.add_argument(
         "--hooks",
         action="store_true",
-        help="Also install the Rapid OS hooks of the selected agents that have them (claude, cursor, codex); independent of --shortcuts.",
+        help="Also install the Rapid OS hooks of the selected agents; independent of --shortcuts.",
     )
     init.add_argument(
         "--shortcuts",
@@ -7205,7 +7211,7 @@ def create_parser():
             _sp.add_argument(
                 "--hooks",
                 action="store_true",
-                help="Also install (or remove) the Rapid OS hooks of the selected harnesses that have them: claude (.claude/settings.json), cursor (.cursor/hooks.json), codex (.codex/hooks.json).",
+                help="Also install (or remove) the Rapid OS hooks of the selected harnesses in the project (.claude/settings.json, .cursor/hooks.json, .codex/hooks.json, .github/hooks/rapid-os.json, .agents/hooks.json, .opencode/plugins/rapid-os.js, .pi/extensions/rapid-os.ts).",
             )
 
     # rapid extras
@@ -7243,7 +7249,7 @@ def create_parser():
     hook_p = subparsers.add_parser(
         "hook",
         help="Agent hook entry points (read the hook JSON from stdin; never fail the agent).",
-        description="Run as an agent hook (Claude Code, Cursor, Codex): 'stop' keeps the agent working until the run needs a person; 'pre-tool' denies reserved commands and edits inside .rapid-os/.",
+        description="Run as an agent hook (Claude Code, Cursor, Codex, VS Code, Antigravity; the OpenCode plugin and the Pi extension call it too): 'stop' keeps the agent working until the run needs a person; 'pre-tool' denies reserved commands and edits inside .rapid-os/.",
     )
     hook_sub = hook_p.add_subparsers(dest="hook_event")
     from rapid_os.orchestration.hooks import HARNESS_DIALECTS
