@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **Leaving and entering `prototype` keep the governance.** An agent could move a prototype to `mvp` with `rapid setup set archetype mvp`, skipping `GRADUATION.md`, the reopened documents and the person. Now, once a prototype had an exploration session, it leaves `prototype` only with `rapid prototype graduate` (`RAPID1461`); before any session the archetype can still be corrected. The other way, turning an `mvp` or `corporate` project whose onboarding finished into a `prototype` dropped the human approvals; now only the person does it, in their own terminal (`RAPID1310`). `rapid init` over an existing project follows the same rules.
+
 ### Changed
 
 - **The documentation portal deploys when a release is published.** `docs-deploy.yml` now also listens to `release: published` (prereleases excluded). Because the `github-pages` environment only accepts `main`, the release run dispatches the same workflow on `main`, which builds, deploys and runs the smoke tests. Running it by hand with `workflow_dispatch` still works.

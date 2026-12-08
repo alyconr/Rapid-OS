@@ -205,11 +205,82 @@ class GraduationProjectTests(Project):
         codes = {d["code"] for d in json.loads(self.rapid("doctor", "--json").stdout)["diagnostics"]}
         self.assertNotIn("RAPID1462", codes)
 
+    def test_after_an_exploration_only_graduate_leaves_the_prototype(self):
+        """3.6.1: `setup set archetype mvp` skipped GRADUATION.md, the reopened documents and the person."""
+        self.explore_and_note()
+        self.ok("explore", "end", "--outcome", "validated", "--conclusion", "funciona")
+        for target in ("mvp", "corporate"):
+            refused = self.rapid("setup", "set", "archetype", target)
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("RAPID1461", refused.stderr + refused.stdout)
+            self.assertIn("rapid prototype graduate", refused.stderr + refused.stdout)
+            refused = self.tty("setup", "set", "archetype", target)
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("RAPID1461", refused.stderr + refused.stdout)
+        self.assertEqual(self.setup_state()["archetype"], "prototype")
+        self.assertFalse((self.root / "GRADUATION.md").exists())
+        self.ok("setup", "set", "archetype", "prototype")  # the same archetype is no change
+        init = self.rapid("init", "--yes", "--archetype", "mvp", "--stack", "python-api", "--agents", "2")
+        self.assertEqual(init.returncode, 1)
+        self.assertIn("RAPID1461", init.stdout + init.stderr)
+        self.assertEqual(self.setup_state()["archetype"], "prototype")
+
+    def test_before_any_exploration_the_archetype_can_still_be_corrected(self):
+        result = self.ok("setup", "set", "archetype", "mvp")
+        self.assertNotIn("RAPID1461", result.stderr)
+        self.assertEqual(self.setup_state()["archetype"], "mvp")
+
     def test_a_prototype_stays_layered(self):
         result = self.tty("setup", "set", "architecture-style", "modular")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("RAPID1461", result.stderr + result.stdout)
         self.assertEqual(self.rule()["layout"], "layered")
+
+
+class EnteringThePrototypeTests(Project):
+    """3.6.1: turning a governed project into a prototype drops the human approvals: only the person does it."""
+
+    tty = GraduationProjectTests.tty
+    ok = GraduationProjectTests.ok
+    setup_state = GraduationProjectTests.setup_state
+
+    def setUp(self):
+        super().setUp()
+        self.env["RAPID_HARNESS"] = "claude"
+        self.finish("python-api", archetype="mvp", ai="no")
+
+    def test_an_agent_cannot_turn_a_governed_project_into_a_prototype(self):
+        for start in ("mvp", "corporate"):
+            if start == "corporate":
+                self.tty("setup", "set", "archetype", "corporate")
+                self.assertEqual(self.setup_state()["archetype"], "corporate")
+            refused = self.rapid("setup", "set", "archetype", "prototype")
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("RAPID1310", refused.stderr + refused.stdout)
+            self.assertEqual(self.setup_state()["archetype"], start)
+        allowed = self.tty("setup", "set", "archetype", "prototype")
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        self.assertEqual(self.setup_state()["archetype"], "prototype")
+
+    def test_moving_between_mvp_and_corporate_does_not_change(self):
+        self.ok("setup", "set", "archetype", "corporate")
+        self.ok("setup", "set", "archetype", "mvp")
+        self.assertEqual(self.setup_state()["archetype"], "mvp")
+
+    def test_rapid_init_over_the_project_follows_the_same_rule(self):
+        refused = self.rapid("init", "--yes", "--archetype", "prototype", "--stack", "python-api",
+                             "--topology", "fullstack-separated", "--agents", "2")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("RAPID1310", refused.stdout + refused.stderr)
+        self.assertEqual(self.setup_state()["archetype"], "mvp")
+
+    def test_the_first_onboarding_may_choose_prototype(self):
+        fresh = Project()
+        fresh.setUp()
+        self.addCleanup(fresh.tearDown)
+        fresh.write_decisions("python-api", "fullstack-separated", "mvp", "no")
+        result = fresh.rapid("setup", "set", "archetype", "prototype")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

@@ -236,10 +236,12 @@ def set_decision(
     agent_ids: Sequence[str],
     component: str | None = None,
     decided_by: str = "person",
+    explored: bool = False,
 ) -> tuple[SetupState, tuple[str, ...]]:
     """Apply `rapid setup set <key> <value>` to the state. Returns the new state and notes.
 
-    `decided_by` says who took a stack decision: the person, or the agent when the person delegated it."""
+    `decided_by` says who took a stack decision: the person, or the agent when the person delegated it.
+    `explored`: the prototype already had an exploration session, so only `rapid prototype graduate` leaves it."""
     if key not in DECISION_KEYS:
         raise _fail("RAPID1413", f"Unknown setup key '{key}'. Use one of: {', '.join(DECISION_KEYS)}.")
     if decided_by not in DECIDED_BY:
@@ -313,6 +315,12 @@ def set_decision(
         archetype = value.lower()
         if archetype not in ARCHETYPES:
             raise _fail("RAPID1413", f"Unknown archetype '{value}'. Use one of: {', '.join(ARCHETYPES)}.")
+        if state.archetype == "prototype" and archetype != "prototype" and explored:
+            raise _fail(
+                "RAPID1461",
+                "This prototype was already explored: it leaves the archetype only by graduating, which writes "
+                "GRADUATION.md and reopens the documents. The person runs rapid prototype graduate in their terminal.",
+            )
         updated = replace(state, archetype=archetype, finished=False)
         if archetype != "prototype":
             if state.archetype == "prototype" and state.architecture_style is None:

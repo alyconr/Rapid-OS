@@ -131,6 +131,8 @@ Después de tu `s`:
 
 El diario se conserva.
 
+Una vez que el prototipo tuvo una sesión de exploración, graduarlo es la única forma de salir de `prototype`: `rapid setup set archetype mvp` se niega con `RAPID1461`. Antes de cualquier sesión todavía puedes corregir el arquetipo elegido en el onboarding. En sentido contrario, convertir un proyecto `mvp` o `corporate` en prototipo quita las aprobaciones humanas, así que solo puedes hacerlo tú, en tu propia terminal.
+
 ### De capas a módulos
 
 Cuando el producto crezca, agrupa el código por capacidad de negocio. En tu terminal:
