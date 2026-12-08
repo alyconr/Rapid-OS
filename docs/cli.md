@@ -667,7 +667,7 @@ rapid explore end --outcome validated|refuted|open [--conclusion "<text>"] [--js
 - While a session is active, `rapid note` records the notes in it (`session_id`).
 - `status`, and `rapid next` in a prototype without a run, show:
   - the hypothesis and the time left;
-  - the files changed since the last note of the session;
+  - the files whose content changed since the session last accounted for it: its start or its last note. The session keeps a sha256 of each changed file (`noted` in `.rapid-os/explore/<id>.json`), so a change in the same second as a note is seen and a file touched without a content change is not. What was already changed when the session started is not one of its changes. A session started before 3.6.1 keeps the modification-time check;
   - the new violations of the layered rule, which a later note answers;
   - the API keys a client can read (`RAPID1463`).
   They only warn. Once the timebox has passed, they propose to `end` or `extend`, and `rapid doctor` mentions it with `RAPID1464` (INFO).

@@ -63,7 +63,7 @@ Un prototipo no tiene runs: `rapid start` se niega con `RAPID1461`. Pídele al a
 
 El agente abre una sesión con `rapid explore start "<hipótesis>" --timebox 48h`, construye en pasos pequeños y registra cada paso en el diario. `rapid next` y `rapid explore status` muestran:
 - el tiempo restante;
-- los archivos cambiados sin nota;
+- los archivos cuyo contenido cambió desde la última nota (o desde que empezó la sesión);
 - una violación nueva de las capas;
 - una clave de API en el cliente.
 

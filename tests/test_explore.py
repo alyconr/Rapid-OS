@@ -178,9 +178,71 @@ class ExploreFilesTests(unittest.TestCase):
 
         add_note(self.root, self.rapid, kind="decision", text="usar Y", session_id=session.id, env=self.env,
                  clock=lambda: datetime.fromtimestamp(time.time() + 10, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        session = explore.after_note(self.root, self.rapid, session)
         self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), [])
         self._touch("b.py", "b2\n", time.time() + 60)
         self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), ["b.py"])
+
+    def _note(self, session):
+        from rapid_os.orchestration.journal import add_note
+
+        add_note(self.root, self.rapid, kind="decision", text="nota", session_id=session.id, env=self.env)
+        return explore.after_note(self.root, self.rapid, session)
+
+    def test_a_change_in_the_same_second_as_the_note_is_seen(self):
+        """3.6.1: the check compared modification times, so an edit in the second of the note went unnoticed."""
+        session = self._start()
+        self._touch("b.py", "b\n", time.time())
+        session = self._note(session)
+        stamp = (self.root / "b.py").stat().st_mtime
+        self._touch("b.py", "b cambiado\n", stamp)  # same modification time, other content
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), ["b.py"])
+
+    def test_a_touch_without_a_content_change_is_not_a_change(self):
+        session = self._start()
+        self._touch("b.py", "b\n", time.time())
+        session = self._note(session)
+        self._touch("b.py", "b\n", time.time() + 120)  # newer modification time, same content
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), [])
+
+    def test_a_deleted_file_counts_until_a_note(self):
+        session = self._start()
+        (self.root / "a.py").unlink()
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), ["a.py"])
+        session = self._note(session)
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), [])
+
+    def test_changes_from_before_the_session_are_not_its_changes(self):
+        self._touch("a.py", "a antes de la sesión\n", time.time() - 600)
+        session = self._start()
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), [])
+        self._touch("a.py", "a durante la sesión\n", time.time() - 600)
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), ["a.py"])
+
+    def test_a_session_from_before_3_6_1_keeps_the_time_check(self):
+        session = self._start()
+        path = self.rapid / "explore" / f"{session.id}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertIn("noted", data)
+        del data["noted"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        legacy = explore.active_session(self.rapid)
+        self.assertIsNone(legacy.noted)
+        self._touch("b.py", "b\n", time.time() + 5)
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, legacy), ["b.py"])
+        self.assertNotIn("noted", legacy.to_dict())
+
+    def test_rapid_note_records_the_contents_it_saw(self):
+        session = self._start()
+        self._touch("b.py", "b\n", time.time())
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")}
+        env.update(PYTHONPATH=str(ROOT), RAPID_HARNESS="claude", NO_COLOR="1")
+        result = subprocess.run([sys.executable, "-m", "rapid_os.cli.main", "note", "decision", "usar b"],
+                                cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        session = explore.active_session(self.rapid)
+        self.assertIn("b.py", dict(session.noted))
+        self.assertEqual(explore.unnoted_files(self.root, self.rapid, session), [])
 
     def test_end_records_the_conclusion_as_a_learning_note_of_the_session(self):
         session = self._start()

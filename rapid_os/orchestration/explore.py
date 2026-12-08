@@ -6,6 +6,7 @@ checks (`rapid arch check`, the client keys) that only warn.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from dataclasses import replace
@@ -78,8 +79,11 @@ def _require_active(rapid_dir: Path) -> ExploreSession:
 
 def start_exploration(project_root: Path, rapid_dir: Path, *, hypothesis: str, timebox: str = "",
                       clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
+    head = current_head(Path(project_root))
     session = new_session(list_sessions(rapid_dir), hypothesis=hypothesis, now=clock(),
-                          start_head=current_head(Path(project_root)), timebox=timebox)
+                          start_head=head, timebox=timebox)
+    # What was already changed when the session started is not one of its changes.
+    session = replace(session, noted=content_snapshot(Path(project_root), head))
     save_session(rapid_dir, session)
     return session
 
@@ -116,9 +120,41 @@ def session_time(session: ExploreSession) -> datetime:
 # ------------------------------------------------------------------------------ warnings
 
 
+def _content_digest(path: Path) -> str:
+    """sha256 of the file's bytes; "" when it does not exist (deleted) or cannot be read."""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+    except OSError:
+        return ""
+
+
+def content_snapshot(project_root: Path, since: str) -> tuple[tuple[str, str], ...]:
+    """(path, digest) of each file changed since the commit `since` (the working tree's changes without one)."""
+    root = Path(project_root)
+    return tuple((name, _content_digest(root / name)) for name in changed_files(root, since))
+
+
+def after_note(project_root: Path, rapid_dir: Path, session: ExploreSession) -> ExploreSession:
+    """After a note of the session: the violations present now are answered and the current contents are
+    accounted for (a later change is a new one)."""
+    session = acknowledge_violations(project_root, rapid_dir, session)
+    snapshot = content_snapshot(Path(project_root), session.start_head)
+    if snapshot == session.noted:
+        return session
+    updated = replace(session, noted=snapshot)
+    save_session(rapid_dir, updated)
+    return updated
+
+
 def unnoted_files(project_root: Path, rapid_dir: Path, session: ExploreSession) -> list[str]:
-    """Files changed since the last note of the session (or since it started) that no note saw: changed
-    by git and modified after that note. A deleted file counts unless that note listed it."""
+    """Files whose content changed since the session last accounted for it (its start or its last note).
+    A session from before 3.6.1 (no `noted`) keeps the old check: changed by git and modified after the
+    last note."""
+    root = Path(project_root)
+    if session.noted is not None:
+        noted = dict(session.noted)
+        return [name for name in changed_files(root, session.start_head)
+                if noted.get(name) != _content_digest(root / name)]
     try:
         notes = [e for e in read_entries(rapid_dir) if e.session_id == session.id]
     except JournalError:
