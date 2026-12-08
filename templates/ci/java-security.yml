@@ -29,6 +29,7 @@ jobs:
       - name: Buscar secretos en el historial
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
+# if not prototype
 
   # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
   # todos los hallazgos de una vez.
@@ -47,8 +48,12 @@ jobs:
         run: python -m pip install semgrep==1.182.1
       - name: semgrep con las reglas OWASP Top 10
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
+# endif
 
   dependencies:
+# if prototype
+    continue-on-error: true
+# endif
     name: Dependencias (grafo de dependencias de GitHub)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

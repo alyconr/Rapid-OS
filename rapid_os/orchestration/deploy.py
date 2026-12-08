@@ -60,8 +60,8 @@ def load_deploy_data(templates_dir: Path) -> tuple[dict, dict]:
 
 
 def default_profile(archetype: str | None) -> str:
-    """The profile the setup archetype suggests: `corporate` for corporate, `mvp` otherwise."""
-    return "corporate" if archetype == "corporate" else "mvp"
+    """The profile the setup archetype suggests: the archetype's own (`prototype`, `corporate`), `mvp` otherwise."""
+    return archetype if archetype in ("prototype", "corporate") else "mvp"
 
 
 def _stack_language(templates_dir: Path, component: str, stack_id: str) -> str | None:

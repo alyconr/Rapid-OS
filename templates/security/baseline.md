@@ -1,10 +1,23 @@
 # SEGURIDAD: BASE OBLIGATORIA
 
+<!-- if not prototype -->
 Estas reglas son obligatorias para todo código nuevo y todo cambio. Cada regla cita entre corchetes el estándar que la respalda. La velocidad nunca rebaja esta base.
 
 ## Nivel de verificación
 
 - Este proyecto verifica OWASP ASVS 5.0.0 nivel {ASVS_LEVEL}. Revisa cada cambio contra los requisitos de ese nivel. [OWASP ASVS 5.0.0, https://github.com/OWASP/ASVS]
+<!-- endif -->
+<!-- if prototype -->
+Este proyecto es un prototipo: no verifica un nivel de OWASP ASVS. El piso de abajo es obligatorio y no se relaja; el resto del documento son buenas prácticas que el agente sigue cuando no frenan la exploración. Cada regla cita entre corchetes el estándar que la respalda.
+
+## Piso del prototipo (obligatorio)
+
+- Ningún secreto en el repositorio: las claves van en `.env` (ignorado por git) o en el gestor de secretos de la plataforma; el CI ejecuta gitleaks en cada cambio. [OWASP A04:2025, CWE-798]
+- Ninguna clave de API (modelos de IA, pagos, nube) en el código del frontend o del móvil ni en variables públicas (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`, `NUXT_PUBLIC_*`, `PUBLIC_*`): esas llamadas pasan por el backend o por una función del proveedor. Solo las claves publicables por diseño (la publicable de Supabase, la de la web de Firebase, la publicable de Stripe) van al cliente. `rapid doctor` lo comprueba (RAPID1463). [OWASP A04:2025, CWE-522]
+- Solo datos ficticios: nada de datos personales reales ni de clientes, ni copias de bases de producción. [CWE-359]
+- Nada de producción: el prototipo se despliega solo como demo (perfil de deploy `prototype`), nunca contra cuentas, bases ni tiendas de producción.
+- Dependencias con versión fijada en un lockfile versionado; el CI las audita y avisa de las vulnerabilidades conocidas sin bloquear. [OWASP A03:2025, CWE-1104]
+<!-- endif -->
 <!-- if corporate -->
 - Este proyecto también cumple SLSA 1.2 Build L2 y Source L2 (ver la sección de cadena de suministro). [SLSA 1.2]
 <!-- endif -->

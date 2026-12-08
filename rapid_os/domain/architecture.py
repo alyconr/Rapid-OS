@@ -27,6 +27,7 @@ from rapid_os.domain.architecture_profiles import (
     MOBILE_RULES,
     ROLE_TEXT,
     RuleSpec,
+    layered_variant,
     with_baas_sdk,
 )
 from rapid_os.domain.layout import component_roots
@@ -57,6 +58,8 @@ _ALL_SUFFIXES = tuple(sorted({s for suffixes in SOURCE_SUFFIXES.values() for s i
 # entry: one file is the module's door; root: the types of its root package; none: no module imports another
 # (Swift, where an import names a whole module and the compiler's access control decides what it exposes).
 PUBLIC_POLICIES = ("entry", "root", "none")
+# `modular`: modules under `modules_root`, each with the layers. `layered`: the layers once, no modules.
+LAYOUTS = ("modular", "layered")
 
 RULE_LAYER = "layer"
 RULE_CROSS_MODULE = "cross_module"
@@ -89,12 +92,24 @@ def stacks_of_legacy(stack_id: str) -> dict[str, str]:
     return {}
 
 
-def rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSpec, str]]:
+def rules_for(stacks: Mapping[str, str], style: str = "modular") -> list[tuple[str, str, RuleSpec, str]]:
     """`(component, stack_id, rule, root)` for each rule a project gets, backend first.
 
     A backend and a frontend that are different stacks live in `backend/` and `frontend/`; one
     stack that covers both (Next.js, Nuxt, SvelteKit) keeps its two rules at the project root, and a
-    project with only one of them keeps it at the root too."""
+    project with only one of them keeps it at the root too. With `style="layered"` each rule is its
+    layered form (`layered_variant`) where the stack has one."""
+    rules = _modular_rules_for(stacks)
+    if style != "layered":
+        return rules
+    layered = []
+    for component, stack_id, spec, root in rules:
+        variant = layered_variant(stack_id, spec)
+        layered.append((component, stack_id, variant or spec, root))
+    return layered
+
+
+def _modular_rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSpec, str]]:
     found: list[tuple[str, str, RuleSpec]] = []
     backend_id = stacks.get("backend")
     frontend_id = stacks.get("frontend")
@@ -121,9 +136,9 @@ def rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSpec, str]]
     return rules
 
 
-def architecture_document(stacks: Mapping[str, str]) -> dict:
+def architecture_document(stacks: Mapping[str, str], style: str = "modular") -> dict:
     """The content of `architecture.json` for the stacks of a project, or `{}` when none gets a rule."""
-    rules = rules_for(stacks)
+    rules = rules_for(stacks, style)
     if not rules:
         return {}
     dicts = [{"schema_version": ARCHITECTURE_SCHEMA_VERSION, **spec.to_dict(root)} for _c, _s, spec, root in rules]
@@ -133,18 +148,45 @@ def architecture_document(stacks: Mapping[str, str]) -> dict:
     return document
 
 
-def architecture_standard(stacks: Mapping[str, str]) -> list[dict]:
+def architecture_standard(stacks: Mapping[str, str], style: str = "modular") -> list[dict]:
     """What `standards/architecture.md` will state, per component, before that file exists.
 
     The architecture document is drafted during the onboarding and the standard is only written by
     `rapid setup finish`, so the draft has to start from this, taken from the same catalog: the
     modules folder, the public entry point, the layers and what each may import."""
     standard: list[dict] = []
-    for component, stack_id, spec, root in rules_for(stacks):
+    for component, stack_id, spec, root in rules_for(stacks, style):
         prefix = f"{root}/" if root else ""
         layers = spec.layers or BACKEND_LAYERS
         modules_root = prefix + spec.modules_root
         shared_root = prefix + spec.shared_root
+        if spec.layout == "layered":
+            rules = [
+                f"Las capas viven una sola vez en {modules_root}/: {', '.join(layers)}. No hay módulos.",
+                *(
+                    f"{layer} puede importar: {', '.join(allowed) if allowed else 'ninguna otra capa'}."
+                    for layer, allowed in layers.items()
+                ),
+                f"{shared_root} no importa ninguna capa.",
+            ]
+            if spec.forbidden:
+                rules.append(f"{spec.pure_layer} no importa: {', '.join(spec.forbidden)}.")
+            standard.append(
+                {
+                    "component": component,
+                    "stack": stack_id,
+                    "root": root,
+                    "layout": "layered",
+                    "layers_root": modules_root,
+                    "shared_root": shared_root,
+                    "layers": [
+                        {"layer": layer, "dirs": list(spec.roles.get(layer, (layer,))), "may_import": list(allowed)}
+                        for layer, allowed in layers.items()
+                    ],
+                    "dependency_rules": rules,
+                }
+            )
+            continue
         rules = [
             f"Cada módulo vive en {modules_root}/<módulo>/ con las capas: {', '.join(layers)}.",
             *(
@@ -217,6 +259,8 @@ class ArchitectureConfig:
     # Where this stack assembles a module's dependencies (said when the entry layer imports infrastructure).
     composition: str = ""
     restricted_imports: tuple[RestrictedImport, ...] = ()
+    # `layered`: the layers sit directly under `modules_root` and there are no modules.
+    layout: str = "modular"
 
     @property
     def public_stem(self) -> str:
@@ -320,6 +364,9 @@ class ArchitectureConfig:
         composition = data.get("composition", "")
         if not isinstance(composition, str):
             raise fail("composition debe ser un texto.")
+        layout = data.get("layout", "modular")
+        if layout not in LAYOUTS:
+            raise fail(f"layout debe ser uno de {list(LAYOUTS)}.")
         restricted = []
         raw_restricted = data.get("restricted_imports", [])
         if not isinstance(raw_restricted, list):
@@ -369,6 +416,7 @@ class ArchitectureConfig:
             root=root,
             complementary=complementary,
             composition=composition,
+            layout=layout,
             restricted_imports=tuple(
                 RestrictedImport(r.provider, r.libraries, prefix + r.scope, r.allowed_layers, r.allowed_files)
                 for r in restricted
@@ -458,6 +506,14 @@ def _locate(config: ArchitectureConfig, segments: tuple[str, ...], *, file: bool
     shared_root = tuple(config.shared_root.split("/"))
     if segments[: len(shared_root)] == shared_root:
         return _Place("shared")
+    if config.layout == "layered":
+        # One implicit module, the code root: a path is in a layer when its first folder there is one.
+        if segments[: len(modules_root)] == modules_root and len(segments) > len(modules_root) + (1 if file else 0):
+            rest = segments[len(modules_root):]
+            layer = _role_of(config, "", rest[0])
+            if layer is not None:
+                return _Place("module", module=modules_root[-1], layer=layer, rest=rest)
+        return _Place("other")
     if segments[: len(modules_root)] == modules_root and len(segments) > len(modules_root) + (1 if file else 0):
         module = segments[len(modules_root)]
         rest = segments[len(modules_root) + 1 :]
@@ -586,7 +642,9 @@ def _violations_for_target(
         found.append(
             Violation(
                 RULE_SHARED, file, line, spelled,
-                f"shared no puede importar ningún módulo (aquí, '{target.module}')",
+                f"shared no puede importar ninguna capa (aquí, '{target.layer}')"
+                if config.layout == "layered"
+                else f"shared no puede importar ningún módulo (aquí, '{target.module}')",
             )
         )
     elif source.kind == "module" and target.kind == "module":
@@ -1209,6 +1267,14 @@ def render_architecture_markdown(template: str, items: list[tuple[str, str, Rule
     for component, stack_id, spec, root in items:
         where = f" (en `{root}/`)" if root else ""
         blocks += [f"### {stack_id} — {component}{where}", "", "```text", spec.tree.rstrip("\n"), "```", ""]
+        if spec.layout == "layered":
+            blocks += [
+                f"Capas en `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`, una sola vez y sin módulos:",
+                "",
+                *_layer_bullets(spec)[:-1],
+                "",
+            ]
+            continue
         blocks += [
             f"Módulos en `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`; contrato público: {spec.public_contract}.",
             "",

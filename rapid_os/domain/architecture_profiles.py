@@ -108,6 +108,9 @@ class RuleSpec:
     composition: str = ""
     # Libraries only some places may import (the BaaS SDK): [{provider, libraries, scope, allowed_layers, allowed_files}].
     restricted: tuple[Mapping[str, object], ...] = ()
+    # `modular`: one folder per module under `modules_root`, each with the layers. `layered`: the layers
+    # sit directly under `modules_root`, with no modules (the start of a `prototype`).
+    layout: str = "modular"
 
     def to_dict(self, root: str = "") -> dict:
         data: dict = {
@@ -141,6 +144,9 @@ class RuleSpec:
             data["restricted_imports"] = [
                 {k: (list(v) if isinstance(v, (list, tuple)) else v) for k, v in item.items()} for item in self.restricted
             ]
+        if self.layout != "modular":
+            # Only a layered rule says it: a modular architecture.json (and its digest) stays as it was.
+            data["layout"] = self.layout
         if root:
             data["root"] = root
         return data
@@ -681,3 +687,47 @@ MOBILE_RULES["ios-swift"] = RuleSpec(
 )
 
 # Stacks that get no rule: `generic`, `docs-modern` and a stack the person wrote themselves.
+
+
+# --- the layered monolith (the start of a `prototype`) -------------------------------------
+
+# The folder that holds the modules (`app/modules`) ends in one of these: the layers of a layered
+# monolith go in the folder above it (`app/api`, `app/domain`...). Otherwise they go in the folder itself
+# (`internal/http` in Go, `.../com/example/app/web` in Spring).
+_MODULE_FOLDERS = ("modules", "Modules", "features", "feature")
+# Stacks whose modular rule cannot be read as layers: a Django app, a packwerk pack, a .NET project or a
+# Swift target per module, the functions of a BaaS. They keep their modular rule in every archetype.
+LAYERED_UNSUPPORTED = ("python-django", "ruby-rails", "dotnet-aspnetcore", "ios-swift", "supabase", "firebase")
+
+
+def layered_root(spec: RuleSpec) -> str:
+    """Where the layers of the layered form of `spec` live."""
+    parent, _, last = spec.modules_root.rpartition("/")
+    return parent if last in _MODULE_FOLDERS and parent else spec.modules_root
+
+
+def layered_variant(stack_id: str, spec: RuleSpec) -> RuleSpec | None:
+    """The same layers, names and forbidden libraries as `spec`, once, without modules; None when the
+    stack keeps its modular rule (`LAYERED_UNSUPPORTED`)."""
+    if stack_id in LAYERED_UNSUPPORTED or spec.delegate or spec.layout == "layered":
+        return None
+    root = layered_root(spec)
+    layers = spec.layers or BACKEND_LAYERS
+    shared = spec.shared_root[len(root) + 1:] if spec.shared_root.startswith(root + "/") else spec.shared_root
+    lines = [f"{root}/"]
+    for role in layers:
+        for name in spec.roles.get(role) or (role,):
+            lines.append(f"  {(name + '/'):<29}# {ROLE_TEXT.get(role, role)}")
+    lines.append(f"  {(shared + '/'):<29}# configuración, sesión y errores base; no importa ninguna capa")
+    return replace(
+        spec,
+        modules_root=root,
+        tree="\n".join(lines) + "\n",
+        module_pattern=f"{root}/",
+        public_contract="(no hay módulos: las capas se importan según su dirección)",
+        public_policy="root",
+        public_dirs=(),
+        notes="",
+        complementary="",
+        layout="layered",
+    )

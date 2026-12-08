@@ -18,7 +18,7 @@ COMPONENT_ORDER = ("backend", "frontend", "mobile", "baas", "docs")
 # The components a single stack of an old setup (`stack`, `--stack` without `--component`) filled:
 # a project from before the mobile component never had one.
 LEGACY_COMPONENTS = ("frontend", "backend", "baas", "docs")
-ARCHETYPES = ("mvp", "corporate")
+ARCHETYPES = ("prototype", "mvp", "corporate")
 STACK_SOURCES = ("catalog", "custom", "generic")
 DOC_STATUSES = ("pending", "provided", "drafted", "skipped")
 SETUP_DOC_ORDER = ("brief", "business", "data-model", "architecture", "deployment")
