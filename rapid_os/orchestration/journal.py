@@ -135,7 +135,8 @@ def add_note(
     entries = verified_entries(rapid_dir)
     since = entries[-1].head if entries else ""
     detected = changed_files(project_root, since)
-    explicit = [Path(f).as_posix() for f in files]
+    # `--file` paths are repository paths: written with `/` whatever the system (a Windows agent sends `\`).
+    explicit = [str(f).replace("\\", "/") for f in files]
     entry = next_entry(
         entries,
         kind=kind,
