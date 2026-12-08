@@ -5245,11 +5245,10 @@ def _signing_diagnostics() -> list:
     allowed = PROJECT_RAPID_DIR / ALLOWED_SIGNERS_FILE
     if allowed.exists():
         try:
-            changed = subprocess.run(
-                ["git", "status", "--porcelain", "--", str(allowed)],
-                cwd=str(CURRENT_DIR), capture_output=True, text=True, check=False,
-            )
-            dirty = changed.returncode == 0 and bool(changed.stdout.strip())
+            from rapid_os.orchestration.git import run_git
+
+            changed = run_git(CURRENT_DIR, "status", "--porcelain", "--", str(allowed))
+            dirty = changed.returncode == 0 and bool(str(changed.stdout).strip())
         except OSError:
             dirty = False
         if dirty:
@@ -5282,10 +5281,10 @@ def _signing_diagnostics() -> list:
 
 
 def _git_config(key: str) -> str | None:
+    from rapid_os.orchestration.git import run_git
+
     try:
-        result = subprocess.run(
-            ["git", "config", key], cwd=str(CURRENT_DIR), capture_output=True, text=True, check=False
-        )
+        result = run_git(CURRENT_DIR, "config", key)
     except OSError:
         return None
     value = result.stdout.strip()
