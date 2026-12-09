@@ -81,6 +81,7 @@ Se invocan con `/` en el chat:
 - `PreToolUse` (`run_command`, `write_file`, `edit_file`) ejecuta `rapid hook pre-tool --harness antigravity`. Responde `{"decision": "deny", "reason": ...}` para `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, `rapid spec status` y cualquier escritura dentro de `.rapid-os/`, y `{"decision": "allow"}` en otro caso.
 - `Stop` ejecuta `rapid hook stop --harness antigravity`. Cuando el modelo se detiene con trabajo pendiente en el run, responde `{"decision": "continue", "reason": ...}`. Nunca continúa un turno que cancelaste o que falló. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto).
 - La App, la CLI y el IDE leen el mismo `.agents/hooks.json`. Si `rapid` no arranca, la acción pasa y `rapid doctor` avisa (`RAPID1339`).
+- **Una ventana limpia para cada historia.** Después de `rapid finish`, haz commit y limpia la ventana de contexto con una conversación nueva antes de la siguiente historia: el estado está en `.rapid-os/` y en Git. El hook pre-tool rechaza `rapid start` en la sesión que terminó el run (`RAPID1468`); en la sesión nueva, `/rapid-next` sigue. Ver [shortcuts, sección 4](../guides/shortcuts.md#una-ventana-de-contexto-limpia-para-cada-historia).
 
 ## Extras de terceros (opcional)
 

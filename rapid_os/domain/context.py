@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass, field, replace
 from enum import Enum, IntEnum
@@ -17,6 +18,15 @@ from rapid_os.domain.project import (
 
 CONTEXT_MANIFEST_SCHEMA_VERSION = 1
 DEFAULT_MAX_CHARS = 24000
+
+# The budget of a run's context: what its essential sources take, plus a margin for later revisions of the spec,
+# and never more than half of an agent's context window (estimated in characters, about 4 per token).
+RUN_BUDGET_MARGIN = 1.2
+MIN_BUDGET_CHARS = 2000
+CONTEXT_WINDOW_TOKENS = 200_000
+CHARS_PER_TOKEN = 4
+WINDOW_SHARE = 0.5
+MAX_BUDGET_CHARS = int(CONTEXT_WINDOW_TOKENS * CHARS_PER_TOKEN * WINDOW_SHARE)
 
 CONTEXT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._#-]*$")
 
@@ -202,6 +212,17 @@ DEFAULT_KIND_PRIORITIES: Mapping[ContextSourceKind, ContextPriority] = {
     ContextSourceKind.PRODUCT: ContextPriority.HIGH,
     ContextSourceKind.DATA_MODEL: ContextPriority.MEDIUM,
 }
+
+# What a run cannot work without: its constraints, its spec, criteria and tasks, the stack and the security rules.
+# With a budget from the essential sources they are required, and the budget is what they take plus a margin.
+ESSENTIAL_KINDS: frozenset[ContextSourceKind] = frozenset({
+    ContextSourceKind.TASK_CONSTRAINTS,
+    ContextSourceKind.SPEC,
+    ContextSourceKind.ACCEPTANCE,
+    ContextSourceKind.TASKS,
+    ContextSourceKind.TECH_STACK,
+    ContextSourceKind.SECURITY,
+})
 
 DEFAULT_MODE_REQUIRED_KINDS: Mapping[ContextMode, tuple[ContextSourceKind, ...]] = {
     ContextMode.FEATURE: (),
@@ -495,6 +516,9 @@ class ContextRequest:
     constraints: tuple[str, ...] = ()
     spec_id: str | None = None
     spec_revision: int | None = None
+    # Set (for a run, RUN_BUDGET_MARGIN) and without max_chars: the essential sources are required and the budget is
+    # their size times this margin, between MIN_BUDGET_CHARS and MAX_BUDGET_CHARS.
+    budget_margin: float | None = None
 
     def __post_init__(self):
         if self.objective is None:
@@ -544,6 +568,15 @@ class ContextRequest:
                 raise ValueError(
                     "ContextRequest max_chars must be a positive integer."
                 )
+
+        if self.budget_margin is not None:
+            if (
+                isinstance(self.budget_margin, bool)
+                or not isinstance(self.budget_margin, (int, float))
+                or not 1 <= self.budget_margin <= 3
+            ):
+                raise ValueError("ContextRequest budget_margin must be a number from 1 to 3.")
+            object.__setattr__(self, "budget_margin", float(self.budget_margin))
 
         if self.constraints is None:
             cleaned_constraints: tuple[str, ...] = ()
@@ -813,6 +846,9 @@ class ContextManifest:
     selected: tuple[ManifestEntry, ...] = ()
     skipped: tuple[ManifestEntry, ...] = ()
     conflicts: tuple[ContextConflict, ...] = ()
+    # Only for a budget computed from the essential sources: what they take and the margin applied.
+    essential_chars: int | None = None
+    budget_margin: float | None = None
 
     def __post_init__(self):
         if (
@@ -842,6 +878,13 @@ class ContextManifest:
         object.__setattr__(self, "selected", tuple(self.selected))
         object.__setattr__(self, "skipped", tuple(self.skipped))
         object.__setattr__(self, "conflicts", tuple(self.conflicts))
+        if (self.essential_chars is None) != (self.budget_margin is None):
+            raise ValueError("ContextManifest essential_chars and budget_margin go together.")
+        if self.essential_chars is not None:
+            if isinstance(self.essential_chars, bool) or int(self.essential_chars) < 0:
+                raise ValueError("ContextManifest essential_chars must be a non-negative integer.")
+            object.__setattr__(self, "essential_chars", int(self.essential_chars))
+            object.__setattr__(self, "budget_margin", float(self.budget_margin))
 
     @property
     def sources(self) -> tuple[ManifestEntry, ...]:
@@ -852,7 +895,7 @@ class ContextManifest:
         return self.max_chars
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "schema_version": self.schema_version,
             "mode": self.mode,
             "harness": self.harness,
@@ -864,6 +907,10 @@ class ContextManifest:
             "skipped": [item.to_dict() for item in self.skipped],
             "conflicts": [item.to_dict() for item in self.conflicts],
         }
+        if self.essential_chars is not None:  # omitted otherwise: a manifest of a fixed budget is written as before
+            payload["essential_chars"] = self.essential_chars
+            payload["budget_margin"] = self.budget_margin
+        return payload
 
     def to_json(self, *, indent: int = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent)
@@ -894,6 +941,8 @@ class ContextManifest:
             selected=tuple(ManifestEntry.from_dict(item) for item in raw_selected),
             skipped=tuple(ManifestEntry.from_dict(item) for item in raw_skipped),
             conflicts=tuple(ContextConflict.from_dict(item) for item in raw_conflicts),
+            essential_chars=payload.get("essential_chars"),  # type: ignore[arg-type]
+            budget_margin=payload.get("budget_margin"),  # type: ignore[arg-type]
         )
 
     @classmethod
@@ -909,6 +958,7 @@ class ContextSelection:
     skipped_entries: tuple[ManifestEntry, ...]
     conflicts: tuple[ContextConflict, ...]
     missing_required_kinds: tuple[ContextSourceKind, ...] = ()
+    essential_chars: int | None = None
 
     @property
     def skipped(self) -> tuple[ManifestEntry, ...]:
@@ -1506,6 +1556,8 @@ class ContextResolver:
         effective_max_chars = (
             request.max_chars if request.max_chars is not None else policy.max_chars
         )
+        # A budget from the essential sources: they are required, and the budget is computed once they are rendered.
+        essential_budget = request.max_chars is None and request.budget_margin is not None
 
         all_sources: list[ContextSource] = list(sources)
 
@@ -1596,8 +1648,10 @@ class ContextResolver:
                     if raw_frag.priority == ContextPriority.MEDIUM
                     else int(raw_frag.priority)
                 )
-                is_req = raw_frag.required or policy.is_kind_required(
-                    raw_frag.kind, request.mode
+                is_req = (
+                    raw_frag.required
+                    or policy.is_kind_required(raw_frag.kind, request.mode)
+                    or (essential_budget and raw_frag.kind in ESSENTIAL_KINDS)
                 )
                 is_relevant, relevance_score, reason = _evaluate_fragment_relevance(
                     raw_frag, request, project_model, policy
@@ -1658,6 +1712,13 @@ class ContextResolver:
         required_rendered = render_compiled_markdown(
             request, selected_fragments, policy
         )
+        essential_chars: int | None = None
+        if essential_budget:
+            essential_chars = len(required_rendered)
+            effective_max_chars = min(
+                MAX_BUDGET_CHARS,
+                max(MIN_BUDGET_CHARS, math.ceil(essential_chars * request.budget_margin)),
+            )
         if len(required_rendered) > effective_max_chars:
             # Covers both required fragments over budget and a budget too small for the document itself:
             # nothing is ever truncated silently.
@@ -1764,6 +1825,7 @@ class ContextResolver:
             skipped_entries=tuple(skipped_entries),
             conflicts=conflicts,
             missing_required_kinds=tuple(missing_required),
+            essential_chars=essential_chars,
         )
 
 
@@ -1826,6 +1888,8 @@ class ContextCompiler:
             selected=selected_entries,
             skipped=selection.skipped_entries,
             conflicts=selection.conflicts,
+            essential_chars=selection.essential_chars,
+            budget_margin=selection.request.budget_margin if selection.essential_chars is not None else None,
         )
 
         missing_kinds_tuple = tuple(

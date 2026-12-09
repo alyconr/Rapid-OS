@@ -170,6 +170,26 @@ The mode shortcuts teach only these steps; they do not list low-level commands:
 
 The reason for the last rule: approving a human gate, aborting a run or registering evidence by hand are decisions for a person. If the agent could do them, evidence and approvals would stop meaning anything. When `rapid next` returns `blocked` with the `rapid abort` command (because a review was rejected), the agent explains the reason and waits for your decision.
 
+### A clean context window for each story
+
+The state of a run lives in `.rapid-os/` and in Git, not in the chat. So once a run ends (`rapid approve`, `rapid finish`, then your commit), the next story starts in a new agent session, with an empty context window:
+
+- After `rapid finish`, `rapid next` adds a note: commit (Rapid OS does not), then clear the window with the command of the harness the run used.
+
+  | Harness | How to clear the window |
+  | :--- | :--- |
+  | Claude Code | `/clear` |
+  | Codex, OpenCode, Pi | `/new` |
+  | Cursor, VS Code | a new chat |
+  | Antigravity | a new conversation |
+
+- With the hooks installed, the pre-tool hook refuses `rapid start` in the agent session that worked on the finished run (`RAPID1468`). A new session has a new id, so it goes on: `/rapid-next` reads the state from disk. Nothing else is refused in the old session.
+- `"hooks": {"fresh_session": false}` in `.rapid-os/config.json` turns the refusal off. Without hooks, only the note and the shortcuts ask for it.
+
+The context Rapid OS compiles for each run stays close to what the run needs. Its budget is what the essential sources take (the run's constraints, its spec, acceptance criteria and tasks, the tech stack and the security rules) plus 20% for later revisions of the spec: at least 2,000 and at most 400,000 characters, half of a 200,000-token window at about 4 characters per token. The essential sources are never left out; the others (architecture, business, design...) enter while they fit, and the manifest of the run (`context-manifest.json`, or `rapid context --spec <id> --manifest`) lists what was left out.
+
+Rapid OS cannot see how full the agent's window is. What the agent reads on its own during a run is not bounded: clearing the window between stories is what keeps it low.
+
 ---
 
 ## 5. Human approval
@@ -215,6 +235,7 @@ The hooks are optional. They keep the agent from stopping midway through a run, 
 - **Pi** loads `.pi/extensions` only once you trust the project (`/trust`; `rapid doctor` says so with `RAPID1456`).
 - **OpenCode and Pi** run `rapid` from their plugin and their extension. The OpenCode plugin works with both plugin APIs (V1 and V2, from OpenCode 1.18.29).
 - If `rapid` does not start (for example, it is not on the agent's `PATH`), the harness lets the action through, and `rapid doctor` warns with `RAPID1339`. The exception is VS Code: Copilot *denies* the tool when its hook fails, so without `rapid` it refuses the shell and the edits until you install it. Rapid OS does not set Cursor's `failClosed`: a Cursor opened without `rapid` on its `PATH` would then refuse every command and every edit.
+- After `rapid finish`, the pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`): see [A clean context window for each story](#a-clean-context-window-for-each-story).
 - The analysis of shell commands is best-effort: it cannot stop an agent that builds a command at runtime.
 
 The Claude Code detail is in [section 6 of the Claude Code integration](../integrations/claude-code.md#6-claude-code-hooks-optional-loop-enforcement); the others are in each integration ([Cursor](../integrations/cursor.md#hooks-run-enforcement), [Codex](../integrations/codex.md#hooks-run-enforcement), [VS Code](../integrations/vscode.md#hooks-run-enforcement), [Antigravity](../integrations/antigravity.md#hooks-run-enforcement), [OpenCode](../integrations/opencode.md#hooks-run-enforcement), [Pi](../integrations/pi.md#hooks-run-enforcement)).

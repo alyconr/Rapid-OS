@@ -2433,7 +2433,12 @@ def render_context_manifest(manifest: ContextManifest) -> str:
         "",
         f"Mode: {manifest.mode}",
         f"Harness: {manifest.harness or 'default'}",
-        f"Budget: {manifest.compiled_chars} / {manifest.budget_max_chars} chars",
+        f"Budget: {manifest.compiled_chars} / {manifest.budget_max_chars} chars"
+        + (
+            f" (esenciales {manifest.essential_chars} × {manifest.budget_margin:g})"
+            if manifest.essential_chars is not None
+            else ""
+        ),
         "",
         "SELECTED",
     ]
@@ -2483,6 +2488,11 @@ def context_command(args):
             "spec_id": getattr(args, "spec", None),
             "spec_revision": getattr(args, "spec_revision", None),
         }
+        if request_kwargs["spec_id"] and request_kwargs["max_chars"] is None:
+            # The context of a spec gets the budget its run would get: the essential sources plus a margin.
+            from rapid_os.domain.context import RUN_BUDGET_MARGIN
+
+            request_kwargs["budget_margin"] = RUN_BUDGET_MARGIN
         if getattr(args, "harness", None):
             request_kwargs["harness"] = args.harness
         request = ContextRequest(**request_kwargs)

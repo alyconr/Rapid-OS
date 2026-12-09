@@ -85,6 +85,7 @@ Las dos variantes leen la misma carpeta (`.agents/skills/` del proyecto, y `~/.a
 - `Stop` ejecuta `rapid hook stop --harness codex`. Mientras el run aún tiene trabajo para el agente, responde `{"decision": "block", "reason": ...}` y Codex continúa con ese motivo como el siguiente prompt. Rapid OS se detiene tras `hooks.max_stop_blocks` bloqueos para la misma acción (3 por defecto).
 - **Confía en ellos una vez.** Codex carga `.codex/hooks.json` solo en un proyecto de confianza, y ejecuta un hook nuevo o cambiado solo después de que confíes en él: abre Codex en el proyecto, ejecuta `/hooks` y confía en las entradas `rapid hook`. Cuando `rapid shortcuts install --hooks` cambia el archivo, vuelve a revisarlas. `rapid doctor` te lo recuerda (`RAPID1457`).
 - Si `rapid` no arranca, Codex deja pasar la acción y `rapid doctor` avisa (`RAPID1339`). Consulta [shortcuts, sección 6](../guides/shortcuts.md#6-hooks).
+- **Una ventana limpia para cada historia.** Después de `rapid finish`, haz commit y limpia la ventana de contexto con `/new` antes de la siguiente historia: el estado está en `.rapid-os/` y en Git. El hook pre-tool rechaza `rapid start` en la sesión que terminó el run (`RAPID1468`); en la sesión nueva, `$rapid-next` sigue. Ver [shortcuts, sección 4](../guides/shortcuts.md#una-ventana-de-contexto-limpia-para-cada-historia).
 
 ## Extras de terceros (opcional)
 

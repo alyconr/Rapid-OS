@@ -81,6 +81,7 @@ They are invoked with `/` in the chat:
 - `PreToolUse` (`run_command`, `write_file`, `edit_file`) runs `rapid hook pre-tool --harness antigravity`. It answers `{"decision": "deny", "reason": ...}` for `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, `rapid spec status` and any write inside `.rapid-os/`, and `{"decision": "allow"}` otherwise.
 - `Stop` runs `rapid hook stop --harness antigravity`. When the model stops with work left in the run, it answers `{"decision": "continue", "reason": ...}`. It never continues a turn you cancelled or one that failed. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3).
 - The App, the CLI and the IDE read the same `.agents/hooks.json`. If `rapid` does not start, the action goes through and `rapid doctor` warns (`RAPID1339`).
+- **A clean window for each story.** After `rapid finish`, commit and clear the context window with a new conversation before the next story: the state is in `.rapid-os/` and in Git. The pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`); in the new session, `/rapid-next` goes on. See [shortcuts, section 4](../guides/shortcuts.md#a-clean-context-window-for-each-story).
 
 ## Third-party extras (optional)
 

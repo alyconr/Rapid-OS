@@ -175,6 +175,8 @@ Guarda de bucle: como máximo `hooks.max_stop_blocks` bloqueos consecutivos (3 p
 
 Claude Code aplica además su propio tope de continuaciones consecutivas.
 
+**Una ventana limpia para cada historia.** Después de `rapid finish`, haz commit y limpia la ventana de contexto con `/clear` antes de la siguiente historia: el estado está en `.rapid-os/` y en Git. El hook pre-tool rechaza `rapid start` en la sesión que terminó el run (`RAPID1468`); en la sesión nueva, `/rapid-next` sigue. Ver [shortcuts, sección 4](../guides/shortcuts.md#una-ventana-de-contexto-limpia-para-cada-historia).
+
 ### Qué hace `PreToolUse`
 
 | Acción del agente | Resultado |

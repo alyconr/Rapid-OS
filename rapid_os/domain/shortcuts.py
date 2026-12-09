@@ -136,6 +136,17 @@ HARNESS_FOLDERS: Mapping[str, str] = {
     "pi": ".pi/prompts",
 }
 
+# How the person clears the context window in each harness (checked against each tool's documentation).
+CLEAR_COMMANDS: dict[str, str] = {
+    "claude": "`/clear`",
+    "codex": "`/new`",
+    "opencode": "`/new`",
+    "pi": "`/new`",
+    "cursor": "un chat nuevo",
+    "vscode": "un chat nuevo",
+    "antigravity": "una conversación nueva",
+}
+
 # Folders each tool reads, according to its official documentation (same table as the
 # "Si combinas harnesses" section of docs/guides/shortcuts.md):
 #   Cursor:  https://cursor.com/docs/context/skills

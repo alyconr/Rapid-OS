@@ -168,6 +168,26 @@ Los shortcuts de modo enseñan solo estos pasos; no listan comandos de bajo nive
 
 El motivo de la última regla: aprobar un gate humano, abortar un run o registrar evidencia a mano son decisiones de una persona. Si el agente pudiera hacerlo, la evidencia y las aprobaciones dejarían de significar algo. Cuando `rapid next` devuelve `blocked` con el comando `rapid abort` (porque una revisión fue rechazada), el agente explica la razón y espera tu decisión.
 
+### Una ventana de contexto limpia para cada historia
+
+El estado de un run vive en `.rapid-os/` y en Git, no en el chat. Por eso, cuando un run termina (`rapid approve`, `rapid finish` y después tu commit), la siguiente historia empieza en una sesión nueva del agente, con la ventana de contexto vacía:
+
+- Después de `rapid finish`, `rapid next` añade una nota: haz commit (Rapid OS no lo hace) y limpia la ventana con el comando del harness con el que se hizo el run.
+
+  | Harness | Cómo limpiar la ventana |
+  | :--- | :--- |
+  | Claude Code | `/clear` |
+  | Codex, OpenCode, Pi | `/new` |
+  | Cursor, VS Code | un chat nuevo |
+  | Antigravity | una conversación nueva |
+
+- Con los hooks instalados, el hook pre-tool rechaza `rapid start` en la sesión del agente que trabajó en el run terminado (`RAPID1468`). Una sesión nueva tiene otro id, así que sigue: `/rapid-next` lee el estado del disco. En la sesión vieja no se rechaza nada más.
+- `"hooks": {"fresh_session": false}` en `.rapid-os/config.json` desactiva el rechazo. Sin hooks, solo lo piden la nota y los shortcuts.
+
+El contexto que Rapid OS compila para cada run se queda cerca de lo que el run necesita. Su presupuesto es lo que ocupan las fuentes esenciales (las restricciones del run, su spec, criterios de aceptación y tareas, el stack técnico y las reglas de seguridad) más un 20% para futuras revisiones de la spec: como mínimo 2.000 y como máximo 400.000 caracteres, la mitad de una ventana de 200.000 tokens a unos 4 caracteres por token. Las fuentes esenciales nunca se quedan fuera; las demás (arquitectura, negocio, diseño...) entran mientras caben, y el manifiesto del run (`context-manifest.json`, o `rapid context --spec <id> --manifest`) lista lo que quedó fuera.
+
+Rapid OS no ve cuánto ocupa la ventana del agente. Lo que el agente lee por su cuenta durante un run no está acotado: limpiar la ventana entre historias es lo que la mantiene baja.
+
 ---
 
 ## 5. Aprobación humana
@@ -213,6 +233,7 @@ Los hooks son opcionales. Evitan que el agente se detenga a mitad de un run y le
 - **Pi** carga `.pi/extensions` solo cuando confías en el proyecto (`/trust`; `rapid doctor` lo dice con `RAPID1456`).
 - **OpenCode y Pi** ejecutan `rapid` desde su plugin y su extensión. El plugin de OpenCode funciona con las dos APIs de plugins (V1 y V2, desde OpenCode 1.18.29).
 - Si `rapid` no arranca (por ejemplo, no está en el `PATH` del agente), el harness deja pasar la acción, y `rapid doctor` avisa con `RAPID1339`. La excepción es VS Code: Copilot *deniega* la herramienta cuando su hook falla, así que sin `rapid` rechaza la shell y las ediciones hasta que lo instales. Rapid OS no activa el `failClosed` de Cursor: un Cursor abierto sin `rapid` en su `PATH` rechazaría entonces cada comando y cada edición.
+- Después de `rapid finish`, el hook pre-tool rechaza `rapid start` en la sesión que terminó el run (`RAPID1468`): ver [Una ventana de contexto limpia para cada historia](#una-ventana-de-contexto-limpia-para-cada-historia).
 - El análisis de comandos de shell es de mejor esfuerzo: no detiene a un agente que construye un comando en tiempo de ejecución.
 
 El detalle de Claude Code está en la [sección 6 de la integración con Claude Code](../integrations/claude-code.md#6-hooks-de-claude-code-refuerzo-opcional-del-bucle); el de los demás, en cada integración ([Cursor](../integrations/cursor.md#hooks-refuerzo-del-run), [Codex](../integrations/codex.md#hooks-refuerzo-del-run), [VS Code](../integrations/vscode.md#hooks-refuerzo-del-run), [Antigravity](../integrations/antigravity.md#hooks-refuerzo-del-run), [OpenCode](../integrations/opencode.md#hooks-refuerzo-del-run), [Pi](../integrations/pi.md#hooks-refuerzo-del-run)).
