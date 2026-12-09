@@ -74,7 +74,7 @@ Each test file the run changed or deleted is compared with its version on the co
 
 A test that is no longer there under its name, or a deleted test file, is not weakened when all its assertion lines are still in that file or in another test file of the run: it was renamed or moved. Comparing test by test means that new tests in the same file do not hide an assertion removed from an old one. A file where some test has no name the rules can read (`@Test` in Java, `#[test]` in Rust) is compared by its total of assertions. Assertion lines are compared without spaces and with any quotes taken as the same, so reformatting a test you move does not count as losing its assertions.
 
-From ruleset 6 (runs created after 3.8.0) a weakened test blocks the run like a hollow one (`RAPID1467`). A run of ruleset 5 (created by 3.8.0) keeps its rules: there the weakened tests are shown as warnings. If the change is right (the behavior it checked no longer exists, two assertions became one, the test moved to another file), say so: the person accepts the tests as they are (below).
+From ruleset 6 (runs created since 3.9) a weakened test blocks the run like a hollow one (`RAPID1467`). A run of ruleset 5 (created by 3.8.0) keeps its rules: there the weakened tests are shown as warnings. If the change is right (the behavior it checked no longer exists, two assertions became one, the test moved to another file), say so: the person accepts the tests as they are (below).
 
 **Warnings** never decide the gate: new test cases with no assertion. Whether they test the change is what running them on the old code tells.
 

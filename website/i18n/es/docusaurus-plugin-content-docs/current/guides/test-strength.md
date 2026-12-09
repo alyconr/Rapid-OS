@@ -74,7 +74,7 @@ Cada archivo de test que el run cambió o borró se compara con su versión en e
 
 Un test que ya no está con su nombre, o un archivo de test borrado, no cuenta como debilitado cuando todas sus líneas de aserción siguen en ese archivo o en otro archivo de test del run: se renombró o se movió. Comparar test por test hace que los tests nuevos del mismo archivo no tapen una aserción quitada a uno viejo. Un archivo en el que algún test no tiene un nombre que las reglas puedan leer (`@Test` en Java, `#[test]` en Rust) se compara por su total de aserciones. Las líneas de aserción se comparan sin espacios y con todas las comillas como iguales, así que reformatear un test que mueves no cuenta como perder sus aserciones.
 
-Desde el ruleset 6 (runs creados después de 3.8.0) un test debilitado bloquea el run igual que uno hueco (`RAPID1467`). Un run del ruleset 5 (creado por 3.8.0) conserva sus reglas: allí los tests debilitados se muestran como avisos. Si el cambio es correcto (el comportamiento que comprobaba ya no existe, dos aserciones pasaron a ser una, el test se movió a otro archivo), dilo: la persona acepta los tests como están (más abajo).
+Desde el ruleset 6 (runs creados desde 3.9) un test debilitado bloquea el run igual que uno hueco (`RAPID1467`). Un run del ruleset 5 (creado por 3.8.0) conserva sus reglas: allí los tests debilitados se muestran como avisos. Si el cambio es correcto (el comportamiento que comprobaba ya no existe, dos aserciones pasaron a ser una, el test se movió a otro archivo), dilo: la persona acepta los tests como están (más abajo).
 
 **Los avisos** nunca deciden el gate: casos de test nuevos sin ninguna aserción. Si prueban el cambio lo dice ejecutarlos con el código anterior.
 
