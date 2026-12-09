@@ -9,7 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
-- **Weakened tests block the run.** Test strength now compares the tests that already existed with the commit the run started from, test by test: an existing test that lost assertions or is gone, new skips, or a deleted test file block the run with `RAPID1467` instead of being a warning. New tests in the same file no longer hide an assertion removed from an old one, and a test renamed or moved with all its assertions is not counted as removed. The person can still accept the tests as they are (`rapid check --accept-weak-tests`). New test cases without assertions stay a warning. A check recorded by 3.8.0 is judged as before. See [Test strength](docs/guides/test-strength.md#tests-that-already-existed).
+- **Weakened tests block the run.** Test strength now compares the tests that already existed with the commit the run started from, test by test: an existing test that lost assertions or is gone, new skips, or a deleted test file block the run with `RAPID1467` instead of being a warning. New tests in the same file no longer hide an assertion removed from an old one, and a test renamed or moved with all its assertions is not counted as removed. The person can still accept the tests as they are (`rapid check --accept-weak-tests`). New test cases without assertions stay a warning. See [Test strength](docs/guides/test-strength.md#tests-that-already-existed).
+- **An assertion made weaker counts.** An existing test whose assertion compared a value (`assertEqual`, `==`, `toBe(`, `assert_eq!`...) and now only checks that something is true or exists (`assertTrue`, `toBeTruthy()`, `assert x`) is weakened too (`assertions_weakened`).
+- **Moving a test is not losing it.** Assertion lines are compared without spaces and with any quotes taken as the same, so a test moved and reformatted keeps its assertions. One reworded while moving still counts as lost; the person can accept it.
+- **Ruleset 6.** New runs record `ruleset_version: 6` (`rule.gate.test_strength.v2`). Runs created by 3.8.0 keep ruleset 5: there weakened tests are only warnings, as before. `rapid eval run --ruleset` accepts `6`.
 
 ---
 

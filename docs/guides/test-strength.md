@@ -7,7 +7,7 @@ description: How Rapid OS checks that the tests an agent wrote prove the change,
 
 The evidence of a run proves that the tests ran and passed and that nobody changed the result afterwards. It does not prove that the tests check anything. A test that asserts `True`, or one that never calls the new code, passes too.
 
-From ruleset 5 (every new `feature`, `bugfix` or `hardening` run with a `gate.tests`), Rapid OS answers three questions for you before you approve:
+From ruleset 5 (every `feature`, `bugfix` or `hardening` run with a `gate.tests` since 3.8), Rapid OS answers three questions for you before you approve:
 
 1. **Do the run's tests fail without the implementation?** A test that passes with and without the change does not test the change.
 2. **Does every acceptance criterion have such a test?**
@@ -67,13 +67,14 @@ Read the diff only where you see `[X]` or a warning. `rapid next --json` carries
 Each test file the run changed or deleted is compared with its version on the commit the run started from, **test by test** (by name: `def test_x`, `it("...")`, `func TestX`). The run weakened them when:
 
 - an existing test has fewer assertions than at the start (`assert`, `expect(`, `assertEqual`, `t.Error`, `XCTAssert`...);
+- an existing test has fewer assertions that compare a value: an assertion that compared (`assertEqual`, `==`, `toBe(`, `assert_eq!`...) now only checks that something is true or exists (`assertTrue`, `toBeTruthy()`, `assert x`);
 - an existing test is gone;
 - the file has more skips than at the start (`@skip`, `it.skip`, `t.Skip`, `@Disabled`...);
 - a test file was deleted.
 
-A test that is no longer there under its name, or a deleted test file, is not weakened when all its assertion lines are still in that file or in another test file of the run: it was renamed or moved. Comparing test by test means that new tests in the same file do not hide an assertion removed from an old one. A file where some test has no name the rules can read (`@Test` in Java, `#[test]` in Rust) is compared by its total of assertions.
+A test that is no longer there under its name, or a deleted test file, is not weakened when all its assertion lines are still in that file or in another test file of the run: it was renamed or moved. Comparing test by test means that new tests in the same file do not hide an assertion removed from an old one. A file where some test has no name the rules can read (`@Test` in Java, `#[test]` in Rust) is compared by its total of assertions. Assertion lines are compared without spaces and with any quotes taken as the same, so reformatting a test you move does not count as losing its assertions.
 
-A weakened test blocks the run like a hollow one (`RAPID1467`). If the change is right (the behavior it checked no longer exists, two assertions became one, the test moved to another file), say so: the person accepts the tests as they are (below).
+From ruleset 6 (runs created after 3.8.0) a weakened test blocks the run like a hollow one (`RAPID1467`). A run of ruleset 5 (created by 3.8.0) keeps its rules: there the weakened tests are shown as warnings. If the change is right (the behavior it checked no longer exists, two assertions became one, the test moved to another file), say so: the person accepts the tests as they are (below).
 
 **Warnings** never decide the gate: new test cases with no assertion. Whether they test the change is what running them on the old code tells.
 
@@ -96,13 +97,13 @@ It runs the check again, shows the block, and asks `¿Aceptas los tests como est
 - `refactor` runs: their tests must pass on the old code; a refactor is kept from losing tests by its own rule (the baseline count).
 - `research` and `deploy` runs.
 - A run that started without a commit: there is no old code to run the tests on. The check is recorded as `not_applicable`.
-- Runs created before ruleset 5 keep the rules they started with.
+- Runs created before ruleset 5 keep the rules they started with. Runs of ruleset 5 judge the new tests but only warn about weakened existing ones.
 - A project can turn it off for new runs with `"test_strength": false` in `.rapid-os/config.json`. The contract of each run records whether it judges test strength (`test_strength_criteria`, the number of criteria), so changing the config does not change a run that already started.
 
 ## Limits
 
 - The check is per test file, not per test. A file with one test that fails on the old code and one hollow test counts as proving. All the criteria that file names count as proved.
-- Weakened tests are found by name and by their assertion lines. A test renamed while losing an assertion shows as a test removed; an assertion replaced by a weaker one (`assertEqual` by `assertTrue`) is not seen, and an assertion reworded while moving a test counts as lost.
+- Weakened tests are found by name and by their assertion lines. A test renamed while losing an assertion shows as a test removed, and an assertion reworded (not only reformatted) while moving a test counts as lost: accept the tests if the change is right. An assertion replaced by a weaker one is seen when a comparing assertion becomes one that only checks truth or existence; a comparison against a looser value (`== 3` by `> 0`) is not.
 - A test that only fails to load on the old code (it imports a module the run created) proves less than one that fails an assertion. Look at the "test sin aserciones" warnings for those files.
 - Load errors are told apart for pytest and unittest. Other runners count them as failures.
 - It does not measure how thoroughly a test checks the code (edge cases, boundaries). Mutation testing would; it is not part of Rapid OS.

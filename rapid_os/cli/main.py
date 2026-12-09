@@ -4252,6 +4252,7 @@ def check_command(args):
 
 def _strength_handover(run_id, contract, acceptance):
     """`(lines, payload)` of the latest test strength check for `rapid next` in await_human_approval (ruleset 5)."""
+    from rapid_os.domain.evals import weakened_tests_block
     from rapid_os.domain.test_strength import strength_judgement
     from rapid_os.orchestration.lifecycle import latest_strength, strength_summary_lines
 
@@ -4261,7 +4262,7 @@ def _strength_handover(run_id, contract, acceptance):
     check, accepted = latest_strength(EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).list(run_id))
     if check is None:
         return lines, {"verdict": "unverified", "evidence_id": None}
-    verdict, reason = strength_judgement(check.payload["strength"])
+    verdict, reason = strength_judgement(check.payload["strength"], weakening_blocks=weakened_tests_block(contract))
     return lines, {"verdict": verdict, "reason": reason, "evidence_id": check.id, "accepted": accepted,
                    **check.payload["strength"]}
 
@@ -4287,7 +4288,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
     """Ruleset 5: after a passing check of the test gate, run the run's tests on the tree it started from and
     record the `tests_strength` evidence. None when the run does not judge test strength or the check was not
     the test gate's. With `weak_reason`, a person may accept tests that do not prove the change."""
-    from rapid_os.domain.evals import contract_ruleset_version
+    from rapid_os.domain.evals import contract_ruleset_version, weakened_tests_block
     from rapid_os.domain.test_strength import TEST_STRENGTH_RULESET_VERSION, strength_judgement, strength_lines
 
     if contract.test_strength_criteria is None or contract_ruleset_version(contract) < TEST_STRENGTH_RULESET_VERSION:
@@ -4316,14 +4317,15 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
         ),
         base_dir=CURRENT_DIR,
     )
-    verdict, reason = strength_judgement(outcome.payload, gate)
+    blocks = weakened_tests_block(contract)
+    verdict, reason = strength_judgement(outcome.payload, gate, weakening_blocks=blocks)
     try:
         criteria = SpecRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_revision(
             contract.spec_id, contract.spec_revision
         ).acceptance_criteria
     except Exception:  # the texts only label the lines
         criteria = ()
-    lines = strength_lines(outcome.payload, list(criteria or ()), evidence.id)
+    lines = strength_lines(outcome.payload, list(criteria or ()), evidence.id, weakening_blocks=blocks)
     result = {
         "evidence_id": evidence.id,
         "gate": gate,
@@ -7688,7 +7690,7 @@ def create_parser():
         description="Evaluate a run's lifecycle, tasks, gates, and observable capabilities. Read-only unless --write is passed.",
     )
     eval_run.add_argument("--run", dest="run", required=True, help="Target run identifier.")
-    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3, 4, 5], default=None, help="Behavioral ruleset version to evaluate (1 to 5; defaults to the one the run was created with).")
+    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3, 4, 5, 6], default=None, help="Behavioral ruleset version to evaluate (1 to 6; defaults to the one the run was created with).")
     eval_run.add_argument("--require", action="append", help="Extra additive canonical capability ID to evaluate (repeatable).")
     eval_run.add_argument("--write", action="store_true", help="Persist append-only EvaluationReport under .rapid-os/evals/<run-id>/reports/.")
     eval_run.add_argument(

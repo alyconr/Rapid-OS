@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 from rapid_os.domain.test_strength import (
     ASSERTIONS_REMOVED,
+    ASSERTIONS_WEAKENED,
     FAILS_TO_LOAD,
     FALSIFIES,
     FILE_DELETED,
@@ -31,6 +32,7 @@ from rapid_os.domain.test_strength import (
     tests_without_assertions,
     validate_strength_payload,
     weakening,
+    weakening_text,
 )
 from rapid_os.orchestration.falsification import check_test_strength, parse_load_errors
 
@@ -164,6 +166,20 @@ class PureRulesTests(unittest.TestCase):
         moved_out = old.replace("    def test_c(self):\n        self.assertFalse(k())\n", "")
         self.assertEqual(weakening("tests/test_a.py", old, moved_out, elsewhere="    self.assertFalse(k())\n"), [])
         self.assertEqual(weakening("tests/test_a.py", old, None, elsewhere=old.replace("test_", "check_")), [])
+        # An assertion that compared replaced by one that only checks truth: same count, weaker test.
+        softened = old.replace("self.assertEqual(f(1), 1)", "self.assertTrue(f(1))")
+        self.assertEqual(weakening("tests/test_a.py", old, softened),
+                         [{"path": "tests/test_a.py", "kind": ASSERTIONS_WEAKENED, "count": 1, "names": ["test_a"]}])
+        # Comparing in another form is not weaker; neither is reformatting a moved test.
+        self.assertEqual(weakening("tests/test_a.py", old, old.replace("self.assertEqual(f(1), 1)",
+                                                                       "self.assertTrue(f(1) == 1)")), [])
+        self.assertEqual(weakening("tests/test_a.py", old, moved_out, elsewhere="  self.assertFalse( k( ) )\n"), [])
+        self.assertEqual(weakening("tests/x_test.js", "it('a', () => {\n  expect(f()).toBe(1)\n})\n",
+                                   'it("a", () => {\n  expect(f()).toBeTruthy()\n})\n'),
+                         [{"path": "tests/x_test.js", "kind": ASSERTIONS_WEAKENED, "count": 1, "names": ["a"]}])
+        py_old = "def test_x():\n    assert 2 in ids()\n"
+        self.assertEqual(weakening("tests/test_p.py", py_old, "def test_x():\n    assert ids()\n"),
+                         [{"path": "tests/test_p.py", "kind": ASSERTIONS_WEAKENED, "count": 1, "names": ["test_x"]}])
         # A test that had no name the rules can read is compared as a whole file.
         java_old = "@Test\nvoid a() {\n  assertEquals(1, f());\n  assertEquals(2, g());\n}\n"
         java_new = "@Test\nvoid a() {\n  assertEquals(1, f());\n}\n"
@@ -194,6 +210,14 @@ class PureRulesTests(unittest.TestCase):
         # Weakened tests are known even when the run on the start tree could not tell anything.
         inconclusive = strength_payload("inconclusive", message="sin resumen", weakened=weak["weakened"])
         self.assertEqual(strength_judgement(inconclusive)[0], "fail")
+        # A run started with ruleset 5 (3.8.0) keeps its rules: weakened tests are only warnings there.
+        self.assertEqual(strength_judgement(weak, weakening_blocks=False)[0], "pass")
+        self.assertEqual(strength_judgement(inconclusive, weakening_blocks=False)[0], "unverified")
+        old_lines = "\n".join(strength_lines(weak, ["x"], weakening_blocks=False))
+        self.assertIn("Aviso: tests/test_base.py: 2 aserciones menos en test_saluda", old_lines)
+        self.assertNotIn("[X]  tests/test_base.py", old_lines)
+        self.assertIn("una aserción que comparaba", weakening_text(
+            {"path": "t.py", "kind": ASSERTIONS_WEAKENED, "count": 1, "names": ["test_a"]}))
         for bad in ({**weak, "weakened": [{"path": "x", "kind": "softened", "count": 1, "names": []}]},
                     {**weak, "weakened": [{"path": "x", "kind": FILE_DELETED, "count": 0, "names": []}]},
                     {**weak, "weakened": "x"}):
@@ -320,7 +344,7 @@ class StrengthOfAFeatureTests(Project):
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": GOOD_TEST})
         self.assertEqual(action["kind"], "await_human_approval")
         self.assertEqual(self.contract()["test_strength_criteria"], 2)
-        self.assertEqual(self.contract()["ruleset_version"], 5)
+        self.assertEqual(self.contract()["ruleset_version"], 6)
         record = self.strength_records()[-1]
         strength = record["payload"]["strength"]
         self.assertEqual(strength["status"], "checked")
@@ -416,6 +440,12 @@ class WeakenedTestsTests(Project):
                       self.rapid("check", "--gate", "gate.tests").stdout)
         checked = json.loads(self.ok("check", "--gate", "gate.tests", "--json").stdout)["strength"]
         self.assertEqual((checked["verdict"], checked["weakened"][0]["kind"]), ("fail", "assertions_removed"))
+        # Ruleset 6 judges the weakening; under ruleset 5 (the rules of 3.8.0 runs) it is only a warning.
+        run_id = self.contract()["run_id"]
+        for ruleset, expected in (("6", "fail"), ("5", "pass")):
+            report = json.loads(self.ok("eval", "run", "--run", run_id, "--ruleset", ruleset, "--json").stdout)
+            judged = [a["status"] for a in report["assertions"] if a["id"].endswith(".strength")]
+            self.assertEqual(judged, [expected], ruleset)
         # The agent gives the assertion back: the person can approve.
         (self.root / "tests" / "test_base.py").write_text(KEPT_BASE, encoding="utf-8")
         self.ok(*action["after"][1:])
