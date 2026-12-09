@@ -61,8 +61,14 @@ class CommunityFilesTests(unittest.TestCase):
         return (ROOT / relative).read_text(encoding="utf-8")
 
     def test_security_policy(self):
+        from rapid_os import __version__
+
         text = self.read("SECURITY.md")
-        for needle in ("3.2.x", "security/advisories/new", "Out of scope", ".rapid-os/"):
+        # The supported line is the current minor: a release that forgets to update it fails here.
+        current_minor = ".".join(__version__.split(".")[:2]) + ".x"
+        for needle in (f"| {current_minor} | Yes |", "security/advisories/new", "Out of scope", ".rapid-os/",
+                       "### 1. Integrity of the evidence", "### 2. Signatures of the approvals",
+                       "### 3. Execution controls", "RAPID1452", "RAPID1454", "RAPID1310"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
 
