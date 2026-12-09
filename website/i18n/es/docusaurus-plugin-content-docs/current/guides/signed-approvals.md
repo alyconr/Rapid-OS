@@ -40,6 +40,8 @@ ssh-keygen te pide la passphrase, o que toques tu clave FIDO. La firma y el prin
 
 `rapid finish` reconstruye la declaración a partir del registro y de la evidencia anterior, y la comprueba con `ssh-keygen -Y verify` contra `.rapid-os/allowed_signers`. Si cambió el review, algún registro anterior o la clave en `allowed_signers`, la firma no verifica: `RAPID1454`, y el run queda abierto sin veredicto. Una firma hecha para otro fin (un commit de git, namespace `git`) no verifica aquí.
 
+La misma clave sella el diario del proyecto (`rapid note seal`, namespace `rapid-os-journal`): una clave en la que `allowed_signers` confía para aprobar también vale para el diario, y un sello no verifica como aprobación, ni una aprobación como sello. Ver [el diario](./prototype.md#el-diario).
+
 ## Qué protege y qué no
 
 El agente se ejecuta como el mismo usuario del sistema operativo que tú. Así que una clave que Rapid OS pudiera usar desde la sesión del agente, el agente también podría usarla. Por eso solo firma `rapid approve`, que ya rechaza las sesiones de agentes y exige una terminal (`RAPID1310`). Y por eso la fuerza de una firma depende de tu clave:

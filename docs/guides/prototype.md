@@ -84,6 +84,7 @@ You do not need a separate project to try an idea. In an `mvp` or `corporate` pr
 - While the session is active, no run starts (`RAPID1460`).
 - When it ends, the worktree and its branch stay as a reference. The code enters the product through a normal run (`/rapid-feature`), with its tests and your approval, as is usual with a spike.
 - Ask for that run from the exploration (`/rapid-feature from E001`): the agent runs `rapid start feature --from-exploration E001` and writes the spec from the hypothesis, the conclusion and the notes, without repeating the dead ends. The run starts from your checkout, not from the exploration's branch, and the journal records that it comes from `E001`.
+- In a `corporate` project, read `JOURNAL.md` and seal it first (`rapid note seal`, see [the journal](#the-journal)): a run does not start from an exploration whose notes nobody vouched for (`RAPID1466`).
 - When you no longer need it, remove the worktree in your terminal with `rapid explore clean E001`. The branch stays unless you add `--delete-branch`.
 
 ## The journal
@@ -99,6 +100,14 @@ rapid note question "Will the provider's free tier hold 50 users?"
 ```
 
 Each note keeps the time, the commit, who wrote it and the files changed since the previous note. `JOURNAL.md`, at the project root, gathers them by kind; commit it with the code. The notes are chained: one changed, removed or inserted by hand is reported by `rapid doctor` and `rapid validate` with `RAPID1459`. `rapid note list` shows them, and `rapid note` works in `mvp` and `corporate` too.
+
+To vouch for what the journal says, seal it in your own terminal once you have read it:
+
+```bash
+rapid note seal
+```
+
+The seal is your SSH signature (the key of [signed approvals](./signed-approvals.md)) over the last note, and the chain makes it cover every note before it. It goes to `.rapid-os/journal/seals.jsonl`; commit it with the journal. A note changed after the seal, or a key swapped in `allowed_signers`, breaks it: `rapid doctor` and `rapid validate` report `RAPID1465`. The agent cannot seal (`RAPID1310`).
 
 ## The security floor
 
@@ -140,7 +149,7 @@ After your `s`:
   - what an mvp still needs (a test command, `rapid setup ci --regenerate`);
   - the decisions of the prototype.
 
-The journal stays.
+The journal stays. When signing is set up on your machine, graduating also seals it with your key.
 
 Once the prototype had an exploration session, graduating is the only way out of `prototype`: `rapid setup set archetype mvp` is refused with `RAPID1461`. Before any session you can still correct the archetype chosen in the onboarding. The other way, turning an `mvp` or `corporate` project into a prototype drops the human approvals, so only you can do it, in your own terminal.
 

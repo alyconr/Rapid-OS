@@ -40,6 +40,8 @@ ssh-keygen asks for your passphrase, or for a touch of your FIDO key. The signat
 
 `rapid finish` rebuilds the statement from the record and the evidence before it, and checks it with `ssh-keygen -Y verify` against `.rapid-os/allowed_signers`. If the review, any earlier record, or the key in `allowed_signers` changed, the signature does not verify: `RAPID1454`, and the run stays open with no verdict. A signature made for another purpose (a git commit, namespace `git`) does not verify here.
 
+The same key seals the project journal (`rapid note seal`, namespace `rapid-os-journal`): a key that `allowed_signers` trusts for approvals is trusted for the journal too, and a seal does not verify as an approval, nor an approval as a seal. See [the journal](./prototype.md#the-journal).
+
 ## What it protects, and what it does not
 
 The agent runs as the same operating-system user as you. So a key that Rapid OS could use from the agent's session, the agent could use too. That is why only `rapid approve`, which already refuses agent sessions and requires a terminal (`RAPID1310`), signs. And it is why the strength of a signature depends on your key:
