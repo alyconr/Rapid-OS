@@ -86,6 +86,10 @@ class ExploreSession:
     conclusion: str = ""
     # Architecture violations a note has already answered: `rule|file|import` keys.
     acknowledged: tuple[str, ...] = ()
+    # The content the session last accounted for: (path, sha256) of each file changed since `start_head`, taken
+    # at the start and after each note ("" for a deleted file). None: a session from before 3.6.1, which keeps
+    # the modification-time check.
+    noted: tuple[tuple[str, str], ...] | None = None
 
     @property
     def active(self) -> bool:
@@ -103,6 +107,7 @@ class ExploreSession:
             "outcome": self.outcome,
             "conclusion": self.conclusion,
             "acknowledged": list(self.acknowledged),
+            **({"noted": dict(self.noted)} if self.noted is not None else {}),
         }
 
     @classmethod
@@ -117,7 +122,12 @@ class ExploreSession:
             acknowledged = data.get("acknowledged", [])
             if not isinstance(acknowledged, list) or not all(isinstance(k, str) for k in acknowledged):
                 raise TypeError("acknowledged")
-            session = cls(**values, acknowledged=tuple(acknowledged))
+            noted = data.get("noted")
+            if noted is not None and (not isinstance(noted, Mapping) or not all(
+                    isinstance(k, str) and isinstance(v, str) for k, v in noted.items())):
+                raise TypeError("noted")
+            session = cls(**values, acknowledged=tuple(acknowledged),
+                          noted=tuple(sorted(noted.items())) if noted is not None else None)
         except TypeError as exc:
             raise ExploreError(f"an exploration session has a wrong field: {exc}") from exc
         if not _ID.match(session.id) or not session.hypothesis or not session.started_at:

@@ -1387,9 +1387,9 @@ def note_command(args):
             session_id=session.id if session else "",
         )
         if session is not None:
-            from rapid_os.orchestration.explore import acknowledge_violations
+            from rapid_os.orchestration.explore import after_note
 
-            acknowledge_violations(CURRENT_DIR, PROJECT_RAPID_DIR, session)
+            after_note(CURRENT_DIR, PROJECT_RAPID_DIR, session)
     except JournalError as exc:
         print(f"{exc.code} {exc}", file=sys.stderr)
         sys.exit(1)

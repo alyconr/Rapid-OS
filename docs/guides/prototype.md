@@ -63,7 +63,7 @@ A prototype has no runs: `rapid start` is refused with `RAPID1461`. Ask the agen
 
 The agent opens a session with `rapid explore start "<hypothesis>" --timebox 48h`, builds in small steps and records each step in the journal. `rapid next` and `rapid explore status` show:
 - the time left;
-- the files changed without a note;
+- the files whose content changed since the last note (or since the session started);
 - a new violation of the layers;
 - an API key in the client.
 
