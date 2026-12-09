@@ -44,7 +44,7 @@
     ],
     "testing_strategy": [
       "Test de reproducción en rojo antes de corregir, que ejecuta el código de root_cause: si la causa está en un adaptador, en infraestructura o en la base de datos, es un test de integración con los servicios levantados, no uno con dobles del componente defectuoso",
-      "Suite completa tras la corrección"
+      "Suite completa tras la corrección; cada test nuevo nombra el criterio que cubre (AC1, AC2...)"
     ],
     "implementation_tasks": [
       "T001: Localizar y confirmar la causa raíz (root_cause) antes de escribir el test",

@@ -315,7 +315,8 @@ PAYLOAD_REQUIRED_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
 PAYLOAD_OPTIONAL_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
     # `tree`: digest of the working tree when the check ended (what a later `approve`/`finish` compares);
     # `command`: the argv of a test run, so a baseline and a later check can be compared.
-    EvidenceKind.COMMAND_RESULT: frozenset({"expectation", "tree"}),
+    # `strength`: the test strength check of ruleset 5 (`tests_strength`, rapid_os.domain.test_strength).
+    EvidenceKind.COMMAND_RESULT: frozenset({"expectation", "tree", "strength"}),
     # `counted`: the output had a test summary; `test_command`: the argv was the project's test command;
     # `argv_digest`: SHA-256 of the exact argv. `accepted`, `argv` and `argv_files`: a person accepted another
     # command than `test_command` for a test gate (`rapid check --accept-test-command`): who, why, what ran and
@@ -338,9 +339,11 @@ PAYLOAD_OPTIONAL_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
 RESERVED_PRODUCER_PREFIX = "rapid:"
 RESERVED_REVIEW_PRODUCER = "user"
 RESERVED_REVIEW_PAYLOAD_KEYS = frozenset({"via", "tree", "accepts", "signature", "signer"})
-REVIEW_VIAS = frozenset({"rapid:approve", "rapid:finish", "rapid:task"})
+REVIEW_VIAS = frozenset({"rapid:approve", "rapid:finish", "rapid:task", "rapid:check"})
 # `reproduction_inconclusive`: a person accepted the fix of a bugfix whose baseline check could not be read (H-67).
-REVIEW_ACCEPTS = frozenset({"test_command_mismatch", "reproduction_inconclusive"})
+# `test_strength`: a person accepted tests that do not prove the change, or whose strength could not be checked
+# (`rapid check --accept-weak-tests`, ruleset 5).
+REVIEW_ACCEPTS = frozenset({"test_command_mismatch", "reproduction_inconclusive", "test_strength"})
 
 
 def reserved_evidence_input(raw: Mapping[str, object]) -> str | None:
@@ -537,6 +540,13 @@ def validate_evidence_payload(
             res_payload["expectation"] = expectation
         if "tree" in actual_keys:
             res_payload["tree"] = _validate_tree_digest(payload["tree"])
+        if "strength" in actual_keys:
+            from rapid_os.domain.test_strength import validate_strength_payload
+
+            try:
+                res_payload["strength"] = validate_strength_payload(payload["strength"])
+            except ValueError as exc:
+                raise InvalidEvidencePayloadError(str(exc)) from exc
         return res_payload
 
     if coerced_kind == EvidenceKind.TEST_RESULT:

@@ -8,6 +8,7 @@ The temporary worktree is always removed."""
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
@@ -227,10 +228,10 @@ def check_reproduction(
             "reproducción falla; la comprobación no se hizo.",
         )
     cwd = Path(cwd).resolve()
-    top = run_git(cwd, "rev-parse", "--show-toplevel")
-    if top.returncode != 0:
-        return ReproductionOutcome("unavailable", f"git no pudo dar la raíz del repositorio: {top.stderr.strip()}")
-    toplevel = Path(top.stdout.strip()).resolve()
+    try:
+        toplevel = git_toplevel(cwd)
+    except BaselineUnavailable as exc:
+        return ReproductionOutcome("unavailable", str(exc))
 
     changed = observed_changes(cwd, session.start_head, session.start_untracked or (), session.start_modified or ())
     test_files = [path for path in changed if is_test_path(path)]
@@ -242,18 +243,106 @@ def check_reproduction(
             "root_cause) y regístralo con `rapid check --expect fail`.",
         )
 
+    try:
+        with baseline_tree(toplevel, cwd, session.start_head) as (baseline, run_cwd):
+            return _reproduce(project_rapid_dir, run_id, session, test_command, test_files, toplevel, baseline,
+                              run_cwd, timeout, baseline_failed)
+    except BaselineUnavailable as exc:
+        return ReproductionOutcome("unavailable", str(exc), test_files)
+
+
+def _reproduce(project_rapid_dir, run_id, session, test_command, test_files, toplevel, baseline, run_cwd, timeout,
+               baseline_failed) -> ReproductionOutcome:
+    short = session.start_head[:10]
+    files = ", ".join(test_files)
+
+    if baseline_failed is None:
+        # The run's baseline evidence has no count: count the baseline tree without the run's tests.
+        base_output, _, base_counts, base_uncounted = _run_tests(test_command, run_cwd, timeout)
+        base_log = _log(project_rapid_dir, run_id, "reproduction-baseline", base_output)
+        if base_counts is None:
+            return ReproductionOutcome(
+                "inconclusive",
+                f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) y sin los tests del run, el comando de "
+                f"tests no dio un resumen de tests que contar{_uncounted_detail(base_uncounted)}, así que no hay "
+                "con qué comparar: no se sabe si el "
+                "test de reproducción falla allí. La tarea de corrección no se cierra. Revisa el log: "
+                f"{base_log}",
+                test_files, None, None, base_log,
+            )
+        baseline_failed = base_counts["failed"]
+
+    copy_run_tests(toplevel, baseline, test_files)
+    output, exit_code, counts, uncounted = _run_tests(test_command, run_cwd, timeout)
+    log_path = _log(project_rapid_dir, run_id, "reproduction", output)
+    if counts is None:
+        return ReproductionOutcome(
+            "inconclusive",
+            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) con {files}, el comando de tests salió con "
+            f"código {exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
+            "el test de reproducción falló "
+            "o si los tests no llegaron a ejecutarse (dependencias, servicios o un paso de build que falta "
+            f"allí), así que la tarea de corrección no se cierra. Revisa el log: {log_path}",
+            test_files, exit_code, counts, log_path, baseline_failed,
+        )
+    failed_tests = parse_failed_test_files(output)
+    ours = [name for name in failed_tests if any(_same_test_file(name, f) for f in test_files)]
+    if counts["failed"] <= baseline_failed:
+        return ReproductionOutcome(
+            "not_reproduced",
+            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) los tests del run ({files}) no hacen fallar "
+            f"ningún test más: {counts['failed']} fallidos con ellos y {baseline_failed} sin ellos. El test no "
+            "reproduce el bug, así que la tarea de corrección no se cierra. Debe ejecutar el código de "
+            "root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, con un test "
+            "de integración y los servicios levantados, no con dobles del componente defectuoso) y fallar sin "
+            f"la corrección. Log: {log_path}",
+            test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
+        )
+    if failed_tests and not ours:
+        return ReproductionOutcome(
+            "not_reproduced",
+            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) fallan otros tests en el baseline, no el de "
+            f"reproducción: {', '.join(failed_tests)} (los tests del run son {files}). La tarea de corrección no "
+            f"se cierra. Log: {log_path}",
+            test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
+        )
+    return ReproductionOutcome(
+        "holds",
+        f"El test de reproducción falla en el árbol del baseline ({short}): {counts['failed']} fallidos con los "
+        f"tests del run ({files}) frente a {baseline_failed} sin ellos"
+        + (f" ({', '.join(ours)})" if ours else "")
+        + ", y pasa en el actual.",
+        test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
+    )
+
+
+class BaselineUnavailable(Exception):
+    """The tree the run started from cannot be built (no repository root, `git worktree add` failed)."""
+
+
+def git_toplevel(cwd: Path) -> Path:
+    top = run_git(cwd, "rev-parse", "--show-toplevel")
+    if top.returncode != 0:
+        raise BaselineUnavailable(f"git no pudo dar la raíz del repositorio: {top.stderr.strip()}")
+    return Path(top.stdout.strip()).resolve()
+
+
+@contextmanager
+def baseline_tree(toplevel: Path, cwd: Path, start_head: str):
+    """A temporary worktree of `start_head` with the local environment of `cwd` (dependency directories linked,
+    ignored local files copied): yields `(baseline_root, run_cwd)`, where `run_cwd` mirrors `cwd`. Always removed.
+
+    Raises BaselineUnavailable when the worktree cannot be created."""
     temp_root = Path(tempfile.mkdtemp(prefix=REPRODUCTION_WORKTREE_PREFIX))
     baseline = temp_root / "baseline"
     links: list[Path] = []
     added = False
     try:
-        proc = run_git(toplevel, "-c", "core.longpaths=true", "worktree", "add", "--detach", str(baseline), session.start_head)
+        proc = run_git(toplevel, "-c", "core.longpaths=true", "worktree", "add", "--detach", str(baseline), start_head)
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout).strip().splitlines()
-            return ReproductionOutcome(
-                "unavailable",
-                f"No se pudo crear el worktree del baseline: {detail[-1] if detail else 'error desconocido'}",
-                test_files,
+            raise BaselineUnavailable(
+                f"No se pudo crear el worktree del baseline: {detail[-1] if detail else 'error desconocido'}"
             )
         added = True
         links = _prepare_local_environment(toplevel, cwd, baseline)
@@ -261,73 +350,7 @@ def check_reproduction(
             run_cwd = baseline / cwd.relative_to(toplevel)
         except ValueError:
             run_cwd = baseline
-        short = session.start_head[:10]
-        files = ", ".join(test_files)
-
-        if baseline_failed is None:
-            # The run's baseline evidence has no count: count the baseline tree without the run's tests.
-            base_output, _, base_counts, base_uncounted = _run_tests(test_command, run_cwd, timeout)
-            base_log = _log(project_rapid_dir, run_id, "reproduction-baseline", base_output)
-            if base_counts is None:
-                return ReproductionOutcome(
-                    "inconclusive",
-                    f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) y sin los tests del run, el comando de "
-                    f"tests no dio un resumen de tests que contar{_uncounted_detail(base_uncounted)}, así que no hay "
-                    "con qué comparar: no se sabe si el "
-                    "test de reproducción falla allí. La tarea de corrección no se cierra. Revisa el log: "
-                    f"{base_log}",
-                    test_files, None, None, base_log,
-                )
-            baseline_failed = base_counts["failed"]
-
-        for path in test_files:
-            source, target = toplevel / path, baseline / path
-            if source.is_file():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, target)
-            elif target.exists():
-                target.unlink()  # the run deleted it: the baseline run must not have it either
-        output, exit_code, counts, uncounted = _run_tests(test_command, run_cwd, timeout)
-        log_path = _log(project_rapid_dir, run_id, "reproduction", output)
-        if counts is None:
-            return ReproductionOutcome(
-                "inconclusive",
-                f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) con {files}, el comando de tests salió con "
-                f"código {exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
-                "el test de reproducción falló "
-                "o si los tests no llegaron a ejecutarse (dependencias, servicios o un paso de build que falta "
-                f"allí), así que la tarea de corrección no se cierra. Revisa el log: {log_path}",
-                test_files, exit_code, counts, log_path, baseline_failed,
-            )
-        failed_tests = parse_failed_test_files(output)
-        ours = [name for name in failed_tests if any(_same_test_file(name, f) for f in test_files)]
-        if counts["failed"] <= baseline_failed:
-            return ReproductionOutcome(
-                "not_reproduced",
-                f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) los tests del run ({files}) no hacen fallar "
-                f"ningún test más: {counts['failed']} fallidos con ellos y {baseline_failed} sin ellos. El test no "
-                "reproduce el bug, así que la tarea de corrección no se cierra. Debe ejecutar el código de "
-                "root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, con un test "
-                "de integración y los servicios levantados, no con dobles del componente defectuoso) y fallar sin "
-                f"la corrección. Log: {log_path}",
-                test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
-            )
-        if failed_tests and not ours:
-            return ReproductionOutcome(
-                "not_reproduced",
-                f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) fallan otros tests en el baseline, no el de "
-                f"reproducción: {', '.join(failed_tests)} (los tests del run son {files}). La tarea de corrección no "
-                f"se cierra. Log: {log_path}",
-                test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
-            )
-        return ReproductionOutcome(
-            "holds",
-            f"El test de reproducción falla en el árbol del baseline ({short}): {counts['failed']} fallidos con los "
-            f"tests del run ({files}) frente a {baseline_failed} sin ellos"
-            + (f" ({', '.join(ours)})" if ours else "")
-            + ", y pasa en el actual.",
-            test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
-        )
+        yield baseline, run_cwd
     finally:
         for link in links:
             _unlink_dir(link)
@@ -335,6 +358,17 @@ def check_reproduction(
             run_git(toplevel, "worktree", "remove", "--force", str(baseline))
         shutil.rmtree(temp_root, ignore_errors=True)
         run_git(toplevel, "worktree", "prune")
+
+
+def copy_run_tests(toplevel: Path, baseline: Path, test_files: Sequence[str]) -> None:
+    """Put the run's version of each test file in the baseline tree; a test file the run deleted is removed."""
+    for path in test_files:
+        source, target = toplevel / path, baseline / path
+        if source.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        elif target.exists():
+            target.unlink()  # the run deleted it: the baseline run must not have it either
 
 
 def reproduction_evidence_input(run_id: str, task_id: str, state_revision: int, outcome: ReproductionOutcome, project_root: Path) -> dict[str, object]:

@@ -1,0 +1,251 @@
+"""Test strength (ruleset 5): run the run's tests on the tree it started from, where they must fail.
+
+When `rapid check --gate gate.tests` passes in a feature, bugfix or hardening run, Rapid OS builds a temporary git
+worktree of `start_head` (the code without the implementation), copies there the test files the run added or
+changed, runs the project's test command and reads which test files fail. A test file that passes there too does
+not test the change (it is hollow). Each acceptance criterion (AC1, AC2...) is covered by the test files that name
+it. The result is a `tests_strength` command_result; `rapid_os.domain.test_strength` judges it.
+
+The temporary worktree is the one the bugfix reproduction check uses (`reproduction.baseline_tree`), always removed."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+import re
+from typing import Sequence
+
+from rapid_os.domain.test_strength import (
+    FAILS_TO_LOAD,
+    FALSIFIES,
+    HOLLOW,
+    STATUS_CHECKED,
+    STATUS_INCONCLUSIVE,
+    STATUS_UNAVAILABLE,
+    STRENGTH_CODE,
+    STRENGTH_LABEL,
+    UNATTRIBUTED,
+    diff_warnings,
+    is_test_module,
+    judge_criteria,
+    mentioned_criteria,
+    strength_payload,
+    tests_without_assertions,
+)
+from rapid_os.orchestration.check import parse_failed_test_files
+from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.reproduction import (
+    BaselineUnavailable,
+    _log,
+    _run_tests,
+    _same_test_file,
+    _uncounted_detail,
+    baseline_tree,
+    copy_run_tests,
+    git_toplevel,
+    is_test_path,
+)
+from rapid_os.orchestration.session import Session, observed_changes
+
+# A test file that could not even be loaded: pytest's collection error (`ERROR tests/test_x.py`, no `::`) and
+# unittest's failed import (`ERROR: tests.test_x (unittest.loader._FailedTest...)`).
+PYTEST_LOAD_ERROR_RE = re.compile(r"^ERROR\s+([^\s:]+\.[A-Za-z0-9]+)(?:\s+-|\s*$)", re.MULTILINE)
+UNITTEST_LOAD_ERROR_RE = re.compile(r"^ERROR:\s+([\w.]+)\s+\(unittest\.loader\._FailedTest(?:\.[\w.]+)?\)", re.MULTILINE)
+
+
+def parse_load_errors(output: str) -> list[str]:
+    """The test files the output says could not be loaded (`tests/test_x.py`, or `tests/test_x` for unittest)."""
+    found = [m.group(1).replace("\\", "/") for m in PYTEST_LOAD_ERROR_RE.finditer(output)]
+    found += [m.group(1).replace(".", "/") for m in UNITTEST_LOAD_ERROR_RE.finditer(output)]
+    return list(dict.fromkeys(found))
+
+
+@dataclass
+class StrengthOutcome:
+    payload: dict[str, object]
+    log_path: Path | None = None
+    test_files: list[str] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        return str(self.payload["status"])
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _diff_lines(toplevel: Path, start_head: str, path: str) -> tuple[list[str], list[str], set[int]] | None:
+    """`(removed, added, added_numbers)` of `path` since `start_head`; None when the file is new (all of it added)."""
+    existed = run_git(toplevel, "cat-file", "-e", f"{start_head}:{path}")
+    if existed.returncode != 0:
+        return None
+    diff = run_git(toplevel, "diff", "--unified=0", "--no-color", start_head, "--", path)
+    removed, added, numbers = [], [], set()
+    line_no = 0
+    for line in (diff.stdout or "").splitlines():
+        hunk = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if hunk:
+            line_no = int(hunk.group(1))
+            continue
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith("+"):
+            added.append(line[1:])
+            numbers.add(line_no)
+            line_no += 1
+        elif line.startswith("-"):
+            removed.append(line[1:])
+    return removed, added, numbers
+
+
+def static_warnings(toplevel: Path, start_head: str, judged: Sequence[str], deleted: Sequence[str]) -> list[str]:
+    """Signs of weak tests in the run's test files (warnings only): fewer assertions, new skips, deleted test files
+    and new test cases with no assertion."""
+    warnings = [f"{path}: archivo de test borrado" for path in deleted]
+    for path in judged:
+        text = _read(toplevel / path)
+        lines = _diff_lines(toplevel, start_head, path)
+        if lines is None:
+            empty = tests_without_assertions(text)
+        else:
+            removed, added, numbers = lines
+            warnings.extend(diff_warnings(path, removed, added))
+            empty = tests_without_assertions(text, numbers)
+        if empty:
+            shown = ", ".join(empty[:5]) + (f" y {len(empty) - 5} más" if len(empty) > 5 else "")
+            warnings.append(f"{path}: {'test sin aserciones' if len(empty) == 1 else 'tests sin aserciones'}: {shown}")
+    return warnings
+
+
+def check_test_strength(
+    project_rapid_dir: Path,
+    run_id: str,
+    session: Session,
+    test_command: Sequence[str],
+    criteria_total: int,
+    *,
+    cwd: Path,
+    timeout: float = 600,
+    baseline_failed: int | None = None,
+) -> StrengthOutcome:
+    """Run the run's new or changed test files on `start_head` and judge each of them and each criterion.
+
+    `baseline_failed` is the failed count of the run's own baseline (tests that already failed before the run):
+    used only when the runner names no failed test file, to tell whether the run's tests failed there at all."""
+    if not session.start_head:
+        return StrengthOutcome(strength_payload(
+            STATUS_UNAVAILABLE,
+            message="El run empezó sin commit: no hay un árbol sin la implementación donde ejecutar sus tests.",
+        ))
+    cwd = Path(cwd).resolve()
+    try:
+        toplevel = git_toplevel(cwd)
+    except BaselineUnavailable as exc:
+        return StrengthOutcome(strength_payload(STATUS_INCONCLUSIVE, message=str(exc)))
+
+    changed = observed_changes(cwd, session.start_head, session.start_untracked or (), session.start_modified or ())
+    test_files = [path for path in changed if is_test_path(path)]
+    judged = [path for path in test_files if is_test_module(path) and (toplevel / path).is_file()]
+    deleted = [path for path in test_files if is_test_module(path) and not (toplevel / path).exists()]
+    mentions = {path: mentioned_criteria(_read(toplevel / path)) for path in judged}
+    warnings = static_warnings(toplevel, session.start_head, judged, deleted)
+    unknown = sorted({n for named in mentions.values() for n in named if n > criteria_total or n < 1})
+    if unknown:
+        warnings.append(
+            f"los tests nombran {', '.join(f'AC{n}' for n in unknown)}, pero la spec tiene "
+            f"{criteria_total} {'criterio' if criteria_total == 1 else 'criterios'}"
+        )
+    if not judged:
+        return StrengthOutcome(
+            strength_payload(STATUS_CHECKED, criteria=judge_criteria(criteria_total, {}, {}), warnings=warnings),
+            test_files=test_files,
+        )
+
+    short = session.start_head[:10]
+    try:
+        with baseline_tree(toplevel, cwd, session.start_head) as (baseline, run_cwd):
+            copy_run_tests(toplevel, baseline, test_files)
+            output, exit_code, counts, uncounted = _run_tests(test_command, run_cwd, timeout)
+    except BaselineUnavailable as exc:
+        return StrengthOutcome(strength_payload(STATUS_INCONCLUSIVE, message=str(exc), warnings=warnings),
+                               test_files=test_files)
+    log_path = _log(project_rapid_dir, run_id, "strength", output)
+    if counts is None:
+        return StrengthOutcome(
+            strength_payload(
+                STATUS_INCONCLUSIVE,
+                warnings=warnings,
+                message=(
+                    f"en el árbol de partida ({short}) con los tests del run, el comando de tests salió con código "
+                    f"{exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
+                    "los tests fallaron o si no llegaron a ejecutarse (dependencias, servicios o un paso de build "
+                    f"que falta allí). Log: {log_path.as_posix()}"
+                ),
+            ),
+            log_path, test_files,
+        )
+
+    load_errors = parse_load_errors(output)
+    failed = parse_failed_test_files(output)
+    outcomes: dict[str, str] = {}
+    for path in judged:
+        if any(_same_test_file(name, path) for name in load_errors):
+            outcomes[path] = FAILS_TO_LOAD
+        elif any(_same_test_file(name, path) for name in failed):
+            outcomes[path] = FALSIFIES
+        elif not failed and not load_errors and counts["failed"] > (baseline_failed or 0):
+            outcomes[path] = UNATTRIBUTED  # the runner counts failures but names no file (`go test`, cargo)
+        else:
+            outcomes[path] = HOLLOW
+    payload = strength_payload(
+        STATUS_CHECKED,
+        files=[{"path": path, "outcome": outcomes[path]} for path in judged],
+        criteria=judge_criteria(criteria_total, outcomes, mentions),
+        warnings=warnings,
+    )
+    return StrengthOutcome(payload, log_path, test_files)
+
+
+def strength_evidence_input(
+    run_id: str, state_revision: int, outcome: StrengthOutcome, project_root: Path, tree: str | None
+) -> dict[str, object]:
+    """The `tests_strength` evidence (a command_result Rapid OS ran itself), bound to the tree the check saw."""
+    try:
+        log = outcome.log_path.relative_to(project_root).as_posix() if outcome.log_path else None
+    except ValueError:
+        log = None
+    strength = outcome.payload
+    files = strength["files"]
+    hollow = sum(1 for f in files if f["outcome"] == HOLLOW)  # type: ignore[index]
+    summary = (
+        f"Test strength {strength['status']}: {len(files) - hollow} of {len(files)} test file(s) fail without the "  # type: ignore[arg-type]
+        "implementation"
+    )
+    payload: dict[str, object] = {"label": STRENGTH_LABEL, "exit_code": 0, "strength": strength}
+    if tree:
+        payload["tree"] = tree
+    return {
+        "kind": "command_result",
+        "producer": "rapid:check",
+        "summary": summary,
+        "state_revision": state_revision,
+        "task_ids": [],
+        "gate_ids": [],
+        "capability_ids": ["tests.execute"],
+        "payload": payload,
+        "artifacts": [log] if log else [],
+    }
+
+
+__all__ = [
+    "STRENGTH_CODE",
+    "StrengthOutcome",
+    "check_test_strength",
+    "parse_load_errors",
+    "static_warnings",
+    "strength_evidence_input",
+]

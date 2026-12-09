@@ -13,6 +13,7 @@ from pathlib import Path
 from rapid_os.adapters.project_docs import build_brief_seed
 from rapid_os.domain.catalog import load_setup_doc_banks
 from rapid_os.domain.project_docs import open_stories
+from tests.strength_helpers import strength_off_after_init
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
@@ -25,6 +26,7 @@ BRIEF_BODY = (
 )
 
 
+@strength_off_after_init
 def rapid(cwd, *argv, stdin=None):
     env = {
         **{k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")},

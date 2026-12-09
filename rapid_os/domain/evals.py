@@ -36,19 +36,30 @@ from rapid_os.domain.execution import (
 )
 from rapid_os.domain.harnesses import HarnessCapabilityError
 from rapid_os.domain.policy import sha256_canonical_json
+from rapid_os.domain.test_strength import (
+    STRENGTH_ACCEPTED,
+    STRENGTH_CODE,
+    STRENGTH_LABEL,
+    TEST_STRENGTH_RULESET_VERSION,
+    strength_judgement,
+)
 
 
 EVALUATION_REPORT_SCHEMA_VERSION = 1
-SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4)
-BEHAVIORAL_RULESET_VERSION = 4
+SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4, 5)
+BEHAVIORAL_RULESET_VERSION = 5
 # From ruleset 4 each evidence record carries the digest of the one before it (RAPID1452 when the chain breaks).
 # Its behavioral rules are those of ruleset 3.
 CHAINED_EVIDENCE_RULESET_VERSION = 4
+# Ruleset 5 adds the strength of the tests (rapid_os.domain.test_strength): the rules of ruleset 3, the evidence chain
+# of ruleset 4, and rule.gate.test_strength.v1.
 # The ruleset of a run whose contract does not record one (created before ruleset 3).
 LEGACY_RULESET_VERSION = 2
 
 # The producer of every check Rapid OS runs itself; only it can satisfy a test gate in ruleset 3.
 CHECK_PRODUCER = "rapid:check"
+# The start of the reason of a strength assertion that a new `rapid check --gate gate.tests` settles.
+STRENGTH_RECHECK = f"{STRENGTH_CODE} La fuerza de los tests no se comprobó sobre"
 # Who wrote a review (`payload.via`): `rapid approve`, or `rapid finish` accepting another test command.
 # `rapid evidence add` refuses it, so in ruleset 3 only those commands can satisfy a human gate.
 APPROVE_VIA = "rapid:approve"
@@ -378,11 +389,29 @@ DEFAULT_BEHAVIORAL_RULESET_V3: tuple[BehavioralRule, ...] = tuple(
     _V3_REPLACED_RULES.get(rule.id, rule) for rule in DEFAULT_BEHAVIORAL_RULESET_V2
 )
 
+TEST_STRENGTH_RULE = BehavioralRule(
+    id="rule.gate.test_strength.v1",
+    category="gate",
+    version=1,
+    description=(
+        "A run whose contract records test_strength_criteria (ruleset 5: feature, bugfix or hardening with a required "
+        "IMPLEMENTATION_TESTS gate) requires a 'tests_strength' command_result produced by 'rapid:check' after the "
+        "gate's latest passing test run and on its tree: every new or changed test file must fail on the tree the run "
+        "started from (start_head) and every acceptance criterion AC1..ACn must be named by such a file. A hollow "
+        "test file, no test file, or a criterion without a failing test is FAIL; an inconclusive check or no check is "
+        "UNVERIFIED; a run without a start commit is NOT_APPLICABLE; a person's acceptance after the check (review "
+        "with accepts 'test_strength' via 'rapid:check' by 'user') or a waived test gate is WAIVED."
+    ),
+)
+
+DEFAULT_BEHAVIORAL_RULESET_V5: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3 + (TEST_STRENGTH_RULE,)
+
 BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
     1: DEFAULT_BEHAVIORAL_RULESET_V1,
     2: DEFAULT_BEHAVIORAL_RULESET_V2,
     3: DEFAULT_BEHAVIORAL_RULESET_V3,
     4: DEFAULT_BEHAVIORAL_RULESET_V3,
+    5: DEFAULT_BEHAVIORAL_RULESET_V5,
 }
 
 DEFAULT_BEHAVIORAL_RULESET: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3
@@ -1181,6 +1210,15 @@ class BehavioralEvaluator:
                 self._evaluate_capability(cap_req, ordered_evidence)
             )
 
+        # 5. Ruleset 5: the tests of the run must fail without its implementation and cover its criteria.
+        if (
+            self.ruleset_version >= TEST_STRENGTH_RULESET_VERSION
+            and getattr(contract, "test_strength_criteria", None) is not None
+        ):
+            strength = self._evaluate_test_strength(contract, gate_state_by_id, ordered_evidence)
+            if strength is not None:
+                assertions.append(strength)
+
         findings = tuple(hardening_findings)
         if findings:
             assertions.append(
@@ -1204,6 +1242,98 @@ class BehavioralEvaluator:
             verdict=verdict,
             extra_capability_ids=normalized_extra_ids,
         )
+
+    def _evaluate_test_strength(
+        self,
+        contract: ExecutionContract,
+        gate_state_by_id: Mapping[str, GateState],
+        evidence: tuple[RunEvidence, ...],
+    ) -> "EvalAssertion | None":
+        """rule.gate.test_strength.v1 on the latest `tests_strength` check of the run's test gate."""
+        gate = next(
+            (g for g in contract.gates if g.kind == GateKind.IMPLEMENTATION_TESTS and g.required), None
+        )
+        gate_state = gate_state_by_id.get(gate.id) if gate is not None else None
+        if gate is None or gate_state is None:
+            return None
+
+        def assertion(status: EvalAssertionStatus, reason: str, ids: tuple[str, ...] = ()) -> EvalAssertion:
+            return EvalAssertion(
+                id=f"gate.{gate.id}.strength",
+                category="gate",
+                subject_id=gate.id,
+                required=True,
+                status=status,
+                reason=reason,
+                evidence_ids=ids,
+            )
+
+        if gate_state.disposition == GateDisposition.WAIVED:
+            return assertion(EvalAssertionStatus.WAIVED, f"Gate '{gate.id}' was explicitly waived.")
+        latest_test = next(
+            (
+                ev for ev in reversed(evidence)
+                if ev.kind == EvidenceKind.TEST_RESULT
+                and gate.id in ev.gate_ids
+                and ev.producer == CHECK_PRODUCER
+                and ev.payload.get("expectation") != "fail"
+                and int(ev.payload.get("exit_code", 1)) == 0  # type: ignore[arg-type]
+            ),
+            None,
+        )
+        if latest_test is None:
+            return assertion(
+                EvalAssertionStatus.UNVERIFIED,
+                f"{STRENGTH_RECHECK} ningún check de '{gate.id}' que pasara: se comprueba con "
+                f"`rapid check --gate {gate.id}`.",
+            )
+        checks = [
+            ev for ev in evidence
+            if ev.kind == EvidenceKind.COMMAND_RESULT
+            and ev.producer == CHECK_PRODUCER
+            and ev.payload.get("label") == STRENGTH_LABEL
+            and isinstance(ev.payload.get("strength"), Mapping)
+            and parse_evidence_ordinal(ev.id) > parse_evidence_ordinal(latest_test.id)
+        ]
+        check = checks[-1] if checks else None
+        if check is None or (
+            check.payload.get("tree") and latest_test.payload.get("tree")
+            and check.payload["tree"] != latest_test.payload["tree"]
+        ):
+            return assertion(
+                EvalAssertionStatus.UNVERIFIED,
+                f"{STRENGTH_RECHECK} la última ejecución de '{gate.id}' ({latest_test.id}): repite "
+                f"`rapid check --gate {gate.id}`.",
+                (latest_test.id,),
+            )
+        verdict, reason = strength_judgement(check.payload["strength"], gate.id)  # type: ignore[arg-type]
+        ids = (latest_test.id, check.id)
+        if verdict in ("fail", "unverified"):
+            accepted = next(
+                (
+                    ev for ev in reversed(evidence)
+                    if ev.kind == EvidenceKind.REVIEW
+                    and ev.producer == "user"
+                    and ev.payload.get("via") == CHECK_PRODUCER
+                    and ev.payload.get("accepts") == STRENGTH_ACCEPTED
+                    and parse_evidence_ordinal(ev.id) > parse_evidence_ordinal(check.id)
+                ),
+                None,
+            )
+            if accepted is not None:
+                return assertion(
+                    EvalAssertionStatus.WAIVED,
+                    f"{accepted.payload.get('reviewer')} aceptó los tests como están: "
+                    f"«{accepted.payload.get('reason')}» ({reason})",
+                    ids + (accepted.id,),
+                )
+        status = {
+            "pass": EvalAssertionStatus.PASS,
+            "fail": EvalAssertionStatus.FAIL,
+            "unverified": EvalAssertionStatus.UNVERIFIED,
+            "not_applicable": EvalAssertionStatus.NOT_APPLICABLE,
+        }[verdict]
+        return assertion(status, reason, ids)
 
     def _evaluate_hardening_findings(
         self,

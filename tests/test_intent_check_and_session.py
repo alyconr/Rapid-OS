@@ -145,7 +145,7 @@ class IntentCheckAndSessionTests(unittest.TestCase):
                            evaluator=BehavioralEvaluator(ruleset_version=2))
         )
         # ...ruleset 3 and later (this run's is 4) need a test run: a command with no test summary is not one (R1).
-        self.assertEqual(contract.ruleset_version, 4)
+        self.assertEqual(contract.ruleset_version, 5)
         self.assertFalse(
             gate_satisfied(contract, state, evidence_list, "gate.baseline",
                            evaluator=BehavioralEvaluator(ruleset_version=3))

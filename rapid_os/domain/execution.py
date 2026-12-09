@@ -237,7 +237,9 @@ ALLOWED_ISOLATION_WAIVERS = frozenset({ISOLATION_WAIVER_NO_COMMITS})
 ISOLATION_GATE_ID = "gate.workspace-isolation"
 
 # Present in the dict only when used (invariant: existing contracts do not change).
-OPTIONAL_EXECUTION_CONTRACT_KEYS = frozenset({"baseline_waived", "isolation_waived", "ruleset_version"})
+OPTIONAL_EXECUTION_CONTRACT_KEYS = frozenset(
+    {"baseline_waived", "isolation_waived", "ruleset_version", "test_strength_criteria"}
+)
 # The behavioral ruleset a run is evaluated with. Runs created before it was recorded have none and keep
 # ruleset 2; every new run records the current one (3 or later), so its rules cannot change under it.
 FIRST_RECORDED_RULESET_VERSION = 3
@@ -284,6 +286,9 @@ class ExecutionContract:
     baseline_waived: str | None = None
     isolation_waived: str | None = None
     ruleset_version: int | None = None
+    # Ruleset 5, feature/bugfix/hardening with a test gate: the run's tests must fail without the implementation and
+    # cover each of this many acceptance criteria (AC1..ACn). None: the run does not judge test strength.
+    test_strength_criteria: int | None = None
 
     def __post_init__(self):
         if (
@@ -485,6 +490,16 @@ class ExecutionContract:
                 f"expected an integer >= {FIRST_RECORDED_RULESET_VERSION}."
             )
 
+        if self.test_strength_criteria is not None and (
+            isinstance(self.test_strength_criteria, bool)
+            or not isinstance(self.test_strength_criteria, int)
+            or self.test_strength_criteria < 0
+        ):
+            raise InvalidExecutionContractError(
+                f"Invalid ExecutionContract.test_strength_criteria '{self.test_strength_criteria}': "
+                "expected an integer >= 0."
+            )
+
         computed_digest = self._compute_contract_digest()
         if self.contract_digest:
             validated_digest = _validate_sha256(
@@ -524,6 +539,8 @@ class ExecutionContract:
             payload["isolation_waived"] = self.isolation_waived
         if self.ruleset_version is not None:
             payload["ruleset_version"] = self.ruleset_version
+        if self.test_strength_criteria is not None:
+            payload["test_strength_criteria"] = self.test_strength_criteria
         return payload
 
     def _compute_contract_digest(self) -> str:
@@ -557,6 +574,8 @@ class ExecutionContract:
             payload["isolation_waived"] = self.isolation_waived
         if self.ruleset_version is not None:
             payload["ruleset_version"] = self.ruleset_version
+        if self.test_strength_criteria is not None:
+            payload["test_strength_criteria"] = self.test_strength_criteria
         return payload
 
     def to_json(self, indent: int = 2) -> str:
@@ -626,6 +645,7 @@ class ExecutionContract:
             baseline_waived=payload.get("baseline_waived"),  # type: ignore[arg-type]
             isolation_waived=payload.get("isolation_waived"),  # type: ignore[arg-type]
             ruleset_version=payload.get("ruleset_version"),  # type: ignore[arg-type]
+            test_strength_criteria=payload.get("test_strength_criteria"),  # type: ignore[arg-type]
         )
 
     @classmethod
@@ -661,8 +681,12 @@ def build_execution_contract(
     baseline_waived: str | None = None,
     isolation_waived: str | None = None,
     ruleset_version: int | None = None,
+    test_strength: bool = True,
 ) -> ExecutionContract:
-    """Deterministically build an `ExecutionContract` from a `SpecRevision`, `CompiledContext`, `ProjectModel`, and `ExecutionPolicy`."""
+    """Deterministically build an `ExecutionContract` from a `SpecRevision`, `CompiledContext`, `ProjectModel`, and `ExecutionPolicy`.
+
+    From ruleset 5 a feature, bugfix or hardening run with a test gate judges the strength of its tests
+    (`test_strength_criteria`), unless the project turned it off (`test_strength: false` in config.json)."""
     if not isinstance(spec, SpecRevision):
         raise InvalidExecutionContractError(
             "build_execution_contract requires a SpecRevision instance."
@@ -699,6 +723,18 @@ def build_execution_contract(
         ensure_ascii=False,
     ) + "\n"
 
+    from rapid_os.domain.test_strength import STRENGTH_MODES, TEST_STRENGTH_RULESET_VERSION
+
+    strength_criteria = None
+    if (
+        test_strength
+        and ruleset_version is not None
+        and ruleset_version >= TEST_STRENGTH_RULESET_VERSION
+        and getattr(spec.mode, "value", spec.mode) in STRENGTH_MODES
+        and any(g.kind == GateKind.IMPLEMENTATION_TESTS and g.required for g in resolved_decision.gates)
+    ):
+        strength_criteria = len(spec.acceptance_criteria or ())
+
     return ExecutionContract(
         schema_version=EXECUTION_CONTRACT_SCHEMA_VERSION,
         run_id=run_id,
@@ -721,6 +757,7 @@ def build_execution_contract(
         baseline_waived=baseline_waived,
         isolation_waived=isolation_waived,
         ruleset_version=ruleset_version,
+        test_strength_criteria=strength_criteria,
     )
 
 
