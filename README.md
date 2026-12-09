@@ -443,9 +443,10 @@ If your architecture includes a database, generate the drivers so the AI can run
 
 ```bash
 rapid mcp --ide claude --scope project
+rapid mcp --ide all            # every agent of the project, each in its own format
 ```
 
-(Supports Postgres and Supabase automatically).
+(Supports Postgres, Supabase and Firebase from the topology, and Context7 and Firecrawl when you chose them in the onboarding: `rapid setup set research-tools context7,firecrawl`). API keys and passwords stay as placeholders you fill in by hand.
 
 Additional examples:
 
@@ -472,7 +473,7 @@ Rapid OS models MCP servers internally and then renders each editor's specific f
 
 If the project has not been initialized with `rapid init` yet, `rapid mcp` offers to create only the minimal structure needed to generate MCP, or to cancel without writing files.
 
-If you omit `--ide` or `--scope`, Rapid OS enters interactive mode and lets you choose the target and scope before writing the file.
+If you omit `--ide` or `--scope`, Rapid OS enters interactive mode and lets you choose the target and scope before writing the file. With several editors (`--ide claude,cursor` or `--ide all`) it asks nothing: each takes `--scope`, or its project file (Antigravity, its global one).
 
 ### 6. Visual Reference Context (Vision)
 

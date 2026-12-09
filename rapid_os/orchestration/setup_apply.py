@@ -109,6 +109,7 @@ from rapid_os.domain.setup import (
     SetupActionKind,
     SetupState,
     SetupStateError,
+    RESEARCH_TOOLS,
     StackChoice,
     merge_research,
     research_problem,
@@ -116,7 +117,9 @@ from rapid_os.domain.setup import (
 
 DECISION_KEYS = (
     "stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command", "architecture-style",
+    "research-tools",
 )
+NO_RESEARCH_TOOLS = "none"
 NO_TEST_COMMAND = "none"
 AI_ANSWERS = {"yes": True, "y": True, "si": True, "sí": True, "true": True, "no": False, "n": False, "false": False}
 SECURITY_TEMPLATE = ("security", "baseline.md")
@@ -395,6 +398,9 @@ def set_decision(
             raise _fail("RAPID1413", f"Missing agents. Use a comma-separated list of: {', '.join(agent_ids)}.")
         return replace(state, agents=tuple(agents), finished=False), ()
 
+    if key == "research-tools":
+        return replace(state, research_tools=parse_research_tools(value), finished=False), ()
+
     # test-command
     if value.lower() == NO_TEST_COMMAND:
         return replace(state, test_command=(), finished=False), ()
@@ -405,6 +411,27 @@ def set_decision(
     if not command:
         raise _fail("RAPID1413", "Missing test command (use 'none' for a project without one).")
     return replace(state, test_command=command, finished=False), ()
+
+
+def parse_research_tools(value: str) -> tuple[str, ...]:
+    """`context7,firecrawl`, one of them, or `none`."""
+    if value.strip().lower() == NO_RESEARCH_TOOLS:
+        return ()
+    tools: list[str] = []
+    for part in value.split(","):
+        tool = part.strip().lower()
+        if not tool:
+            continue
+        if tool not in RESEARCH_TOOLS:
+            raise _fail(
+                "RAPID1413",
+                f"Unknown research tool '{tool}'. Use a comma-separated list of: {', '.join(RESEARCH_TOOLS)}, or none.",
+            )
+        if tool not in tools:
+            tools.append(tool)
+    if not tools:
+        raise _fail("RAPID1413", f"Missing research tools. Use: {', '.join(RESEARCH_TOOLS)}, or none.")
+    return tuple(tools)
 
 
 REVIEW_NOTHING_LEFT = "Todos los borradores quedaron confirmados; no hay nada más que revisar"
@@ -1734,7 +1761,13 @@ def apply_setup(
     data = dict(previous)
     known_agents = set(DEFAULT_AGENT_REGISTRY.ids())
     tools = list(state.agents)
+    # The research tools the person chose replace the ones of before; not asked yet, the ones of before stay.
+    chosen_research = state.research_tools
+    if chosen_research is not None:
+        tools.extend(chosen_research)
     for tool in [*previous.get("tools", []), *extra_tools]:
+        if chosen_research is not None and tool in RESEARCH_TOOLS:
+            continue
         if isinstance(tool, str) and tool not in tools and (tool not in known_agents or tool in extra_tools):
             tools.append(tool)
     data["tools"] = tools

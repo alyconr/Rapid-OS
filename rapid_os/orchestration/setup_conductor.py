@@ -34,6 +34,7 @@ from rapid_os.domain.services import active_conditions, describe_services
 from rapid_os.domain.baas import BAAS_PROVIDERS, RULES_TEST_NOTE, rules_test_command
 from rapid_os.domain.setup import (
     ARCHETYPES,
+    RESEARCH_TOOLS,
     SERVICE_WHEN,
     SETUP_DOC_ORDER,
     SetupAction,
@@ -76,6 +77,16 @@ STACK_CUSTOM_COMMAND = ("rapid", "setup", "stack", "--custom", "--file", "-")
 TOPOLOGY_COMMAND = ("rapid", "setup", "set", "topology", "<id>")
 ARCHETYPE_COMMAND = ("rapid", "setup", "set", "archetype", "<id>")
 AGENTS_COMMAND = ("rapid", "setup", "set", "agents", "<id,id>")
+RESEARCH_TOOLS_COMMAND = ("rapid", "setup", "set", "research-tools", "<id,id|none>")
+RESEARCH_TOOL_SUMMARIES = {
+    "context7": "Documentación actualizada de librerías, frameworks y SDK (necesita CONTEXT7_API_KEY)",
+    "firecrawl": "Rastreo web y extracción de datos de páginas (necesita FIRECRAWL_API_KEY)",
+}
+RESEARCH_TOOLS_NOTE = (
+    "Opcional: no bloquea rapid setup finish. Pregúntalo junto con los agentes; sin herramientas, el valor es none. "
+    "Después la persona ejecuta rapid mcp --ide all en su terminal: escribe estos servidores, y los de la base de datos, "
+    "en el formato de cada agente del proyecto, con las claves de API como marcadores que completa a mano."
+)
 TEST_COMMAND_COMMAND = ("rapid", "setup", "set", "test-command", "<cmd>")
 FINISH_COMMAND = ("rapid", "setup", "finish")
 REVIEW_DONE_COMMAND = ("rapid", "setup", "review", "--done")
@@ -190,6 +201,7 @@ def next_setup_action(
             options=[{"id": agent_id} for agent_id in agent_ids],
             recommended=detected_agent if detected_agent in agent_ids else None,
             command=list(AGENTS_COMMAND),
+            **_research_tools_offer(state),
         )
     if state.test_command is None:
         # What the repository already has (a `package.json` with a test script, pytest) wins; in an empty
@@ -244,9 +256,25 @@ def next_setup_action(
         return _review_drafts(unconfirmed, doc_banks)
     if not state.finished:
         return _action(
-            SetupActionKind.FINISH, unconfirmed_docs=unconfirmed, command=list(FINISH_COMMAND)
+            SetupActionKind.FINISH,
+            unconfirmed_docs=unconfirmed,
+            command=list(FINISH_COMMAND),
+            **_research_tools_offer(state),
         )
     return _action(SetupActionKind.DONE, unconfirmed_docs=unconfirmed)
+
+
+def _research_tools_offer(state: SetupState) -> dict:
+    """The optional question about the research MCP servers, while the person has not answered it."""
+    if state.research_tools is not None:
+        return {}
+    return {
+        "research_tools": {
+            "options": [{"id": tool, "summary": RESEARCH_TOOL_SUMMARIES[tool]} for tool in RESEARCH_TOOLS],
+            "command": list(RESEARCH_TOOLS_COMMAND),
+            "note": RESEARCH_TOOLS_NOTE,
+        }
+    }
 
 
 def _action(kind: SetupActionKind, **payload) -> SetupAction:

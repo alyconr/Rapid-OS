@@ -966,28 +966,79 @@ def manage_skills(args):
         print_success("Skill local activada.")
 
 
+MCP_ALL_IDES = "all"
+
+
+def _print_mcp_error(message: str) -> None:
+    """Like print_error, without leaving: the other editors are still written, and the command exits 1 at the end."""
+    print(f"❌ {message}")
+
+
+def _mcp_ides(value: str) -> list[str]:
+    """`--ide`: one editor, a comma-separated list, or `all` (the project's agents that take MCP servers)."""
+    if value.strip().lower() == MCP_ALL_IDES:
+        tools = _load_config_with_warning(CONFIG_FILE).get("tools", []) if CONFIG_FILE.exists() else []
+        ides = [ide for ide in SUPPORTED_MCP_IDES if ide in tools]
+        if not ides:
+            raise ValueError(
+                "RAPID1413 --ide all takes the agents of .rapid-os/config.json, and it names none that take MCP "
+                f"servers. Name the editors: --ide <{','.join(SUPPORTED_MCP_IDES)}>."
+            )
+        return ides
+    ides: list[str] = []
+    for part in value.split(","):
+        ide = part.strip().lower()
+        if not ide:
+            continue
+        if ide not in SUPPORTED_MCP_IDES:
+            raise ValueError(
+                f"RAPID1413 Unknown editor '{ide}'. Use one of: {', '.join(SUPPORTED_MCP_IDES)}, a comma-separated "
+                f"list of them, or {MCP_ALL_IDES}."
+            )
+        if ide not in ides:
+            ides.append(ide)
+    if not ides:
+        raise ValueError(f"RAPID1413 Missing editor. Use one of: {', '.join(SUPPORTED_MCP_IDES)}, or {MCP_ALL_IDES}.")
+    return ides
+
+
 def generate_mcp_config(args):
+    """`rapid mcp`: write the MCP servers of the project in the format of one editor or several.
+
+    Returns 1 when an editor could not be written (the others are written all the same), else None."""
     print_step("Configurando MCP...")
-    ide = getattr(args, "ide", None)
-    if not ide:
+    requested = getattr(args, "ide", None)
+    scope = getattr(args, "scope", None)
+    if requested:
+        try:
+            ides = _mcp_ides(requested)
+        except ValueError as exc:
+            _print_mcp_error(str(exc))
+            return 1
+    else:
         ide_options = SUPPORTED_MCP_IDES
         ide_choice = prompt_menu("Selecciona IDE/editor MCP", ide_options)
         if ide_choice is None:
             print_warning("Configuracion MCP cancelada.")
             return
-        ide = ide_options[ide_choice]
+        ides = [ide_options[ide_choice]]
 
-    scope = getattr(args, "scope", None)
-    if not scope:
-        scope_options = resolve_supported_mcp_scopes(ide)
+    scopes: dict[str, str] = {}
+    if len(ides) == 1 and not scope:
+        scope_options = resolve_supported_mcp_scopes(ides[0])
         scope_choice = prompt_menu(
-            f"Selecciona scope MCP para {ide}",
+            f"Selecciona scope MCP para {ides[0]}",
             scope_options,
         )
         if scope_choice is None:
             print_warning("Configuracion MCP cancelada.")
             return
-        scope = scope_options[scope_choice]
+        scopes[ides[0]] = scope_options[scope_choice]
+    else:
+        for ide in ides:
+            supported = resolve_supported_mcp_scopes(ide)
+            # Several editors at once ask nothing: each takes the project file, or the only one it has.
+            scopes[ide] = scope or ("project" if "project" in supported else supported[0])
 
     topo_file = PROJECT_RAPID_DIR / "standards" / "topology.md"
     if not topo_file.exists():
@@ -1016,20 +1067,24 @@ def generate_mcp_config(args):
     for warning in mcp_config.warnings:
         print_warning(warning.message)
 
-    try:
-        target = resolve_mcp_install_target(ide, scope, CURRENT_DIR)
-        rendered_content = render_mcp_install_content(target, mcp_config)
-        written_path = write_mcp_install_target(target, rendered_content)
-    except ValueError as exc:
-        print_error(str(exc))
-        return
-    print_success(f"Configuracion MCP: {written_path}")
-    legacy = leftover_legacy_file(target)
-    if legacy is not None:
-        print_warning(
-            f"{legacy} es el archivo antiguo de Antigravity y no se tocó; Antigravity usa {written_path}. "
-            "Si tiene servidores que quieras conservar, cópialos al nuevo."
-        )
+    failed = False
+    for ide in ides:
+        try:
+            target = resolve_mcp_install_target(ide, scopes[ide], CURRENT_DIR)
+            rendered_content = render_mcp_install_content(target, mcp_config)
+            written_path = write_mcp_install_target(target, rendered_content)
+        except ValueError as exc:
+            _print_mcp_error(f"{ide}: {exc}" if len(ides) > 1 else str(exc))
+            failed = True
+            continue
+        print_success(f"Configuracion MCP ({ide}, {scopes[ide]}): {written_path}")
+        legacy = leftover_legacy_file(target)
+        if legacy is not None:
+            print_warning(
+                f"{legacy} es el archivo antiguo de Antigravity y no se tocó; Antigravity usa {written_path}. "
+                "Si tiene servidores que quieras conservar, cópialos al nuevo."
+            )
+    return 1 if failed else None
 
 
 def scope_feature(args):
@@ -4875,6 +4930,12 @@ def _format_setup_action(action) -> list[str]:
         ]
     elif data.get("unconfirmed_docs"):
         lines.append(f"Unconfirmed drafts: {', '.join(data['unconfirmed_docs'])}")
+    research = data.get("research_tools")
+    if research:
+        lines += [
+            f"Research tools (optional): {', '.join(o['id'] for o in research['options'])}",
+            f"Command: {' '.join(research['command'])}",
+        ]
     return lines
 
 
@@ -7786,8 +7847,17 @@ def create_parser():
         help="Generate editor-specific MCP configuration file (writes state).",
         description="Render and write editor-specific MCP server configuration with backup protection.",
     )
-    mcp.add_argument("--ide", choices=list(SUPPORTED_MCP_IDES), help="Target IDE/harness.")
-    mcp.add_argument("--scope", choices=["project", "global"], help="Target configuration scope.")
+    mcp.add_argument(
+        "--ide",
+        help=f"Target editor ({', '.join(SUPPORTED_MCP_IDES)}), a comma-separated list of them, or 'all' "
+        "(the project's agents in .rapid-os/config.json).",
+    )
+    mcp.add_argument(
+        "--scope",
+        choices=["project", "global"],
+        help="Target configuration scope. With several editors and no --scope, each takes its project file "
+        "(Antigravity, its global one).",
+    )
 
     refine = subparsers.add_parser(
         "refine",
@@ -8455,7 +8525,8 @@ def _dispatch(parser, args):
     elif args.command == "skill":
         manage_skills(args)
     elif args.command == "mcp":
-        generate_mcp_config(args)
+        if generate_mcp_config(args) == 1:
+            sys.exit(1)
     elif args.command == "scope":
         scope_feature(args)
     elif args.command == "deploy":
