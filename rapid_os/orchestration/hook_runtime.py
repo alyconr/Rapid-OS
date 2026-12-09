@@ -221,8 +221,29 @@ def _handle_pre_tool(payload, project: HookProject, harness: str = "claude") -> 
         signing_key = str(config.key) if config else None
     except Exception:
         signing_key = None
-    decision = decide_pre_tool(payload, project.protected_dirs, signing_key)
+    decision = decide_pre_tool(payload, project.protected_dirs, signing_key, _fresh_session(payload, project, harness))
     return json.dumps(pre_tool_output(decision, harness)) if decision else ""
+
+
+def _fresh_session(payload, project: HookProject, harness: str) -> str | None:
+    """Record which run this agent session works on; after `rapid finish`, the denial of `rapid start` for the
+    session that worked on the finished run (RAPID1468). None when it does not apply or anything fails."""
+    from rapid_os.orchestration import fresh_session as fresh
+
+    try:
+        key = fresh.session_key(harness, payload.session_id)
+        if key is None or not fresh.fresh_session_enabled(project.rapid_dir):
+            return None
+        session = load_session(project.rapid_dir)
+        if session is not None and session.active_run_id:
+            fresh.record_session_run(project.rapid_dir, key, session.active_run_id)
+            return None
+        finished = fresh.finished_run(project.rapid_dir)
+        if finished and fresh.session_run(project.rapid_dir, key) == finished:
+            return fresh.fresh_session_denial(finished, harness)
+    except Exception as exc:  # a hook never fails because of this bookkeeping
+        log_event(project, "pre-tool", f"fresh-session check skipped: {exc}")
+    return None
 
 
 def describe_stdin(raw_bytes: bytes) -> str:

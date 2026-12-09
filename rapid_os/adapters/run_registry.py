@@ -13,6 +13,7 @@ from rapid_os.domain.context import (
     ContextCompiler,
     ContextManifest,
     ContextRequest,
+    RUN_BUDGET_MARGIN,
 )
 from rapid_os.domain.policy import (
     ARCHITECTURE_GATE_MODES,
@@ -781,6 +782,8 @@ class RunRegistry:
                 tags=resolved_spec_rev.tags,
                 spec_id=resolved_spec_rev.spec_id,
                 spec_revision=resolved_spec_rev.revision,
+                # The run's budget: its essential sources plus a margin, never more than half a context window.
+                budget_margin=RUN_BUDGET_MARGIN,
             )
         except ValueError as exc:
             raise InvalidExecutionContractError(

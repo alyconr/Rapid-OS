@@ -175,6 +175,8 @@ Loop guard: at most `hooks.max_stop_blocks` consecutive blocks (3 by default) pe
 
 Claude Code also applies its own cap on consecutive continuations.
 
+**A clean window for each story.** After `rapid finish`, commit and clear the context window with `/clear` before the next story: the state is in `.rapid-os/` and in Git. The pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`); in the new session, `/rapid-next` goes on. See [shortcuts, section 4](../guides/shortcuts.md#a-clean-context-window-for-each-story).
+
 ### What `PreToolUse` does
 
 | Agent action | Result |

@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **A clean context window for each story.** The state of a run lives in `.rapid-os/` and in Git, not in the chat. After `rapid finish`, `rapid next` says to commit and to clear the window with the command of the harness (`/clear` in Claude Code, `/new` in Codex, OpenCode and Pi, a new chat in Cursor, VS Code and Antigravity). With the hooks installed, the pre-tool hook refuses `rapid start` in the agent session that worked on the finished run (`RAPID1468`); a new session goes on with `/rapid-next`. `"hooks": {"fresh_session": false}` in `.rapid-os/config.json` turns it off. See [Shortcuts](docs/guides/shortcuts.md#a-clean-context-window-for-each-story).
+
+### Changed
+- **The context of a run is budgeted from its essential sources.** Instead of a fixed 24,000 characters, a new run's context gets what its essential sources take (constraints, spec, acceptance criteria, tasks, tech stack, security rules) plus 20% for later revisions of the spec, between 2,000 and 400,000 characters (half of a 200,000-token window). The essential sources are never left out; the others enter while they fit. The manifest records `essential_chars` and `budget_margin`, and `rapid context --spec <id>` uses the same budget unless `--max-chars` is given. Runs created before keep their context.
+- The shortcuts `/rapid-feature`, `/rapid-bugfix`, `/rapid-hardening`, `/rapid-refactor`, `/rapid-research`, `/rapid-deploy` and `/rapid-next` tell the agent not to start the next story in the conversation of the finished one.
+
 ---
 
 ## [3.9.0] - 2026-12-09

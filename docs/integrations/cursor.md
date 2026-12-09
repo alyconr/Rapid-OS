@@ -84,6 +84,7 @@ In the Agent chat, type `/` and search for the shortcut:
 - `beforeShellExecution` and `preToolUse` (`Write`, `Edit`, `Delete`) run `rapid hook pre-tool --harness cursor`. They deny the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add` and `rapid spec status`, and any write inside `.rapid-os/`; the agent receives the reason and what to do instead.
 - `stop` runs `rapid hook stop --harness cursor`. While the run still has work for the agent, it answers with a `followup_message`, which Cursor sends as the next message. It never continues a turn you aborted. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3), and Cursor's `loop_limit` is 10.
 - Cursor runs project hooks in a trusted workspace; on Windows, through PowerShell. If `rapid` does not start, Cursor lets the action through and `rapid doctor` warns (`RAPID1339`). See [shortcuts, section 6](../guides/shortcuts.md#6-hooks).
+- **A clean window for each story.** After `rapid finish`, commit and clear the context window with a new chat before the next story: the state is in `.rapid-os/` and in Git. The pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`); in the new session, `/rapid-next` goes on. See [shortcuts, section 4](../guides/shortcuts.md#a-clean-context-window-for-each-story).
 
 ## Third-party extras (optional)
 

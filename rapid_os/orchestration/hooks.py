@@ -442,6 +442,9 @@ _RESERVED = {
     ("note", "seal"): "note seal",
 }
 
+# `rapid start`: refused in the agent session of a run that finished (RAPID1468, see fresh_session.py).
+_START = {("start",): "start"}
+
 _PYTHON_CODE_HINT = re.compile(
     r"\b(approve|abort)\b|run['\", ]+(gate|status)|evidence['\", ]+add|spec['\", ]+status"
     r"|prototype['\", ]+graduate|architecture-style|explore['\", ]+clean|note['\", ]+seal"
@@ -650,11 +653,11 @@ class ReservedUse:
     gate: str | None = None
 
 
-def _reserved_in_rapid_args(args: Sequence[str]) -> ReservedUse | None:
+def _reserved_in_rapid_args(args: Sequence[str], table=None) -> ReservedUse | None:
     if any(a in ("--help", "-h") for a in args):
         return None  # argparse prints the help and exits: nothing is approved or changed
     positional = _positionals(args)
-    for pattern, name in _RESERVED.items():
+    for pattern, name in (table or _RESERVED).items():
         if tuple(p.lower() for p in positional[: len(pattern)]) == pattern:
             gate = None
             if name == "approve":
@@ -721,7 +724,7 @@ def _exec_subcommands(args: Sequence[str]) -> list[list[str]]:
     return subs
 
 
-def _reserved_in_words(words: list[str], depth: int) -> ReservedUse | None:
+def _reserved_in_words(words: list[str], depth: int, table=None) -> ReservedUse | None:
     if depth > 4:
         return None
     words = _skip_wrappers(words)
@@ -730,15 +733,15 @@ def _reserved_in_words(words: list[str], depth: int) -> ReservedUse | None:
     program, args = words[0], words[1:]
     nested = _shell_payload(program, args)
     if nested is not None:
-        return find_reserved_use(nested, depth + 1)
+        return find_reserved_use(nested, depth + 1, table)
     base = _base(program)
     if base in _RAPID_PROGRAMS:
-        return _reserved_in_rapid_args(args)
+        return _reserved_in_rapid_args(args, table)
     if _PYTHON.match(base):
         rapid_args = _python_rapid_args(args)
         if rapid_args is not None:
-            return _reserved_in_rapid_args(rapid_args)
-        if "-c" in args:
+            return _reserved_in_rapid_args(rapid_args, table)
+        if "-c" in args and table is None:
             at = args.index("-c") + 1
             code = args[at] if at < len(args) else ""
             if "rapid_os" in code and _PYTHON_CODE_HINT.search(code):
@@ -752,27 +755,33 @@ def _reserved_in_words(words: list[str], depth: int) -> ReservedUse | None:
         return None
     if base == "find":
         for sub in _exec_subcommands(args):
-            found = _reserved_in_words(sub, depth + 1)
+            found = _reserved_in_words(sub, depth + 1, table)
             if found:
                 return found
     return None
 
 
-def find_reserved_use(command: str, depth: int = 0) -> ReservedUse | None:
-    """First reserved rapid invocation found anywhere in a shell command line."""
+def find_reserved_use(command: str, depth: int = 0, table=None) -> ReservedUse | None:
+    """First reserved rapid invocation found anywhere in a shell command line (`table`: other commands to find, in
+    the shape of _RESERVED)."""
     if depth > 4 or not command.strip():
         return None
     outer, inner = _extract_substitutions(_strip_heredocs(command))
     for body in inner:
-        found = find_reserved_use(body, depth + 1)
+        found = find_reserved_use(body, depth + 1, table)
         if found:
             return found
     for tokens in _tokenize(outer):
         words, _ = _split_redirections(tokens)
-        found = _reserved_in_words(words, depth)
+        found = _reserved_in_words(words, depth, table)
         if found:
             return found
     return None
+
+
+def find_rapid_start(command: str) -> bool:
+    """Whether a shell command line runs `rapid start` anywhere."""
+    return find_reserved_use(command, table=_START) is not None
 
 
 def _assignment_tamper(token: str) -> str | None:
@@ -1028,10 +1037,14 @@ def find_signing_use(command: str, signing_key: str | None = None) -> str | None
 
 
 def decide_pre_tool(
-    payload: HookPayload, protected_dirs: Sequence[str], signing_key: str | None = None
+    payload: HookPayload,
+    protected_dirs: Sequence[str],
+    signing_key: str | None = None,
+    fresh_session: str | None = None,
 ) -> PreToolDecision | None:
     """Return a denial for reserved rapid commands, for edits inside `.rapid-os/` and for the use of the person's
-    signing key (`signing_key`, from ~/.rapid-os/signing.json), else None."""
+    signing key (`signing_key`, from ~/.rapid-os/signing.json), else None. `fresh_session` is the denial for
+    `rapid start` when this agent session worked on a run that finished (RAPID1468), or None."""
     tool_input = payload.tool_input or {}
     cwd = payload.cwd
 
@@ -1042,6 +1055,8 @@ def decide_pre_tool(
         use = find_reserved_use(command)
         if use:
             return PreToolDecision(_approve_reason(use))
+        if fresh_session and find_rapid_start(command):
+            return PreToolDecision(fresh_session)
         signing = find_signing_use(command, signing_key)
         if signing:
             return PreToolDecision(SIGNING_DENIAL.format(what=signing))

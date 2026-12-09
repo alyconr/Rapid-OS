@@ -85,6 +85,7 @@ Both variants read the same folder (the project's `.agents/skills/`, and `~/.age
 - `Stop` runs `rapid hook stop --harness codex`. While the run still has work for the agent, it answers `{"decision": "block", "reason": ...}` and Codex continues with that reason as the next prompt. Rapid OS stops after `hooks.max_stop_blocks` blocks for the same action (default 3).
 - **Trust them once.** Codex loads `.codex/hooks.json` only in a trusted project, and runs a new or changed hook only after you trust it: open Codex in the project, run `/hooks` and trust the `rapid hook` entries. After `rapid shortcuts install --hooks` changes the file, review them again. `rapid doctor` reminds you (`RAPID1457`).
 - If `rapid` does not start, Codex lets the action through and `rapid doctor` warns (`RAPID1339`). See [shortcuts, section 6](../guides/shortcuts.md#6-hooks).
+- **A clean window for each story.** After `rapid finish`, commit and clear the context window with `/new` before the next story: the state is in `.rapid-os/` and in Git. The pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`); in the new session, `$rapid-next` goes on. See [shortcuts, section 4](../guides/shortcuts.md#a-clean-context-window-for-each-story).
 
 ## Third-party extras (optional)
 

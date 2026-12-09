@@ -767,6 +767,10 @@ def execute_start(
         start_modified=start_modified,
     )
     save_session(project_rapid_dir, sess)
+    # A new run started: the mark of the previous one (RAPID1468) goes.
+    from rapid_os.orchestration.fresh_session import clear_mark
+
+    clear_mark(project_rapid_dir)
 
     evidence_reg = EvidenceRegistry(project_root, project_rapid_dir)
 
@@ -1061,6 +1065,10 @@ def execute_next(
         if warning:
             action = replace(action, notes=(*action.notes, warning))
     if action.kind == ActionKind.DONE:
+        from rapid_os.orchestration.fresh_session import finish_note, finished_run
+
+        # After `rapid finish`: commit and clear the context window before the next story.
+        fresh = (finish_note(sess.harness),) if finished_run(project_rapid_dir) == sess.active_run_id else ()
         # The last run ended: the next thing is the next open story of the brief (the same `author_spec` + `seed`
         # a project without runs gets).
         offered = _author_spec_action("feature", _playbook("feature", project_rapid_dir, templates_dir, config_file),
@@ -1069,8 +1077,10 @@ def execute_next(
             return 0, replace(
                 offered,
                 notes=(f"El run '{sess.active_run_id}' ya terminó ({action.outcome or 'ended'}); "
-                       "esta es la siguiente historia sin marcar del brief.",),
+                       "esta es la siguiente historia sin marcar del brief.", *fresh),
             )
+        if fresh:
+            action = replace(action, notes=(*action.notes, *fresh))
     return 0, _decorate_action(action, sess)
 
 
@@ -1268,6 +1278,10 @@ def execute_finish(
     )
     report = eval_reg.evaluate_run(run_id, write=True)
     end_session(project_rapid_dir, run_id)
+    # The next story starts in a new agent session (RAPID1468): the state is on disk, not in the chat.
+    from rapid_os.orchestration.fresh_session import mark_finished
+
+    mark_finished(project_rapid_dir, run_id)
 
     exit_code = 0 if report.verdict in (EvaluationVerdict.PASS, EvaluationVerdict.PASS_WITH_WAIVERS) else 1
     return exit_code, report

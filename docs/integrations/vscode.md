@@ -80,6 +80,7 @@ In the Chat view, type `/` followed by the name (or use the **Chat: Run Prompt**
 - Repository hooks need a trusted folder. `chat.useHooks: false` in your User settings turns them off.
 - **Without `rapid` on the `PATH`, Copilot denies the tool**: a `preToolUse` hook that fails denies the call. Install Rapid OS where VS Code can see it; `rapid doctor` warns (`RAPID1339`).
 - Copilot also reads the repository's `.claude/settings.json`. With `claude` among the agents, a tool call can be checked by both files; the answer is the same.
+- **A clean window for each story.** After `rapid finish`, commit and clear the context window with a new chat before the next story: the state is in `.rapid-os/` and in Git. The pre-tool hook refuses `rapid start` in the session that finished the run (`RAPID1468`); in the new session, `/rapid-next` goes on. See [shortcuts, section 4](../guides/shortcuts.md#a-clean-context-window-for-each-story).
 
 ## Third-party extras (optional)
 
