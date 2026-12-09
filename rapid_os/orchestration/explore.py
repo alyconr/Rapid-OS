@@ -100,6 +100,51 @@ def start_exploration(project_root: Path, rapid_dir: Path, *, hypothesis: str, t
     return session
 
 
+_KIND_KEYS = {"decision": "decisions", "learning": "learnings", "dead-end": "dead_ends", "debt": "debt",
+              "question": "questions"}
+
+
+def exploration_context(project_root: Path, rapid_dir: Path, session_id: str) -> dict:
+    """What a closed exploration hands to the run that starts from it (`--from-exploration`). ExploreError
+    RAPID1460 for an unknown or still active session."""
+    from rapid_os.orchestration.git import run_git
+    from rapid_os.orchestration.journal import verified_entries
+
+    session = next((s for s in list_sessions(rapid_dir) if s.id == session_id), None)
+    if session is None:
+        raise ExploreError(f"there is no exploration session {session_id!r}")
+    if session.active:
+        raise ExploreError(f"exploration session {session.id} is still active: end it first with "
+                           "`rapid explore end --outcome validated|refuted|open`")
+    grouped: dict[str, list[str]] = {key: [] for key in _KIND_KEYS.values()}
+    for entry in verified_entries(rapid_dir):
+        if entry.session_id == session.id and entry.kind in _KIND_KEYS:
+            grouped[_KIND_KEYS[entry.kind]].append(f"{entry.id}: {entry.text}")
+    commits: list[str] = []
+    if session.start_head:
+        ref = session.branch or "HEAD"
+        proc = run_git(Path(project_root), "log", "--oneline", "--no-decorate", f"{session.start_head}..{ref}")
+        if proc.returncode == 0:
+            commits = [line for line in proc.stdout.splitlines() if line.strip()]
+    where = (f"La rama {session.branch} es solo referencia: el run parte de main y su código pasa por los gates; "
+             "puedes leerla (git show / git diff) y reescribir lo que sirva, con sus tests.") if session.branch \
+        else "El código de la exploración está en el checkout: el run lo revisa y lo completa bajo sus gates."
+    return {
+        "id": session.id,
+        "hypothesis": session.hypothesis,
+        "outcome": session.outcome,
+        "conclusion": session.conclusion,
+        "branch": session.branch,
+        "commits": commits,
+        **grouped,
+        "guidance": (
+            f"{where} Escribe la spec a partir de esta exploración: el problema sale de la hipótesis, los criterios "
+            "de aceptación de la conclusión y las decisiones, y la deuda y las preguntas abiertas son tareas o "
+            "riesgos que la spec debe cubrir o descartar con la persona. No repitas los callejones sin salida."
+        ),
+    }
+
+
 def clean_exploration(project_root: Path, rapid_dir: Path, session_id: str, *, force: bool = False,
                       delete_branch: bool = False) -> list[str]:
     """Remove the worktree of a closed session; its branch stays as a reference unless `delete_branch`."""

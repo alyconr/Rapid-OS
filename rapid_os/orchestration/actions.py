@@ -50,6 +50,8 @@ class NextAction:
     workspace_path: str | None = None
     # `author_spec` only: the open stories of the product brief (see adapters/project_docs.py).
     seed: dict[str, object] | None = None
+    # `author_spec` with `rapid start <mode> --from-exploration <id>`: what the closed exploration learned.
+    exploration: dict[str, object] | None = None
     # Facts about this start the person should know (for example a renumbered task list).
     notes: tuple[str, ...] = ()
     # `blocked` by a rejected human review: who rejected which gates and why (the `--reason` text).
@@ -89,6 +91,8 @@ class NextAction:
             payload["workspace_path"] = self.workspace_path
         if self.seed is not None:
             payload["seed"] = dict(self.seed)
+        if self.exploration is not None:
+            payload["exploration"] = dict(self.exploration)
         if self.rejection is not None:
             payload["rejection"] = dict(self.rejection)
         if self.unconfirmed_docs:
