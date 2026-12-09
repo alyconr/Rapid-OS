@@ -8,12 +8,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.11.0] - 2026-12-09
+
+Minor release (git tag `v3.11.0`, version `3.11.0`). The installers, the README and the installation docs now point to `v3.11.0`. This is what 3.11 brings:
+
+- **The onboarding asks for the research MCP servers.** `rapid setup` and `/rapid-init` now ask whether the project uses Context7 or Firecrawl, so `rapid mcp` can write them for a project that was not created with `rapid init`.
+- **`rapid mcp` writes several editors in one command.** `rapid mcp --ide all` configures every agent of the project that takes MCP servers; `--ide claude,cursor,codex` takes a list.
+- **A security policy for what Rapid OS protects today.** `SECURITY.md` supports 3.11.x and describes a threat model in three layers.
+
+### Upgrading from 3.10.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.11.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get the new `/rapid-init`.
+- Nothing else is required: a `setup.json` written by 3.10 loads as it is, and a project that never answered keeps the tools in its `config.json`.
+- See [Upgrade](docs/installation/upgrade.md), section 15.
+
+### Known issues
+- The known issues of 3.10.0 still apply.
+- `rapid mcp` writes the API keys of Context7, Firecrawl and the databases as placeholders: you fill them in by hand, and it warns about each one.
+- `rapid mcp --ide all` with Antigravity writes its global file (`~/.gemini/config/mcp_config.json`), which every project on the machine shares.
+
 ### Added
 - **The onboarding asks for the research MCP servers.** Only `rapid init` asked for Context7 and Firecrawl, so a project onboarded with `rapid setup` could not get them in `rapid mcp`. `rapid setup set research-tools context7,firecrawl|none` records the answer and writes it into `tools` of `.rapid-os/config.json`. It is optional and never blocks `rapid setup finish`: while unanswered, `choose_agents` and `finish` carry a `research_tools` offer, and `/rapid-init` asks it with the agents.
 - **`rapid mcp` writes several editors in one command.** `--ide` takes a comma-separated list (`--ide claude,cursor,codex`) or `all`, the project's agents that take MCP servers. Several editors ask nothing: each takes `--scope`, or its project file (Antigravity, its global one). An editor that fails is reported by name, the others are written, and the command exits 1.
 
 ### Changed
-- **The security policy describes what Rapid OS has protected since 3.5.** `SECURITY.md` supported 3.2.x and said that the records were not signed and that only Claude Code had hooks. It now supports 3.10.x and has a threat model in three layers, each with what it does not protect: the integrity of the evidence (the chain, `RAPID1452`), the signatures of the approvals (`RAPID1454`), and the execution controls (`RAPID1310`, the hooks of the seven harnesses, the plumbing rules, test strength). A test keeps its supported line on the current minor.
+- **The security policy describes what Rapid OS has protected since 3.5.** `SECURITY.md` supported 3.2.x and said that the records were not signed and that only Claude Code had hooks. It now supports 3.11.x and has a threat model in three layers, each with what it does not protect: the integrity of the evidence (the chain, `RAPID1452`), the signatures of the approvals (`RAPID1454`), and the execution controls (`RAPID1310`, the hooks of the seven harnesses, the plumbing rules, test strength). A test keeps its supported line on the current minor.
 
 ---
 
