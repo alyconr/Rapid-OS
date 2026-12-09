@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from rapid_os.domain.explore import ExploreSession
 from rapid_os.domain.journal import next_entry
@@ -88,6 +91,10 @@ class GraduationProjectTests(Project):
     def setUp(self):
         super().setUp()
         self.env["RAPID_HARNESS"] = "claude"
+        # Graduating seals the journal with this user's signing key: never with the real one of the machine.
+        self.home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        self.env.update(HOME=str(self.home), USERPROFILE=str(self.home))
         self.finish("python-api", archetype="prototype", ai="no")
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.com")
@@ -159,11 +166,36 @@ class GraduationProjectTests(Project):
         self.assertIn("Nothing changed", no.stdout)
         self.assertEqual(self.setup_state()["archetype"], "prototype")
 
+    @unittest.skipIf(shutil.which("ssh-keygen") is None, "ssh-keygen (OpenSSH) is not available")
+    def test_graduate_seals_the_journal_when_signing_is_set_up(self):
+        from rapid_os.adapters import ssh_signing
+        from rapid_os.domain.signing import allowed_signers_line, parse_public_key
+
+        key = self.home / ".ssh" / "id_ed25519"
+        key.parent.mkdir(parents=True)
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", str(key)],
+                       check=True, capture_output=True)
+        ssh_signing.save_signing_config(ssh_signing.SigningConfig(key, "lab@example.com"), self.home)
+        public = parse_public_key(key.with_name("id_ed25519.pub").read_text(encoding="utf-8"))
+        (self.root / ".rapid-os" / "allowed_signers").write_text(
+            allowed_signers_line("lab@example.com", public) + "\n", encoding="utf-8")
+        self.explore_and_note()
+        self.ok("explore", "end", "--outcome", "validated", "--conclusion", "funciona")
+        result = self.tty("prototype", "graduate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Journal sealed up to", result.stdout)
+        notes = json.loads(self.ok("note", "list", "--json").stdout)["entries"]
+        seal = json.loads((self.root / ".rapid-os" / "journal" / "seals.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((seal["entry_id"], seal["reason"]), (notes[-1]["id"], "prototype graduate"))
+        codes = {d["code"] for d in json.loads(self.rapid("validate", "--json").stdout)["diagnostics"]}
+        self.assertNotIn("RAPID1465", codes)
+
     def test_graduate_moves_to_mvp_and_keeps_the_layers_as_a_gate(self):
         self.explore_and_note()
         self.ok("explore", "end", "--outcome", "validated", "--conclusion", "funciona")
         result = self.tty("prototype", "graduate")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("The journal is not sealed", result.stdout)
 
         state = self.setup_state()
         self.assertEqual((state["archetype"], state["architecture_style"], state["finished"]), ("mvp", "layered", False))

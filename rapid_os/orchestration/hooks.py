@@ -439,11 +439,12 @@ _RESERVED = {
     ("prototype", "graduate"): "prototype graduate",
     ("setup", "set", "architecture-style"): "setup set architecture-style",
     ("explore", "clean"): "explore clean",
+    ("note", "seal"): "note seal",
 }
 
 _PYTHON_CODE_HINT = re.compile(
     r"\b(approve|abort)\b|run['\", ]+(gate|status)|evidence['\", ]+add|spec['\", ]+status"
-    r"|prototype['\", ]+graduate|architecture-style|explore['\", ]+clean"
+    r"|prototype['\", ]+graduate|architecture-style|explore['\", ]+clean|note['\", ]+seal"
 )
 
 
@@ -745,6 +746,8 @@ def _reserved_in_words(words: list[str], depth: int) -> ReservedUse | None:
                     return ReservedUse("prototype graduate")
                 if "architecture-style" in code:
                     return ReservedUse("setup set architecture-style")
+                if "seal" in code:
+                    return ReservedUse("note seal")
                 return ReservedUse("approve" if "approve" in code else "abort")
         return None
     if base == "find":

@@ -1,4 +1,4 @@
-"""`ssh-keygen -Y sign|verify` for signed approvals, and where this machine keeps its signing key.
+"""`ssh-keygen -Y sign|verify` for signed approvals and journal seals, and where this machine keeps its signing key.
 
 The path of the private key lives in the user's own `~/.rapid-os/signing.json`, never in the project: the project
 only holds the public half, in `.rapid-os/allowed_signers`, versioned with git as its witness.
@@ -88,15 +88,15 @@ def _require_ssh_keygen() -> str:
     return found
 
 
-def sign(key: Path, data: bytes) -> str:
-    """The armored SSH signature of `data`. ssh-keygen asks the passphrase (or the FIDO touch) in the terminal."""
+def sign(key: Path, data: bytes, namespace: str = APPROVAL_NAMESPACE) -> str:
+    """The armored SSH signature of `data` for `namespace` (approvals by default). ssh-keygen asks the passphrase (or the FIDO touch) in the terminal."""
     ssh_keygen = _require_ssh_keygen()
     with tempfile.TemporaryDirectory(prefix="rapid-sign-") as tmp:
         message = Path(tmp) / "statement"
         message.write_bytes(data)
         # The message goes as a file so the terminal stays free for the passphrase prompt (stdin, stderr untouched).
         result = subprocess.run(
-            [ssh_keygen, "-Y", "sign", "-f", str(key), "-n", APPROVAL_NAMESPACE, str(message)],
+            [ssh_keygen, "-Y", "sign", "-f", str(key), "-n", namespace, str(message)],
             stdout=subprocess.DEVNULL,
             check=False,
         )
@@ -110,7 +110,9 @@ def sign(key: Path, data: bytes) -> str:
         return signature.read_text(encoding="ascii")
 
 
-def verify(allowed_signers: Path, principal: str, data: bytes, signature: str) -> str | None:
+def verify(
+    allowed_signers: Path, principal: str, data: bytes, signature: str, namespace: str = APPROVAL_NAMESPACE
+) -> str | None:
     """None when `signature` is `principal`'s signature of `data` per `allowed_signers`; otherwise why not."""
     ssh_keygen = _require_ssh_keygen()
     if not signature.startswith(SIGNATURE_PREFIX):
@@ -121,7 +123,7 @@ def verify(allowed_signers: Path, principal: str, data: bytes, signature: str) -
         sig_file = Path(tmp) / "statement.sig"
         sig_file.write_text(signature, encoding="ascii")
         result = subprocess.run(
-            [ssh_keygen, "-Y", "verify", "-f", str(allowed_signers), "-I", principal, "-n", APPROVAL_NAMESPACE,
+            [ssh_keygen, "-Y", "verify", "-f", str(allowed_signers), "-I", principal, "-n", namespace,
              "-s", str(sig_file)],
             input=data,
             capture_output=True,

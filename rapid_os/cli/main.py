@@ -1353,7 +1353,63 @@ def _journal_report():
                 "Notes are added only with `rapid note`.",
             ),
         ))
-    return ValidationReport(())
+    return ValidationReport(tuple(_seal_diagnostics()))
+
+
+def _seal_diagnostics() -> list:
+    """RAPID1465: a seal of the journal that does not hold. RAPID1466: a closed exploration of a corporate project
+    without a seal. RAPID1453: seals that cannot be verified here (no ssh-keygen)."""
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.domain.journal_seal import SEAL_CODE, UNSEALED_CODE
+    from rapid_os.domain.signing import SIGNING_SETUP_CODE
+    from rapid_os.orchestration.journal_seal import check_seals, seals_path
+
+    if not PROJECT_RAPID_DIR.is_dir():
+        return []
+    try:
+        check = check_seals(PROJECT_RAPID_DIR)
+    except JournalError as exc:
+        if exc.code != SEAL_CODE:
+            return []  # a broken chain is RAPID1459, reported above
+        return [Diagnostic(ERROR, SEAL_CODE, f"The seals of the journal cannot be read: {exc}.",
+                           seals_path(PROJECT_RAPID_DIR),
+                           hint="Restore .rapid-os/journal/seals.jsonl from git (`git checkout -- .rapid-os/journal/`).")]
+    found = [
+        Diagnostic(
+            ERROR, SEAL_CODE,
+            f"The seal of the journal at {seal.entry_id} (signer {seal.signer}, {seal.sealed_at}) does not hold: "
+            f"{reason}. The journal or .rapid-os/allowed_signers changed after the person sealed it.",
+            seals_path(PROJECT_RAPID_DIR),
+            hint="Restore .rapid-os/journal/ and .rapid-os/allowed_signers from git. If the change is legitimate, "
+            "the person seals the journal again with `rapid note seal` in their terminal.",
+        )
+        for seal, reason in check.broken
+    ]
+    if check.unverified:
+        found.append(Diagnostic(
+            WARNING, SIGNING_SETUP_CODE,
+            "The journal has seals, and ssh-keygen (OpenSSH) is not on the PATH: they cannot be verified here.",
+            seals_path(PROJECT_RAPID_DIR),
+            hint="Install the OpenSSH client (Windows: optional feature 'OpenSSH Client').",
+        ))
+    elif _current_archetype() == "corporate":
+        from rapid_os.domain.explore import ExploreError
+        from rapid_os.orchestration.explore import list_sessions
+
+        try:
+            closed = [s for s in list_sessions(PROJECT_RAPID_DIR) if not s.active]
+        except ExploreError:
+            closed = []
+        unsealed = [s.id for s in closed if not check.sealed(s.id)]
+        if unsealed:
+            found.append(Diagnostic(
+                WARNING, UNSEALED_CODE,
+                f"Closed exploration(s) without a seal: {', '.join(unsealed)}. In a corporate project a run starts "
+                "from an exploration (`rapid start <mode> --from-exploration`) only once the person sealed its notes.",
+                seals_path(PROJECT_RAPID_DIR),
+                hint="Review JOURNAL.md and seal it in your own terminal: rapid note seal.",
+            ))
+    return found
 
 
 def note_command(args):
@@ -1362,6 +1418,8 @@ def note_command(args):
     from rapid_os.orchestration.journal import add_note, verified_entries
 
     as_json = getattr(args, "json", False)
+    if args.kind == "seal":
+        return _note_seal(as_json)
     try:
         if args.kind == "list":
             entries = verified_entries(PROJECT_RAPID_DIR)
@@ -1400,6 +1458,56 @@ def note_command(args):
     else:
         print_success(f"{entry.id} {entry.kind}: {entry.text}")
     return 0
+
+
+def _note_seal(as_json):
+    """`rapid note seal`: the person signs the last entry of the journal with their SSH key, in their terminal."""
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.domain.signing import SIGNING_SETUP_CODE, SigningError
+    from rapid_os.orchestration.journal_seal import seal_journal
+    from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+    if not PROJECT_RAPID_DIR.is_dir():
+        print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
+        sys.exit(1)
+    refusal = human_terminal_refusal(
+        dict(os.environ), None, sys.stdin.isatty(), "Sealing the journal (rapid note seal)",
+        "The person vouches for the journal with their own SSH key, in their own terminal.",
+    )
+    if refusal:
+        print(refusal, file=sys.stderr)
+        sys.exit(1)
+    config, problem = _journal_signer()
+    if problem:
+        print(f"{SIGNING_SETUP_CODE} {problem} Nothing changed.", file=sys.stderr)
+        sys.exit(1)
+    try:
+        seal = seal_journal(PROJECT_RAPID_DIR, config, reason="note seal")
+    except (JournalError, SigningError) as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        sys.exit(1)
+    if as_json:
+        print(json.dumps(seal.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print_success(f"Journal sealed up to {seal.entry_id} by {seal.signer} (.rapid-os/journal/seals.jsonl). "
+                      "Commit it with the journal.")
+    return 0
+
+
+def _journal_signer():
+    """`(config, None)` to seal the journal, or `(None, why not)`."""
+    from rapid_os.adapters import ssh_signing
+
+    config = ssh_signing.load_signing_config()
+    if config is None:
+        return None, ("Signing is not set up on this machine: run `rapid signing setup` in your own terminal and "
+                      "commit .rapid-os/allowed_signers.")
+    missing = [p for p in (config.key, config.public_key) if not p.exists()]
+    if missing:
+        return None, f"The signing key {missing[0]} no longer exists: run `rapid signing setup` again."
+    if ssh_signing.find_ssh_keygen() is None:
+        return None, "ssh-keygen (OpenSSH) is not on the PATH, so the journal cannot be sealed here."
+    return config, None
 
 
 def _active_exploration():
@@ -1549,12 +1657,37 @@ def prototype_command(args):
         print(f"WARNING {warning}", file=sys.stderr)
     regenerate_context()
     print_success(f"The project is an mvp now. Read GRADUATION.md (recorded as {result.note_id} in JOURNAL.md).")
+    _seal_after_graduation()
     if result.reopened:
         print(f"Next: /rapid-init drafts {', '.join(result.reopened)} from JOURNAL.md and GRADUATION.md; then "
               "review the drafts and run rapid setup finish.")
     else:
         print("Next: rapid setup finish, then /rapid-feature.")
     return 0
+
+
+def _seal_after_graduation():
+    """Graduating seals the journal of the prototype with the person's key, when signing is set up here."""
+    from rapid_os.adapters import ssh_signing
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.domain.signing import SigningError
+    from rapid_os.orchestration.journal_seal import seal_journal
+
+    if ssh_signing.load_signing_config() is None:
+        print("The journal is not sealed: signing is not set up on this machine. Once it is "
+              "(`rapid signing setup`), seal it with `rapid note seal`.")
+        return
+    config, problem = _journal_signer()
+    if problem:
+        print(f"WARNING RAPID1453 The journal is not sealed: {problem}", file=sys.stderr)
+        return
+    try:
+        seal = seal_journal(PROJECT_RAPID_DIR, config, reason="prototype graduate")
+    except (JournalError, SigningError) as exc:
+        print(f"WARNING {exc.code} The journal is not sealed: {exc}. Seal it later with `rapid note seal`.",
+              file=sys.stderr)
+        return
+    print_success(f"Journal sealed up to {seal.entry_id} by {seal.signer} (.rapid-os/journal/seals.jsonl).")
 
 
 def _print_explore_next(as_json):
@@ -4438,6 +4571,11 @@ def start_command(args):
         except (ExploreError, JournalError) as exc:
             print(f"{exc.code} {exc}", file=sys.stderr)
             sys.exit(1)
+        if _current_archetype() == "corporate":
+            refusal = _unsealed_exploration_refusal(str(exploration["id"]))
+            if refusal:
+                print(refusal, file=sys.stderr)
+                sys.exit(1)
 
     if not resume:
         # Before the baseline: a test command that does not exist would only show up as "command not found" later.
@@ -4490,6 +4628,29 @@ def start_command(args):
         print(f"Nota: {note}")
     _print_unconfirmed_docs(res)
     return 0
+
+
+def _unsealed_exploration_refusal(session_id):
+    """Why a corporate run cannot start from this exploration (RAPID1466, RAPID1465, RAPID1453), or None."""
+    from rapid_os.domain.journal import JournalError
+    from rapid_os.domain.journal_seal import UNSEALED_CODE
+    from rapid_os.domain.signing import SIGNING_SETUP_CODE
+    from rapid_os.orchestration.journal_seal import check_seals
+
+    try:
+        check = check_seals(PROJECT_RAPID_DIR)
+    except JournalError as exc:
+        return f"{exc.code} {exc}"
+    if check.sealed(session_id):
+        return None
+    if check.unverified:
+        return (f"{SIGNING_SETUP_CODE} The seals of the journal cannot be verified here: ssh-keygen (OpenSSH) is not "
+                "on the PATH. Install the OpenSSH client and repeat.")
+    return (
+        f"{UNSEALED_CODE} Exploration {session_id} is not sealed. In a corporate project a run starts from an "
+        "exploration only once the person vouched for its notes: review JOURNAL.md and run `rapid note seal` in "
+        "your own terminal, then repeat."
+    )
 
 
 def _link_run_to_exploration(project_root, rapid_dir, run_id: str, session_id: str):
@@ -7638,8 +7799,9 @@ def create_parser():
         ),
     )
     note_p.add_argument(
-        "kind", choices=["decision", "learning", "dead-end", "debt", "question", "list"],
-        help="The kind of note, or `list`.",
+        "kind", choices=["decision", "learning", "dead-end", "debt", "question", "list", "seal"],
+        help="The kind of note, `list`, or `seal` (the person signs the journal up to its last note with their SSH "
+        "key, in their own terminal; RAPID1310 elsewhere).",
     )
     note_p.add_argument("text", nargs="?", help="The note: one or two sentences.")
     note_p.add_argument("--file", action="append", help="A file the note is about (repeatable); the changed files are added on their own.")

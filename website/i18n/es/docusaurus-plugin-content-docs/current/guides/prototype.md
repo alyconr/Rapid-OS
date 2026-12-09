@@ -84,6 +84,7 @@ No hace falta un proyecto aparte para probar una idea. En un proyecto `mvp` o `c
 - Mientras la sesión está activa, no se puede iniciar un run (`RAPID1460`).
 - Al cerrarla, el worktree y su rama quedan como referencia. El código entra al producto con un run normal (`/rapid-feature`), con sus tests y tu aprobación, como es habitual con un *spike*.
 - Pide ese run a partir de la exploración (`/rapid-feature desde E001`): el agente ejecuta `rapid start feature --from-exploration E001` y redacta la spec con la hipótesis, la conclusión y las notas, sin repetir los callejones sin salida. El run parte de tu checkout, no de la rama de la exploración, y el diario registra que viene de `E001`.
+- En un proyecto `corporate`, lee `JOURNAL.md` y séllalo antes (`rapid note seal`, ver [el diario](#el-diario)): un run no parte de una exploración cuyas notas nadie avaló (`RAPID1466`).
 - Cuando ya no lo necesites, retira el worktree en tu terminal con `rapid explore clean E001`. La rama se conserva salvo que añadas `--delete-branch`.
 
 ## El diario
@@ -99,6 +100,14 @@ rapid note question "¿Aguanta el plan gratuito del proveedor 50 usuarios?"
 ```
 
 Cada nota guarda la hora, el commit, quién la escribió y los archivos cambiados desde la nota anterior. `JOURNAL.md`, en la raíz del proyecto, las reúne por tipo; súbelo con el código. Las notas están encadenadas: si una se cambia, se quita o se inserta a mano, `rapid doctor` y `rapid validate` lo reportan con `RAPID1459`. `rapid note list` las muestra, y `rapid note` funciona también en `mvp` y `corporate`.
+
+Para responder por lo que dice el diario, séllalo en tu terminal después de leerlo:
+
+```bash
+rapid note seal
+```
+
+El sello es tu firma SSH (la clave de las [aprobaciones firmadas](./signed-approvals.md)) sobre la última nota, y la cadena hace que cubra todas las anteriores. Se guarda en `.rapid-os/journal/seals.jsonl`; súbelo con el diario. Una nota cambiada después del sello, o una clave sustituida en `allowed_signers`, lo rompe: `rapid doctor` y `rapid validate` lo reportan con `RAPID1465`. El agente no puede sellar (`RAPID1310`).
 
 ## El piso de seguridad
 
@@ -140,7 +149,7 @@ Después de tu `s`:
   - lo que le falta a un mvp (un comando de test, `rapid setup ci --regenerate`);
   - las decisiones del prototipo.
 
-El diario se conserva.
+El diario se conserva. Si tienes la firma configurada en tu máquina, graduar también lo sella con tu clave.
 
 Una vez que el prototipo tuvo una sesión de exploración, graduarlo es la única forma de salir de `prototype`: `rapid setup set archetype mvp` se niega con `RAPID1461`. Antes de cualquier sesión todavía puedes corregir el arquetipo elegido en el onboarding. En sentido contrario, convertir un proyecto `mvp` o `corporate` en prototipo quita las aprobaciones humanas, así que solo puedes hacerlo tú, en tu propia terminal.
 
