@@ -8,6 +8,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.9.0] - 2026-12-09
+
+Minor release (git tag `v3.9.0`, version `3.9.0`). The installers, the README and the installation docs now point to `v3.9.0`. This is what 3.9 brings:
+
+- **Weakened tests block the run.** In a `feature`, `bugfix` or `hardening` run, the tests that already existed are compared test by test with the commit the run started from. An existing test that lost assertions, had an assertion that compared a value turned into one that only checks truth, is gone or got skipped, or a deleted test file, blocks the run with `RAPID1467` until the tests get back what was removed or the person accepts them in their terminal.
+- **Moving a test is not weakening it.** A test renamed or moved to another test file with its assertions, also reformatted, does not count.
+- **Ruleset 6.** New runs record it; runs of 3.8.0 keep ruleset 5, where weakened tests are warnings.
+
+### Upgrading from 3.8.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.9.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way).
+- Runs started with 3.8.0 keep ruleset 5 and are judged as before. New `feature`, `bugfix` and `hardening` runs record ruleset 6, unless `.rapid-os/config.json` has `"test_strength": false`.
+- See [Upgrade](docs/installation/upgrade.md), section 13.
+
+### Known issues
+- The known issues of 3.8.0 still apply.
+- A comparison made looser (`== 3` by `> 0`) is not seen as weaker.
+- An assertion reworded (not only reformatted) while moving a test counts as lost: the person accepts the tests if the change is right.
+- Tests are found by name (`def test_x`, `it("...")`, `func TestX`). A file with tests the rules cannot name (`@Test` in Java, `#[test]` in Rust) is compared by its total of assertions.
+
 ### Changed
 - **Weakened tests block the run.** Test strength now compares the tests that already existed with the commit the run started from, test by test: an existing test that lost assertions or is gone, new skips, or a deleted test file block the run with `RAPID1467` instead of being a warning. New tests in the same file no longer hide an assertion removed from an old one, and a test renamed or moved with all its assertions is not counted as removed. The person can still accept the tests as they are (`rapid check --accept-weak-tests`). New test cases without assertions stay a warning. See [Test strength](docs/guides/test-strength.md#tests-that-already-existed).
 - **An assertion made weaker counts.** An existing test whose assertion compared a value (`assertEqual`, `==`, `toBe(`, `assert_eq!`...) and now only checks that something is true or exists (`assertTrue`, `toBeTruthy()`, `assert x`) is weakened too (`assertions_weakened`).
