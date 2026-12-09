@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **The security policy describes what Rapid OS has protected since 3.5.** `SECURITY.md` supported 3.2.x and said that the records were not signed and that only Claude Code had hooks. It now supports 3.10.x and has a threat model in three layers, each with what it does not protect: the integrity of the evidence (the chain, `RAPID1452`), the signatures of the approvals (`RAPID1454`), and the execution controls (`RAPID1310`, the hooks of the seven harnesses, the plumbing rules, test strength). A test keeps its supported line on the current minor.
+
 ---
 
 ## [3.10.0] - 2026-12-09
