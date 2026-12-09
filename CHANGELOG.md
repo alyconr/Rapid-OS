@@ -8,6 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.8.0] - 2026-12-09
+
+Minor release (git tag `v3.8.0`, version `3.8.0`). The installers, the README and the installation docs now point to `v3.8.0`. This is what 3.8 brings:
+
+- **Test strength.** In a `feature`, `bugfix` or `hardening` run, Rapid OS checks that the agent's tests prove the change: each new or changed test file must fail on the commit the run started from, and each acceptance criterion (`AC1`, `AC2`...) must be named by such a file. Until they do, the run is blocked with `RAPID1467`, and the approval summary shows the result criterion by criterion, so you read the diff only where it is marked.
+- **The person decides on weak tests.** `rapid check --gate gate.tests --accept-weak-tests "<reason>"` accepts them as they are, in your own terminal; an agent cannot.
+
+### Upgrading from 3.7.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.8.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get the updated `/rapid-feature`, `/rapid-bugfix`, `/rapid-hardening` and `/rapid-next`.
+- Runs started before keep their ruleset and are not judged. New `feature`, `bugfix` and `hardening` runs are, unless `.rapid-os/config.json` has `"test_strength": false`.
+- See [Upgrade](docs/installation/upgrade.md), section 12.
+
+### Known issues
+- The known issues of 3.7.0 still apply.
+- Test strength is judged per test file, not per test function: a file with one test that proves the change and one hollow test counts as proving it.
+- Naming `AC1` in a test is a declaration: the check proves that the file fails without the implementation, not that the named test is the one that fails.
+- A project whose tests need a build step or a service that is missing on the starting commit gets an inconclusive check (`RAPID1467`, unverified): fix what stops them there, or accept the tests in your terminal.
+
 ### Added
 - **Test strength (ruleset 5).** In a `feature`, `bugfix` or `hardening` run, once the test gate passes, `rapid check` runs the run's new or changed test files on the commit the run started from and records a `tests_strength` evidence. Each test file must fail there (a file that passes too is hollow), and each acceptance criterion (`AC1`, `AC2`... by position) must be named by such a file. Until they do, `rapid next` is blocked with `RAPID1467` and names the files and criteria. The approval summary shows the result criterion by criterion, so the person reads the diff only of what is marked.
 - `rapid check --gate gate.tests --accept-weak-tests "<reason>"` lets the person accept the tests as they are, in their own terminal (`review` evidence, `accepts: test_strength`).
