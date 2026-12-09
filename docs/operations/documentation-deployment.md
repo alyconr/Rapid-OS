@@ -6,7 +6,7 @@ This runbook describes the formal, secure, and deterministic procedure to publis
 
 ## 1. Scope and Governance
 
-- **Portal:** Canonical RAPID OS v3.6.1 documentation.
+- **Portal:** Canonical RAPID OS v3.7.0 documentation.
 - **Framework:** Docusaurus 3 with Node.js 20.
 - **Hosting:** GitHub Pages (`alyconr.github.io/Rapid-OS/`).
 - **Mechanism:** Decoupled deployment via GitHub Actions (`.github/workflows/docs-deploy.yml`).

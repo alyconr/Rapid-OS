@@ -16,24 +16,24 @@ Si instalaste Rapid OS mediante el script oficial en `$HOME/.rapid-os`:
 ### En Windows (PowerShell)
 Vuelve a ejecutar el instalador oficial. El script detectará la carpeta existente y actualizará las etiquetas de Git:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.1/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.ps1 | iex
 ```
 
 O de forma manual desde el directorio de instalación:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.6.1
+git -C "$HOME\.rapid-os" checkout --detach v3.7.0
 ```
 
 ### En Linux y macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.1/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.sh | bash
 ```
 
 O de forma manual:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.6.1
+git -C "$HOME/.rapid-os" checkout --detach v3.7.0
 ```
 
 ---
@@ -47,7 +47,7 @@ Si instalaste Rapid OS dentro de un entorno virtual:
 source .venv/bin/activate  # O en Windows: .venv\Scripts\Activate.ps1
 
 # Actualizar el paquete desde el tag deseado
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.6.1
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.7.0
 ```
 
 ---
@@ -106,7 +106,7 @@ Detalles y límites conocidos en las [notas de la release v3.1.1](../release-v3.
 
 ## 6. De 3.1 a 3.2
 
-1. Reinstala con el instalador oficial desde el tag `v3.6.1` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.6.1`.
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
 2. En cada proyecto, ejecuta `rapid doctor` y sigue lo que informe. Un proyecto inicializado con 3.1 no tiene arquetipo registrado: empieza por `rapid setup set archetype <mvp|corporate> --refresh`, que pone al día `security.md` y `coding-rules.md` (`RAPID1421`).
 3. Después:
    ```bash
@@ -122,7 +122,7 @@ La entrada 3.2.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 
 ## 7. De 3.2 a 3.3
 
-1. Reinstala con el instalador oficial desde el tag `v3.6.1` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.6.1`.
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
 2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así): `/rapid-deploy` ahora prepara publicaciones en las tiendas y dice que nunca publica en ellas.
 3. Los proyectos sin app móvil no necesitan nada más.
 4. Un proyecto móvil que usaba el stack `generic` ya puede elegir una topología y un stack móviles: ejecuta de nuevo `/rapid-init`, o `rapid setup set topology <mobile-only|mobile-backend|mobile-baas|web-mobile-backend|web-mobile-baas>` y `rapid setup set stack <expo|flutter|android-kotlin|ios-swift> --component mobile`, y responde lo que `rapid setup` pregunte después hasta `rapid setup finish`. Luego ejecuta `rapid setup ci --regenerate` para obtener el workflow de seguridad de Dart o de Swift. Con una app y más código, cada componente va en su propia carpeta (`mobile/`, `backend/`, `frontend/` o `web/`); ver [Apps móviles](../guides/mobile.md).
@@ -131,7 +131,7 @@ La entrada 3.3.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 
 ## 8. De 3.3 a 3.4
 
-1. Reinstala con el instalador oficial desde el tag `v3.6.1` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.6.1`.
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
 2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así): `/rapid-init` ahora comprueba en línea la opción recomendada y la alternativa antes de que decidas, y lo registra con `rapid setup research`.
 3. El onboarding no necesita nada más: un `setup.json` escrito por 3.3 se carga tal cual.
 4. Un proyecto con app Swift: ejecuta `rapid setup ci --regenerate` para tener la auditoría de dependencias (OSV-Scanner sobre `Package.resolved`).
@@ -142,7 +142,7 @@ La entrada 3.4.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 
 ## 9. De 3.4 a 3.5
 
-1. Reinstala con el instalador oficial desde el tag `v3.6.1` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.6.1`.
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
 2. En cada proyecto, ejecuta `rapid shortcuts install --harness <id> --hooks` para cada agente que uses: ahora todos los harness tienen hooks de Rapid OS (ver [Shortcuts por harness](../guides/shortcuts.md)). Ejecuta de nuevo `rapid shortcuts install --global` si instalaste los atajos así.
 3. Codex ejecuta los hooks nuevos solo después de que confíes en ellos en `/hooks`; VS Code necesita un workspace de confianza; Pi carga la extensión cuando confías en el proyecto (`/trust`).
 4. Un proyecto `corporate`: cada persona que aprueba ejecuta `rapid signing setup` una vez, en su propia terminal, y hace commit de `.rapid-os/allowed_signers`. Hasta entonces `rapid approve` falla con `RAPID1453`. Ver [Aprobaciones firmadas](../guides/signed-approvals.md).
@@ -152,7 +152,7 @@ La entrada 3.5.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 
 ## 10. De 3.5 a 3.6
 
-1. Reinstala con el instalador oficial desde el tag `v3.6.1` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.6.1`.
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
 2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así). Así se añade `/rapid-explore` y se actualizan `/rapid-next` y `/rapid-init`.
 3. No hace falta nada más: los proyectos `mvp` y `corporate` no cambian, y un `setup.json` escrito por 3.5 se carga tal cual.
 4. `rapid doctor` ahora avisa, en todos los arquetipos, cuando git versiona un `.env` o no ignoraría uno (`RAPID1458`), y cuando un cliente puede leer una clave de API (`RAPID1463`). Sigue su pista: mueve la clave al backend y rótala.
@@ -163,3 +163,13 @@ La entrada 3.6.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/C
 **De 3.6.0 a 3.6.1** no hace falta nada más que reinstalar desde el tag `v3.6.1`. Dos cambios que puedes notar:
 - Cuando un prototipo ya tuvo una sesión de exploración, solo `rapid prototype graduate` lo saca de `prototype` (`RAPID1461`), y convertir un proyecto `mvp` o `corporate` en prototipo lo hace la persona, en su propia terminal (`RAPID1310`).
 - Una sesión de exploración abierta con 3.6.0 mantiene la comprobación anterior de cambios sin nota hasta que termine; una sesión nueva los detecta por contenido.
+
+## 11. De 3.6 a 3.7
+
+1. Reinstala con el instalador oficial desde el tag `v3.7.0` (sección 1) y comprueba que `rapid --version` dice `Rapid OS 3.7.0`.
+2. Ejecuta de nuevo `rapid shortcuts install` (con `--global` si los instalaste así). Así se actualizan `/rapid-explore` y `/rapid-feature`.
+3. No hace falta nada más: el formato del diario no cambia, y los prototipos siguen explorando en su checkout.
+4. Un proyecto `mvp` o `corporate` ya puede explorar una idea sin un prototipo aparte. `rapid explore start` crea el worktree `../<repo>-explore-<id>`; al cerrar la sesión, el código entra con `rapid start <modo> --from-exploration <id>`, y retiras el worktree con `rapid explore clean <id>`. Ver [Prototipos y hackathons](../guides/prototype.md#explorar-en-un-proyecto-mvp-o-corporate).
+5. Para avalar el diario, configura las [aprobaciones firmadas](../guides/signed-approvals.md) y ejecuta `rapid note seal` en tu terminal. En un proyecto `corporate`, `rapid doctor` ahora avisa de cada exploración cerrada sin sello (`RAPID1466`), y `--from-exploration` la rechaza hasta que la selles.
+
+La entrada 3.7.0 del [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) cuenta qué trae 3.7 y los problemas conocidos.
