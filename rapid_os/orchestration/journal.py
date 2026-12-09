@@ -129,12 +129,17 @@ def add_note(
     env: Mapping[str, str] | None = None,
     ancestry: Callable[[], AncestryResult] | None = None,
     clock: Callable[[], str] = now_utc,
+    work_root: Path | None = None,
 ) -> JournalEntry:
-    """Append a note to the journal and rewrite `JOURNAL.md`. A broken journal is never extended."""
+    """Append a note to the journal and rewrite `JOURNAL.md`. A broken journal is never extended.
+
+    `work_root`: where the code changes (the worktree of an exploration); the commit and the files come from it,
+    and the journal stays in `project_root`."""
     project_root = Path(project_root)
+    code_root = Path(work_root) if work_root is not None else project_root
     entries = verified_entries(rapid_dir)
     since = entries[-1].head if entries else ""
-    detected = changed_files(project_root, since)
+    detected = changed_files(code_root, since)
     # `--file` paths are repository paths: written with `/` whatever the system (a Windows agent sends `\`).
     explicit = [str(f).replace("\\", "/") for f in files]
     entry = next_entry(
@@ -143,7 +148,7 @@ def add_note(
         text=text,
         created_at=clock(),
         author=note_author(os.environ if env is None else env, ancestry),
-        head=current_head(project_root),
+        head=current_head(code_root),
         files=[*explicit, *detected],
         session_id=session_id,
     )

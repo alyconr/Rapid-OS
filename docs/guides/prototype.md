@@ -75,6 +75,16 @@ rapid explore end --outcome validated --conclusion "It works for 80% of the emai
 
 The outcome is `validated`, `refuted` or `open`, and it goes to the journal as a `learning` note. One session is active at a time; start another for the next hypothesis.
 
+### Exploring in an `mvp` or `corporate` project
+
+You do not need a separate project to try an idea. In an `mvp` or `corporate` project, `/rapid-explore` works the same, with one difference: the exploration's code is not governed, so it never goes in your checkout.
+
+- `rapid explore start` creates a worktree next to the checkout, `../<repo>-explore-E001`, on branch `rapid/explore-E001`. The agent writes and commits there; your checkout does not change.
+- The notes go to the same journal, with the commit and the files of the worktree.
+- While the session is active, no run starts (`RAPID1460`).
+- When it ends, the worktree and its branch stay as a reference. The code enters the product through a normal run (`/rapid-feature`), with its tests and your approval, as is usual with a spike.
+- When you no longer need it, remove the worktree in your terminal with `rapid explore clean E001`. The branch stays unless you add `--delete-branch`.
+
 ## The journal
 
 A prototype leaves a conclusion, not only code. While it builds, the agent records each step with `rapid note`, in one sentence:

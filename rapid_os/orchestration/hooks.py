@@ -438,11 +438,12 @@ _RESERVED = {
     ("spec", "status"): "spec status",
     ("prototype", "graduate"): "prototype graduate",
     ("setup", "set", "architecture-style"): "setup set architecture-style",
+    ("explore", "clean"): "explore clean",
 }
 
 _PYTHON_CODE_HINT = re.compile(
     r"\b(approve|abort)\b|run['\", ]+(gate|status)|evidence['\", ]+add|spec['\", ]+status"
-    r"|prototype['\", ]+graduate|architecture-style"
+    r"|prototype['\", ]+graduate|architecture-style|explore['\", ]+clean"
 )
 
 

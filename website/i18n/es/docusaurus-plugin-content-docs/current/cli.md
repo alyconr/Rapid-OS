@@ -637,16 +637,18 @@ rapid prototype graduate
 
 ## Exploration (`rapid explore`)
 
-The free session of a prototype: one hypothesis, an optional timebox and the journal, without spec, tasks, gates or approvals. Only in the `prototype` archetype; the agent runs it from `/rapid-explore`. See [Prototypes and hackathons](./guides/prototype.md).
+A free session: one hypothesis, an optional timebox and the journal, without spec, tasks, gates or approvals. The agent runs it from `/rapid-explore`. In a prototype it is the way to work; in an `mvp` or `corporate` project it is a proof of concept whose code lives in a worktree of its own. See [Prototypes and hackathons](./guides/prototype.md).
 
 ```bash
 rapid explore start "<hypothesis>" [--timebox 90m|48h|2d|<ISO time>] [--json]
 rapid explore status [--json]
 rapid explore extend <duration|ISO time> [--json]
 rapid explore end --outcome validated|refuted|open [--conclusion "<text>"] [--json]
+rapid explore clean <id> [--force] [--delete-branch] [--json]
 ```
 
-- `start` saves `.rapid-os/explore/E001.json` (then `E002`…) with the hypothesis, the time, the commit and the deadline. There is one active session at a time (`RAPID1460`, also while a run is active). Outside a prototype it fails with `RAPID1461`. A timebox is at most 30 days ahead.
+- `start` saves `.rapid-os/explore/E001.json` (then `E002`…) with the hypothesis, the time, the commit and the deadline. There is one active session at a time (`RAPID1460`, also while a run is active). A timebox is at most 30 days ahead.
+- In an `mvp` or `corporate` project the exploration's code is not governed, so it never goes in the person's checkout. `start` creates the worktree `../<repo>-explore-<id>` on branch `rapid/explore-<id>` (`workspace_path` in the session and in `rapid next --json`), as a run's worktree, and copies the ignored `.env` files. The agent writes and commits there and keeps running `rapid` from the checkout; `rapid note` takes the commit and the files from the worktree. A repository without commits cannot create it (`RAPID1334`, nothing is written). `rapid prototype summary` lists the commits of the session's branch. In a prototype nothing changes: it explores in the checkout.
 - While a session is active, `rapid note` records the notes in it (`session_id`).
 - `status`, and `rapid next` in a prototype without a run, show:
   - the hypothesis and the time left;
@@ -655,8 +657,9 @@ rapid explore end --outcome validated|refuted|open [--conclusion "<text>"] [--js
   - the API keys a client can read (`RAPID1463`).
   They only warn. Once the timebox has passed, they propose to `end` or `extend`, and `rapid doctor` mentions it with `RAPID1464` (INFO).
 - `extend` adds a duration to the deadline (or to now, once it passed), or sets a new time.
-- `end` closes the session and records the outcome and the conclusion as a `learning` note.
-- In a prototype `rapid start` fails with `RAPID1461`. With hooks installed, the stop hook reminds the agent, once per turn, to note the changes of an active session. `hooks.max_stop_blocks: 0` turns it off.
+- `end` closes the session and records the outcome and the conclusion as a `learning` note. The worktree and its branch stay as a reference: the code enters the product through a normal run, which goes through the gates.
+- `clean <id>` removes the worktree of a closed session (`RAPID1460` while it is active, or for a session without a worktree). With uncommitted changes it refuses unless `--force`. The branch stays unless `--delete-branch`. It is for the person: the hooks deny it to the agent.
+- While a session is active, `rapid start <mode>` fails with `RAPID1460`, and `rapid next` proposes to explore. In a prototype `rapid start` always fails with `RAPID1461`. With hooks installed, the stop hook reminds the agent, once per turn, to note the changes of an active session. `hooks.max_stop_blocks: 0` turns it off.
 
 ---
 

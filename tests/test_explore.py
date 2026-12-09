@@ -366,11 +366,13 @@ class ExploreCliTests(unittest.TestCase):
         self._rapid("explore", "start", "¿X con Y?")
         self.assertNotIn("RAPID1464", self._doctor())
 
-    def test_explore_is_refused_outside_a_prototype(self):
+    def test_outside_a_prototype_explore_needs_a_commit_for_its_worktree(self):
+        """3.7: mvp and corporate explore in a worktree of their own (tests/test_explore_governed.py); a
+        repository without commits cannot create it, and nothing is written."""
         self._archetype("mvp")
         result = self._rapid("explore", "start", "h")
         self.assertEqual(result.returncode, 1)
-        self.assertIn(ARCHETYPE_MISMATCH_CODE, result.stderr)
+        self.assertIn("RAPID1334", result.stderr)
         self.assertEqual(json.loads(self._rapid("next", "--json").stdout)["action"]["kind"], "author_spec")
 
 

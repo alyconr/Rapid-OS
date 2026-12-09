@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`rapid explore` in `mvp` and `corporate` projects.** A proof of concept no longer needs a separate prototype project. Because the exploration's code is not governed, it never goes in the person's checkout: `rapid explore start` creates the worktree `../<repo>-explore-<id>` on branch `rapid/explore-<id>`, where the agent writes and commits, and `rapid` keeps running from the checkout. The notes take the commit and the files from the worktree, and `rapid prototype summary` lists the commits of the session's branch. While a session is active, `rapid start <mode>` is refused (`RAPID1460`) and `rapid next` proposes to explore. When it ends, the worktree and its branch stay as a reference, and the code enters the product through a normal run. `rapid explore clean <id> [--force] [--delete-branch]` removes the worktree; the hooks deny it to the agent. A prototype keeps exploring in the checkout, as before.
+
 ---
 
 ## [3.6.1] - 2026-12-09
