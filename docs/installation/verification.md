@@ -17,7 +17,7 @@ rapid --version
 
 **Expected output:**
 ```text
-Rapid OS 3.7.0
+Rapid OS 3.8.0
 ```
 
 If the command does not respond or says the command was not found, see the [troubleshooting guide](../troubleshooting/installation.md).

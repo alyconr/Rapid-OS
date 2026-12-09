@@ -92,7 +92,7 @@ Rapid OS runs on the same machine and with the same permissions as your agent, s
 | **Pi** | **Refused** when launched from Pi: `rapid approve` recognizes a `pi` ancestor process (or Node running `pi-coding-agent`) and requires a TTY (`RAPID1310`). | **Refused** (see below). | **Denied by the Rapid OS extension** (`.pi/extensions/rapid-os.ts`), once you trust the project. Without it, not prevented. |
 
 - **Plumbing, the same in all seven.** In runs with ruleset 3, test gates count only evidence produced by `rapid check` from a counted test summary or the exact `test_command`. `rapid evidence add` refuses the reserved producers (`rapid:*`), a `review` from `user` and the review fields only Rapid OS writes (`RAPID1430`), and `rapid run gate` refuses human gates (`RAPID1431`). A test command other than the baseline's blocks `rapid finish` until you accept it in your terminal (`RAPID1435`).
-- **What this does not cover.** An agent that can write to `.rapid-os/` can still rewrite records there. Since 3.5 the evidence of a new run is chained (`RAPID1452`), and the approvals can be signed with the person's SSH key, required in `corporate` projects (see [Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals)): `rapid finish` then refuses evidence that changed under a signed approval (`RAPID1454`). Without signing, rewriting the whole chain still goes unnoticed, and a key without a passphrase can be used by an agent that runs as you. Rapid OS also does not judge the quality of the tests: an agent can weaken them, and your review is what catches that.
+- **What this does not cover.** An agent that can write to `.rapid-os/` can still rewrite records there. Since 3.5 the evidence of a new run is chained (`RAPID1452`), and the approvals can be signed with the person's SSH key, required in `corporate` projects (see [Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals)): `rapid finish` then refuses evidence that changed under a signed approval (`RAPID1454`). Without signing, rewriting the whole chain still goes unnoticed, and a key without a passphrase can be used by an agent that runs as you. Since 3.8 Rapid OS checks that the tests of a `feature`, `bugfix` or `hardening` run fail without the implementation and name each acceptance criterion (`RAPID1467`, see [Test strength](https://alyconr.github.io/Rapid-OS/guides/test-strength)), but it does not judge them beyond that: it judges each test file, not each test, and an agent can still weaken existing tests (removed assertions and new skips are only warnings). Your review is what catches that.
 - **Hooks.** Every harness has Rapid OS hooks: one that denies the reserved commands and the writes to `.rapid-os/`, and one that keeps the agent working until the run needs a person (OpenCode has no event for this one). In OpenCode and Pi they are a plugin and an extension that Rapid OS writes. `rapid setup finish` adds them for each chosen agent in the project; otherwise use `rapid init --hooks` or `rapid shortcuts install --hooks`. Codex runs them once you trust them in `/hooks`, and Pi once you trust the project. Without them, `.rapid-os/` is not protected. If `rapid` is not on the `PATH` the hooks cannot start, and `rapid doctor` warns about it (`RAPID1339`).
 
 More in [SECURITY.md](SECURITY.md) and [Product Limits and Boundaries](https://alyconr.github.io/Rapid-OS/concepts/product-boundaries).
@@ -286,27 +286,27 @@ Make sure you have the following installed:
 
 ### Install <a name="install"></a>
 
-#### Stable Release (`v3.7.0`)
+#### Stable Release (`v3.8.0`)
 
 Use the installers pinned to that reproducible release:
 
-- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.7.0`**:
+- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.8.0`**:
   ```bash
-  git clone --branch v3.7.0 https://github.com/alyconr/Rapid-OS.git
+  git clone --branch v3.8.0 https://github.com/alyconr/Rapid-OS.git
   cd Rapid-OS
   python -m pip install .
   rapid --version
   ```
-- **Option B: Linux, macOS or WSL (Stable `v3.7.0`)**:
+- **Option B: Linux, macOS or WSL (Stable `v3.8.0`)**:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.8.0/install.sh | bash
   ```
-- **Option C: Windows PowerShell (Stable `v3.7.0`)**:
+- **Option C: Windows PowerShell (Stable `v3.8.0`)**:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.8.0/install.ps1 | iex
   ```
 
-Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.7.0`).
+Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.8.0`).
 
 If you choose agents for the shortcuts, the installers then offer, each with `[s/N]` and never by default, two third-party extras: the **ponytail** skill and the **CodeGraph** MCP (`rapid extras install`). See [Third-party extras](https://alyconr.github.io/Rapid-OS/guides/extras).
 
@@ -325,25 +325,25 @@ python -m pip install -e .
 
 ### Update <a name="update"></a>
 
-#### Update to the stable version `v3.7.0`
+#### Update to the stable version `v3.8.0`
 
-- **Windows PowerShell (Stable `v3.7.0`)**:
+- **Windows PowerShell (Stable `v3.8.0`)**:
   ```powershell
   git -C "$HOME\.rapid-os" fetch --tags --force origin
-  git -C "$HOME\.rapid-os" checkout --detach v3.7.0
+  git -C "$HOME\.rapid-os" checkout --detach v3.8.0
   ```
   Or by running the stable installer:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.8.0/install.ps1 | iex
   ```
-- **Linux, macOS or WSL (Stable `v3.7.0`)**:
+- **Linux, macOS or WSL (Stable `v3.8.0`)**:
   ```bash
   git -C "$HOME/.rapid-os" fetch --tags --force origin
-  git -C "$HOME/.rapid-os" checkout --detach v3.7.0
+  git -C "$HOME/.rapid-os" checkout --detach v3.8.0
   ```
   Or by running the stable installer:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.7.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.8.0/install.sh | bash
   ```
 
 #### Update a development environment (`latest development version` on `main`)
