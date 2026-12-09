@@ -8,6 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.10.0] - 2026-12-09
+
+Minor release (git tag `v3.10.0`, version `3.10.0`). The installers, the README and the installation docs now point to `v3.10.0`. This is what 3.10 brings:
+
+- **A clean context window for each story.** The state of a run lives in `.rapid-os/` and in Git, not in the chat. After `rapid finish`, Rapid OS asks you to commit and to clear the window with your harness's command, and with the hooks installed the session that finished the run cannot start the next one (`RAPID1468`).
+- **A context budget that fits the run.** A new run's compiled context is what its essential sources take plus 20%, never more than half of a 200,000-token window, instead of a fixed 24,000 characters.
+
+### Upgrading from 3.9.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.10.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way). The hooks need no reinstall.
+- Runs created before keep their context. To keep using the session that finished a run, set `"hooks": {"fresh_session": false}` in `.rapid-os/config.json`.
+- See [Upgrade](docs/installation/upgrade.md), section 14.
+
+### Known issues
+- The known issues of 3.9.0 still apply.
+- Rapid OS cannot see how full the agent's window is: it bounds what it injects and makes each story start in a clean session, but what the agent reads on its own during a long run is not bounded.
+- Clearing the window is always the person's: no harness lets a hook do it. Without hooks, only `rapid next` and the shortcuts ask for it.
+- A tighter budget leaves more optional documents out of a run's context (architecture, business, design); the manifest lists them.
+
 ### Added
 - **A clean context window for each story.** The state of a run lives in `.rapid-os/` and in Git, not in the chat. After `rapid finish`, `rapid next` says to commit and to clear the window with the command of the harness (`/clear` in Claude Code, `/new` in Codex, OpenCode and Pi, a new chat in Cursor, VS Code and Antigravity). With the hooks installed, the pre-tool hook refuses `rapid start` in the agent session that worked on the finished run (`RAPID1468`); a new session goes on with `/rapid-next`. `"hooks": {"fresh_session": false}` in `.rapid-os/config.json` turns it off. See [Shortcuts](docs/guides/shortcuts.md#a-clean-context-window-for-each-story).
 
