@@ -75,6 +75,16 @@ rapid explore end --outcome validated --conclusion "Funciona para el 80% de los 
 
 El resultado es `validated`, `refuted` u `open`, y queda en el diario como nota `learning`. Hay una sesión activa a la vez; abre otra para la siguiente hipótesis.
 
+### Explorar en un proyecto `mvp` o `corporate`
+
+No hace falta un proyecto aparte para probar una idea. En un proyecto `mvp` o `corporate`, `/rapid-explore` funciona igual, con una diferencia: el código de la exploración no está gobernado, así que nunca va en tu checkout.
+
+- `rapid explore start` crea un worktree junto al checkout, `../<repo>-explore-E001`, en la rama `rapid/explore-E001`. El agente escribe y hace commits ahí; tu checkout no cambia.
+- Las notas van al mismo diario, con el commit y los archivos del worktree.
+- Mientras la sesión está activa, no se puede iniciar un run (`RAPID1460`).
+- Al cerrarla, el worktree y su rama quedan como referencia. El código entra al producto con un run normal (`/rapid-feature`), con sus tests y tu aprobación, como es habitual con un *spike*.
+- Cuando ya no lo necesites, retira el worktree en tu terminal con `rapid explore clean E001`. La rama se conserva salvo que añadas `--delete-branch`.
+
 ## El diario
 
 Un prototipo deja una conclusión, no solo código. Mientras construye, el agente registra cada paso con `rapid note`, en una frase:

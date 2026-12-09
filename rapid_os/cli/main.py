@@ -1382,9 +1382,11 @@ def note_command(args):
             print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
             sys.exit(1)
         session = _active_exploration()
+        from rapid_os.orchestration.explore import work_root
+
         entry = add_note(
             CURRENT_DIR, PROJECT_RAPID_DIR, kind=args.kind, text=args.text or "", files=args.file or (),
-            session_id=session.id if session else "",
+            session_id=session.id if session else "", work_root=work_root(CURRENT_DIR, session),
         )
         if session is not None:
             from rapid_os.orchestration.explore import after_note
@@ -1420,7 +1422,7 @@ def _no_active_run():
 
 def explore_command(args):
     """`rapid explore start|status|extend|end`: the free session of a prototype."""
-    from rapid_os.domain.explore import ARCHETYPE_MISMATCH_CODE, ExploreError
+    from rapid_os.domain.explore import ExploreError
     from rapid_os.domain.journal import JournalError
     from rapid_os.orchestration import explore
 
@@ -1439,24 +1441,32 @@ def explore_command(args):
                     print(line)
             return 0
         if action == "start":
-            archetype = _current_archetype()
-            if archetype != "prototype":
-                print(
-                    f"{ARCHETYPE_MISMATCH_CODE} rapid explore is for the prototype archetype; this project is "
-                    f"'{archetype}'. Use rapid start <mode> (or /rapid-<mode>), or `rapid note` to record a decision.",
-                    file=sys.stderr,
-                )
-                sys.exit(1)
             if not _no_active_run():
                 print("RAPID1460 A run is active: finish or abort it before exploring.", file=sys.stderr)
                 sys.exit(1)
-            session = explore.start_exploration(
-                CURRENT_DIR, PROJECT_RAPID_DIR, hypothesis=args.text or "", timebox=args.timebox or ""
-            )
+            from rapid_os.orchestration.workspace import WorkspaceError
+
+            # In mvp and corporate the exploration's code is not governed: it lives in a worktree of its own.
+            try:
+                session = explore.start_exploration(
+                    CURRENT_DIR, PROJECT_RAPID_DIR, hypothesis=args.text or "", timebox=args.timebox or "",
+                    isolated=_current_archetype() != "prototype",
+                )
+            except WorkspaceError as exc:
+                print(str(exc), file=sys.stderr)
+                sys.exit(1)
             result = session.to_dict()
             message = f"{session.id} started: {session.hypothesis}" + (
                 f" (timebox until {session.deadline})" if session.deadline else ""
+            ) + (f"\nWorktree: {session.workspace_path} (branch {session.branch}); run rapid from this checkout."
+                 if session.workspace_path else "")
+        elif action == "clean":
+            done = explore.clean_exploration(
+                CURRENT_DIR, PROJECT_RAPID_DIR, args.text or "", force=getattr(args, "force", False),
+                delete_branch=getattr(args, "delete_branch", False),
             )
+            result = {"id": args.text, "done": done}
+            message = " ".join(done)
         elif action == "extend":
             session = explore.extend_exploration(PROJECT_RAPID_DIR, args.text or "")
             result = session.to_dict()
@@ -4387,6 +4397,15 @@ def start_command(args):
         print("RAPID1306 Mode is required when starting a run (e.g. 'rapid start feature'). Use --resume to continue an existing session.", file=sys.stderr)
         sys.exit(1)
 
+    exploring = _active_exploration() if not resume else None
+    if exploring is not None:
+        print(
+            f"RAPID1460 Exploration session {exploring.id} is active: a run cannot start while it explores. End it "
+            "with `rapid explore end --outcome validated|refuted|open` (its code stays in "
+            f"{exploring.branch or 'the checkout'}), then start the run.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if not resume and _current_archetype() == "prototype":
         from rapid_os.domain.explore import ARCHETYPE_MISMATCH_CODE
 
@@ -5319,7 +5338,9 @@ def next_command(args):
     from rapid_os.orchestration.lifecycle import execute_next
 
     _refuse_foreign_worktree()
-    if PROJECT_RAPID_DIR.is_dir() and _no_active_run() and _current_archetype() == "prototype":
+    if PROJECT_RAPID_DIR.is_dir() and _no_active_run() and (
+        _current_archetype() == "prototype" or _active_exploration() is not None
+    ):
         return _print_explore_next(getattr(args, "json", False))
     code, action = execute_next(
         CURRENT_DIR,
@@ -7600,16 +7621,21 @@ def create_parser():
     # rapid explore
     explore_p = subparsers.add_parser(
         "explore",
-        help="The free exploration session of a prototype: a hypothesis, a timebox and notes (writes state).",
+        help="A free exploration session: a hypothesis, a timebox and notes (writes state).",
         description=(
-            "start \"<hypothesis>\" [--timebox 48h|<ISO>] opens a session (one at a time, RAPID1460; prototype only, "
-            "RAPID1461); status shows it with the changes without a note and the layer warnings; extend <duration> "
-            "moves the timebox; end --outcome validated|refuted|open [--conclusion] closes it and records the "
-            "conclusion in the journal."
+            "start \"<hypothesis>\" [--timebox 48h|<ISO>] opens a session (one at a time, RAPID1460; never with an "
+            "active run). In mvp and corporate its code goes to a worktree of its own, ../<repo>-explore-<id> on "
+            "branch rapid/explore-<id>. status shows it with the changes without a note and the layer warnings; "
+            "extend <duration> moves the timebox; end --outcome validated|refuted|open [--conclusion] closes it and "
+            "records the conclusion in the journal; clean <id> [--force] [--delete-branch] removes the worktree of a "
+            "closed session and keeps its branch."
         ),
     )
-    explore_p.add_argument("explore_action", choices=["start", "status", "extend", "end"], help="What to do.")
-    explore_p.add_argument("text", nargs="?", help="start: the hypothesis. extend: a duration (90m, 48h, 2d) or an ISO time.")
+    explore_p.add_argument("explore_action", choices=["start", "status", "extend", "end", "clean"], help="What to do.")
+    explore_p.add_argument("text", nargs="?", help="start: the hypothesis. extend: a duration (90m, 48h, 2d) or an ISO time. "
+                           "clean: the session id (E001).")
+    explore_p.add_argument("--force", action="store_true", help="clean: remove the worktree even with uncommitted changes.")
+    explore_p.add_argument("--delete-branch", action="store_true", help="clean: also delete the branch rapid/explore-<id>.")
     explore_p.add_argument("--timebox", help="start: a duration (90m, 48h, 2d) or an ISO time; it warns, never stops.")
     explore_p.add_argument("--outcome", choices=["validated", "refuted", "open"], help="end: the answer to the hypothesis.")
     explore_p.add_argument("--conclusion", help="end: what was learned, in one or two sentences.")

@@ -77,15 +77,64 @@ def _require_active(rapid_dir: Path) -> ExploreSession:
     return session
 
 
+def work_root(project_root: Path, session: ExploreSession | None) -> Path:
+    """Where the session's code lives: its worktree (mvp, corporate) or the person's checkout (prototype)."""
+    return Path(session.workspace_path) if session is not None and session.workspace_path else Path(project_root)
+
+
 def start_exploration(project_root: Path, rapid_dir: Path, *, hypothesis: str, timebox: str = "",
-                      clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
+                      isolated: bool = False, clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
+    """Open a session. `isolated` (mvp, corporate): its code goes to a worktree of its own, created before the
+    session is saved, so a failure (RAPID1334) leaves nothing behind."""
     head = current_head(Path(project_root))
     session = new_session(list_sessions(rapid_dir), hypothesis=hypothesis, now=clock(),
                           start_head=head, timebox=timebox)
+    if isolated:
+        from rapid_os.orchestration.workspace import create_run_worktree
+
+        workspace = create_run_worktree(Path(project_root), f"explore-{session.id}")
+        session = replace(session, workspace_path=str(workspace))
     # What was already changed when the session started is not one of its changes.
-    session = replace(session, noted=content_snapshot(Path(project_root), head))
+    session = replace(session, noted=content_snapshot(work_root(project_root, session), head))
     save_session(rapid_dir, session)
     return session
+
+
+def clean_exploration(project_root: Path, rapid_dir: Path, session_id: str, *, force: bool = False,
+                      delete_branch: bool = False) -> list[str]:
+    """Remove the worktree of a closed session; its branch stays as a reference unless `delete_branch`."""
+    from rapid_os.orchestration.workspace import _git
+
+    session = next((s for s in list_sessions(rapid_dir) if s.id == session_id), None)
+    if session is None:
+        raise ExploreError(f"there is no exploration session {session_id!r}")
+    if session.active:
+        raise ExploreError(f"exploration session {session.id} is still active: end it first with "
+                           "`rapid explore end --outcome validated|refuted|open`")
+    if not session.workspace_path:
+        raise ExploreError(f"exploration session {session.id} has no worktree: it explored in the checkout")
+    root = Path(project_root)
+    done = []
+    workspace = Path(session.workspace_path)
+    if workspace.exists():
+        status = _git(workspace, "status", "--porcelain")
+        if status.returncode == 0 and status.stdout.strip() and not force:
+            raise ExploreError(
+                f"the worktree {workspace} has changes that are not committed; they would be lost. Commit them in "
+                f"{session.branch} or use `rapid explore clean {session.id} --force`"
+            )
+        removed = _git(root, "worktree", "remove", *(["--force"] if force else []), str(workspace))
+        if removed.returncode != 0:
+            raise ExploreError(f"git worktree remove failed: {(removed.stderr or removed.stdout).strip()}")
+        done.append(f"Worktree {workspace} retirado.")
+    _git(root, "worktree", "prune")
+    if delete_branch:
+        deleted = _git(root, "branch", "-D", session.branch)
+        if deleted.returncode == 0:
+            done.append(f"Rama {session.branch} borrada.")
+    else:
+        done.append(f"La rama {session.branch} se conserva como referencia (bórrala con --delete-branch).")
+    return done
 
 
 def extend_exploration(rapid_dir: Path, value: str, *, clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
@@ -108,7 +157,8 @@ def end_exploration(
     The journal is written first: a broken journal (RAPID1459) leaves the session open."""
     session = end_session(_require_active(rapid_dir), outcome=outcome, conclusion=conclusion, now=clock())
     note = add_note(project_root, rapid_dir, kind="learning", text=conclusion_note(session), session_id=session.id,
-                    env=env, ancestry=ancestry, clock=lambda: format_time(session_time(session)))
+                    env=env, ancestry=ancestry, clock=lambda: format_time(session_time(session)),
+                    work_root=work_root(project_root, session))
     save_session(rapid_dir, session)
     return session, note
 
@@ -138,7 +188,7 @@ def after_note(project_root: Path, rapid_dir: Path, session: ExploreSession) -> 
     """After a note of the session: the violations present now are answered and the current contents are
     accounted for (a later change is a new one)."""
     session = acknowledge_violations(project_root, rapid_dir, session)
-    snapshot = content_snapshot(Path(project_root), session.start_head)
+    snapshot = content_snapshot(work_root(project_root, session), session.start_head)
     if snapshot == session.noted:
         return session
     updated = replace(session, noted=snapshot)
@@ -150,7 +200,7 @@ def unnoted_files(project_root: Path, rapid_dir: Path, session: ExploreSession) 
     """Files whose content changed since the session last accounted for it (its start or its last note).
     A session from before 3.6.1 (no `noted`) keeps the old check: changed by git and modified after the
     last note."""
-    root = Path(project_root)
+    root = work_root(project_root, session)
     if session.noted is not None:
         noted = dict(session.noted)
         return [name for name in changed_files(root, session.start_head)
@@ -211,7 +261,7 @@ def client_secret_lines(project_root: Path, rapid_dir: Path) -> list[str]:
 
 def acknowledge_violations(project_root: Path, rapid_dir: Path, session: ExploreSession) -> ExploreSession:
     """After a note: the violations present now are answered (a later one is new)."""
-    keys = tuple(sorted({key for key, _line in architecture_findings(project_root, rapid_dir)}))
+    keys = tuple(sorted({key for key, _line in architecture_findings(work_root(project_root, session), rapid_dir)}))
     if keys == session.acknowledged:
         return session
     updated = replace(session, acknowledged=keys)
@@ -225,10 +275,11 @@ def explore_view(project_root: Path, rapid_dir: Path, *, clock: Callable[[], dat
     now = clock()
     if session is None:
         return ExploreView(None, now)
+    code = work_root(project_root, session)
     return ExploreView(
         session,
         now,
         unnoted_files=tuple(unnoted_files(project_root, rapid_dir, session)),
-        new_violations=tuple(new_violations(architecture_findings(project_root, rapid_dir), session.acknowledged)),
-        client_secrets=tuple(client_secret_lines(project_root, rapid_dir)) if with_secrets else (),
+        new_violations=tuple(new_violations(architecture_findings(code, rapid_dir), session.acknowledged)),
+        client_secrets=tuple(client_secret_lines(code, rapid_dir)) if with_secrets else (),
     )

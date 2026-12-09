@@ -31,10 +31,10 @@ class PrototypeError(ValueError):
         self.code = code
 
 
-def _commits(project_root: Path, since: str) -> tuple[str, ...]:
+def _commits(project_root: Path, since: str, ref: str = "HEAD") -> tuple[str, ...]:
     if not since:
         return ()
-    return tuple(_git_lines(Path(project_root), "log", "--oneline", "--no-decorate", f"{since}..HEAD"))
+    return tuple(_git_lines(Path(project_root), "log", "--oneline", "--no-decorate", f"{since}..{ref}"))
 
 
 def gather_facts(project_root: Path, rapid_dir: Path, *, session_id: str = "", reopened: tuple[str, ...] = (),
@@ -48,12 +48,17 @@ def gather_facts(project_root: Path, rapid_dir: Path, *, session_id: str = "", r
             raise ExploreError(f"there is no exploration session '{session_id}'", EXPLORE_SESSION_CODE)
         entries = [e for e in entries if e.session_id == session_id]
     first = next((s.start_head for s in sessions if s.start_head), "")
+    # mvp and corporate (3.7): the code of an exploration is on its branch, and its worktree may be gone.
+    isolated = next((s for s in reversed(sessions) if s.workspace_path), None)
+    ref = isolated.branch if isolated is not None else "HEAD"
+    code = Path(isolated.workspace_path) if isolated is not None and Path(isolated.workspace_path).is_dir() \
+        else Path(project_root)
     return PrototypeFacts(
         project=Path(project_root).resolve().name,
         sessions=tuple(sessions),
         entries=tuple(entries),
-        commits=_commits(project_root, first),
-        violations=tuple(line for _key, line in architecture_findings(project_root, rapid_dir)),
+        commits=_commits(project_root, first, ref),
+        violations=tuple(line for _key, line in architecture_findings(code, rapid_dir)),
         reopened_docs=reopened,
         missing=missing,
     )

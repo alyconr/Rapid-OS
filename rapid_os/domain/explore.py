@@ -90,6 +90,13 @@ class ExploreSession:
     # at the start and after each note ("" for a deleted file). None: a session from before 3.6.1, which keeps
     # the modification-time check.
     noted: tuple[tuple[str, str], ...] | None = None
+    # mvp and corporate (3.7): the worktree where the exploration's code lives, `../<repo>-explore-<id>` on branch
+    # `rapid/explore-<id>`. "" in a prototype, which explores in the person's checkout.
+    workspace_path: str = ""
+
+    @property
+    def branch(self) -> str:
+        return f"rapid/explore-{self.id}" if self.workspace_path else ""
 
     @property
     def active(self) -> bool:
@@ -108,6 +115,7 @@ class ExploreSession:
             "conclusion": self.conclusion,
             "acknowledged": list(self.acknowledged),
             **({"noted": dict(self.noted)} if self.noted is not None else {}),
+            **({"workspace_path": self.workspace_path} if self.workspace_path else {}),
         }
 
     @classmethod
@@ -126,8 +134,12 @@ class ExploreSession:
             if noted is not None and (not isinstance(noted, Mapping) or not all(
                     isinstance(k, str) and isinstance(v, str) for k, v in noted.items())):
                 raise TypeError("noted")
+            workspace_path = data.get("workspace_path", "")
+            if not isinstance(workspace_path, str):
+                raise TypeError("workspace_path")
             session = cls(**values, acknowledged=tuple(acknowledged),
-                          noted=tuple(sorted(noted.items())) if noted is not None else None)
+                          noted=tuple(sorted(noted.items())) if noted is not None else None,
+                          workspace_path=workspace_path)
         except TypeError as exc:
             raise ExploreError(f"an exploration session has a wrong field: {exc}") from exc
         if not _ID.match(session.id) or not session.hypothesis or not session.started_at:
@@ -222,6 +234,12 @@ class ExploreView:
                 "rapid explore start \"<hipótesis>\" [--timebox 48h]."
             )
         lines = [f"Explora la hipótesis de {self.session.id}: {self.session.hypothesis}"]
+        if self.session.workspace_path:
+            lines.append(
+                f"Escribe el código solo en el worktree de la exploración, {self.session.workspace_path} (rama "
+                f"{self.session.branch}); sigue ejecutando rapid desde el checkout de la persona, que no cambia. "
+                "Ese código no pasa a main tal cual: entra con un run."
+            )
         if self.expired:
             lines.append(
                 "El timebox venció: propón a la persona resumir con `rapid prototype summary` (DEMO.md), cerrar "
@@ -254,6 +272,8 @@ class ExploreView:
                 "instructions": self.instructions(),
                 "command": command,
                 "session": self.session.to_dict() if self.session else None,
+                **({"workspace_path": self.session.workspace_path}
+                   if self.session and self.session.workspace_path else {}),
                 "remaining": describe_remaining(left) if self.session else None,
                 "expired": self.expired,
                 "unnoted_files": list(self.unnoted_files),
@@ -271,6 +291,8 @@ class ExploreView:
             f"Tiempo: {describe_remaining(left)}"
             + (f" (hasta {self.session.deadline})" if self.session.deadline else ""),
         ]
+        if self.session.workspace_path:
+            out.append(f"Worktree: {self.session.workspace_path} (rama {self.session.branch})")
         if self.expired:
             out.append("Next: explore -> rapid prototype summary, rapid explore end --outcome validated|refuted|open "
                        "(o rapid explore extend <duración>)")
