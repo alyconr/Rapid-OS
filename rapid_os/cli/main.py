@@ -4422,6 +4422,23 @@ def start_command(args):
     spec_file = getattr(args, "spec_file", None)
     harness = getattr(args, "harness", None)
 
+    from_exploration = getattr(args, "from_exploration", None)
+    exploration = None
+    if from_exploration:
+        if resume:
+            print("RAPID1413 --from-exploration goes with a new run (rapid start <mode>), not with --resume.",
+                  file=sys.stderr)
+            sys.exit(1)
+        from rapid_os.domain.explore import ExploreError
+        from rapid_os.domain.journal import JournalError
+        from rapid_os.orchestration.explore import exploration_context
+
+        try:
+            exploration = exploration_context(CURRENT_DIR, PROJECT_RAPID_DIR, from_exploration)
+        except (ExploreError, JournalError) as exc:
+            print(f"{exc.code} {exc}", file=sys.stderr)
+            sys.exit(1)
+
     if not resume:
         # Before the baseline: a test command that does not exist would only show up as "command not found" later.
         missing_test_command = _missing_test_command_message()
@@ -4445,16 +4462,42 @@ def start_command(args):
         print(res, file=sys.stderr)
         sys.exit(code)
 
+    if exploration is not None:
+        from dataclasses import replace as dc_replace
+
+        from rapid_os.orchestration.actions import ActionKind
+
+        if res.kind == ActionKind.AUTHOR_SPEC:
+            res = dc_replace(res, exploration=exploration)
+        elif res.run_id:
+            try:
+                _link_run_to_exploration(CURRENT_DIR, PROJECT_RAPID_DIR, res.run_id, exploration["id"])
+                res = dc_replace(res, notes=(*res.notes, f"El run {res.run_id} parte de la exploración "
+                                                         f"{exploration['id']} (nota decision en JOURNAL.md)."))
+            except ValueError as exc:  # a broken journal does not undo the run
+                print(f"WARNING the run was not linked to {exploration['id']} in the journal: {exc}", file=sys.stderr)
+
     if getattr(args, "json", False):
         print(json.dumps(res.to_dict(), indent=2))
         return 0
 
     cmd_str = f" -> {' '.join(res.command)}" if res.command else ""
     print(f"Next: {res.kind.value}{cmd_str}")
+    if res.exploration:
+        print(f"Exploración {res.exploration['id']} ({res.exploration['outcome']}): {res.exploration['hypothesis']}")
+        print(f"  {res.exploration['guidance']}")
     for note in res.notes:
         print(f"Nota: {note}")
     _print_unconfirmed_docs(res)
     return 0
+
+
+def _link_run_to_exploration(project_root, rapid_dir, run_id: str, session_id: str):
+    """A `decision` note: the run starts from that exploration. The session is closed, so the note is the project's."""
+    from rapid_os.orchestration.journal import add_note
+
+    return add_note(project_root, rapid_dir, kind="decision",
+                    text=f"El run {run_id} parte de la exploración {session_id}: su código entra por los gates del run.")
 
 
 def _load_setup_inputs():
@@ -7514,6 +7557,9 @@ def create_parser():
     start_p.add_argument("objective", nargs="?", help="Optional business objective or feature goal.")
     start_p.add_argument("--spec-file", dest="spec_file", help="Path to JSON spec authoring file (or '-' for stdin).")
     start_p.add_argument("--spec", dest="spec", help="Existing ready spec identifier.")
+    start_p.add_argument("--from-exploration", dest="from_exploration",
+                         help="A closed exploration session (E001): author_spec brings what it learned, and the run is "
+                              "linked to it in the journal.")
     start_p.add_argument("--harness", dest="harness", help="Explicit harness override.")
     start_p.add_argument("--resume", action="store_true", help="Resume baseline check and activation on active run.")
     start_p.add_argument(

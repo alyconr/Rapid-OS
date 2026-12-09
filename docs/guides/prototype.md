@@ -83,6 +83,7 @@ You do not need a separate project to try an idea. In an `mvp` or `corporate` pr
 - The notes go to the same journal, with the commit and the files of the worktree.
 - While the session is active, no run starts (`RAPID1460`).
 - When it ends, the worktree and its branch stay as a reference. The code enters the product through a normal run (`/rapid-feature`), with its tests and your approval, as is usual with a spike.
+- Ask for that run from the exploration (`/rapid-feature from E001`): the agent runs `rapid start feature --from-exploration E001` and writes the spec from the hypothesis, the conclusion and the notes, without repeating the dead ends. The run starts from your checkout, not from the exploration's branch, and the journal records that it comes from `E001`.
 - When you no longer need it, remove the worktree in your terminal with `rapid explore clean E001`. The branch stays unless you add `--delete-branch`.
 
 ## The journal

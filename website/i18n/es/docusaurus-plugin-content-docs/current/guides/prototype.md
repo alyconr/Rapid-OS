@@ -83,6 +83,7 @@ No hace falta un proyecto aparte para probar una idea. En un proyecto `mvp` o `c
 - Las notas van al mismo diario, con el commit y los archivos del worktree.
 - Mientras la sesión está activa, no se puede iniciar un run (`RAPID1460`).
 - Al cerrarla, el worktree y su rama quedan como referencia. El código entra al producto con un run normal (`/rapid-feature`), con sus tests y tu aprobación, como es habitual con un *spike*.
+- Pide ese run a partir de la exploración (`/rapid-feature desde E001`): el agente ejecuta `rapid start feature --from-exploration E001` y redacta la spec con la hipótesis, la conclusión y las notas, sin repetir los callejones sin salida. El run parte de tu checkout, no de la rama de la exploración, y el diario registra que viene de `E001`.
 - Cuando ya no lo necesites, retira el worktree en tu terminal con `rapid explore clean E001`. La rama se conserva salvo que añadas `--delete-branch`.
 
 ## El diario

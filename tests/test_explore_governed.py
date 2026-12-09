@@ -133,6 +133,75 @@ class GovernedExplorationTests(unittest.TestCase):
         self.assertIsNone(find_reserved_use("rapid explore status --json"))
         self.assertIsNone(find_reserved_use("rapid explore end --outcome validated"))
 
+    def _explored(self):
+        """An mvp exploration with a commit on its branch and a note of each kind, closed."""
+        self._archetype("mvp")
+        self._ok("explore", "start", "¿Sirve una caché?")
+        (self.workspace / "cache.py").write_text("CACHE = {}\n", encoding="utf-8")
+        _git(self.workspace, "add", "-A")
+        _git(self.workspace, "commit", "-qm", "caché en memoria")
+        for kind, text in (("decision", "una caché en memoria"), ("dead-end", "Redis es demasiado"),
+                           ("debt", "sin expiración"), ("question", "¿cuánta memoria?")):
+            self._ok("note", kind, text)
+        self._ok("explore", "end", "--outcome", "validated", "--conclusion", "baja la latencia a la mitad")
+
+    def test_a_run_starts_from_a_closed_exploration(self):
+        """3.7: `--from-exploration` hands the agent what the exploration learned, to write the spec."""
+        self._explored()
+        action = json.loads(self._ok("start", "feature", "--from-exploration", "E001", "--json").stdout)
+        self.assertEqual(action["action"]["kind"], "author_spec")
+        found = action["action"]["exploration"]
+        self.assertEqual((found["id"], found["outcome"], found["branch"]),
+                         ("E001", "validated", "rapid/explore-E001"))
+        self.assertEqual(found["hypothesis"], "¿Sirve una caché?")
+        self.assertEqual(found["conclusion"], "baja la latencia a la mitad")
+        self.assertTrue(any("caché en memoria" in c for c in found["commits"]))
+        self.assertIn("una caché en memoria", found["decisions"][0])
+        self.assertIn("Redis es demasiado", found["dead_ends"][0])
+        self.assertIn("sin expiración", found["debt"][0])
+        self.assertIn("¿cuánta memoria?", found["questions"][0])
+        self.assertIn("rapid/explore-E001", found["guidance"])
+
+    def test_a_run_created_from_an_exploration_is_noted(self):
+        self._explored()
+        spec = self.tmp / "spec.json"
+        spec.write_text(json.dumps({
+            "title": "Caché en memoria",
+            "business_objective": "Bajar la latencia",
+            "problem_statement": "Cada petición recalcula el resultado",
+            "acceptance_criteria": ["La segunda petición igual responde desde la caché"],
+            "tasks": ["T001: Añadir la caché con sus tests"],
+        }), encoding="utf-8")
+        started = self._rapid("start", "feature", "--spec-file", str(spec), "--from-exploration", "E001", "--json")
+        self.assertEqual(started.returncode, 0, started.stderr)
+        run_id = json.loads(started.stdout)["run_id"]
+        journal = (self.project / "JOURNAL.md").read_text(encoding="utf-8")
+        self.assertIn(f"El run {run_id} parte de la exploración E001", journal)
+
+    def test_from_exploration_needs_a_closed_known_session(self):
+        self._archetype("mvp")
+        unknown = self._rapid("start", "feature", "--from-exploration", "E009")
+        self.assertEqual(unknown.returncode, 1)
+        self.assertIn("RAPID1460", unknown.stderr)
+        self._ok("explore", "start", "¿Sirve?")
+        active = self._rapid("start", "feature", "--from-exploration", "E001")
+        self.assertEqual(active.returncode, 1)
+        self.assertIn("RAPID1460", active.stderr)
+        resumed = self._rapid("start", "--resume", "--from-exploration", "E001")
+        self.assertEqual(resumed.returncode, 1)
+        self.assertIn("RAPID1413", resumed.stderr)
+
+    def test_the_run_is_linked_to_the_exploration_in_the_journal(self):
+        from rapid_os.cli import main as cli
+
+        self._explored()
+        note = cli._link_run_to_exploration(self.project, self.project / ".rapid-os", "R-20261209-0001", "E001")
+        self.assertEqual(note.kind, "decision")
+        self.assertIn("R-20261209-0001", note.text)
+        self.assertIn("E001", note.text)
+        self.assertEqual(note.session_id, "")  # the session is closed: the note belongs to the project
+        self.assertIn("R-20261209-0001", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
+
     def test_a_corporate_project_explores_too(self):
         self._archetype("corporate")
         opened = json.loads(self._ok("explore", "start", "¿Escala?", "--json").stdout)
