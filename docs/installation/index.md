@@ -43,7 +43,7 @@ python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
 
 # Install from the repository or package
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.6.1
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.7.0
 ```
 
 ---
@@ -59,7 +59,7 @@ Since 3.2.0 the installers can also install, only if you answer `s`, the **ponyt
 ## Difference between Stable and Development versions
 
 :::info Installation channels
-- **Stable version (`v3.6.1`):** Pinned to the official tag [`v3.6.1`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.6.1). Recommended for production and development teams.
+- **Stable version (`v3.7.0`):** Pinned to the official tag [`v3.7.0`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.7.0). Recommended for production and development teams.
 - **Development version (`main`):** Obtained by checking out the `main` branch under active development. Contains the latest features before formal packaging.
 :::
 

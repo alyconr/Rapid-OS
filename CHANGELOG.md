@@ -8,6 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.7.0] - 2026-12-09
+
+Minor release (git tag `v3.7.0`, version `3.7.0`). The installers, the README and the installation docs now point to `v3.7.0`. This is what 3.7 brings:
+
+- **Exploring in `mvp` and `corporate` projects.** `rapid explore` no longer needs a separate prototype: in a governed project the session's code lives in a worktree of its own (`../<repo>-explore-<id>`, branch `rapid/explore-<id>`), never in the person's checkout.
+- **From an exploration to a governed run.** `rapid start <mode> --from-exploration <id>` hands the agent the hypothesis, the conclusion, the commits and the notes of a closed session to write the spec, and links the run to the exploration in the journal.
+- **Journal seals.** The person signs the journal with their SSH key (`rapid note seal`), `rapid validate` and `rapid doctor` verify every seal (`RAPID1465`), and a `corporate` run starts only from a sealed exploration (`RAPID1466`).
+
+### Upgrading from 3.6.x
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.7.0`.
+- Run `rapid shortcuts install` again (with `--global` if you installed them that way) to get the updated `/rapid-explore` and `/rapid-feature`.
+- Nothing else is required. The journal format does not change, and prototypes keep exploring in their checkout.
+- In a `corporate` project with closed explorations, `rapid doctor` may now warn with `RAPID1466`: read `JOURNAL.md` and seal it with `rapid note seal` in your terminal.
+- See [Upgrade](docs/installation/upgrade.md), section 11.
+
+### Known issues
+- The known issues of 3.6.1 still apply, except that the journal can now be signed: a seal makes a rewritten journal show up as `RAPID1465`.
+- A seal vouches for the notes up to the one it signed. Notes written after it are covered only by the next seal.
+- Whoever can commit to the repository can add a key to `.rapid-os/allowed_signers`, for seals as for approvals. Review changes to it.
+- Without ssh-keygen the seals cannot be verified: `rapid doctor` warns (`RAPID1453`), and a `corporate` run does not start from an exploration.
+- `rapid explore end` keeps the worktree and its branch; the person removes them with `rapid explore clean <id> [--delete-branch]`.
+- `--from-exploration` does not move the exploration's code: the run starts from the checkout, and the agent rewrites what it needs from the branch, with its tests.
+
 ### Added
 
 - **`rapid explore` in `mvp` and `corporate` projects.** A proof of concept no longer needs a separate prototype project. Because the exploration's code is not governed, it never goes in the person's checkout: `rapid explore start` creates the worktree `../<repo>-explore-<id>` on branch `rapid/explore-<id>`, where the agent writes and commits, and `rapid` keeps running from the checkout. The notes take the commit and the files from the worktree, and `rapid prototype summary` lists the commits of the session's branch. While a session is active, `rapid start <mode>` is refused (`RAPID1460`) and `rapid next` proposes to explore. When it ends, the worktree and its branch stay as a reference, and the code enters the product through a normal run. `rapid explore clean <id> [--force] [--delete-branch]` removes the worktree; the hooks deny it to the agent. A prototype keeps exploring in the checkout, as before.
