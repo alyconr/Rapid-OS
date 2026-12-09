@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/alyconr/Rapid-OS.git"
-$RapidVersion = "v3.6.0"
+$RapidVersion = "v3.6.1"
 $InstallDir = Join-Path $HOME ".rapid-os"
 $VenvDir = Join-Path $InstallDir ".venv"
 $BinDir = Join-Path $InstallDir "bin"

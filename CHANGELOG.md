@@ -8,6 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.6.1] - 2026-12-09
+
+Patch release of 3.6 (git tag `v3.6.1`, version `3.6.1`): three fixes for known issues of 3.6.0, one of them a governance gap around the `prototype` archetype. The installers, the README and the installation docs now point to `v3.6.1`. Publishing this release on GitHub also deploys the documentation portal.
+
+### Upgrading from 3.6.0
+- Reinstall with `install.ps1` or `install.sh` from the tag `v3.6.1`. Nothing changes in existing projects, and no command needs to be run again.
+- An exploration session started with 3.6.0 has no `noted` record, so it keeps the modification-time check for changes without a note until it ends. Start a new session to get the content check.
+- `rapid setup set archetype` now refuses to take an explored prototype out of `prototype` (`RAPID1461`: use `rapid prototype graduate`), and refuses, outside the person's terminal, to turn a governed project into a prototype (`RAPID1310`).
+- See [Upgrade](docs/installation/upgrade.md), section 10.
+
+### Known issues
+- The known issues of 3.6.0 still apply, except these, which this release fixes:
+  - an agent could move a prototype to `mvp` with `rapid setup set archetype mvp`;
+  - `rapid doctor` did not mention an expired timebox;
+  - "changes without a note" compared modification times, so a change in the same second as the note could go unnoticed.
+
 ### Fixed
 
 - **Changes without a note are found by content, not by time.** The check compared each file's modification time with the time of the last note, so a change in the same second as the note went unnoticed and a touched file was reported. Each session now keeps a sha256 of the files changed since its start (`noted` in `.rapid-os/explore/<id>.json`), taken when it starts and after each `rapid note`; a file is unnoted when its content differs. What was already changed when the session started is not one of its changes. A session started before 3.6.1 keeps the modification-time check. The journal format does not change.
