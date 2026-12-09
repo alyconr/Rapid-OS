@@ -62,6 +62,7 @@ from rapid_os.domain.execution import (
     verify_run_state_transition,
 )
 from rapid_os.domain.project import PROJECT_MODEL_SCHEMA_VERSION, ProjectModel
+from rapid_os.domain.setup import RESEARCH_TOOLS
 from rapid_os.domain.specs import (
     DuplicateSpecIdentityError,
     SpecRecord,
@@ -76,7 +77,7 @@ INFO = "info"
 WARNING = "warning"
 ERROR = "error"
 
-KNOWN_RESEARCH_TOOLS = ("context7", "firecrawl")
+KNOWN_RESEARCH_TOOLS = RESEARCH_TOOLS
 REQUIRED_TEMPLATE_DIRS = ("stacks", "topologies", "archetypes", "mcp")
 REQUIRED_STANDARD_FILES = ("tech-stack.md", "topology.md")
 OPTIONAL_STANDARD_FILES = ("security.md", "business.md", "coding-rules.md")

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **The onboarding asks for the research MCP servers.** Only `rapid init` asked for Context7 and Firecrawl, so a project onboarded with `rapid setup` could not get them in `rapid mcp`. `rapid setup set research-tools context7,firecrawl|none` records the answer and writes it into `tools` of `.rapid-os/config.json`. It is optional and never blocks `rapid setup finish`: while unanswered, `choose_agents` and `finish` carry a `research_tools` offer, and `/rapid-init` asks it with the agents.
+- **`rapid mcp` writes several editors in one command.** `--ide` takes a comma-separated list (`--ide claude,cursor,codex`) or `all`, the project's agents that take MCP servers. Several editors ask nothing: each takes `--scope`, or its project file (Antigravity, its global one). An editor that fails is reported by name, the others are written, and the command exits 1.
+
 ### Changed
 - **The security policy describes what Rapid OS has protected since 3.5.** `SECURITY.md` supported 3.2.x and said that the records were not signed and that only Claude Code had hooks. It now supports 3.10.x and has a threat model in three layers, each with what it does not protect: the integrity of the evidence (the chain, `RAPID1452`), the signatures of the approvals (`RAPID1454`), and the execution controls (`RAPID1310`, the hooks of the seven harnesses, the plumbing rules, test strength). A test keeps its supported line on the current minor.
 

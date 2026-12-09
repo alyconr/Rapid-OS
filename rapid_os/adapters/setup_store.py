@@ -27,6 +27,7 @@ from rapid_os.domain.stack_aliases import LEGACY_STACKS
 from rapid_os.domain.setup import (
     ARCHETYPES,
     LEGACY_COMPONENTS,
+    RESEARCH_TOOLS,
     STACK_COMPONENTS,
     DocState,
     SetupState,
@@ -158,6 +159,8 @@ def _derive_state(
     tools = config_data.get("tools", [])
     known_agents = set(DEFAULT_AGENT_REGISTRY.ids())
     agents = tuple(t for t in tools if isinstance(t, str) and t in known_agents)
+    # A project that chose research tools already answered; one without them was never asked.
+    research_tools = tuple(t for t in RESEARCH_TOOLS if t in tools) or None
 
     test_command = config_data.get("test_command")
     if not (isinstance(test_command, list) and all(isinstance(t, str) for t in test_command)):
@@ -171,6 +174,7 @@ def _derive_state(
         test_command=None if test_command is None else tuple(test_command),
         docs={doc_id: _derive_doc(project_root, doc_id, bank) for doc_id, bank in doc_banks.items()},
         ai=_derive_ai(_read_text(standards / "security.md")),
+        research_tools=research_tools,
     )
 
 

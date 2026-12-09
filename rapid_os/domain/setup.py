@@ -33,6 +33,8 @@ DATA_ACCESS_DECIDED_BY = (*DECIDED_BY, "auto")
 # access option, and whether its official source matches the catalog.
 RESEARCH_SUBJECTS = ("stack", "service", "data_access")
 RESEARCH_RESULTS = ("matches", "differs")
+# The documentation and web research MCP servers `rapid mcp` can configure (`rapid setup set research-tools`).
+RESEARCH_TOOLS = ("context7", "firecrawl")
 
 
 class SetupStateError(ValueError):
@@ -194,6 +196,9 @@ class SetupState:
     # The architecture style the person chose (`rapid setup set architecture-style`, or kept when a prototype
     # graduates). `None`: the archetype's default (layered for a prototype, modular otherwise). Omitted while None.
     architecture_style: str | None = None
+    # The research MCP servers the person chose (`rapid setup set research-tools`): `None` is not asked yet, `()` is
+    # none. Optional: it never blocks `rapid setup finish`, and it is omitted from the JSON while None.
+    research_tools: tuple[str, ...] | None = None
 
     def doc(self, doc_id: str) -> DocState:
         return self.docs.get(doc_id, DocState())
@@ -242,6 +247,8 @@ class SetupState:
             payload["research"] = [record.to_dict() for record in self.research]
         if self.architecture_style is not None:
             payload["architecture_style"] = self.architecture_style
+        if self.research_tools is not None:
+            payload["research_tools"] = list(self.research_tools)
         return payload
 
     @classmethod
@@ -326,6 +333,11 @@ class SetupState:
         architecture_style = data.get("architecture_style")
         if architecture_style is not None and architecture_style not in ARCHITECTURE_STYLES:
             raise _fail(f"architecture_style must be null or one of {list(ARCHITECTURE_STYLES)}.")
+        research_tools = data.get("research_tools")
+        if research_tools is not None and (
+            not isinstance(research_tools, list) or not all(t in RESEARCH_TOOLS for t in research_tools)
+        ):
+            raise _fail(f"research_tools must be null or a list of {list(RESEARCH_TOOLS)}.")
 
         return cls(
             schema_version=SETUP_SCHEMA_VERSION,
@@ -342,6 +354,7 @@ class SetupState:
             data_access=data_access,
             research=research,
             architecture_style=architecture_style,
+            research_tools=None if research_tools is None else tuple(research_tools),
         )
 
 
