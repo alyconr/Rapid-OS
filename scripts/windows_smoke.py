@@ -413,6 +413,12 @@ def main(argv: list[str]) -> int:
         approval = base / "approval"
         approval.mkdir()
         onboard(approval)
+        # This run changes no test (H-81 is about approve): the strength of the tests (RAPID1467) would block it.
+        approval_config = approval / ".rapid-os" / "config.json"
+        approval_config.write_text(
+            json.dumps({**json.loads(approval_config.read_text(encoding="utf-8")), "test_strength": False}, indent=2),
+            encoding="utf-8",
+        )
         (approval / "app.py").write_text("x = 1\n", encoding="utf-8")
         git(approval, "add", "-A")
         git(approval, "commit", "-q", "-m", "base")
