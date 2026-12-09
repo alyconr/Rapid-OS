@@ -13,19 +13,24 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from rapid_os.domain.test_strength import (
+    ASSERTIONS_REMOVED,
     FAILS_TO_LOAD,
     FALSIFIES,
+    FILE_DELETED,
     HOLLOW,
+    SKIPS_ADDED,
     STRENGTH_CODE,
+    TESTS_REMOVED,
     UNATTRIBUTED,
-    diff_warnings,
     is_test_module,
     judge_criteria,
     mentioned_criteria,
     strength_judgement,
+    strength_lines,
     strength_payload,
     tests_without_assertions,
     validate_strength_payload,
+    weakening,
 )
 from rapid_os.orchestration.falsification import check_test_strength, parse_load_errors
 
@@ -119,14 +124,83 @@ class PureRulesTests(unittest.TestCase):
         )
         self.assertEqual(parse_load_errors(output), ["tests/test_new.py", "tests/test_booking", "test_other"])
 
-    def test_static_signals(self):
-        warnings = diff_warnings(
-            "tests/test_a.py",
-            removed=["        self.assertEqual(x, 1)", "        self.assertIn(y, z)"],
-            added=["        @unittest.skip('later')", "        self.assertTrue(x)"],
+    def test_weakened_existing_tests_are_found_test_by_test(self):
+        old = (
+            "class T(unittest.TestCase):\n"
+            "    def test_a(self):\n        self.assertEqual(f(1), 1)\n        self.assertIn(2, g())\n\n"
+            "    def test_b(self):\n        self.assertTrue(h())\n\n"
+            "    def test_c(self):\n        self.assertFalse(k())\n"
         )
-        self.assertEqual(warnings, ["tests/test_a.py: 1 aserción menos que al empezar",
-                                    "tests/test_a.py: 1 test saltado nuevo (skip)"])
+        # test_a loses an assertion, test_b gets a skip, test_c is gone; two new tests add assertions, so the
+        # file as a whole has more assertions than before: a net count per file would not see any of it.
+        new = (
+            "class T(unittest.TestCase):\n"
+            "    def test_a(self):\n        self.assertEqual(f(1), 1)\n\n"
+            "    @unittest.skip('later')\n    def test_b(self):\n        self.assertTrue(h())\n\n"
+            "    def test_ac1_new(self):\n        self.assertEqual(f(2), 2)\n        self.assertEqual(f(3), 3)\n\n"
+            "    def test_ac2_new(self):\n        self.assertEqual(f(4), 4)\n        self.assertEqual(f(5), 5)\n"
+        )
+        found = weakening("tests/test_a.py", old, new)
+        self.assertEqual(found, [
+            {"path": "tests/test_a.py", "kind": ASSERTIONS_REMOVED, "count": 1, "names": ["test_a"]},
+            {"path": "tests/test_a.py", "kind": TESTS_REMOVED, "count": 1, "names": ["test_c"]},
+            {"path": "tests/test_a.py", "kind": SKIPS_ADDED, "count": 1, "names": []},
+        ])
+        self.assertEqual(weakening("tests/test_a.py", old, None),
+                         [{"path": "tests/test_a.py", "kind": FILE_DELETED, "count": 1, "names": []}])
+        # Changing an assertion, renaming nothing and adding tests is not weakening.
+        stronger = old.replace("self.assertTrue(h())", "self.assertEqual(h(), 3)") + (
+            "\n    def test_d(self):\n        self.assertTrue(m())\n"
+        )
+        self.assertEqual(weakening("tests/test_a.py", old, stronger), [])
+        # A test renamed with all its assertions (and more) is not removed; one renamed while losing one is.
+        renamed = old.replace("def test_c(self):", "def test_c_without_k(self):")
+        self.assertEqual(weakening("tests/test_a.py", old, renamed), [])
+        renamed_weaker = old.replace("def test_a(self):", "def test_a2(self):").replace(
+            "        self.assertIn(2, g())\n", "")
+        self.assertEqual(weakening("tests/test_a.py", old, renamed_weaker),
+                         [{"path": "tests/test_a.py", "kind": TESTS_REMOVED, "count": 1, "names": ["test_a"]}])
+        # A test or a file moved to another test file of the run keeps its assertions there.
+        moved_out = old.replace("    def test_c(self):\n        self.assertFalse(k())\n", "")
+        self.assertEqual(weakening("tests/test_a.py", old, moved_out, elsewhere="    self.assertFalse(k())\n"), [])
+        self.assertEqual(weakening("tests/test_a.py", old, None, elsewhere=old.replace("test_", "check_")), [])
+        # A test that had no name the rules can read is compared as a whole file.
+        java_old = "@Test\nvoid a() {\n  assertEquals(1, f());\n  assertEquals(2, g());\n}\n"
+        java_new = "@Test\nvoid a() {\n  assertEquals(1, f());\n}\n"
+        self.assertEqual(weakening("src/ATest.java", java_old, java_new),
+                         [{"path": "src/ATest.java", "kind": ASSERTIONS_REMOVED, "count": 1, "names": []}])
+
+    def test_weakened_tests_fail_the_judgement_and_old_records_do_not(self):
+        files = [{"path": "tests/test_a.py", "outcome": FALSIFIES}]
+        criteria = [{"id": "AC1", "status": "proved", "files": ["tests/test_a.py"]}]
+        old_record = strength_payload("checked", files=files, criteria=criteria)
+        self.assertNotIn("weakened", old_record)  # a check with nothing weakened is written as 3.8.0 wrote it
+        self.assertEqual(validate_strength_payload(old_record), old_record)
+        self.assertEqual(strength_judgement(old_record)[0], "pass")
+        weak = strength_payload("checked", files=files, criteria=criteria, weakened=[
+            {"path": "tests/test_base.py", "kind": ASSERTIONS_REMOVED, "count": 2, "names": ["test_saluda"]},
+            {"path": "tests/test_old.py", "kind": FILE_DELETED, "count": 1, "names": []},
+        ])
+        self.assertEqual(validate_strength_payload(weak), weak)
+        verdict, reason = strength_judgement(weak)
+        self.assertEqual(verdict, "fail")
+        self.assertIn(STRENGTH_CODE, reason)
+        self.assertIn("debilitó tests que ya existían", reason)
+        self.assertIn("tests/test_base.py: 2 aserciones menos en test_saluda", reason)
+        self.assertIn("tests/test_old.py: archivo de test borrado", reason)
+        self.assertIn("--accept-weak-tests", reason)
+        lines = "\n".join(strength_lines(weak, ["x"]))
+        self.assertIn("[X]  tests/test_base.py: 2 aserciones menos en test_saluda", lines)
+        # Weakened tests are known even when the run on the start tree could not tell anything.
+        inconclusive = strength_payload("inconclusive", message="sin resumen", weakened=weak["weakened"])
+        self.assertEqual(strength_judgement(inconclusive)[0], "fail")
+        for bad in ({**weak, "weakened": [{"path": "x", "kind": "softened", "count": 1, "names": []}]},
+                    {**weak, "weakened": [{"path": "x", "kind": FILE_DELETED, "count": 0, "names": []}]},
+                    {**weak, "weakened": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_strength_payload(bad)
+
+    def test_static_signals(self):
         text = (
             "class T:\n    def test_empty(self):\n        greet('a')\n\n"
             "    def test_full(self):\n        self.assertEqual(1, 1)\n"
@@ -217,19 +291,22 @@ class Project(unittest.TestCase):
     def strength_records(self):
         return [e for e in self.evidence() if e["payload"].get("label") == "tests_strength"]
 
-    def drive(self, files: dict[str, str], spec=SPEC, mode="feature"):
+    def drive(self, files: dict[str, str | None], spec=SPEC, mode="feature"):
         """Run like an agent until a person must approve or the run is blocked; returns that action."""
         self.ok("start", mode, "--spec-file", "-", "--json", stdin=json.dumps(spec))
         return self.go_on(files)
 
-    def go_on(self, files: dict[str, str] | None = None):
-        """Follow `rapid next` until a person must approve or the run is blocked."""
+    def go_on(self, files: dict[str, str | None] | None = None):
+        """Follow `rapid next` until a person must approve or the run is blocked (a None content deletes)."""
         for _ in range(30):
             action = self.next()
             if action["kind"] in ("await_human_approval", "blocked"):
                 return action
             if action["kind"] == "implement_task":
                 for name, content in (files or {}).items():
+                    if content is None:
+                        (self.root / name).unlink(missing_ok=True)
+                        continue
                     (self.root / name).parent.mkdir(parents=True, exist_ok=True)
                     (self.root / name).write_text(content, encoding="utf-8")
             for key in ("command", "after"):
@@ -315,6 +392,43 @@ class StrengthOfAFeatureTests(Project):
         self.assertEqual(self.as_person("approve", approval["gate_ids"][0]).returncode, 0)
         done = self.rapid("finish", "--json")
         self.assertEqual(json.loads(done.stdout)["verdict"], "pass_with_waivers", done.stdout + done.stderr)
+
+
+AC_TESTS = GOOD_TEST.split("class Greet(unittest.TestCase):\n", 1)[1]
+# The existing test loses its assertion in the same file where the new tests prove the change: the file fails
+# without the implementation, and it has more assertions than before.
+WEAKENED_BASE = BASE_TEST.replace("self.assertTrue(greet('x').startswith('hola'))", "greet('x')") + "\n" + AC_TESTS
+KEPT_BASE = BASE_TEST + "\n" + AC_TESTS
+
+
+class WeakenedTestsTests(Project):
+    def test_an_assertion_removed_from_an_existing_test_blocks_the_run(self):
+        action = self.drive({"app.py": NEW_APP, "tests/test_base.py": WEAKENED_BASE})
+        self.assertEqual(action["kind"], "blocked")
+        self.assertIn(STRENGTH_CODE, action["instructions"])
+        self.assertIn("tests/test_base.py: 1 aserción menos en test_saluda", action["instructions"])
+        strength = self.strength_records()[-1]["payload"]["strength"]
+        self.assertEqual(strength["files"], [{"path": "tests/test_base.py", "outcome": "falsifies"}])
+        self.assertEqual(strength["weakened"], [
+            {"path": "tests/test_base.py", "kind": "assertions_removed", "count": 1, "names": ["test_saluda"]}
+        ])
+        self.assertIn("[X]  tests/test_base.py: 1 aserción menos en test_saluda",
+                      self.rapid("check", "--gate", "gate.tests").stdout)
+        checked = json.loads(self.ok("check", "--gate", "gate.tests", "--json").stdout)["strength"]
+        self.assertEqual((checked["verdict"], checked["weakened"][0]["kind"]), ("fail", "assertions_removed"))
+        # The agent gives the assertion back: the person can approve.
+        (self.root / "tests" / "test_base.py").write_text(KEPT_BASE, encoding="utf-8")
+        self.ok(*action["after"][1:])
+        self.assertEqual(self.go_on()["kind"], "await_human_approval")
+
+    def test_a_deleted_test_file_blocks_until_the_person_accepts_it(self):
+        action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": GOOD_TEST, "tests/test_base.py": None})
+        self.assertEqual(action["kind"], "blocked")
+        self.assertIn("tests/test_base.py: archivo de test borrado", action["instructions"])
+        accepted = self.as_person("check", "--gate", "gate.tests", "--accept-weak-tests",
+                                  "test_base cubría un saludo que ya no existe")
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        self.assertEqual(self.go_on()["kind"], "await_human_approval")
 
 
 class InconclusiveStrengthTests(Project):

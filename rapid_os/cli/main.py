@@ -4333,6 +4333,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
         "files": outcome.payload["files"],
         "criteria": outcome.payload["criteria"],
         "warnings": outcome.payload["warnings"],
+        "weakened": outcome.payload.get("weakened", []),
         "lines": lines,
     }
     if weak_reason is not None:

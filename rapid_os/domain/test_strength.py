@@ -13,6 +13,10 @@ Each acceptance criterion of the spec has a positional id (AC1, AC2...). A test 
 by naming that id (`test_ac1_...`, a comment, a docstring); a criterion is `proved` when a file that names it
 fails without the implementation, `hollow` when only hollow files name it, `untested` when no test file does.
 
+The tests that existed when the run started must not get weaker (`weakened`): an existing test that lost
+assertions or disappeared, new skips, a deleted test file. They are compared test by test (by name) with the
+start tree, so new tests in the same file do not hide them.
+
 This module is pure: the judgement of a recorded `tests_strength` payload, its validation and the lines shown to
 the person. The baseline run lives in `rapid_os.orchestration.falsification`."""
 
@@ -41,6 +45,14 @@ UNATTRIBUTED = "unattributed"
 HOLLOW = "hollow"
 FILE_OUTCOMES = frozenset({FALSIFIES, FAILS_TO_LOAD, UNATTRIBUTED, HOLLOW})
 PROVING_OUTCOMES = frozenset({FALSIFIES, FAILS_TO_LOAD, UNATTRIBUTED})
+
+# How the run weakened the tests that existed when it started (`strength.weakened[].kind`).
+ASSERTIONS_REMOVED = "assertions_removed"
+TESTS_REMOVED = "tests_removed"
+SKIPS_ADDED = "skips_added"
+FILE_DELETED = "file_deleted"
+WEAKENING_KINDS = (ASSERTIONS_REMOVED, TESTS_REMOVED, SKIPS_ADDED, FILE_DELETED)
+MAX_WEAKENED = 50
 
 PROVED = "proved"
 UNTESTED = "untested"
@@ -115,6 +127,7 @@ def strength_payload(
     criteria: Sequence[Mapping[str, object]] = (),
     warnings: Sequence[str] = (),
     message: str | None = None,
+    weakened: Sequence[Mapping[str, object]] = (),
 ) -> dict[str, object]:
     payload: dict[str, object] = {
         "status": status,
@@ -127,6 +140,12 @@ def strength_payload(
     }
     if message:
         payload["message"] = _clip(message, 1000)
+    if weakened:  # omitted when empty: a check with nothing weakened is written as 3.8.0 wrote it
+        payload["weakened"] = [
+            {"path": str(w["path"]), "kind": str(w["kind"]), "count": int(w["count"]),  # type: ignore[call-overload]
+             "names": [_clip(n, 120) for n in list(w.get("names") or [])[:20]]}  # type: ignore[union-attr]
+            for w in list(weakened)[:MAX_WEAKENED]
+        ]
     return payload
 
 
@@ -139,7 +158,7 @@ def validate_strength_payload(raw: object) -> dict[str, object]:
     """The `strength` field of a `tests_strength` command_result, normalized; ValueError when it is not one."""
     if not isinstance(raw, Mapping):
         raise ValueError("Payload field 'command_result.strength' must be a JSON object.")
-    unknown = set(raw) - {"status", "files", "criteria", "warnings", "message"}
+    unknown = set(raw) - {"status", "files", "criteria", "warnings", "message", "weakened"}
     if unknown:
         raise ValueError(f"Unexpected fields in 'command_result.strength': {sorted(unknown)}.")
     status = raw.get("status")
@@ -175,7 +194,25 @@ def validate_strength_payload(raw: object) -> dict[str, object]:
     message = raw.get("message")
     if message is not None and not isinstance(message, str):
         raise ValueError("'command_result.strength.message' must be a string.")
-    return strength_payload(status, files=files, criteria=criteria, warnings=warnings, message=message)
+    weakened = raw.get("weakened", [])
+    if not isinstance(weakened, list) or len(weakened) > MAX_WEAKENED:
+        raise ValueError(f"'command_result.strength.weakened' must be a list of at most {MAX_WEAKENED} entries.")
+    for item in weakened:
+        if (
+            not isinstance(item, Mapping)
+            or set(item) != {"path", "kind", "count", "names"}
+            or not isinstance(item["path"], str)
+            or not item["path"].strip()
+            or item["kind"] not in WEAKENING_KINDS
+            or isinstance(item["count"], bool)
+            or not isinstance(item["count"], int)
+            or item["count"] < 1
+            or not isinstance(item["names"], list)
+            or any(not isinstance(n, str) for n in item["names"])
+        ):
+            raise ValueError(f"Invalid 'command_result.strength.weakened' entry: {item!r}.")
+    return strength_payload(status, files=files, criteria=criteria, warnings=warnings, message=message,
+                            weakened=weakened)
 
 
 def strength_judgement(strength: Mapping[str, object], tests_gate: str = "gate.tests") -> tuple[str, str]:
@@ -183,8 +220,17 @@ def strength_judgement(strength: Mapping[str, object], tests_gate: str = "gate.t
     status = strength.get("status")
     message = str(strength.get("message") or "")
     accept = f'rapid check --gate {tests_gate} --accept-weak-tests "MOTIVO"'
+    weakened = [weakening_text(w) for w in strength.get("weakened") or []]  # type: ignore[union-attr]
+    weak_problem = f"debilitó tests que ya existían ({'; '.join(weakened)})" if weakened else ""
     if status == STATUS_UNAVAILABLE:
         return "not_applicable", message or "No hay árbol de partida donde ejecutar los tests sin la implementación."
+    if status == STATUS_INCONCLUSIVE and weak_problem:
+        return "fail", (
+            f"{STRENGTH_CODE} Los tests del run no demuestran el cambio: {weak_problem}; y no se pudo saber si los "
+            f"tests del run fallan sin la implementación: {message} Devuelve a los tests existentes lo que les "
+            f"quitaste y repite `rapid check --gate {tests_gate}`, o que una persona acepte los tests como están en "
+            f"su terminal: `{accept}`."
+        ).replace("  ", " ")
     if status == STATUS_INCONCLUSIVE:
         return "unverified", (
             f"{STRENGTH_CODE} No se pudo saber si los tests del run fallan sin la implementación: {message} "
@@ -208,17 +254,26 @@ def strength_judgement(strength: Mapping[str, object], tests_gate: str = "gate.t
     hollow_criteria = [str(c["id"]) for c in criteria if c["status"] == HOLLOW]
     if hollow_criteria:
         problems.append(f"{', '.join(hollow_criteria)} solo {'lo cubren' if len(hollow_criteria) == 1 else 'los cubren'} tests huecos")
+    if weak_problem:
+        problems.append(weak_problem)
     if not problems:
         proved = sum(1 for c in criteria if c["status"] == PROVED)
         return "pass", (
             f"Los {len(files)} archivos de test del run fallan sin la implementación"
             + (f" y cubren los {proved} criterios de aceptación." if criteria else ".")
         )
+    fix = (
+        "Escribe tests que fallen sin la implementación y que nombren el criterio que cubren (AC1, AC2...: "
+        "`test_ac1_...` o un comentario)"
+        if len(problems) > (1 if weak_problem else 0)
+        else ""
+    )
+    if weak_problem:
+        fix = (fix + ", y d" if fix else "D") + "evuelve a los tests existentes lo que les quitaste"
     return "fail", (
-        f"{STRENGTH_CODE} Los tests del run no demuestran el cambio: {'; '.join(problems)}. Escribe tests que "
-        "fallen sin la implementación y que nombren el criterio que cubren (AC1, AC2...: `test_ac1_...` o un "
-        f"comentario), y repite `rapid check --gate {tests_gate}`. Si una persona acepta los tests como están, lo "
-        f"decide en su terminal: `{accept}`."
+        f"{STRENGTH_CODE} Los tests del run no demuestran el cambio: {'; '.join(problems)}. {fix}, y repite "
+        f"`rapid check --gate {tests_gate}`. Si una persona acepta los tests como están, lo decide en su terminal: "
+        f"`{accept}`."
     )
 
 
@@ -265,6 +320,11 @@ def strength_lines(
         for path, outcome in files.items():
             mark = "[X] " if outcome == HOLLOW else "[ok]"
             lines.append(f"    {mark} {path}: {_OUTCOME_TEXT[outcome]}")
+    weakened = strength.get("weakened") or []
+    if weakened:
+        lines.append("  Tests que ya existían, debilitados por el run:")
+        for item in weakened:  # type: ignore[union-attr]
+            lines.append(f"    [X]  {weakening_text(item)}")
     for warning in strength.get("warnings") or []:  # type: ignore[union-attr]
         lines.append(f"  Aviso: {warning}")
     if accepted:
@@ -308,13 +368,80 @@ def tests_without_assertions(text: str, added_lines: set[int] | None = None) -> 
     return found
 
 
-def diff_warnings(path: str, removed: Sequence[str], added: Sequence[str]) -> list[str]:
-    """Warnings from the lines the run removed and added in a test file: fewer assertions, new skips."""
-    warnings = []
-    lost = sum(1 for line in removed if ASSERTION_RE.search(line)) - sum(1 for line in added if ASSERTION_RE.search(line))
-    if lost > 0:
-        warnings.append(f"{path}: {lost} {'aserción menos' if lost == 1 else 'aserciones menos'} que al empezar")
-    skips = sum(1 for line in added if SKIP_RE.search(line)) - sum(1 for line in removed if SKIP_RE.search(line))
+def _assertion_lines(lines: Sequence[str]) -> list[str]:
+    """The assertion lines among `lines`, without their indentation."""
+    return [line.strip() for line in lines if ASSERTION_RE.search(line)]
+
+
+def _test_cases(text: str) -> tuple[dict[str, list[str]], int, bool]:
+    """The assertion lines of each named test case in `text` (`name` or `name#2` for a repeated name), the number of
+    assertions of the whole text, and whether some test case has no name the rules can read (`@Test`, `#[test]`)."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if TEST_START_RE.search(line)]
+    cases: dict[str, list[str]] = {}
+    unnamed = False
+    for n, start in enumerate(starts):
+        match = TEST_START_RE.search(lines[start])
+        name = next((g for g in match.groups() if g), None) if match else None
+        if not name:
+            unnamed = True
+            continue
+        end = starts[n + 1] if n + 1 < len(starts) else len(lines)
+        key, k = name, 2
+        while key in cases:
+            key, k = f"{name}#{k}", k + 1
+        cases[key] = _assertion_lines(lines[start + 1:end])
+    return cases, len(_assertion_lines(lines)), unnamed
+
+
+def _kept(assertions: Sequence[str], where: set[str]) -> bool:
+    """Every assertion line is still somewhere (`where`: the assertion lines of the run's test files now)."""
+    return all(line in where for line in assertions)
+
+
+def weakening(path: str, old_text: str, new_text: str | None, elsewhere: str = "") -> list[dict[str, object]]:
+    """How the run weakened the tests of `path` that existed when it started (`old_text`; `new_text` None when the
+    run deleted the file): each existing test that lost assertions or is gone, and new skips.
+
+    Compared test by test (by name), so new tests in the same file do not hide them. A test that no longer exists
+    under its name, or a deleted file, is not weakened when all its assertion lines are still in this file or in the
+    run's other test files (`elsewhere`): it was renamed or moved. A file with a test case without a readable name
+    is compared by its total of assertions."""
+    old_cases, old_total, old_unnamed = _test_cases(old_text)
+    where = set(_assertion_lines((new_text or "").splitlines()) + _assertion_lines(elsewhere.splitlines()))
+    if new_text is None:
+        if _kept(_assertion_lines(old_text.splitlines()), where):
+            return []  # moved: its assertions are in another test file of the run
+        return [{"path": path, "kind": FILE_DELETED, "count": 1, "names": []}]
+    new_cases, new_total, new_unnamed = _test_cases(new_text)
+    found: list[dict[str, object]] = []
+    if old_unnamed or new_unnamed:
+        if old_total > new_total:
+            found.append({"path": path, "kind": ASSERTIONS_REMOVED, "count": old_total - new_total, "names": []})
+    else:
+        lost = {name: len(lines) - len(new_cases[name]) for name, lines in old_cases.items()
+                if name in new_cases and len(new_cases[name]) < len(lines)}
+        if lost:
+            found.append({"path": path, "kind": ASSERTIONS_REMOVED, "count": sum(lost.values()), "names": list(lost)})
+        gone = [name for name, lines in old_cases.items() if name not in new_cases and not _kept(lines, where)]
+        if gone:
+            found.append({"path": path, "kind": TESTS_REMOVED, "count": len(gone), "names": gone})
+    skips = len(SKIP_RE.findall(new_text)) - len(SKIP_RE.findall(old_text))
     if skips > 0:
-        warnings.append(f"{path}: {skips} {'test saltado nuevo' if skips == 1 else 'tests saltados nuevos'} (skip)")
-    return warnings
+        found.append({"path": path, "kind": SKIPS_ADDED, "count": skips, "names": []})
+    return found
+
+
+def weakening_text(item: Mapping[str, object]) -> str:
+    """One weakened entry as the person reads it."""
+    path, count = item["path"], int(item["count"])  # type: ignore[call-overload]
+    names = ", ".join(str(n) for n in item.get("names") or [])  # type: ignore[union-attr]
+    kind = item["kind"]
+    if kind == ASSERTIONS_REMOVED:
+        text = f"{path}: {count} {'aserción menos' if count == 1 else 'aserciones menos'}"
+        return text + (f" en {names}" if names else " que al empezar")
+    if kind == TESTS_REMOVED:
+        return f"{path}: {'se quitó el test' if count == 1 else 'se quitaron los tests'} {names}"
+    if kind == SKIPS_ADDED:
+        return f"{path}: {count} {'test saltado nuevo' if count == 1 else 'tests saltados nuevos'} (skip)"
+    return f"{path}: archivo de test borrado"

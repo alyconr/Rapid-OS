@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Weakened tests block the run.** Test strength now compares the tests that already existed with the commit the run started from, test by test: an existing test that lost assertions or is gone, new skips, or a deleted test file block the run with `RAPID1467` instead of being a warning. New tests in the same file no longer hide an assertion removed from an old one, and a test renamed or moved with all its assertions is not counted as removed. The person can still accept the tests as they are (`rapid check --accept-weak-tests`). New test cases without assertions stay a warning. A check recorded by 3.8.0 is judged as before. See [Test strength](docs/guides/test-strength.md#tests-that-already-existed).
+
 ---
 
 ## [3.8.0] - 2026-12-09
