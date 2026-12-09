@@ -7,10 +7,11 @@ description: Cómo comprueba Rapid OS que los tests que escribió el agente demu
 
 La evidencia de un run demuestra que los tests se ejecutaron y pasaron, y que nadie cambió el resultado después. No demuestra que los tests comprueben algo. Un test que afirma `True`, o uno que nunca llama al código nuevo, también pasa.
 
-Desde el ruleset 5 (todo run nuevo de `feature`, `bugfix` o `hardening` con `gate.tests`), Rapid OS te responde dos preguntas antes de aprobar:
+Desde el ruleset 5 (todo run de `feature`, `bugfix` o `hardening` con `gate.tests` desde 3.8), Rapid OS te responde tres preguntas antes de aprobar:
 
 1. **¿Fallan los tests del run sin la implementación?** Un test que pasa con el cambio y sin él no prueba el cambio.
 2. **¿Cada criterio de aceptación tiene un test así?**
+3. **¿Los tests que ya existían siguen igual de fuertes?** Un agente no debe hacer pasar un test viejo quitándole aserciones, saltándolo o borrándolo.
 
 Las responde ejecutando los tests, no con un modelo que los lea. El resultado queda como evidencia en la misma cadena que el resto del run.
 
@@ -54,21 +55,32 @@ Fuerza de los tests (E012): hay tests que no demuestran el cambio
   Archivos de test del run:
     [ok] tests/test_greet.py: falla sin la implementación
     [X]  tests/test_empty.py: HUECO: pasa también sin la implementación
-  Aviso: tests/test_api.py: 2 aserciones menos que al empezar
+  Tests que ya existían, debilitados por el run:
+    [X]  tests/test_api.py: 2 aserciones menos en test_rechaza_solape
+  Aviso: tests/test_greet.py: test sin aserciones: test_ac2_registra
 ```
 
 Lee el diff solo donde ves `[X]` o un aviso. `rapid next --json` trae los mismos datos en `action.test_strength`, y `rapid status` muestra el último resultado en una línea (`run.test_strength` con `--json`).
 
-**Los avisos** nunca deciden el gate. Son señales baratas de tests débiles, sacadas del diff de los archivos de test del run:
+## Los tests que ya existían
 
-- menos aserciones que al empezar el run;
-- skips nuevos (`@skip`, `it.skip`, `t.Skip`, `@Disabled`...);
-- archivos de test que el run borró;
-- casos de test nuevos sin ninguna aserción.
+Cada archivo de test que el run cambió o borró se compara con su versión en el commit en el que empezó el run, **test por test** (por nombre: `def test_x`, `it("...")`, `func TestX`). El run los debilitó cuando:
+
+- un test que ya existía tiene menos aserciones que al empezar (`assert`, `expect(`, `assertEqual`, `t.Error`, `XCTAssert`...);
+- un test que ya existía tiene menos aserciones que comparan un valor: una aserción que comparaba (`assertEqual`, `==`, `toBe(`, `assert_eq!`...) ahora solo comprueba que algo es verdadero o existe (`assertTrue`, `toBeTruthy()`, `assert x`);
+- un test que ya existía desapareció;
+- el archivo tiene más skips que al empezar (`@skip`, `it.skip`, `t.Skip`, `@Disabled`...);
+- se borró un archivo de test.
+
+Un test que ya no está con su nombre, o un archivo de test borrado, no cuenta como debilitado cuando todas sus líneas de aserción siguen en ese archivo o en otro archivo de test del run: se renombró o se movió. Comparar test por test hace que los tests nuevos del mismo archivo no tapen una aserción quitada a uno viejo. Un archivo en el que algún test no tiene un nombre que las reglas puedan leer (`@Test` en Java, `#[test]` en Rust) se compara por su total de aserciones. Las líneas de aserción se comparan sin espacios y con todas las comillas como iguales, así que reformatear un test que mueves no cuenta como perder sus aserciones.
+
+Desde el ruleset 6 (runs creados después de 3.8.0) un test debilitado bloquea el run igual que uno hueco (`RAPID1467`). Un run del ruleset 5 (creado por 3.8.0) conserva sus reglas: allí los tests debilitados se muestran como avisos. Si el cambio es correcto (el comportamiento que comprobaba ya no existe, dos aserciones pasaron a ser una, el test se movió a otro archivo), dilo: la persona acepta los tests como están (más abajo).
+
+**Los avisos** nunca deciden el gate: casos de test nuevos sin ninguna aserción. Si prueban el cambio lo dice ejecutarlos con el código anterior.
 
 ## Cuando los tests no demuestran el cambio
 
-Un archivo de test hueco, un criterio sin un test que falle, o un run que no cambió ningún archivo de test bloquean el run: `rapid next` devuelve `blocked` con `RAPID1467` y dice qué archivos y criterios. El agente reescribe esos tests y vuelve a ejecutar `rapid check --gate gate.tests`. `rapid check` sigue saliendo con 0 (los tests pasaron) e imprime la razón como aviso.
+Un archivo de test hueco, un criterio sin un test que falle, un test que ya existía debilitado, o un run que no cambió ningún archivo de test bloquean el run: `rapid next` devuelve `blocked` con `RAPID1467` y dice qué archivos y criterios. El agente reescribe esos tests y vuelve a ejecutar `rapid check --gate gate.tests`. `rapid check` sigue saliendo con 0 (los tests pasaron) e imprime la razón como aviso.
 
 Cuando Rapid OS no puede saberlo (con el código anterior el comando de tests no imprimió un resumen que pueda contar, por ejemplo porque allí falta un paso de build o un servicio), `rapid next` también se bloquea y el mensaje da el log.
 
@@ -85,12 +97,13 @@ Vuelve a ejecutar el check, muestra el bloque y pregunta `¿Aceptas los tests co
 - Runs de `refactor`: sus tests deben pasar con el código anterior; su propia regla (el conteo de la baseline) evita que pierda tests.
 - Runs de `research` y `deploy`.
 - Un run que empezó sin commit: no hay código anterior donde ejecutar los tests. La comprobación queda como `not_applicable`.
-- Los runs creados antes del ruleset 5 conservan las reglas con las que empezaron.
+- Los runs creados antes del ruleset 5 conservan las reglas con las que empezaron. Los runs del ruleset 5 juzgan los tests nuevos, pero solo avisan de los que ya existían y se debilitaron.
 - Un proyecto puede desactivarla para los runs nuevos con `"test_strength": false` en `.rapid-os/config.json`. El contrato de cada run registra si juzga la fuerza de los tests (`test_strength_criteria`, el número de criterios), así que cambiar la config no cambia un run que ya empezó.
 
 ## Límites
 
 - La comprobación es por archivo de test, no por test. Un archivo con un test que falla con el código anterior y otro hueco cuenta como que demuestra. Todos los criterios que nombra ese archivo cuentan como demostrados.
+- Los tests debilitados se detectan por nombre y por sus líneas de aserción. Un test renombrado a la vez que pierde una aserción aparece como un test quitado, y una aserción reescrita (no solo reformateada) al mover un test cuenta como perdida: acepta los tests si el cambio es correcto. Una aserción cambiada por otra más débil se ve cuando una que comparaba pasa a comprobar solo que algo es verdadero o existe; una comparación con un valor más laxo (`== 3` por `> 0`) no.
 - Un test que solo falla al cargar con el código anterior (importa un módulo que creó el run) demuestra menos que uno que falla una aserción. Mira los avisos de «tests sin aserciones» de esos archivos.
 - Los errores de carga se distinguen para pytest y unittest. Los demás runners los cuentan como fallos.
 - No mide lo a fondo que un test comprueba el código (casos borde, límites). Eso lo haría el testing de mutación; no forma parte de Rapid OS.

@@ -1614,6 +1614,7 @@ def latest_strength(evidence) -> tuple[object | None, dict[str, str] | None]:
 def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, criteria) -> list[str]:
     """The "Fuerza de los tests" block of the approval summary and `rapid next` (ruleset 5); [] when it does not
     apply. Never raises."""
+    from rapid_os.domain.evals import weakened_tests_block
     from rapid_os.domain.test_strength import strength_lines
 
     if getattr(contract, "test_strength_criteria", None) is None:
@@ -1624,7 +1625,8 @@ def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, cr
         return []
     if check is None:
         return ["Fuerza de los tests: sin comprobar todavía (la comprueba `rapid check --gate gate.tests`)"]
-    return strength_lines(check.payload["strength"], list(criteria or ()), check.id, accepted)
+    return strength_lines(check.payload["strength"], list(criteria or ()), check.id, accepted,
+                          weakening_blocks=weakened_tests_block(contract))
 
 
 def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, gate_id: str) -> str:

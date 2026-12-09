@@ -197,10 +197,10 @@ class StartInADifferentRepositoryTests(unittest.TestCase):
         self.assertEqual(self.start().returncode, 0)
 
         contract = contract_of(self.root)
-        # The only optional keys are the ruleset every new run records (5) and, for a feature run with a test gate,
+        # The only optional keys are the ruleset every new run records (6) and, for a feature run with a test gate,
         # the number of criteria whose tests are judged: no waiver.
         self.assertEqual(set(contract), CANONICAL_EXECUTION_CONTRACT_KEYS | {"ruleset_version", "test_strength_criteria"})
-        self.assertEqual(contract["ruleset_version"], 5)
+        self.assertEqual(contract["ruleset_version"], 6)
         self.assertIn("gate.baseline", [g["id"] for g in contract["gates"]])
         self.assertEqual([t["description"] for t in contract["tasks"]], ["T001: Hacer A", "T002: Hacer B"])
 

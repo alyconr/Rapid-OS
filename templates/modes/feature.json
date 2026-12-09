@@ -25,7 +25,7 @@
     "author_spec": "Redacta la especificación siguiendo spec_template, con tareas atómicas, y pásala por stdin a `rapid start <modo> --spec-file -`.",
     "run_baseline": "Ejecuta la verificación de baseline para registrar el estado saludable del repositorio antes de iniciar cambios. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
     "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación: Rapid OS lo comprueba al pasar gate.tests (RAPID1467).",
+    "implement_task": "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación, y los tests que ya existían no pierden aserciones ni se saltan: Rapid OS lo comprueba al pasar gate.tests (RAPID1467).",
     "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
     "await_human_approval": "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
     "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",

@@ -41,18 +41,20 @@ from rapid_os.domain.test_strength import (
     STRENGTH_CODE,
     STRENGTH_LABEL,
     TEST_STRENGTH_RULESET_VERSION,
+    WEAKENED_TESTS_RULESET_VERSION,
     strength_judgement,
 )
 
 
 EVALUATION_REPORT_SCHEMA_VERSION = 1
-SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4, 5)
-BEHAVIORAL_RULESET_VERSION = 5
+SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4, 5, 6)
+BEHAVIORAL_RULESET_VERSION = 6
 # From ruleset 4 each evidence record carries the digest of the one before it (RAPID1452 when the chain breaks).
 # Its behavioral rules are those of ruleset 3.
 CHAINED_EVIDENCE_RULESET_VERSION = 4
 # Ruleset 5 adds the strength of the tests (rapid_os.domain.test_strength): the rules of ruleset 3, the evidence chain
-# of ruleset 4, and rule.gate.test_strength.v1.
+# of ruleset 4, and rule.gate.test_strength.v1. Ruleset 6 replaces it with rule.gate.test_strength.v2: a run that
+# weakened the tests that already existed is blocked too.
 # The ruleset of a run whose contract does not record one (created before ruleset 3).
 LEGACY_RULESET_VERSION = 2
 
@@ -406,12 +408,28 @@ TEST_STRENGTH_RULE = BehavioralRule(
 
 DEFAULT_BEHAVIORAL_RULESET_V5: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3 + (TEST_STRENGTH_RULE,)
 
+TEST_STRENGTH_RULE_V2 = BehavioralRule(
+    id="rule.gate.test_strength.v2",
+    category="gate",
+    version=2,
+    description=(
+        "rule.gate.test_strength.v1, and the tests that existed when the run started must not be weaker: an existing "
+        "test (by name) with fewer assertion lines, or fewer assertions that compare a value, an existing test whose "
+        "assertion lines are no longer in any test file of the run, more skips, or a deleted test file whose "
+        "assertions are nowhere else (the 'weakened' entries of the 'tests_strength' check) is FAIL, also when the "
+        "check is otherwise inconclusive. A person's acceptance after the check is WAIVED, as in v1."
+    ),
+)
+
+DEFAULT_BEHAVIORAL_RULESET_V6: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3 + (TEST_STRENGTH_RULE_V2,)
+
 BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
     1: DEFAULT_BEHAVIORAL_RULESET_V1,
     2: DEFAULT_BEHAVIORAL_RULESET_V2,
     3: DEFAULT_BEHAVIORAL_RULESET_V3,
     4: DEFAULT_BEHAVIORAL_RULESET_V3,
     5: DEFAULT_BEHAVIORAL_RULESET_V5,
+    6: DEFAULT_BEHAVIORAL_RULESET_V6,
 }
 
 DEFAULT_BEHAVIORAL_RULESET: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3
@@ -431,6 +449,12 @@ def contract_ruleset_version(contract: object) -> int:
     """The ruleset a run is evaluated with: the one its contract records, or 2 for older runs."""
     recorded = getattr(contract, "ruleset_version", None)
     return recorded if recorded in SUPPORTED_RULESET_VERSIONS else LEGACY_RULESET_VERSION
+
+
+def weakened_tests_block(contract: object) -> bool:
+    """Whether weakening the tests that already existed blocks the run (ruleset 6 and later); a ruleset 5 run shows
+    them as warnings."""
+    return contract_ruleset_version(contract) >= WEAKENED_TESTS_RULESET_VERSION
 
 
 def evidence_chain_required(contract: object) -> bool:
@@ -1306,7 +1330,10 @@ class BehavioralEvaluator:
                 f"`rapid check --gate {gate.id}`.",
                 (latest_test.id,),
             )
-        verdict, reason = strength_judgement(check.payload["strength"], gate.id)  # type: ignore[arg-type]
+        verdict, reason = strength_judgement(  # type: ignore[arg-type]
+            check.payload["strength"], gate.id,
+            weakening_blocks=self.ruleset_version >= WEAKENED_TESTS_RULESET_VERSION,
+        )
         ids = (latest_test.id, check.id)
         if verdict in ("fail", "unverified"):
             accepted = next(

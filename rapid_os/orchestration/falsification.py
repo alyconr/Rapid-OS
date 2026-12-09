@@ -25,12 +25,12 @@ from rapid_os.domain.test_strength import (
     STRENGTH_CODE,
     STRENGTH_LABEL,
     UNATTRIBUTED,
-    diff_warnings,
     is_test_module,
     judge_criteria,
     mentioned_criteria,
     strength_payload,
     tests_without_assertions,
+    weakening,
 )
 from rapid_os.orchestration.check import parse_failed_test_files
 from rapid_os.orchestration.git import run_git
@@ -78,47 +78,57 @@ def _read(path: Path) -> str:
         return ""
 
 
-def _diff_lines(toplevel: Path, start_head: str, path: str) -> tuple[list[str], list[str], set[int]] | None:
-    """`(removed, added, added_numbers)` of `path` since `start_head`; None when the file is new (all of it added)."""
-    existed = run_git(toplevel, "cat-file", "-e", f"{start_head}:{path}")
-    if existed.returncode != 0:
-        return None
+def _start_text(toplevel: Path, start_head: str, path: str) -> str | None:
+    """The content of `path` on `start_head`; None when the file did not exist there."""
+    shown = run_git(toplevel, "show", f"{start_head}:{path}")
+    return shown.stdout if shown.returncode == 0 and shown.stdout is not None else None
+
+
+def _added_lines(toplevel: Path, start_head: str, path: str) -> set[int]:
+    """The 1-based numbers of the lines of `path` the run added since `start_head`."""
     diff = run_git(toplevel, "diff", "--unified=0", "--no-color", start_head, "--", path)
-    removed, added, numbers = [], [], set()
+    numbers: set[int] = set()
     line_no = 0
     for line in (diff.stdout or "").splitlines():
         hunk = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
         if hunk:
             line_no = int(hunk.group(1))
-            continue
-        if line.startswith(("+++", "---")):
-            continue
-        if line.startswith("+"):
-            added.append(line[1:])
+        elif line.startswith("+") and not line.startswith("+++"):
             numbers.add(line_no)
             line_no += 1
-        elif line.startswith("-"):
-            removed.append(line[1:])
-    return removed, added, numbers
+    return numbers
 
 
-def static_warnings(toplevel: Path, start_head: str, judged: Sequence[str], deleted: Sequence[str]) -> list[str]:
-    """Signs of weak tests in the run's test files (warnings only): fewer assertions, new skips, deleted test files
-    and new test cases with no assertion."""
-    warnings = [f"{path}: archivo de test borrado" for path in deleted]
+def static_signals(
+    toplevel: Path, start_head: str, judged: Sequence[str], deleted: Sequence[str]
+) -> tuple[list[str], list[dict[str, object]]]:
+    """`(warnings, weakened)` of the run's test files. Weakened (they block, RAPID1467): an existing test that lost
+    assertions or is gone, new skips, a deleted test file. Warnings only: new test cases with no assertion (whether
+    they test the change is what the run on the start tree tells)."""
+    warnings: list[str] = []
+    weakened: list[dict[str, object]] = []
+    texts = {path: _read(toplevel / path) for path in judged}
+
+    def elsewhere(path: str) -> str:
+        """The run's other test files, where a renamed or moved test keeps its assertions."""
+        return "\n".join(text for other, text in texts.items() if other != path)
+
+    for path in deleted:
+        old = _start_text(toplevel, start_head, path)
+        if old is not None:
+            weakened.extend(weakening(path, old, None, elsewhere(path)))
     for path in judged:
-        text = _read(toplevel / path)
-        lines = _diff_lines(toplevel, start_head, path)
-        if lines is None:
+        text = texts[path]
+        old = _start_text(toplevel, start_head, path)
+        if old is None:
             empty = tests_without_assertions(text)
         else:
-            removed, added, numbers = lines
-            warnings.extend(diff_warnings(path, removed, added))
-            empty = tests_without_assertions(text, numbers)
+            weakened.extend(weakening(path, old, text, elsewhere(path)))
+            empty = tests_without_assertions(text, _added_lines(toplevel, start_head, path))
         if empty:
             shown = ", ".join(empty[:5]) + (f" y {len(empty) - 5} más" if len(empty) > 5 else "")
             warnings.append(f"{path}: {'test sin aserciones' if len(empty) == 1 else 'tests sin aserciones'}: {shown}")
-    return warnings
+    return warnings, weakened
 
 
 def check_test_strength(
@@ -152,7 +162,7 @@ def check_test_strength(
     judged = [path for path in test_files if is_test_module(path) and (toplevel / path).is_file()]
     deleted = [path for path in test_files if is_test_module(path) and not (toplevel / path).exists()]
     mentions = {path: mentioned_criteria(_read(toplevel / path)) for path in judged}
-    warnings = static_warnings(toplevel, session.start_head, judged, deleted)
+    warnings, weakened = static_signals(toplevel, session.start_head, judged, deleted)
     unknown = sorted({n for named in mentions.values() for n in named if n > criteria_total or n < 1})
     if unknown:
         warnings.append(
@@ -161,7 +171,8 @@ def check_test_strength(
         )
     if not judged:
         return StrengthOutcome(
-            strength_payload(STATUS_CHECKED, criteria=judge_criteria(criteria_total, {}, {}), warnings=warnings),
+            strength_payload(STATUS_CHECKED, criteria=judge_criteria(criteria_total, {}, {}), warnings=warnings,
+                             weakened=weakened),
             test_files=test_files,
         )
 
@@ -171,14 +182,15 @@ def check_test_strength(
             copy_run_tests(toplevel, baseline, test_files)
             output, exit_code, counts, uncounted = _run_tests(test_command, run_cwd, timeout)
     except BaselineUnavailable as exc:
-        return StrengthOutcome(strength_payload(STATUS_INCONCLUSIVE, message=str(exc), warnings=warnings),
-                               test_files=test_files)
+        return StrengthOutcome(strength_payload(STATUS_INCONCLUSIVE, message=str(exc), warnings=warnings,
+                                                weakened=weakened), test_files=test_files)
     log_path = _log(project_rapid_dir, run_id, "strength", output)
     if counts is None:
         return StrengthOutcome(
             strength_payload(
                 STATUS_INCONCLUSIVE,
                 warnings=warnings,
+                weakened=weakened,
                 message=(
                     f"en el árbol de partida ({short}) con los tests del run, el comando de tests salió con código "
                     f"{exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
@@ -206,6 +218,7 @@ def check_test_strength(
         files=[{"path": path, "outcome": outcomes[path]} for path in judged],
         criteria=judge_criteria(criteria_total, outcomes, mentions),
         warnings=warnings,
+        weakened=weakened,
     )
     return StrengthOutcome(payload, log_path, test_files)
 
@@ -246,6 +259,6 @@ __all__ = [
     "StrengthOutcome",
     "check_test_strength",
     "parse_load_errors",
-    "static_warnings",
+    "static_signals",
     "strength_evidence_input",
 ]
