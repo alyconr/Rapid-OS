@@ -35,7 +35,7 @@ git --version
 In your WSL shell, run the Linux installation script:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.6.1/install.sh | bash
 ```
 
 When it finishes, refresh the shell session:

@@ -31,7 +31,7 @@ This document sets operating guidelines to keep the **Rapid OS v3** documentatio
 
 Rapid OS documentation evolves in sync with the product lifecycle:
 
-- **Active version (`v3.6.0`):** `docs/` accurately reflects the current CLI release and deterministic v3 architecture.
+- **Active version (`v3.6.1`):** `docs/` accurately reflects the current CLI release and deterministic v3 architecture.
 - **Development branch (`develop`):** Holds changes pending release; CI builds and validates it, but it is **not published** to GitHub Pages until merged into `main`.
 
 ### New major/minor versions (Docusaurus versioning)
