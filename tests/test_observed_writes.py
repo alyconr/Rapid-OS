@@ -13,6 +13,7 @@ from pathlib import Path
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
 from rapid_os.domain.file_changes import is_tool_artifact
 from rapid_os.orchestration.session import observed_changes, resolve_git_untracked
+from tests.strength_helpers import strength_off_after_init
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_COMMAND = f'"{sys.executable}" -m unittest discover -s tests -t .'
@@ -56,6 +57,7 @@ PROJECT_FILES = (
 )
 
 
+@strength_off_after_init
 def rapid(cwd, *argv, stdin=None, bytecode=True):
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")}
     env.update(PYTHONPATH=str(ROOT), PYTHONIOENCODING="utf-8")

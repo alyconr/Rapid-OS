@@ -424,7 +424,7 @@ class Sprint4DocumentationLabsTests(unittest.TestCase):
             res = run_rapid("eval", "run", "--run", run_id, "--write", "--json")
             self.assertEqual(res.returncode, 0, f"rapid eval run failed: {res.stderr}")
             eval_report = json.loads(res.stdout)
-            self.assertEqual(eval_report["ruleset_version"], 4)
+            self.assertEqual(eval_report["ruleset_version"], 5)
             self.assertEqual(eval_report["verdict"], "unverified")
             statuses = {a["id"]: a["status"] for a in eval_report["assertions"]}
             for gate in ("gate.gate.baseline.evidence", "gate.gate.tests.evidence",

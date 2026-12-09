@@ -13,6 +13,7 @@ from pathlib import Path
 
 from rapid_os.orchestration import tree_fingerprint
 from rapid_os.orchestration.check import parse_test_summary
+from tests.strength_helpers import without_test_strength
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_TEMPLATE = (
@@ -130,6 +131,7 @@ class Project(unittest.TestCase):
         for doc in ("brief", "business", "data-model", "architecture", "deployment"):
             self.ok("setup", "doc", doc, "--skip")
         self.ok("setup", "finish")
+        without_test_strength(self.root)
         subprocess.run(["git", "add", "-A"], cwd=self.root, env=self.env, check=True, capture_output=True)
         subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=self.root, env=self.env, check=True, capture_output=True)
 

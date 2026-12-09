@@ -14,6 +14,7 @@ from pathlib import Path
 
 from rapid_os.domain.project_docs import find_lost_characters
 from rapid_os.domain.specs import find_spec_lost_characters
+from tests.strength_helpers import without_test_strength
 
 ROOT = Path(__file__).resolve().parents[1]
 SHORTCUTS = ROOT / "templates" / "shortcuts"
@@ -62,6 +63,7 @@ class Project(unittest.TestCase):
         git(self.root, "config", "user.name", "T")
         init = rapid(self.root, "init", "--yes", "--skip-docs", "--test-command", TEST_COMMAND)
         self.assertEqual(init.returncode, 0, init.stderr)
+        without_test_strength(self.root)
         (self.root / "app.py").write_text("x = 1\n", encoding="utf-8")
         (self.root / "tests").mkdir()
         (self.root / "tests" / "__init__.py").write_text("", encoding="utf-8")

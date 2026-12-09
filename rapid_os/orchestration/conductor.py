@@ -2,6 +2,7 @@ from dataclasses import replace
 from typing import Iterable, Sequence
 
 from rapid_os.domain.evals import (
+    STRENGTH_RECHECK,
     BehavioralEvaluator,
     EvalAssertionStatus,
     EvaluationReport,
@@ -92,6 +93,11 @@ def hypothetical_gate_assertion(
 
 
 REJECTING_REVIEW_OUTCOMES = frozenset({"changes_requested", "rejected"})
+
+
+def is_strength_assertion(assertion) -> bool:
+    """The test strength assertion of ruleset 5 (`gate.<tests gate>.strength`), not the gate's own."""
+    return assertion.category == "gate" and assertion.id == f"gate.{assertion.subject_id}.strength"
 
 
 def _rejected_human_gate_ids(
@@ -642,15 +648,18 @@ def next_action(
         (a for a in report.assertions if a.status == EvalAssertionStatus.FAIL), None
     )
     if fail_assertion is not None:
+        strength_gate = fail_assertion.subject_id if is_strength_assertion(fail_assertion) else None
         return NextAction(
             schema_version=1,
             run_id=contract.run_id,
             mode=mode,
             kind=ActionKind.BLOCKED,
+            gate_ids=(strength_gate,) if strength_gate else (),
             instructions=fail_assertion.reason
             or playbook.get_instruction(ActionKind.BLOCKED),
             command=None,
-            after=None,
+            # Ruleset 5: hollow tests are rewritten first, then the gate is checked again.
+            after=("rapid", "check", "--gate", strength_gate) if strength_gate and test_command else None,
             awaiting_human=pending_human_ids,
             missing=missing,
             tasks_done=tasks_done,
@@ -731,7 +740,7 @@ def next_action(
     if evaluator.ruleset_version >= 3:
         unverified_ids = {
             a.subject_id for a in report.assertions
-            if a.category == "gate" and a.status == EvalAssertionStatus.UNVERIFIED
+            if a.category == "gate" and a.status == EvalAssertionStatus.UNVERIFIED and not is_strength_assertion(a)
         }
         unsatisfied_machine_gates += [
             g for g in state.gates
@@ -782,6 +791,30 @@ def next_action(
             gate_ids=tuple(g.id for g in unsatisfied_machine_gates),
             instructions=instr,
             command=cmd,
+            after=None,
+            awaiting_human=pending_human_ids,
+            missing=missing,
+            tasks_done=tasks_done,
+            tasks_total=tasks_total,
+            outcome=None,
+        )
+
+    # 3b) Ruleset 5: the strength of the tests was not checked on the latest test run (check the gate again), or the
+    #     check could not tell (blocked: fix what keeps the tests from running there, or a person accepts them).
+    strength = next(
+        (a for a in report.assertions if is_strength_assertion(a) and a.status == EvalAssertionStatus.UNVERIFIED),
+        None,
+    )
+    if strength is not None:
+        recheck = strength.reason.startswith(STRENGTH_RECHECK) and bool(test_command)
+        return NextAction(
+            schema_version=1,
+            run_id=contract.run_id,
+            mode=mode,
+            kind=ActionKind.VERIFY if recheck else ActionKind.BLOCKED,
+            gate_ids=(strength.subject_id,),
+            instructions=strength.reason,
+            command=("rapid", "check", "--gate", strength.subject_id) if recheck else None,
             after=None,
             awaiting_human=pending_human_ids,
             missing=missing,

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from rapid_os.domain.architecture import ArchitectureConfig, check_architecture, default_config
 from rapid_os.orchestration.architecture_baseline import RunBaseline, classify, previous_debt_line, violation_key
+from tests.strength_helpers import without_test_strength
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +52,7 @@ class Project(unittest.TestCase):
         for doc in ("brief", "business", "data-model", "architecture", "deployment"):
             self.ok("setup", "doc", doc, "--skip")
         self.ok("setup", "finish")
+        without_test_strength(self.root)
         self.write("tests/__init__.py", "")
         self.write("tests/test_ok.py", SMOKE)
         self.write("app/modules/citas/public.py", "x = 1\n")

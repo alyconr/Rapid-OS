@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Test strength (ruleset 5).** In a `feature`, `bugfix` or `hardening` run, once the test gate passes, `rapid check` runs the run's new or changed test files on the commit the run started from and records a `tests_strength` evidence. Each test file must fail there (a file that passes too is hollow), and each acceptance criterion (`AC1`, `AC2`... by position) must be named by such a file. Until they do, `rapid next` is blocked with `RAPID1467` and names the files and criteria. The approval summary shows the result criterion by criterion, so the person reads the diff only of what is marked.
+- `rapid check --gate gate.tests --accept-weak-tests "<reason>"` lets the person accept the tests as they are, in their own terminal (`review` evidence, `accepts: test_strength`).
+- Warnings (they never block): removed assertions, new skips and new tests without any assertion in the run's test files.
+- `.rapid-os/config.json` accepts `"test_strength": false` to turn the check off for new runs.
+- See [Test strength](docs/guides/test-strength.md).
+
+### Changed
+- New runs record `ruleset_version: 5`. Runs created before keep their ruleset and are evaluated as before. `rapid eval run --ruleset` accepts `5`.
+- The shortcuts `/rapid-feature`, `/rapid-bugfix`, `/rapid-hardening` and `/rapid-next` ask the agent to name the criterion each test covers and to write tests that fail without the implementation.
+
 ---
 
 ## [3.7.0] - 2026-12-09

@@ -17,6 +17,7 @@ from rapid_os.adapters.run_registry import RunRegistry
 from rapid_os.domain.catalog import load_setup_doc_banks
 from rapid_os.domain.project_docs import has_lost_characters, mark_story_done
 from rapid_os.orchestration.session import observed_changes
+from tests.strength_helpers import strength_off_after_init
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIEF_BANK = load_setup_doc_banks(ROOT / "templates")["brief"]
@@ -29,6 +30,7 @@ SMOKE_TEST = "import unittest\n\nclass Smoke(unittest.TestCase):\n    def test_s
 TEST_COMMAND = f'"{sys.executable}" -m unittest discover -s tests -t .'
 
 
+@strength_off_after_init
 def rapid(cwd, *argv, stdin=None, env_extra=None):
     env = {
         **{k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION")},

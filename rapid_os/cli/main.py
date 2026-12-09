@@ -4109,6 +4109,12 @@ def check_command(args):
             if refusal is not None:
                 print(refusal, file=sys.stderr)
                 sys.exit(1)
+    weak_reason = getattr(args, "accept_weak_tests", None)
+    if weak_reason is not None:
+        refusal = _weak_tests_refusal(weak_reason, contract, gate_ids, expect, getattr(args, "json", False))
+        if refusal:
+            print(refusal, file=sys.stderr)
+            sys.exit(1)
     try:
         res = run_check(
             CURRENT_DIR,
@@ -4133,6 +4139,12 @@ def check_command(args):
     except Exception as exc:
         print(f"Error executing check: {exc}", file=sys.stderr)
         sys.exit(1)
+
+    strength = None
+    if expect != "fail" and res.exit_code == 0 and res.evidence is not None:
+        strength = _test_strength_after_check(
+            res, contract, session, run_id, test_cmd, check_cwd, timeout, weak_reason, getattr(args, "reviewer", None)
+        )
 
     if expect == "fail":
         if getattr(args, "json", False):
@@ -4171,12 +4183,16 @@ def check_command(args):
             "refused_gates": list(res.refused_gates),
             "components": [dict(part) for part in res.components],
         }
+        if strength is not None:
+            payload["strength"] = {k: v for k, v in strength.items() if k != "lines"}
         if res.refused_gates:
             payload["code"] = "RAPID1440"
             payload["message"] = refused_gate_message(res.argv, res.refused_gates, res.evidence)
         print(json.dumps(payload, indent=2))
         if res.exit_code != 0:
             sys.exit(res.exit_code)
+        if strength is not None and strength.get("refusal"):
+            sys.exit(1)
         sys.exit(1 if res.refused_gates and gate_arg else 0)
 
     if res.exit_code != 0:
@@ -4220,7 +4236,116 @@ def check_command(args):
             "Un refactor compara ese conteo con la baseline; usa el comando de test (`rapid check` sin comando).",
             file=sys.stderr,
         )
+    if strength is not None:
+        print("\n".join(strength["lines"]))
+        if strength.get("note"):
+            print(strength["note"])
+        if strength.get("refusal"):
+            print(strength["refusal"], file=sys.stderr)
+            sys.exit(1)
+        if strength.get("accepted"):
+            print("Tests aceptados como están; el veredicto del run será como mucho pass_with_waivers.")
+        elif strength["verdict"] in ("fail", "unverified"):
+            print(f"WARNING {strength['reason']}", file=sys.stderr)
     return 0
+
+
+def _strength_handover(run_id, contract, acceptance):
+    """`(lines, payload)` of the latest test strength check for `rapid next` in await_human_approval (ruleset 5)."""
+    from rapid_os.domain.test_strength import strength_judgement
+    from rapid_os.orchestration.lifecycle import latest_strength, strength_summary_lines
+
+    lines = strength_summary_lines(CURRENT_DIR, PROJECT_RAPID_DIR, run_id, contract, acceptance)
+    if not lines:
+        return [], None
+    check, accepted = latest_strength(EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).list(run_id))
+    if check is None:
+        return lines, {"verdict": "unverified", "evidence_id": None}
+    verdict, reason = strength_judgement(check.payload["strength"])
+    return lines, {"verdict": verdict, "reason": reason, "evidence_id": check.id, "accepted": accepted,
+                   **check.payload["strength"]}
+
+
+def _weak_tests_refusal(reason, contract, gate_ids, expect, as_json) -> str | None:
+    """Why `rapid check --accept-weak-tests` cannot go on (checked before the tests run), or None."""
+    from rapid_os.orchestration.lifecycle import weak_tests_acceptance_refusal
+
+    tests_gates = {g.id for g in contract.gates if g.kind == GateKind.IMPLEMENTATION_TESTS}
+    if contract.test_strength_criteria is None:
+        return "RAPID1467 Este run no comprueba la fuerza de los tests: no hay nada que aceptar."
+    if expect == "fail" or not set(gate_ids) & tests_gates:
+        return (
+            "RAPID1467 --accept-weak-tests solo vale en el check del gate de tests "
+            f"(`rapid check --gate {sorted(tests_gates)[0] if tests_gates else 'gate.tests'} --accept-weak-tests \"MOTIVO\"`)."
+        )
+    if as_json:
+        return "RAPID1467 --accept-weak-tests pregunta en la terminal: no se combina con --json."
+    return weak_tests_acceptance_refusal(reason)
+
+
+def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_cwd, timeout, weak_reason, reviewer):
+    """Ruleset 5: after a passing check of the test gate, run the run's tests on the tree it started from and
+    record the `tests_strength` evidence. None when the run does not judge test strength or the check was not
+    the test gate's. With `weak_reason`, a person may accept tests that do not prove the change."""
+    from rapid_os.domain.evals import contract_ruleset_version
+    from rapid_os.domain.test_strength import TEST_STRENGTH_RULESET_VERSION, strength_judgement, strength_lines
+
+    if contract.test_strength_criteria is None or contract_ruleset_version(contract) < TEST_STRENGTH_RULESET_VERSION:
+        return None
+    tests_gates = {g.id for g in contract.gates if g.kind == GateKind.IMPLEMENTATION_TESTS}
+    gate = next((g for g in res.evidence.gate_ids if g in tests_gates), None)
+    if gate is None or res.kind != "test_result" or not test_cmd:
+        return None
+    from rapid_os.adapters.spec_registry import SpecRegistry
+    from rapid_os.orchestration.falsification import check_test_strength, strength_evidence_input
+    from rapid_os.orchestration.lifecycle import accept_weak_tests
+    from rapid_os.orchestration.reproduction import baseline_failed_count
+
+    evidence_reg = EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR)
+    registry = RunRegistry(CURRENT_DIR, PROJECT_RAPID_DIR)
+    print("Comprobando que los tests del run fallan sin la implementación...", file=sys.stderr)
+    outcome = check_test_strength(
+        PROJECT_RAPID_DIR, run_id, session, test_cmd, contract.test_strength_criteria,
+        cwd=Path(check_cwd) if check_cwd is not None else CURRENT_DIR, timeout=timeout,
+        baseline_failed=baseline_failed_count(evidence_reg.list(run_id)),
+    )
+    evidence = evidence_reg.add(
+        run_id,
+        strength_evidence_input(
+            run_id, registry.get_state(run_id).revision, outcome, CURRENT_DIR, res.evidence.payload.get("tree")
+        ),
+        base_dir=CURRENT_DIR,
+    )
+    verdict, reason = strength_judgement(outcome.payload, gate)
+    try:
+        criteria = SpecRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_revision(
+            contract.spec_id, contract.spec_revision
+        ).acceptance_criteria
+    except Exception:  # the texts only label the lines
+        criteria = ()
+    lines = strength_lines(outcome.payload, list(criteria or ()), evidence.id)
+    result = {
+        "evidence_id": evidence.id,
+        "gate": gate,
+        "verdict": verdict,
+        "reason": reason,
+        "status": outcome.payload["status"],
+        "files": outcome.payload["files"],
+        "criteria": outcome.payload["criteria"],
+        "warnings": outcome.payload["warnings"],
+        "lines": lines,
+    }
+    if weak_reason is not None:
+        if verdict in ("fail", "unverified"):
+            refusal = accept_weak_tests(
+                CURRENT_DIR, PROJECT_RAPID_DIR, run_id, evidence_reg, "\n".join(lines), weak_reason, reviewer=reviewer
+            )
+            result["accepted"] = refusal is None
+            if refusal:
+                result["refusal"] = refusal
+        else:
+            result["note"] = "Los tests ya demuestran el cambio: no hace falta aceptarlos."
+    return result
 
 
 def task_command(args):
@@ -5560,6 +5685,8 @@ def next_command(args):
     commands: list[dict[str, object]] = []
     bugfix: dict[str, object] | None = None
     deploy: dict[str, object] | None = None
+    strength_lines: list[str] = []
+    strength_payload: dict[str, object] | None = None
     if action.kind.value == "await_human_approval" and action.run_id:
         try:
             contract = RunRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_contract(action.run_id)
@@ -5567,6 +5694,7 @@ def next_command(args):
             acceptance = list(revision.acceptance_criteria)
             if action.mode == "hardening":
                 findings = revision.findings
+            strength_lines, strength_payload = _strength_handover(action.run_id, contract, acceptance)
         except Exception:
             findings, acceptance, revision = (), None, None
         commands = approval_commands(action.gate_ids or action.awaiting_human)
@@ -5583,6 +5711,8 @@ def next_command(args):
         if action.kind.value == "await_human_approval":
             payload["action"]["acceptance"] = acceptance
             payload["action"]["commands"] = commands
+            if strength_payload is not None:
+                payload["action"]["test_strength"] = strength_payload
         if bugfix is not None:
             payload["action"]["bugfix"] = bugfix
         if deploy is not None:
@@ -5597,6 +5727,8 @@ def next_command(args):
             print("Criterios de aceptación (acceptance.md de la revisión del run):")
             for criterion in acceptance or ["(la spec no tiene criterios de aceptación)"]:
                 print(f"  - {criterion}")
+        for line in strength_lines:
+            print(line)
         for item in commands:
             label = "Aprobar" if item["id"] == "approve" else "Rechazar"
             print(f"{label}: {item['display']}")
@@ -6431,6 +6563,7 @@ def status_command(args):
     reports = eval_reg.list_reports(sess.active_run_id)
     last_verdict = reports[-1].verdict.value if reports else None
     progress = run_progress(CURRENT_DIR, PROJECT_RAPID_DIR, run_reg, sess.active_run_id)
+    strength = _status_strength(sess.active_run_id, contract)
 
     if getattr(args, "json", False):
         payload = {
@@ -6454,6 +6587,8 @@ def status_command(args):
             payload["run"]["isolation_waived"] = contract.isolation_waived
         if progress.get("evidence_error"):
             payload["run"]["evidence_error"] = progress["evidence_error"]
+        if strength is not None:
+            payload["run"]["test_strength"] = strength
         if actions:
             payload["person_actions"] = actions
         print(json.dumps(payload, indent=2))
@@ -6467,11 +6602,34 @@ def status_command(args):
         print(f"Baseline:      {NO_BASELINE_LINE}")
     if contract.isolation_waived is not None:
         print(f"Aislamiento:   {NO_ISOLATION_LINE}")
+    if strength is not None:
+        print(f"Test strength: {_status_strength_line(strength)}")
     if last_verdict:
         print(f"Last Verdict:  {last_verdict.upper()}")
     for line in person_action_lines(actions):
         print(line)
     return 0
+
+
+def _status_strength(run_id, contract):
+    """The latest test strength check of the run for `rapid status` (ruleset 5), or None when it does not apply."""
+    if getattr(contract, "test_strength_criteria", None) is None:
+        return None
+    try:
+        _lines, payload = _strength_handover(run_id, contract, ())
+    except Exception:
+        return None
+    return payload
+
+
+def _status_strength_line(strength):
+    if strength.get("evidence_id") is None:
+        return "sin comprobar todavía (rapid check --gate gate.tests)"
+    if strength.get("accepted"):
+        return f"aceptados como están por {strength['accepted'].get('reviewer') or 'la persona'} ({strength['evidence_id']})"
+    if strength.get("verdict") == "pass":
+        return f"los tests demuestran el cambio ({strength['evidence_id']})"
+    return f"{strength.get('verdict', 'unverified').upper()} ({strength['evidence_id']}): {strength.get('reason', '')}"
 
 
 def abort_command(args):
@@ -7529,7 +7687,7 @@ def create_parser():
         description="Evaluate a run's lifecycle, tasks, gates, and observable capabilities. Read-only unless --write is passed.",
     )
     eval_run.add_argument("--run", dest="run", required=True, help="Target run identifier.")
-    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3, 4], default=None, help="Behavioral ruleset version to evaluate (1 to 4; defaults to the one the run was created with).")
+    eval_run.add_argument("--ruleset", type=int, choices=[1, 2, 3, 4, 5], default=None, help="Behavioral ruleset version to evaluate (1 to 5; defaults to the one the run was created with).")
     eval_run.add_argument("--require", action="append", help="Extra additive canonical capability ID to evaluate (repeatable).")
     eval_run.add_argument("--write", action="store_true", help="Persist append-only EvaluationReport under .rapid-os/evals/<run-id>/reports/.")
     eval_run.add_argument(
@@ -7677,7 +7835,12 @@ def create_parser():
         metavar="MOTIVO",
         help="Accept, answering s in your own terminal, that this check of gate.tests or gate.baseline runs another command than test_command (RAPID1440); the reason, the argv and the digest of each file argument are recorded. An agent cannot do it.",
     )
-    check_p.add_argument("--reviewer", help="Name recorded with --accept-test-command (default: git config user.name).")
+    check_p.add_argument(
+        "--accept-weak-tests",
+        metavar="MOTIVO",
+        help="Accept, answering s in your own terminal, the run's tests as they are when the test strength check of gate.tests says they do not prove the change or could not tell (RAPID1467); the run ends at best PASS_WITH_WAIVERS. An agent cannot do it.",
+    )
+    check_p.add_argument("--reviewer", help="Name recorded with --accept-test-command or --accept-weak-tests (default: git config user.name).")
     check_p.add_argument("argv", nargs=argparse.REMAINDER, help="Command to execute after --. Without it, the project's test_command runs.")
 
     # rapid task

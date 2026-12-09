@@ -643,6 +643,13 @@ class RunRegistry:
             "state.json": state_file.relative_to(self.root).as_posix(),
         }
 
+    def _test_strength_enabled(self) -> bool:
+        """`test_strength` of `.rapid-os/config.json` (default on): only `false` turns the check off for new runs.
+        The contract records the decision, so changing the config later does not change a run."""
+        from rapid_os.core.config import load_project_config
+
+        return load_project_config(self.rapid_dir / "config.json").get("test_strength", True) is not False
+
     def _next_run_id_for_spec(self, spec_id: str, spec_revision: int) -> str:
         ordinal = 1
         while True:
@@ -858,6 +865,7 @@ class RunRegistry:
             baseline_waived=baseline_waived,
             isolation_waived=isolation_waived,
             ruleset_version=BEHAVIORAL_RULESET_VERSION,
+            test_strength=self._test_strength_enabled(),
         )
         initial_state = build_initial_run_state(contract)
         record = RunRecord(

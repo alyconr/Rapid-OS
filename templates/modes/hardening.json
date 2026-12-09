@@ -14,7 +14,7 @@
     "technical_constraints": ["Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"],
     "affected_paths": ["src/"],
     "acceptance_criteria": ["Las entradas inválidas se rechazan", "Las entradas válidas siguen funcionando"],
-    "testing_strategy": ["Tests de entradas maliciosas y de límites", "Suite completa en el workspace aislado"],
+    "testing_strategy": ["Tests de entradas maliciosas y de límites que fallen sin el endurecimiento y nombren el criterio que cubren (AC1, AC2...)", "Suite completa en el workspace aislado"],
     "implementation_tasks": [
       "T001: Escribir tests de entradas inválidas y de límites",
       "T002: Implementar la validación defensiva",

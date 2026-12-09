@@ -328,7 +328,7 @@ rapid evidence verify [--run <run-id>] [--json]
 
 ## Behavioral Evals (`rapid eval`)
 
-Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `EvaluationReport`, `schema_version = 1`, `EvaluationVerdict`: `pass`, `pass_with_waivers`, `fail`, `unverified`) over an `ExecutionContract`, `RunState`, `RunEvidence[]`, `BehavioralRuleset` (versions 1 to 4), and `extra_capability_ids`, and inspect append-only evaluation reports under `.rapid-os/evals/<run-id>/reports/`. A run is evaluated with the ruleset its contract records (`ruleset_version: 4` for every new run, with the rules of 3 and the chain of evidence; `3` for runs of 3.2 to 3.4; a contract without it is from an earlier release and keeps ruleset 2), and a stored report is always replayed with the ruleset it declares.
+Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `EvaluationReport`, `schema_version = 1`, `EvaluationVerdict`: `pass`, `pass_with_waivers`, `fail`, `unverified`) over an `ExecutionContract`, `RunState`, `RunEvidence[]`, `BehavioralRuleset` (versions 1 to 5), and `extra_capability_ids`, and inspect append-only evaluation reports under `.rapid-os/evals/<run-id>/reports/`. A run is evaluated with the ruleset its contract records (`ruleset_version: 5` for every new run, with the rules of 3, the chain of evidence and the test strength rule; `4` for runs of 3.5 to 3.7; `3` for runs of 3.2 to 3.4; a contract without it is from an earlier release and keeps ruleset 2), and a stored report is always replayed with the ruleset it declares.
 
 - **Read-only by default**: `list`, `show`, and `run` (unless `--write` is passed)
 - **State-writing**: `run --write`
@@ -336,13 +336,13 @@ Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `Ev
 > **Product Truth**: `GateDisposition.ACKNOWLEDGED` is a declaration, not proof (`UNVERIFIED` without qualifying evidence). `EvaluationVerdict.PASS` means the configured Phase 6 evidence rules are satisfied by the exact recorded evidence set; it does not mathematically prove the software has zero bugs or that requirements are complete. Every persisted `EvaluationReport` undergoes mandatory semantic replay via `BehavioralEvaluator` when loaded or validated (`RAPID1223` on any discrepancy).
 
 ```bash
-rapid eval run --run <run-id> [--ruleset {1,2,3,4}] [--require <capability-id>] [--write] [--require-pass] [--json]
+rapid eval run --run <run-id> [--ruleset {1,2,3,4,5}] [--require <capability-id>] [--write] [--require-pass] [--json]
 rapid eval list --run <run-id> [--json]
 rapid eval show [--run <run-id>] [--revision <n>] [--json]
 ```
 
 Options for `run`:
-- `--ruleset {1,2,3,4}`: Behavioral ruleset version to evaluate against (defaults to the run's: `4` for runs created by this release, `3` for runs of 3.2 to 3.4, `2` for earlier ones).
+- `--ruleset {1,2,3,4,5}`: Behavioral ruleset version to evaluate against (defaults to the run's: `5` for runs created by this release, `4` for runs of 3.5 to 3.7, `3` for runs of 3.2 to 3.4, `2` for earlier ones).
 - `--require <capability-id>`: Extra additive canonical capability ID to evaluate (repeatable).
 - `--write`: Persist append-only EvaluationReport snapshot.
 - `--require-pass`: Exit non-zero unless verdict is `pass` or `pass_with_waivers`.
@@ -357,6 +357,7 @@ Execute direct argv commands without shell, capture combined output into `.rapid
 ```bash
 rapid check [--task <task-id>] [--gate <gate-id>] [--kind {test,command}] [--expect {pass,fail}] [--json] [-- <argv...>]
 rapid check --gate {gate.tests,gate.baseline} --accept-test-command <reason> [--reviewer <name>] -- <argv...>
+rapid check --gate gate.tests --accept-weak-tests <reason> [--reviewer <name>]
 ```
 
 **How a test gate is verified.** Rapid OS runs the test command itself. Without `-- <argv...>`, `rapid check` runs the `test_command` of `.rapid-os/config.json` (the argv saved by `rapid setup set test-command`, without a shell), so `rapid check --gate gate.tests` needs nothing quoted in the agent's shell, PowerShell included. `rapid next` proposes exactly that in `verify` and `run_baseline` (`rapid check --gate gate.tests`, `rapid check --gate gate.baseline`, `rapid check --task T00N`, `rapid check --expect fail --task T001`), and the shortcuts tell the agent to run the tests with `rapid check` without a command. Without a `test_command`, `rapid check` without argv fails with `RAPID1301`.
@@ -364,6 +365,8 @@ rapid check --gate {gate.tests,gate.baseline} --accept-test-command <reason> [--
 Only the configured command satisfies `gate.tests` or `gate.baseline`. A check bound to one of them (with `--gate`, or by the default binding once every task is done) whose argv is not exactly `test_command` is recorded as a normal check, without that gate, and `rapid check` says so with `RAPID1440` and the command to run (`rapid check --gate gate.tests`). It exits 1 when the gate was asked for with `--gate` and 0 with the default binding. A printed summary (`python -c "print('31 passed')"`) or a script outside the project no longer satisfies the gate. Checks bound only to a task may still use another command (a focused run); they never satisfy a test gate.
 
 Accepting another command is the person's decision. `--accept-test-command <reason>` works like `rapid finish --accept-test-command`: it needs an interactive terminal outside any agent (`RAPID1310`), shows the configured command, the command that would run and the files it receives as arguments, and asks `¿Aceptas el comando de tests? [s/N]` before running anything. With `s`, the evidence is bound to the gate and keeps `accepted` (`reviewer`, from `--reviewer` or `git config user.name`, the reason, and `via: rapid:check`), `argv` (each argument that is a file is written as a path relative to the project, or `<externo>/<name>` outside it) and `argv_files` (the SHA-256 of each of those files when the check started). The output still has to carry a test summary Rapid OS can count (`RAPID1432` otherwise). In a refactor, a test check with another command than the baseline still needs `rapid finish --accept-test-command` (`RAPID1435`).
+
+**Test strength (ruleset 5).** In a `feature`, `bugfix` or `hardening` run, when the check of the test gate passes, Rapid OS also runs the run's new or changed test files on the commit the run started from (a temporary git worktree, always removed) and records a `tests_strength` evidence (`command_result`, the log as artifact): each test file fails there or is hollow, and each acceptance criterion (`AC1`, `AC2`... by position) is covered by a test file that names it and fails there. `rapid check` prints the result and still exits 0; when the tests do not prove the change, it prints `RAPID1467` as a warning and `rapid next` is blocked until they do. `--accept-weak-tests <reason>` lets the person accept them as they are: an interactive terminal outside any agent (`RAPID1310`), a reason of at least 10 characters, the block shown and `¿Aceptas los tests como están? [s/N]`; with `s`, a `review` evidence (`via: rapid:check`, `accepts: test_strength`). `rapid status` shows the latest result (`run.test_strength` with `--json`). See [Test strength](guides/test-strength.md).
 
 Options:
 - `--task <task-id>`: Bind recorded evidence to a task (e.g. `T001`).

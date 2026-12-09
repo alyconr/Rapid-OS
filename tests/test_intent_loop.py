@@ -14,6 +14,8 @@ import sys
 import tempfile
 import unittest
 
+from tests.strength_helpers import without_test_strength
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -40,9 +42,7 @@ class IntentLoopAcceptanceTests(unittest.TestCase):
             "import math_ops\n\n"
             "class TestMathOps(unittest.TestCase):\n"
             "    def test_add(self):\n"
-            "        self.assertEqual(math_ops.add(2, 3), 5)\n\n"
-            "if __name__ == '__main__':\n"
-            "    unittest.main()\n",
+            "        self.assertEqual(math_ops.add(2, 3), 5)\n",
             encoding="utf-8",
         )
 
@@ -167,12 +167,12 @@ class IntentLoopAcceptanceTests(unittest.TestCase):
                     with open(self.tmp_path / "math_ops.py", "a", encoding="utf-8") as f:
                         f.write("\ndef subtract(a: int, b: int) -> int:\n    return a - b\n")
                     with open(self.tmp_path / "tests" / "test_math_ops.py", "a", encoding="utf-8") as f:
-                        f.write("\n    def test_subtract(self):\n        self.assertEqual(math_ops.subtract(5, 2), 3)\n")
+                        f.write("\n    def test_subtract_ac1(self):\n        self.assertEqual(math_ops.subtract(5, 2), 3)\n")
                 elif task_id == "T002":
                     with open(self.tmp_path / "math_ops.py", "a", encoding="utf-8") as f:
                         f.write("\ndef multiply(a: int, b: int) -> int:\n    return a * b\n")
                     with open(self.tmp_path / "tests" / "test_math_ops.py", "a", encoding="utf-8") as f:
-                        f.write("\n    def test_multiply(self):\n        self.assertEqual(math_ops.multiply(3, 4), 12)\n")
+                        f.write("\n    def test_multiply_ac2(self):\n        self.assertEqual(math_ops.multiply(3, 4), 12)\n")
 
                 after_cmd = action.get("after")
                 if after_cmd:
@@ -533,6 +533,9 @@ class LabScenarioBase(unittest.TestCase):
 
     LAB = ""
     ARCHETYPE: str | None = None
+    # The labs' solutions are fixtures, not tests written for each scenario's spec: the strength of the tests
+    # (RAPID1467) is covered by tests/test_test_strength.py.
+    TEST_STRENGTH = False
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -553,6 +556,8 @@ class LabScenarioBase(unittest.TestCase):
             init_args += ["--archetype", self.ARCHETYPE]
         res = self._rapid(*init_args)
         self.assertEqual(res.returncode, 0, res.stderr)
+        if not self.TEST_STRENGTH:
+            without_test_strength(self.project)
         if self.ARCHETYPE == "corporate":
             self._set_up_signing()
 

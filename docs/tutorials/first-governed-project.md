@@ -236,6 +236,7 @@ class TestTaskTracker(unittest.TestCase):
         self.tracker = TaskTracker()
 
     def test_add_and_list_tasks_default_priority(self):
+        # AC1: medium by default
         task = self.tracker.add_task("Initial task")
         self.assertEqual(task["id"], 1)
         self.assertEqual(task["title"], "Initial task")
@@ -244,6 +245,7 @@ class TestTaskTracker(unittest.TestCase):
         self.assertEqual(len(self.tracker.list_tasks()), 1)
 
     def test_add_task_with_custom_priority(self):
+        # AC1 and AC3: low and high, and list_tasks(priority)
         t1 = self.tracker.add_task("Urgent bug", priority="high")
         t2 = self.tracker.add_task("Clean backlog", priority="low")
         self.assertEqual(t1["priority"], "high")
@@ -253,6 +255,7 @@ class TestTaskTracker(unittest.TestCase):
         self.assertEqual(high_tasks[0]["title"], "Urgent bug")
 
     def test_reject_invalid_priority(self):
+        # AC2
         with self.assertRaises(ValueError):
             self.tracker.add_task("Invalid", priority="critical")
 
@@ -263,6 +266,8 @@ class TestTaskTracker(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 ```
+
+Each new test names the acceptance criterion it covers (`AC1`, `AC2`, `AC3`: the criteria of the spec, by position). When `gate.tests` passes, `rapid check` also runs this test file on the commit the run started from, without your change: there it must fail, or it proves nothing about the change. That is how Rapid OS tells you the tests are worth something without you reading them line by line (see [Test strength](../guides/test-strength.md)).
 
 ### Step 3: Close the task with its tests
 
@@ -292,7 +297,7 @@ It answers `verify -> rapid check --gate gate.tests`. Run the command it gives:
 rapid check --gate gate.tests
 ```
 
-Without a command, `rapid check` runs the project's `test_command` (`python -m unittest discover`) itself: you do not type or quote it. It runs it without a shell, keeps its output as a log under `.rapid-os/scratch/checks/`, reads the test summary (`Ran 4 tests ... OK`), and records `test_result` evidence produced by `rapid:check` with the counts, `counted: true`, and the fingerprint (`tree`) of the working tree it verified.
+Without a command, `rapid check` runs the project's `test_command` (`python -m unittest discover`) itself: you do not type or quote it. It runs it without a shell, keeps its output as a log under `.rapid-os/scratch/checks/`, reads the test summary (`Ran 4 tests ... OK`), and records `test_result` evidence produced by `rapid:check` with the counts, `counted: true`, and the fingerprint (`tree`) of the working tree it verified. Then it checks the strength of the tests: `tests/test_app.py` fails on the starting commit, and every criterion is named by it, so it prints `[ok]` for `AC1`, `AC2` and `AC3`.
 
 Then the architecture gate. `rapid next` proposes it with `--new-only` (only violations the run adds fail); this project has no module yet, so the plain checker passes too:
 

@@ -134,6 +134,7 @@ const sidebars: SidebarsConfig = {
         'guides/setup-json-migration',
         'guides/undo-approval',
         'guides/signed-approvals',
+        'guides/test-strength',
         'guides/prototype',
       ],
     },

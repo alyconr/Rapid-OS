@@ -145,6 +145,8 @@ Todo run creado con Rapid OS 3.2 registra `ruleset_version: 3` en su contrato y 
 
 Cada run creado por Rapid OS 3.5 registra `ruleset_version: 4`. Sus reglas de comportamiento son las del ruleset 3, así que lo que esta documentación dice del ruleset 3 vale también para el 4. Añade la cadena de evidencia: cada registro lleva el `content_digest` del anterior, y un registro que no encadena detiene el run (`RAPID1452`, ver [Evidencia](evidence-engine.md)). Los runs creados antes conservan su ruleset y no tienen cadena.
 
+Cada run creado por Rapid OS 3.8 registra `ruleset_version: 5`: las reglas del ruleset 4 más `rule.gate.test_strength.v1`. Un run de `feature`, `bugfix` o `hardening` con un gate de tests obligatorio registra además `test_strength_criteria` en su contrato (el número de criterios de aceptación), salvo que `.rapid-os/config.json` tenga `"test_strength": false`. Su informe tiene entonces una aserción `gate.<gate de tests>.strength`: `pass` cuando cada archivo de test nuevo o cambiado falla sobre el commit en el que empezó el run y cada criterio lo nombra un archivo así, `fail` si no (`RAPID1467`), `unverified` cuando la comprobación no pudo saberlo o no se hizo sobre el último check de tests, `not_applicable` para un run sin commit de partida, y `waived` cuando la persona aceptó los tests (`rapid check --accept-weak-tests`) o se dispensó el gate de tests. Ver [Fuerza de los tests](../guides/test-strength.md).
+
 > [!IMPORTANT]
 > Los reportes guardados con `--write` registran su `ruleset_version`. Al ejecutar `rapid eval show` o `rapid validate`, el replay semántico utiliza exactamente la versión declarada en el reporte para garantizar reproducibilidad histórica inmutable.
 

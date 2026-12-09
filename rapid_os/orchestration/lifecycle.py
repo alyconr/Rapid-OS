@@ -1462,6 +1462,79 @@ def accept_reproduction(
     return None
 
 
+ACCEPT_WEAK_TESTS_WHAT = "Accepting tests that do not prove the change (rapid check --accept-weak-tests)"
+
+
+def weak_tests_acceptance_refusal(reason, environ=None, ancestry=None, is_tty=None) -> str | None:
+    """Why `--accept-weak-tests` cannot be used here (an agent, no TTY, no real reason), or None. Checked before the
+    tests run, so a refusal costs nothing."""
+    import os
+
+    refusal = human_terminal_refusal(
+        dict(os.environ) if environ is None else environ, ancestry, is_tty,
+        ACCEPT_WEAK_TESTS_WHAT, "La aceptación debe hacerla una persona en su propia terminal.",
+    )
+    if refusal:
+        return refusal
+    if not is_real_reason(reason):
+        return (
+            f"RAPID1467 --accept-weak-tests necesita un motivo que explique la decisión: al menos {MIN_REASON_LENGTH} "
+            f"caracteres que no sean solo sí/no (recibido: «{str(reason or '').strip()}»). Nada cambió."
+        )
+    return None
+
+
+def accept_weak_tests(
+    project_root, project_rapid_dir, run_id, evidence_reg, strength_lines_text, reason, *,
+    reviewer=None, input_func=None,
+) -> str | None:
+    """A person accepts, in their terminal, the tests of the run as they are although the strength check says they
+    do not prove the change (or could not tell). Recorded as `review` evidence (`via: rapid:check`, `accepts:
+    test_strength`) after the strength check it answers; a later check needs a new decision. Returns an error
+    message, or None when accepted. The terminal checks are `weak_tests_acceptance_refusal`, done before."""
+    ask = input_func if input_func is not None else input
+    name = (reviewer or "").strip() or _git_user_name(project_root)
+    try:
+        if not name:
+            name = ask("Reviewer name (git config user.name is not set): ").strip()
+        if not name:
+            return "RAPID1331 A reviewer name is required: pass --reviewer or set 'git config user.name'."
+        typed = ask(
+            f"Run: {run_id}\n{strength_lines_text}\n"
+            f"Se registrará que {name} acepta estos tests como están con el motivo «{reason.strip()}»; el veredicto "
+            "del run será como mucho pass_with_waivers.\n"
+            "¿Aceptas los tests como están? [s/N] "
+        )
+    except EOFError:
+        return f"RAPID1310 {ACCEPT_WEAK_TESTS_WHAT} requires interactive terminal confirmation (TTY). Stdin was closed before the answer (EOF)."
+    if not is_yes(typed):
+        return "Sin cambios: los tests no se aceptaron."
+    current_state = RunRegistry(project_root, project_rapid_dir).get_state(run_id)
+    evidence_reg.add(
+        run_id,
+        {
+            "kind": EvidenceKind.REVIEW.value,
+            "producer": "user",
+            "summary": f"{name} accepted the run's tests as they are (test strength)",
+            "state_revision": current_state.revision,
+            "task_ids": [],
+            "gate_ids": [],
+            "capability_ids": [],
+            "payload": {
+                "review_type": "manual",
+                "outcome": "approved",
+                "reviewer": name,
+                "reason": reason.strip(),
+                "via": "rapid:check",
+                "accepts": "test_strength",
+            },
+            "artifacts": [],
+        },
+        base_dir=project_root,
+    )
+    return None
+
+
 def _git_user_name(project_root: Path) -> str | None:
     try:
         proc = run_git(project_root, "config", "user.name")
@@ -1512,6 +1585,48 @@ def _pending_human_gate_ids(project_rapid_dir: Path, project_root: Path) -> list
     ]
 
 
+def latest_strength(evidence) -> tuple[object | None, dict[str, str] | None]:
+    """The latest `tests_strength` check of the run and the person's acceptance after it (`--accept-weak-tests`)."""
+    from rapid_os.domain.test_strength import STRENGTH_ACCEPTED, STRENGTH_LABEL
+
+    check = None
+    accepted = None
+    for ev in evidence:
+        payload = ev.payload or {}
+        if (
+            ev.kind == EvidenceKind.COMMAND_RESULT
+            and ev.producer == "rapid:check"
+            and payload.get("label") == STRENGTH_LABEL
+            and isinstance(payload.get("strength"), dict)
+        ):
+            check, accepted = ev, None
+        elif (
+            check is not None
+            and ev.kind == EvidenceKind.REVIEW
+            and ev.producer == "user"
+            and payload.get("via") == "rapid:check"
+            and payload.get("accepts") == STRENGTH_ACCEPTED
+        ):
+            accepted = {"reviewer": str(payload.get("reviewer", "")), "reason": str(payload.get("reason", ""))}
+    return check, accepted
+
+
+def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, criteria) -> list[str]:
+    """The "Fuerza de los tests" block of the approval summary and `rapid next` (ruleset 5); [] when it does not
+    apply. Never raises."""
+    from rapid_os.domain.test_strength import strength_lines
+
+    if getattr(contract, "test_strength_criteria", None) is None:
+        return []
+    try:
+        check, accepted = latest_strength(EvidenceRegistry(project_root, project_rapid_dir).list(run_id))
+    except Exception:
+        return []
+    if check is None:
+        return ["Fuerza de los tests: sin comprobar todavía (la comprueba `rapid check --gate gate.tests`)"]
+    return strength_lines(check.payload["strength"], list(criteria or ()), check.id, accepted)
+
+
 def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, gate_id: str) -> str:
     """What the person approves: run, gate, acceptance criteria, tasks and the gate.tests / gate.architecture results.
 
@@ -1540,6 +1655,7 @@ def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, g
                     lines.append(f"{gate['id']} PASS ({ids}), se registra en finish")
                 else:
                     lines.append(f"{gate['id']} [{gate_label(gate)}]{evidence_note(gate)}")
+        lines.extend(strength_summary_lines(project_root, project_rapid_dir, run_id, contract, revision.acceptance_criteria))
     except Exception as exc:  # the summary informs; it never blocks the decision
         lines.append(f"(no se pudo armar el resumen completo: {exc})")
     return "\n".join(lines)
