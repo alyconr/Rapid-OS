@@ -4,6 +4,8 @@ import shlex
 import subprocess
 import sys
 
+from rapid_os.core.i18n import tr
+
 INPUT_ENCODING_CODE = "RAPID1424"
 MOJIBAKE_CODE = "RAPID1425"
 
@@ -24,8 +26,10 @@ def decode_utf8_input(raw: bytes, source: str) -> str:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise InputEncodingError(
-            f"{INPUT_ENCODING_CODE} El texto de {source} no es UTF-8 válido (byte 0x{raw[exc.start]:02x} en la posición "
-            f"{exc.start}). Guarda el contenido como UTF-8 y vuelve a enviarlo; Rapid OS no guarda texto alterado."
+            tr((
+                "{INPUT_ENCODING_CODE} The text from {source} is not valid UTF-8 (byte 0x{value:02x} at position "
+                "{start}). Save the content as UTF-8 and send it again; Rapid OS does not store altered text."
+            )).format(INPUT_ENCODING_CODE=INPUT_ENCODING_CODE, source=source, value=raw[exc.start], start=exc.start)
         ) from exc
 
 

@@ -57,6 +57,7 @@ packages = [
     "rapid_os.cli",
     "rapid_os.core",
     "rapid_os.domain",
+    "rapid_os.i18n",
     "rapid_os.orchestration",
     "rapid_os.templates",
     "rapid_os.templates.architecture",

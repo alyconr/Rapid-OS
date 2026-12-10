@@ -358,7 +358,7 @@ class StrengthOfAFeatureTests(Project):
         self.assertIn("[ok] AC1 el saludo incluye el nombre: falla sin la implementación (tests/test_greet.py)", text)
         status = json.loads(self.ok("status", "--json").stdout)["run"]["test_strength"]
         self.assertEqual((status["verdict"], status["evidence_id"]), ("pass", record["id"]))
-        self.assertIn("Test strength: los tests demuestran el cambio", self.ok("status").stdout)
+        self.assertIn("Test strength: the tests show the change", self.ok("status").stdout)
         approved = self.as_person("approve", action["gate_ids"][0])
         self.assertEqual(approved.returncode, 0, approved.stdout + approved.stderr)
         done = self.rapid("finish", "--json")
@@ -406,7 +406,7 @@ class StrengthOfAFeatureTests(Project):
         accepted = self.as_person("check", "--gate", "gate.tests", "--accept-weak-tests",
                                   "el saludo se revisó a mano con producto")
         self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
-        self.assertIn("Tests aceptados como están", accepted.stdout)
+        self.assertIn("Tests accepted as they are", accepted.stdout)
         review = [e for e in self.evidence() if e["payload"].get("accepts") == "test_strength"]
         self.assertEqual(len(review), 1)
         self.assertEqual(review[0]["payload"]["via"], "rapid:check")

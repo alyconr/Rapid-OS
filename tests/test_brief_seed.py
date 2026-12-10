@@ -197,7 +197,7 @@ class FinishStoryHintTests(unittest.TestCase):
         self.run_to_the_end(["story:H002"])
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("H002 marcada como hecha en docs/PRODUCT_BRIEF.md", finished.stdout)
+        self.assertIn("H002 checked as done in docs/PRODUCT_BRIEF.md", finished.stdout)
         text = (self.root / "docs" / "PRODUCT_BRIEF.md").read_text(encoding="utf-8")
         self.assertIn("- [x] H002: Listar talleres", text)
         self.assertIn("- [ ] H003: Inscribirse", text)
@@ -208,7 +208,7 @@ class FinishStoryHintTests(unittest.TestCase):
         self.run_to_the_end(["story:H002"])
         finished = rapid(self.root, "finish", "--no-tick")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("Marca H002 como hecha en docs/PRODUCT_BRIEF.md", finished.stdout)
+        self.assertIn("Check H002 as done in docs/PRODUCT_BRIEF.md", finished.stdout)
         self.assertEqual((self.root / "docs" / "PRODUCT_BRIEF.md").read_text(encoding="utf-8"), before)
 
     def test_json_keeps_stdout_as_the_report_and_the_hint_goes_to_stderr(self):
@@ -222,7 +222,7 @@ class FinishStoryHintTests(unittest.TestCase):
         self.run_to_the_end(["story:H002"])
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("Rapid OS no hace commit: revisa los cambios y haz commit tú", finished.stdout)
+        self.assertIn("Rapid OS does not commit: review the changes and commit them yourself", finished.stdout)
         # The session still points at the closed run, yet `next` moves on to the open story (H003).
         action = json.loads(rapid(self.root, "next", "--json").stdout)
         self.assertEqual(action["action"]["kind"], "author_spec")
@@ -238,7 +238,7 @@ class FinishStoryHintTests(unittest.TestCase):
         self.run_to_the_end(["backend"])
         as_json = rapid(self.root, "finish", "--json")
         self.assertEqual(json.loads(as_json.stdout)["verdict"], "pass")
-        self.assertIn("Rapid OS no hace commit", as_json.stderr)
+        self.assertIn("Rapid OS does not commit", as_json.stderr)
 
     def test_setup_story_reopen_changes_only_that_line(self):
         write_doc(self.root, "docs/PRODUCT_BRIEF.md", "brief", BRIEF_BODY)
@@ -249,7 +249,7 @@ class FinishStoryHintTests(unittest.TestCase):
         self.assertIn("- [x] H002: Listar talleres", done)
         reopened = rapid(self.root, "setup", "story", "h002", "--reopen")
         self.assertEqual(reopened.returncode, 0, reopened.stderr)
-        self.assertIn("H002 reabierta", reopened.stdout)
+        self.assertIn("H002 reopened", reopened.stdout)
         text = brief.read_text(encoding="utf-8")
         self.assertEqual(
             # the frontmatter sha256 follows the body, as it does when `finish` ticks the line
@@ -263,7 +263,7 @@ class FinishStoryHintTests(unittest.TestCase):
         # Reopening twice is harmless; an unknown story and a missing flag are RAPID1413.
         again = rapid(self.root, "setup", "story", "H002", "--reopen")
         self.assertEqual(again.returncode, 0)
-        self.assertIn("ya estaba sin marcar", again.stdout)
+        self.assertIn("was already unchecked", again.stdout)
         unknown = rapid(self.root, "setup", "story", "H077", "--reopen")
         self.assertEqual(unknown.returncode, 1)
         self.assertIn("RAPID1413", unknown.stderr)

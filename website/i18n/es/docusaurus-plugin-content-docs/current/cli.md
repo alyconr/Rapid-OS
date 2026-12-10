@@ -14,6 +14,17 @@ rapid --version
 rapid --help
 ```
 
+### Idioma
+
+Rapid OS escribe sus mensajes en inglés por defecto. Para tenerlos en español, guarda el idioma una vez con `rapid config language es` (ver [`rapid config`](#rapid-config)). El idioma que rige sale de lo primero que haya:
+
+1. la variable de entorno `RAPID_LANG` (`en` o `es`; `es_ES.UTF-8` y similares cuentan como `es`);
+2. `"language"` en `.rapid-os/config.json` del proyecto (`rapid config language es --project`, para todo el proyecto);
+3. `"language"` en tu configuración de usuario (`rapid config language es`: `~/.config/rapid-os/config.json`, o `%APPDATA%\rapid-os\config.json` en Windows; `RAPID_CONFIG_HOME` cambia la carpeta);
+4. inglés.
+
+Un valor desconocido se ignora. El idioma cambia los mensajes, los errores, las preguntas interactivas y las notas de la salida `--json` pensadas para una persona o un agente; no cambia las claves JSON, los códigos de error, los comandos ni los nombres de archivo, ni el texto de `--help`, que está en inglés. Lo que Rapid OS escribe en `.rapid-os/` no depende del idioma.
+
 ---
 
 ## Global Contracts
@@ -125,6 +136,22 @@ rapid doctor --json
 `rapid setup finish` y `rapid init` escriben `.rapid-os/** -text` en `.gitattributes`, en un bloque gestionado entre `RAPID-OS:BEGIN` y `RAPID-OS:END`, para que git no cambie los bytes de la evidencia. `doctor` avisa con `RAPID1436` cuando el proyecto está en git sin esa regla; consulta [Windows: finales de línea](installation/windows.md#line-endings-in-git).
 
 When the folder is a git repository that git refuses for the person's own terminal ("dubious ownership") but accepts for Rapid OS, `doctor` adds the optional `person_actions` list (see `rapid setup`): `[{"id": "git-safe-directory", "why": ..., "command": ...}]` in `--json`, and the text `Para usar git tú mismo en esta carpeta, ejecuta en tu terminal: <comando>` plus its reason otherwise. Nothing is added for a repository the person owns.
+
+### `rapid config`
+Muestra o guarda el idioma de la salida (ver [Idioma](#idioma)).
+
+```bash
+rapid config language              # el idioma que rige y de dónde sale
+rapid config language es           # lo guarda en tu configuración de usuario
+rapid config language en --project # lo guarda en .rapid-os/config.json, para todo el proyecto
+rapid config language --json
+```
+
+- `rapid config language [en|es]`: sin valor, muestra el idioma que rige y de dónde sale (`env`, `project`, `user` o `default`). Con un valor, lo guarda; avisa si `RAPID_LANG` o el ajuste del proyecto siguen mandando. Un valor no admitido falla con `RAPID1413` y no escribe nada.
+- `--project`: guarda el idioma en `.rapid-os/config.json` del proyecto y conserva el resto del archivo. Necesita un valor y un proyecto Rapid OS (si no, `RAPID1413`).
+- `--json`: `{"schema_version": 1, "language", "source", "user_config", "project_config"}`.
+
+`rapid doctor` muestra el idioma que rige (`RAPID910`).
 
 ### `rapid inspect-context`
 Assemble and preview the legacy v2 composed project context without writing agent files. Read-only.

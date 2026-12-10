@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Rapid OS prints in English by default, and in Spanish on request.** The messages of the CLI were in Spanish, which kept international teams out. They now go through a catalog: English by default, Spanish with `rapid config language es` (your user configuration), `rapid config language es --project` (`.rapid-os/config.json`, for the whole project) or `RAPID_LANG=es`, in that order of precedence from the variable down. `rapid doctor` shows the language in effect (`RAPID910`). Error codes, JSON keys and what Rapid OS writes under `.rapid-os/` do not change with the language. This release converts the messages of `rapid_os/cli/main.py`; the onboarding (`rapid setup next`), the run lifecycle, deploy and the `/rapid-*` shortcuts still print in Spanish until the next changes. To keep the Spanish output, run `rapid config language es`. See [Language](docs/cli.md#language).
+
 ---
 
 ## [3.11.0] - 2026-12-09

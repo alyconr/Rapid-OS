@@ -36,6 +36,7 @@ class CliSmokeTests(unittest.TestCase):
                 "note",
                 "explore",
                 "prototype",
+                "config",
                 "skill",
                 "scope",
                 "spec",
@@ -262,7 +263,7 @@ class CliInteractiveUxTests(unittest.TestCase):
                 cli_main.add_visual_reference(Namespace(path=None))
 
             self.assertFalse((root / "references").exists())
-            self.assertIn("cancelada", output.getvalue())
+            self.assertIn("cancelled", output.getvalue())
 
 
 def _create_full_init_templates(root: Path) -> Path:
