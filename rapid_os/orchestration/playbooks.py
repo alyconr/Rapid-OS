@@ -5,8 +5,29 @@ import json
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from rapid_os.core.i18n import tr
 from rapid_os.core.paths import resolve_paths
 from rapid_os.orchestration.actions import ActionKind
+
+# Keys of a spec_template whose values are identifiers, paths or vectors, never prose: they are not translated.
+UNTRANSLATED_SPEC_KEYS = frozenset({
+    "affected_paths", "tags", "profile", "platform", "iac", "ci", "environments", "registry", "cost", "source",
+    "id", "cwe", "cvss_v4_vector", "severity", "standard_ref",
+})
+
+
+def translated_texts(node: object, key: str = "") -> object:
+    """The playbook's texts in the language in effect (they are written in English); the values under
+    UNTRANSLATED_SPEC_KEYS stay as they are."""
+    if key in UNTRANSLATED_SPEC_KEYS:
+        return node
+    if isinstance(node, str):
+        return tr(node)
+    if isinstance(node, list):
+        return [translated_texts(item, key) for item in node]
+    if isinstance(node, Mapping):
+        return {name: translated_texts(value, str(name)) for name, value in node.items()}
+    return node
 
 
 class PlaybookError(ValueError):
@@ -114,7 +135,7 @@ def load_playbook(mode: str, templates_dir: Path | None = None, extras: Sequence
             path=path,
         )
 
-    norm_instructions = {str(k): str(v) for k, v in instructions.items()}
+    norm_instructions = {str(k): tr(str(v)) for k, v in instructions.items()}
 
     # `extras`: per third-party extra (codegraph, ponytail), text appended to an action's instructions only
     # when the project uses that extra (`extras` in .rapid-os/config.json, see `rapid extras use`).
@@ -133,11 +154,11 @@ def load_playbook(mode: str, templates_dir: Path | None = None, extras: Sequence
     for name in extras:
         for kind, text in extra_texts.get(name, {}).items():
             base = norm_instructions.get(kind, "")
-            norm_instructions[kind] = f"{base} {text}".strip()
+            norm_instructions[kind] = f"{base} {tr(text)}".strip()
 
     return Playbook(
         schema_version=int(schema_version),
         mode=cleaned_mode,
-        spec_template=dict(spec_template),
+        spec_template=dict(translated_texts(spec_template)),
         instructions=norm_instructions,
     )

@@ -110,7 +110,7 @@ class FreshSessionScenarioTests(LabScenarioBase):
         # rapid next says to commit and clear the window.
         harness = self.contract(run_id)["harness"]
         notes = json.loads(self._rapid("next", "--json").stdout)["notes"]
-        self.assertTrue(any("haz commit" in n and fresh.clear_command(harness) in n for n in notes), notes)
+        self.assertTrue(any("commit the changes" in n and fresh.clear_command(harness) in n for n in notes), notes)
 
         # The session that finished the run cannot start the next one...
         denied = self.hook("old", "rapid start feature --spec-file -")

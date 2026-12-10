@@ -18,26 +18,23 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from rapid_os.core.i18n import tr
 
 PERSON_ACTION_ID = "git-safe-directory"
 PERSON_ACTION_WHY = (
-    "El harness ejecuta los comandos con otro usuario de Windows y git exige que el dueño "
-    "de la carpeta sea el mismo usuario que lo usa."
+    tr("The harness runs the commands as another Windows user and git requires the owner of the folder to be the same user that uses it.")
 )
 # Evidence is verified byte by byte: git must store and check out `.rapid-os/` exactly as Rapid OS wrote it.
 LINE_ENDINGS_RULE = ".rapid-os/** -text"
 LINE_ENDINGS_CAUSE_CODE = "RAPID1437"
 LINE_ENDINGS_REPAIR = (
-    "Si .rapid-os/ ya está en commits: en la copia donde 'rapid evidence verify' pasa (los bytes que escribió "
-    f"Rapid OS), añade la regla '{LINE_ENDINGS_RULE}', ejecuta 'git add --renormalize .rapid-os/' y haz commit. "
-    "En un clon que ya falla no renormalices (guardaría los bytes convertidos): trae .rapid-os/ de la copia buena."
+    tr("If .rapid-os/ is already in commits: in the copy where 'rapid evidence verify' passes (the bytes Rapid OS wrote), add the rule '{LINE_ENDINGS_RULE}', run 'git add --renormalize .rapid-os/' and commit. In a clone that already fails do not renormalize (it would store the converted bytes): bring .rapid-os/ from the good copy.").format(LINE_ENDINGS_RULE=LINE_ENDINGS_RULE)
 )
 LINE_ENDINGS_CAUSE = (
-    f"{LINE_ENDINGS_CAUSE_CODE} Causa probable: git pudo cambiar los finales de línea (core.autocrlf); "
-    f"añade .gitattributes con '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}"
+    tr("{LINE_ENDINGS_CAUSE_CODE} Likely cause: git may have changed the line endings (core.autocrlf); add .gitattributes with '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}").format(LINE_ENDINGS_CAUSE_CODE=LINE_ENDINGS_CAUSE_CODE, LINE_ENDINGS_RULE=LINE_ENDINGS_RULE, LINE_ENDINGS_REPAIR=LINE_ENDINGS_REPAIR)
 )
-LOCAL_SERVICES_TEXT = "Para levantar los servicios locales (base de datos, etc.), ejecuta en tu terminal: {command}"
-PERSON_ACTION_TEXT = "Para usar git tú mismo en esta carpeta, ejecuta en tu terminal: {command}"
+LOCAL_SERVICES_TEXT = tr("To start the local services (database, etc.), run in your terminal: {command}")
+PERSON_ACTION_TEXT = tr("To use git yourself in this folder, run in your terminal: {command}")
 
 
 def git_root(root: Path | str | None) -> Path:
@@ -196,5 +193,5 @@ def person_action_lines(actions: list[dict[str, str]]) -> list[str]:
     for action in actions:
         text = action.get("text") or (LOCAL_SERVICES_TEXT if action.get("id") == "local-services" else PERSON_ACTION_TEXT)
         lines.append(text.format(command=action["command"]))
-        lines.append(f"  Por qué: {action['why']}")
+        lines.append(tr("  Why: {why}").format(why=action['why']))
     return lines

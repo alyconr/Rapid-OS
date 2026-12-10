@@ -413,7 +413,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(started.returncode, 0, started.stderr)
         scaffold = json.loads(self.rapid("status", "--json").stdout)["run"]["tasks"][0]
         text = json.dumps(scaffold, ensure_ascii=False)
-        for expected in (".env.example", "migraciones", "gate.tests pasa sin Docker", "healthcheck"):
+        for expected in (".env.example", "migrations", "gate.tests passes without Docker", "healthcheck"):
             self.assertIn(expected, text)
 
         def implement():

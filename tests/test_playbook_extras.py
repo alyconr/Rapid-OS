@@ -56,7 +56,7 @@ class PlaybookExtrasTests(unittest.TestCase):
 
     def test_hardening_never_trades_a_control_for_a_smaller_diff(self):
         text = raw("hardening")["extras"]["ponytail"]["implement_task"]
-        self.assertIn("nunca quites ni simplifiques una validación", text)
+        self.assertIn("never remove or simplify a validation", text)
 
     def test_the_worktree_has_no_index_and_that_is_expected(self):
         for mode in MODES:

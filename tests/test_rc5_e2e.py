@@ -35,7 +35,7 @@ class WorktreeRemovalMessagesTests(Project):
                 "git branch -d rapid/run-1",
             ],
         )
-        self.assertIn("borra el trabajo sin integrar", FORCE_BEFORE_MERGE_WARNING)
+        self.assertIn("deletes the run's unintegrated work", FORCE_BEFORE_MERGE_WARNING)
 
     def test_abort_keeps_the_worktree_and_warns_that_force_deletes_the_work(self):
         started = rapid(self.root, "start", "feature", "--spec-file", "-", "--json", stdin=json.dumps(spec(), ensure_ascii=False))
@@ -91,8 +91,8 @@ class AbortAFinishedRunTests(Project):
         aborted = rapid(self.root, "abort")
         self.assertEqual(aborted.returncode, 0, aborted.stderr)
         out = aborted.stdout + aborted.stderr
-        self.assertNotIn("cancelado", out)
-        self.assertIn("ya terminó con PASS; solo se limpió la sesión (no se canceló nada)", out)
+        self.assertNotIn("canceled and session cleaned", out)
+        self.assertIn("already finished with PASS; only the session was cleaned (nothing was canceled)", out)
         self.assertIn("git revert", out)
         self.assertIn("docs/guides/undo-approval.md", out)
         self.assertFalse(session_file.exists())

@@ -339,7 +339,7 @@ class TickStoryAtFinishTests(TempProject):
         self.run_to_gate(["story:H002"])
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("no tiene frontmatter rapid-doc", finished.stdout)
+        self.assertIn("has no rapid-doc frontmatter", finished.stdout)
         self.assertEqual(self.brief.read_text("utf-8"), BRIEF_BODY)
 
 
@@ -381,8 +381,8 @@ class SetupAfterFinishTests(TempProject):
         self.assertEqual(started.returncode, 0, started.stderr)
         run_id = json.loads((self.root / ".rapid-os" / "session.json").read_text("utf-8"))["active_run_id"]
         scaffold = RunRegistry(self.root, self.root / ".rapid-os").get_contract(run_id).tasks[0].description
-        self.assertIn("Scaffold mínimo con un test que pase", scaffold)
-        self.assertIn("Configura el comando con rapid setup set test-command <cmd> antes de cerrarla", scaffold)
+        self.assertIn("Minimal scaffold with a passing test", scaffold)
+        self.assertIn("Set the command with rapid setup set test-command <cmd> before closing it", scaffold)
         self.assertEqual(rapid(self.root, "task", "start", "T001").returncode, 0)
         done = rapid(self.root, "task", "done", "T001")
         self.assertEqual(done.returncode, 1)

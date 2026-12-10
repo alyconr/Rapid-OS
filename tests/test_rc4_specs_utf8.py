@@ -221,7 +221,7 @@ class StatusListsTasksTests(Project):
         self.assertIn("Tasks:         2/4 terminal", out)
         done_line = next(line for line in out.splitlines() if line.strip().startswith("T001 [done]"))
         self.assertIn("Crear el modelo de reserva", done_line)
-        self.assertIn("(evidencia: E", done_line)
+        self.assertIn("(evidence: E", done_line)
         self.assertNotIn("T001: Crear", done_line)  # the id is not repeated in the title
         self.assertIn("T002 [skipped] Documentar la API", out)
         long_line = next(line for line in out.splitlines() if line.strip().startswith("T003 [in_progress]"))
@@ -264,7 +264,7 @@ class StatusListsTasksTests(Project):
         self.assertNotIn("last_evidence_result", gates["gate.baseline"])  # evaluated: its status says it
 
         out = rapid(self.root, "status").stdout
-        self.assertIn(f"gate.tests [pending · última evidencia: PASS]  (evidencia: {evidence_id})", out)
+        self.assertIn(f"gate.tests [pending · last evidence: PASS]  (evidence: {evidence_id})", out)
         self.assertIn("gate.final-verification [pending]\n", out)
 
     def test_a_pending_task_shows_the_result_of_its_last_evidence(self):
@@ -276,14 +276,14 @@ class StatusListsTasksTests(Project):
         failed_id = json.loads(checked.stdout)["evidence_id"]
         self.assertIsNotNone(failed_id, checked.stdout + checked.stderr)
         out = rapid(self.root, "status").stdout
-        self.assertIn(f"T004 [pending · última evidencia: FAIL (esperado)] Publicar el endpoint  (evidencia: {failed_id})", out)
+        self.assertIn(f"T004 [pending · last evidence: FAIL (expected)] Publicar el endpoint  (evidence: {failed_id})", out)
         checked = rapid(self.root, "check", "--task", "T004", "--json", "--", sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", ".")
         passed_id = json.loads(checked.stdout)["evidence_id"]
         tasks = {t["id"]: t for t in json.loads(rapid(self.root, "status", "--json").stdout)["run"]["tasks"]}
         self.assertEqual(tasks["T004"]["last_evidence_result"], "PASS")
         self.assertEqual(tasks["T004"]["last_evidence_id"], passed_id)
         self.assertNotIn("last_evidence_result", tasks["T001"])  # done: its state says it
-        self.assertIn("T004 [pending · última evidencia: PASS] Publicar el endpoint", rapid(self.root, "status").stdout)
+        self.assertIn("T004 [pending · last evidence: PASS] Publicar el endpoint", rapid(self.root, "status").stdout)
 
     def test_without_an_active_run_the_last_run_is_listed(self):
         (self.root / ".rapid-os" / "session.json").unlink()
@@ -389,9 +389,9 @@ class NextHandsOverForApprovalTests(Project):
         self.assertEqual(commands["approve"]["gate_id"], self.gate)
         self.assertIn("rapid finish", commands["approve"]["consequence"])
         self.assertEqual(
-            commands["reject"]["command"], ["rapid", "approve", self.gate, "--reject", "--reason", "<motivo>"]
+            commands["reject"]["command"], ["rapid", "approve", self.gate, "--reject", "--reason", "<reason>"]
         )
-        self.assertEqual(commands["reject"]["display"], f'rapid approve {self.gate} --reject --reason "<motivo>"')
+        self.assertEqual(commands["reject"]["display"], f'rapid approve {self.gate} --reject --reason "<reason>"')
         self.assertIn("FAIL", commands["reject"]["consequence"])
         self.assertIn("rapid abort", commands["reject"]["consequence"])
         self.assertIn("new run", commands["reject"]["consequence"])
@@ -404,8 +404,8 @@ class NextHandsOverForApprovalTests(Project):
         self.assertIn("Acceptance criteria", out)
         for criterion in self.CRITERIA:
             self.assertIn(f"  - {criterion}", out)
-        self.assertIn(f"Aprobar: rapid approve {self.gate}\n", out)
-        self.assertIn(f'Rechazar: rapid approve {self.gate} --reject --reason "<motivo>"', out)
+        self.assertIn(f"Approve: rapid approve {self.gate}\n", out)
+        self.assertIn(f'Reject: rapid approve {self.gate} --reject --reason "<reason>"', out)
         self.assertIn("rapid finish", out)
         self.assertIn("rapid abort", out)
 
@@ -479,11 +479,11 @@ class ApproveAsksYesNoTests(Project):
         self.assertIn(f"Run:   {self.runs()[0]}", summary)
         self.assertIn(f"Gate:  {self.gate}", summary)
         self.assertIn("  - La reserva queda guardada", summary)
-        self.assertIn("Tareas: 1/1 terminadas", summary)
+        self.assertIn("Tasks: 1/1 finished", summary)
         # gate.tests is acknowledged by `rapid finish`: before it, a PASS on the current tree reads as such.
-        self.assertRegex(summary, r"gate\.tests (\[pass\]  \(evidencia: E\d+|PASS \(E\d+[^)]*\), se registra en finish)")
-        self.assertNotIn("gate.tests [pending · última evidencia: PASS]", summary)
-        self.assertTrue(summary.endswith(f"¿Apruebas {self.gate}? [s/N] "), summary)
+        self.assertRegex(summary, r"gate\.tests (\[pass\]  \(evidence: E\d+|PASS \(E\d+[^)]*\), recorded at finish)")
+        self.assertNotIn("gate.tests [pending · last evidence: PASS]", summary)
+        self.assertTrue(summary.endswith(f"Do you approve {self.gate}? [y/N] "), summary)
         self.assertNotIn("Escribe la frase", summary)
         self.assertEqual([r.payload["outcome"] for r in self.reviews()], ["approved"])
         self.assertEqual(self.reviews()[0].payload["reviewer"], "Ada")
@@ -496,8 +496,8 @@ class ApproveAsksYesNoTests(Project):
                 code, message, prompts = self.approve(answer, "S", gate_id=self.gate)
                 self.assertEqual(code, 1, message)
                 self.assertEqual(len(prompts), 1, prompts)  # no second question
-                self.assertIn("Sin cambios", message)
-                self.assertIn(f'rapid approve {self.gate} --reject --reason "<motivo>"', message)
+                self.assertIn("No change", message)
+                self.assertIn(f'rapid approve {self.gate} --reject --reason "<reason>"', message)
                 self.assertEqual(self.reviews(), [])
                 self.assertEqual(self.gate_disposition(), "pending")
 
@@ -514,12 +514,12 @@ class ApproveAsksYesNoTests(Project):
     def test_reject_with_a_real_reason_asks_and_shows_the_consequence(self):
         code, message, prompts = self.approve("N", gate_id=self.gate, reject=True, reason="no cumple el criterio")
         self.assertEqual(code, 1)
-        self.assertIn("Sin cambios", message)
+        self.assertIn("No change", message)
         self.assertEqual(len(prompts), 1)  # no second question: the reason is already given
         self.assertIn(f"Gate:    {self.gate}", prompts[0])
-        self.assertIn("Motivo:  «no cumple el criterio»", prompts[0])
-        self.assertIn("queda en FAIL para este run; después toca `rapid abort` y un run nuevo", prompts[0])
-        self.assertIn(f"¿Rechazas {self.gate} con el motivo «no cumple el criterio»? [s/N]", prompts[0])
+        self.assertIn("Reason:  «no cumple el criterio»", prompts[0])
+        self.assertIn("stays in FAIL for this run; then comes `rapid abort` and a new run", prompts[0])
+        self.assertIn(f"Do you reject {self.gate} with the reason «no cumple el criterio»? [y/N]", prompts[0])
         self.assertEqual(self.reviews(), [])
         self.assertEqual(self.gate_disposition(), "pending")
         code, message, _ = self.approve("s", gate_id=self.gate, reject=True, reason="no cumple el criterio")

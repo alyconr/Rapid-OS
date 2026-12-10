@@ -476,8 +476,8 @@ class DocumentationContractTests(unittest.TestCase):
                     self.assertIn(needle, text)
         playbook = json.loads((ROOT / "templates" / "modes" / "bugfix.json").read_text(encoding="utf-8"))
         tasks = playbook["spec_template"]["implementation_tasks"]
-        self.assertTrue(tasks[0].startswith("T001: Localizar"), tasks[0])
-        self.assertTrue(tasks[1].startswith("T002: Reproducir con un test en rojo"), tasks[1])
+        self.assertTrue(tasks[0].startswith("T001: Locate"), tasks[0])
+        self.assertTrue(tasks[1].startswith("T002: Reproduce with a red test"), tasks[1])
         self.assertIn("root_cause", playbook["spec_template"])
 
     def test_shortcuts_guide_is_registered_in_the_sidebar(self):

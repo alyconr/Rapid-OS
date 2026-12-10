@@ -376,7 +376,7 @@ class TemplateContractTests(unittest.TestCase):
         playbook = json.loads((TEMPLATES / "modes" / "deploy.json").read_text(encoding="utf-8"))
         author = playbook["instructions"]["author_spec"]
         for needle in ("rapid deploy recommend --json", "codegraph_explore", "codegraph init",
-                       "leyendo los archivos", "Pregunta primero el perfil", "prototype nunca lleva Terraform"):
+                       "by reading the files", "Ask the profile first", "prototype never has Terraform"):
             self.assertIn(needle, author)
         self.assertIsNone(deploy_plan_error(playbook["spec_template"]["deploy_plan"], TEMPLATES))
 

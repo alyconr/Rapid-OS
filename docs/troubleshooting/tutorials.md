@@ -47,7 +47,7 @@ Common errors when working with `/rapid-*`. See the complete [Shortcuts by Harne
 ### `RAPID1440`: the check did not count for `gate.tests`
 
 - **Cause:** the check of `gate.tests` or `gate.baseline` ran another command than the configured `test_command` (a `python -c "print(...)"`, a script in `%TEMP%`, a hand-quoted copy of the command). Rapid OS recorded it as a normal check, without the gate: it cannot prove what ran.
-- **Fix:** run `rapid check --gate gate.tests` without a command; Rapid OS runs the `test_command` itself, without a shell, so nothing has to be quoted in PowerShell. If another command really has to verify the gate, only the person can accept it, in their terminal: `rapid check --gate gate.tests --accept-test-command "<reason>" -- <command>` asks `[s/N]`.
+- **Fix:** run `rapid check --gate gate.tests` without a command; Rapid OS runs the `test_command` itself, without a shell, so nothing has to be quoted in PowerShell. If another command really has to verify the gate, only the person can accept it, in their terminal: `rapid check --gate gate.tests --accept-test-command "<reason>" -- <command>` asks `[y/N]`.
 
 ### A refactor compares only the frontend tests with its baseline
 

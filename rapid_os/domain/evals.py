@@ -61,7 +61,9 @@ LEGACY_RULESET_VERSION = 2
 # The producer of every check Rapid OS runs itself; only it can satisfy a test gate in ruleset 3.
 CHECK_PRODUCER = "rapid:check"
 # The start of the reason of a strength assertion that a new `rapid check --gate gate.tests` settles.
-STRENGTH_RECHECK = f"{STRENGTH_CODE} La fuerza de los tests no se comprobó sobre"
+STRENGTH_RECHECK = f"{STRENGTH_CODE} The strength of the tests was not checked on"
+# The same start in the eval reports written before the reasons were in English.
+LEGACY_STRENGTH_RECHECK = f"{STRENGTH_CODE} La fuerza de los tests no se comprobó sobre"
 # Who wrote a review (`payload.via`): `rapid approve`, or `rapid finish` accepting another test command.
 # `rapid evidence add` refuses it, so in ruleset 3 only those commands can satisfy a human gate.
 APPROVE_VIA = "rapid:approve"
@@ -466,23 +468,21 @@ def test_evidence_ineligibility(evidence: RunEvidence) -> str | None:
     """Why a passing test run cannot satisfy a test gate in ruleset 3, or None when it can."""
     if evidence.producer != CHECK_PRODUCER:
         return (
-            f"la evidencia {evidence.id} la escribió '{evidence.producer}', no 'rapid check': "
-            "solo un check que Rapid OS ejecutó cuenta para un gate de tests"
+            "the evidence {id} was written by '{producer}', not by 'rapid check': only a check that Rapid OS ran counts for a test gate".format(id=evidence.id, producer=evidence.producer)
         )
     if evidence.kind != EvidenceKind.TEST_RESULT:
-        return f"la evidencia {evidence.id} es un comando sin resumen de tests, no una ejecución de tests"
+        return "the evidence {id} is a command without a test summary, not a test execution".format(id=evidence.id)
     counted = evidence.payload.get("counted") is True
     if not counted and evidence.payload.get("test_command") is not True:
         return (
-            f"la salida del check {evidence.id} no tenía un resumen de tests (pytest, unittest, vitest, jest, "
-            "cargo test, go test -v) y su comando no es el test_command del proyecto"
+            "the output of the check {id} had no test summary (pytest, unittest, vitest, jest, cargo test, go test -v) and its command is not the project's test_command".format(id=evidence.id)
         )
     if counted and int(evidence.payload["passed"]) + int(evidence.payload["failed"]) == 0:  # type: ignore[arg-type]
-        return f"el check {evidence.id} no ejecutó ningún test (0 passed, 0 failed)"
+        return "the check {id} ran no test (0 passed, 0 failed)".format(id=evidence.id)
     if not evidence.payload.get("tree"):
-        return f"el check {evidence.id} no guardó el árbol de trabajo que verificó"
+        return "the check {id} did not store the working tree it verified".format(id=evidence.id)
     if not evidence.artifacts:
-        return f"el check {evidence.id} no tiene log"
+        return "the check {id} has no log".format(id=evidence.id)
     return None
 
 
@@ -1308,8 +1308,7 @@ class BehavioralEvaluator:
         if latest_test is None:
             return assertion(
                 EvalAssertionStatus.UNVERIFIED,
-                f"{STRENGTH_RECHECK} ningún check de '{gate.id}' que pasara: se comprueba con "
-                f"`rapid check --gate {gate.id}`.",
+                "{STRENGTH_RECHECK} no check of '{id}' that passed: it is checked with `rapid check --gate {id}`.".format(STRENGTH_RECHECK=STRENGTH_RECHECK, id=gate.id),
             )
         checks = [
             ev for ev in evidence
@@ -1326,8 +1325,7 @@ class BehavioralEvaluator:
         ):
             return assertion(
                 EvalAssertionStatus.UNVERIFIED,
-                f"{STRENGTH_RECHECK} la última ejecución de '{gate.id}' ({latest_test.id}): repite "
-                f"`rapid check --gate {gate.id}`.",
+                "{STRENGTH_RECHECK} the last execution of '{id}' ({id2}): repeat `rapid check --gate {id}`.".format(STRENGTH_RECHECK=STRENGTH_RECHECK, id=gate.id, id2=latest_test.id),
                 (latest_test.id,),
             )
         verdict, reason = strength_judgement(  # type: ignore[arg-type]
@@ -1350,8 +1348,7 @@ class BehavioralEvaluator:
             if accepted is not None:
                 return assertion(
                     EvalAssertionStatus.WAIVED,
-                    f"{accepted.payload.get('reviewer')} aceptó los tests como están: "
-                    f"«{accepted.payload.get('reason')}» ({reason})",
+                    "{value} accepted the tests as they are: «{value2}» ({reason})".format(value=accepted.payload.get('reviewer'), value2=accepted.payload.get('reason'), reason=reason),
                     ids + (accepted.id,),
                 )
         status = {
@@ -1378,7 +1375,7 @@ class BehavioralEvaluator:
                 for criterion in acceptance_criteria
                 for marker in (finding_id, cwe)
             ):
-                missing_criteria.append(f"{finding_id or cwe or 'hallazgo sin id'} ({cwe})")
+                missing_criteria.append(f"{finding_id or cwe or "finding without id"} ({cwe})")
         task_ids = {task.id for task in contract.tasks}
         linked_evidence = tuple(
             item.id for item in evidence
@@ -1387,13 +1384,13 @@ class BehavioralEvaluator:
         )
         if missing_criteria:
             status = EvalAssertionStatus.FAIL
-            reason = "No hay criterio de aceptación que cite cada hallazgo: " + ", ".join(missing_criteria)
+            reason = "There is no acceptance criterion that cites each finding: " + ", ".join(missing_criteria)
         elif not linked_evidence:
             status = EvalAssertionStatus.UNVERIFIED
-            reason = "Los criterios citan todos los hallazgos, pero no hay evidencia vinculada a tareas que los respalde."
+            reason = "The criteria cite every finding, but there is no evidence linked to tasks that backs them."
         else:
             status = EvalAssertionStatus.PASS
-            reason = f"Cada uno de los {len(findings)} hallazgos está citado por un criterio de aceptación con evidencia de tarea."
+            reason = "Each of the {findings_count} findings is cited by an acceptance criterion with task evidence.".format(findings_count=len(findings))
         return EvalAssertion(
             id="hardening.findings",
             category="task",
@@ -1660,7 +1657,7 @@ class BehavioralEvaluator:
                     subject_id=contract_gate.id,
                     required=contract_gate.required,
                     status=EvalAssertionStatus.UNVERIFIED,
-                    reason=f"RAPID1432 El gate '{contract_gate.id}' no tiene una ejecución de tests verificable: {why}.",
+                    reason="RAPID1432 The gate '{id}' has no verifiable test execution: {why}.".format(id=contract_gate.id, why=why),
                     evidence_ids=evidence_ids,
                 )
 
@@ -1678,9 +1675,7 @@ class BehavioralEvaluator:
                     required=contract_gate.required,
                     status=EvalAssertionStatus.UNVERIFIED,
                     reason=(
-                        f"El gate humano '{contract_gate.id}' solo cuenta con la aprobación de `rapid approve "
-                        f"{contract_gate.id}` en la terminal de una persona; {unapproved[-1].id} la escribió "
-                        f"'{unapproved[-1].producer}' por otra vía."
+                        "The human gate '{id}' only counts with the approval of `rapid approve {id}` in a person's terminal; {id2} was written by '{producer}' another way.".format(id=contract_gate.id, id2=unapproved[-1].id, producer=unapproved[-1].producer)
                     ),
                     evidence_ids=all_linked_ids,
                 )

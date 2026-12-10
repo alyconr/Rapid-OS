@@ -9,6 +9,7 @@ from pathlib import Path
 
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
 from rapid_os.domain.execution import TaskStatus
+from rapid_os.core.i18n import N_, tr
 
 STATUS_TITLE_WIDTH = 72
 
@@ -26,12 +27,13 @@ def short_title(task_id: str, description: str, width: int = STATUS_TITLE_WIDTH)
 def evidence_result(evidence) -> str | None:
     """PASS or FAIL of one evidence record as a person reads it, or None when it has no result.
 
-    A check passes with exit 0 and no failed test; an expected failure (`--expect fail`) is `FAIL (esperado)`;
+    A check passes with exit 0 and no failed test; an expected failure (`--expect fail`) is `FAIL (expected)`;
     a review is PASS when approved and FAIL when it asked for changes."""
     payload = getattr(evidence, "payload", None) or {}
     if "exit_code" in payload:
         if payload.get("expectation") == "fail":
-            return "FAIL (esperado)"
+            # A value of `--json` too, so it never depends on the language.
+            return N_("FAIL (expected)")
         failed = payload.get("failed") or 0
         return "PASS" if payload.get("exit_code") == 0 and not failed else "FAIL"
     outcome = payload.get("outcome")
@@ -121,15 +123,15 @@ def run_progress(project_root, project_rapid_dir, run_reg, run_id: str) -> dict[
 
 
 def gate_label(item: dict[str, object]) -> str:
-    """`pending · última evidencia: PASS` for a pending task or gate whose last evidence has a result, else its status."""
+    """`pending · last evidence: PASS` for a pending task or gate whose last evidence has a result, else its status."""
     if item.get("status") == "pending" and item.get("last_evidence_result"):
-        return f"pending · última evidencia: {item['last_evidence_result']}"
+        return tr("pending · last evidence: {last_evidence_result}").format(last_evidence_result=tr(item['last_evidence_result']))
     return str(item.get("status"))
 
 
 def evidence_note(item: dict[str, object]) -> str:
     found = item.get("evidence_ids") or []
-    return f"  (evidencia: {', '.join(found)})" if found else ""
+    return tr("  (evidence: {ids})").format(ids=", ".join(found)) if found else ""
 
 
 def progress_lines(progress: dict[str, object]) -> list[str]:

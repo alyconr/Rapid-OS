@@ -79,7 +79,7 @@ class RunWithoutItsChangeTests(LabScenarioBase):
         finish = self._approve_and_finish()
         self.assertEqual(finish.returncode, 1)
         self.assertIn("RAPID1441", finish.stderr)
-        self.assertIn("no cambió nada fuera de .rapid-os/", finish.stderr)
+        self.assertIn("changed nothing outside .rapid-os/", finish.stderr)
         self.assertNotIn('"verdict": "pass"', finish.stdout)
         self.assertEqual(list(self._reports(run_id)), [])
 

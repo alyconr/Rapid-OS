@@ -24,6 +24,8 @@ the person. The baseline run lives in `rapid_os.orchestration.falsification`."""
 from __future__ import annotations
 
 import re
+
+from rapid_os.core.i18n import N_, tr
 from typing import Iterable, Mapping, Sequence
 
 STRENGTH_LABEL = "tests_strength"
@@ -225,72 +227,73 @@ def strength_judgement(
 ) -> tuple[str, str]:
     """`(verdict, reason)` of a recorded strength check: verdict is pass, fail, unverified or not_applicable.
 
+    The reason is persisted in the eval report, so it is English whatever the language.
     `weakening_blocks` is False for a run of ruleset 5, where weakened tests are only warnings."""
     status = strength.get("status")
     message = str(strength.get("message") or "")
-    accept = f'rapid check --gate {tests_gate} --accept-weak-tests "MOTIVO"'
+    accept = f'rapid check --gate {tests_gate} --accept-weak-tests "REASON"'
     weakened = [weakening_text(w) for w in strength.get("weakened") or []] if weakening_blocks else []  # type: ignore[union-attr]
-    weak_problem = f"debilitó tests que ya existían ({'; '.join(weakened)})" if weakened else ""
+    weak_problem = f"it weakened tests that already existed ({'; '.join(weakened)})" if weakened else ""
     if status == STATUS_UNAVAILABLE:
-        return "not_applicable", message or "No hay árbol de partida donde ejecutar los tests sin la implementación."
+        return "not_applicable", message or "There is no starting tree where the tests can run without the implementation."
     if status == STATUS_INCONCLUSIVE and weak_problem:
         return "fail", (
-            f"{STRENGTH_CODE} Los tests del run no demuestran el cambio: {weak_problem}; y no se pudo saber si los "
-            f"tests del run fallan sin la implementación: {message} Devuelve a los tests existentes lo que les "
-            f"quitaste y repite `rapid check --gate {tests_gate}`, o que una persona acepte los tests como están en "
-            f"su terminal: `{accept}`."
+            f"{STRENGTH_CODE} The run's tests do not prove the change: {weak_problem}; and it could not be known "
+            f"whether the run's tests fail without the implementation: {message} Give back to the existing tests "
+            f"what you took from them and repeat `rapid check --gate {tests_gate}`, or have a person accept the "
+            f"tests as they are in their terminal: `{accept}`."
         ).replace("  ", " ")
     if status == STATUS_INCONCLUSIVE:
         return "unverified", (
-            f"{STRENGTH_CODE} No se pudo saber si los tests del run fallan sin la implementación: {message} "
-            f"Arregla lo que impide ejecutarlos y repite `rapid check --gate {tests_gate}`, o que una persona "
-            f"acepte los tests como están en su terminal: `{accept}`."
+            f"{STRENGTH_CODE} It could not be known whether the run's tests fail without the implementation: "
+            f"{message} Fix what keeps them from running and repeat `rapid check --gate {tests_gate}`, or have a "
+            f"person accept the tests as they are in their terminal: `{accept}`."
         ).replace("  ", " ")
     files = list(strength.get("files") or [])  # type: ignore[arg-type]
     criteria = list(strength.get("criteria") or [])  # type: ignore[arg-type]
     problems = []
     if not files:
-        problems.append("el run no añadió ni cambió ningún archivo de test")
+        problems.append("the run added or changed no test file")
     hollow = [str(f["path"]) for f in files if f["outcome"] == HOLLOW]
     if hollow:
         problems.append(
-            f"{', '.join(hollow)} {'pasa' if len(hollow) == 1 else 'pasan'} también sin la implementación (no prueba"
-            f"{'' if len(hollow) == 1 else 'n'} el cambio)"
+            f"{', '.join(hollow)} {'passes' if len(hollow) == 1 else 'pass'} without the implementation too "
+            f"({'it does' if len(hollow) == 1 else 'they do'} not prove the change)"
         )
     untested = [str(c["id"]) for c in criteria if c["status"] == UNTESTED]
     if untested and files:
-        problems.append(f"ningún test nombra {', '.join(untested)}")
+        problems.append(f"no test names {', '.join(untested)}")
     hollow_criteria = [str(c["id"]) for c in criteria if c["status"] == HOLLOW]
     if hollow_criteria:
-        problems.append(f"{', '.join(hollow_criteria)} solo {'lo cubren' if len(hollow_criteria) == 1 else 'los cubren'} tests huecos")
+        problems.append(f"only hollow tests cover {', '.join(hollow_criteria)}")
     if weak_problem:
         problems.append(weak_problem)
     if not problems:
         proved = sum(1 for c in criteria if c["status"] == PROVED)
         return "pass", (
-            f"Los {len(files)} archivos de test del run fallan sin la implementación"
-            + (f" y cubren los {proved} criterios de aceptación." if criteria else ".")
+            f"The {len(files)} test files of the run fail without the implementation"
+            + (f" and cover the {proved} acceptance criteria." if criteria else ".")
         )
     fix = (
-        "Escribe tests que fallen sin la implementación y que nombren el criterio que cubren (AC1, AC2...: "
-        "`test_ac1_...` o un comentario)"
+        "Write tests that fail without the implementation and that name the criterion they cover (AC1, AC2...: "
+        "`test_ac1_...` or a comment)"
         if len(problems) > (1 if weak_problem else 0)
         else ""
     )
     if weak_problem:
-        fix = (fix + ", y d" if fix else "D") + "evuelve a los tests existentes lo que les quitaste"
+        fix = (fix + ", and g" if fix else "G") + "ive back to the existing tests what you took from them"
     return "fail", (
-        f"{STRENGTH_CODE} Los tests del run no demuestran el cambio: {'; '.join(problems)}. {fix}, y repite "
-        f"`rapid check --gate {tests_gate}`. Si una persona acepta los tests como están, lo decide en su terminal: "
-        f"`{accept}`."
+        f"{STRENGTH_CODE} The run's tests do not prove the change: {'; '.join(problems)}. {fix}, and repeat "
+        f"`rapid check --gate {tests_gate}`. If a person accepts the tests as they are, they decide it in their "
+        f"terminal: `{accept}`."
     )
 
 
 _OUTCOME_TEXT = {
-    FALSIFIES: "falla sin la implementación",
-    FAILS_TO_LOAD: "falla sin la implementación (no carga: prueba código nuevo)",
-    UNATTRIBUTED: "los tests fallan sin la implementación (el runner no dice cuál)",
-    HOLLOW: "HUECO: pasa también sin la implementación",
+    FALSIFIES: N_("fails without the implementation"),
+    FAILS_TO_LOAD: N_("fails without the implementation (it does not load: it tests new code)"),
+    UNATTRIBUTED: N_("the tests fail without the implementation (the runner does not say which)"),
+    HOLLOW: N_("HOLLOW: passes without the implementation too"),
 }
 
 
@@ -303,12 +306,12 @@ def strength_lines(
     verdict, reason = strength_judgement(strength, weakening_blocks=weakening_blocks)
     where = f" ({evidence_id})" if evidence_id else ""
     headline = {
-        "pass": "los tests fallan sin la implementación",
-        "fail": "hay tests que no demuestran el cambio",
-        "unverified": "no se pudo comprobar",
-        "not_applicable": "no aplica",
+        "pass": tr("the tests fail without the implementation"),
+        "fail": tr("there are tests that do not prove the change"),
+        "unverified": tr("it could not be checked"),
+        "not_applicable": tr("does not apply"),
     }[verdict]
-    lines = [f"Fuerza de los tests{where}: {headline}"]
+    lines = [tr("Test strength{where}: {headline}").format(where=where, headline=headline)]
     if verdict in ("unverified", "not_applicable"):
         lines.append(f"  {strength.get('message') or reason}")
     files = {str(f["path"]): str(f["outcome"]) for f in strength.get("files") or []}  # type: ignore[union-attr]
@@ -318,29 +321,37 @@ def strength_lines(
         if item["status"] == PROVED:
             proving = [p for p in item["files"] if files.get(p) in PROVING_OUTCOMES]
             only_load = all(files.get(p) == FAILS_TO_LOAD for p in proving)
-            how = "falla sin la implementación" + (" (solo porque no carga)" if only_load else "")
+            how = tr("fails without the implementation") + (tr(" (only because it does not load)") if only_load else "")
             lines.append(f"  [ok] {label}: {how} ({', '.join(proving)})")
         elif item["status"] == HOLLOW:
-            lines.append(f"  [X]  {label}: solo tests huecos, pasan sin la implementación ({', '.join(item['files'])})")
+            lines.append(
+                tr("  [X]  {label}: only hollow tests, they pass without the implementation ({items})").format(
+                    label=label, items=", ".join(item["files"])
+                )
+            )
         else:
-            lines.append(f"  [X]  {label}: ningún test lo nombra")
+            lines.append(tr("  [X]  {label}: no test names it").format(label=label))
     if files:
-        lines.append("  Archivos de test del run:")
+        lines.append(tr("  Test files of the run:"))
         for path, outcome in files.items():
             mark = "[X] " if outcome == HOLLOW else "[ok]"
-            lines.append(f"    {mark} {path}: {_OUTCOME_TEXT[outcome]}")
+            lines.append(f"    {mark} {path}: {tr(_OUTCOME_TEXT[outcome])}")
     weakened = strength.get("weakened") or []
     if weakened and weakening_blocks:
-        lines.append("  Tests que ya existían, debilitados por el run:")
+        lines.append(tr("  Tests that already existed, weakened by the run:"))
         for item in weakened:  # type: ignore[union-attr]
-            lines.append(f"    [X]  {weakening_text(item)}")
+            lines.append(f"    [X]  {weakening_text(item, translate=True)}")
     for warning in strength.get("warnings") or []:  # type: ignore[union-attr]
-        lines.append(f"  Aviso: {warning}")
+        lines.append(tr("  Warning: {warning}").format(warning=warning))
     if weakened and not weakening_blocks:  # ruleset 5: the run keeps the rules it started with
         for item in weakened:  # type: ignore[union-attr]
-            lines.append(f"  Aviso: {weakening_text(item)}")
+            lines.append(tr("  Warning: {warning}").format(warning=weakening_text(item, translate=True)))
     if accepted:
-        lines.append(f"  Aceptados como están por {accepted['reviewer']}: «{accepted['reason']}»")
+        lines.append(
+            tr("  Accepted as they are by {reviewer}: «{reason}»").format(
+                reviewer=accepted["reviewer"], reason=accepted["reason"]
+            )
+        )
     return lines
 
 
@@ -362,7 +373,7 @@ TEST_START_RE = re.compile(
 
 
 def tests_without_assertions(text: str, added_lines: set[int] | None = None) -> list[str]:
-    """The test cases in `text` with no assertion in their body (a heuristic): their names, or `línea N`.
+    """The test cases in `text` with no assertion in their body (a heuristic): their names, or `line N`.
 
     With `added_lines` (1-based numbers of the lines the run added) only the cases whose first line it added."""
     lines = text.splitlines()
@@ -376,7 +387,7 @@ def tests_without_assertions(text: str, added_lines: set[int] | None = None) -> 
         if not ASSERTION_RE.search(body.split("\n", 1)[1] if "\n" in body else ""):
             match = TEST_START_RE.search(lines[start])
             name = next((g for g in match.groups() if g), None) if match else None
-            found.append(name or f"línea {start + 1}")
+            found.append(name or f"line {start + 1}")  # persisted in the strength warnings: English
     return found
 
 
@@ -476,20 +487,30 @@ def weakening(path: str, old_text: str, new_text: str | None, elsewhere: str = "
     return found
 
 
-def weakening_text(item: Mapping[str, object]) -> str:
-    """One weakened entry as the person reads it."""
+def weakening_text(item: Mapping[str, object], *, translate: bool = False) -> str:
+    """One weakened entry as the person reads it: English for the persisted reason, `translate` to show it."""
+    t = tr if translate else (lambda text: text)
     path, count = item["path"], int(item["count"])  # type: ignore[call-overload]
     names = ", ".join(str(n) for n in item.get("names") or [])  # type: ignore[union-attr]
     kind = item["kind"]
     if kind == ASSERTIONS_REMOVED:
-        text = f"{path}: {count} {'aserción menos' if count == 1 else 'aserciones menos'}"
-        return text + (f" en {names}" if names else " que al empezar")
+        text = (t(N_("{path}: one assertion fewer")) if count == 1 else t(N_("{path}: {count} assertions fewer"))).format(
+            path=path, count=count
+        )
+        return text + (t(N_(" in {names}")).format(names=names) if names else t(N_(" than at the start")))
     if kind == ASSERTIONS_WEAKENED:
-        return (f"{path}: {'una aserción que comparaba' if count == 1 else f'{count} aserciones que comparaban'} "
-                f"ahora solo {'comprueba' if count == 1 else 'comprueban'} que algo es verdadero o existe"
-                + (f" en {names}" if names else ""))
+        text = (
+            t(N_("{path}: an assertion that compared now only checks that something is true or exists"))
+            if count == 1
+            else t(N_("{path}: {count} assertions that compared now only check that something is true or exists"))
+        ).format(path=path, count=count)
+        return text + (t(N_(" in {names}")).format(names=names) if names else "")
     if kind == TESTS_REMOVED:
-        return f"{path}: {'se quitó el test' if count == 1 else 'se quitaron los tests'} {names}"
+        return (t(N_("{path}: the test was removed: {names}")) if count == 1 else t(N_("{path}: the tests were removed: {names}"))).format(
+            path=path, names=names
+        )
     if kind == SKIPS_ADDED:
-        return f"{path}: {count} {'test saltado nuevo' if count == 1 else 'tests saltados nuevos'} (skip)"
-    return f"{path}: archivo de test borrado"
+        return (t(N_("{path}: one new skipped test (skip)")) if count == 1 else t(N_("{path}: {count} new skipped tests (skip)"))).format(
+            path=path, count=count
+        )
+    return t(N_("{path}: test file deleted")).format(path=path)

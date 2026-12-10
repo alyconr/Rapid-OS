@@ -2,40 +2,40 @@
   "schema_version": 1,
   "mode": "research",
   "spec_template": {
-    "title": "Pregunta o hipótesis a investigar",
-    "business_objective": "¿Qué decisión informará este spike?",
-    "problem_statement": "Describe la incertidumbre técnica y las alternativas a comparar.",
-    "scope": ["Comparar las alternativas con un experimento acotado"],
-    "out_of_scope": ["Implementación definitiva de la alternativa elegida"],
-    "actors_users": ["Equipo que tomará la decisión"],
-    "main_flow": ["Definir criterios de comparación", "Ejecutar el experimento", "Documentar la conclusión"],
-    "edge_cases": ["Resultados no concluyentes"],
-    "business_rules": ["La conclusión se sustenta en evidencia adjunta"],
-    "technical_constraints": ["Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"],
+    "title": "Question or hypothesis to investigate",
+    "business_objective": "What decision will this spike inform?",
+    "problem_statement": "Describe the technical uncertainty and the alternatives to compare.",
+    "scope": ["Compare the alternatives with a bounded experiment"],
+    "out_of_scope": ["Final implementation of the chosen alternative"],
+    "actors_users": ["Team that will take the decision"],
+    "main_flow": ["Define comparison criteria", "Run the experiment", "Document the conclusion"],
+    "edge_cases": ["Inconclusive results"],
+    "business_rules": ["The conclusion rests on attached evidence"],
+    "technical_constraints": ["Respect the project's stack (tech-stack); new dependencies only if the spec justifies them"],
     "affected_paths": ["experiments/<id-de-la-spec>/"],
-    "acceptance_criteria": ["Existe evidencia adjunta que respalda la conclusión", "La recomendación queda documentada"],
-    "testing_strategy": ["Un spike no exige tests; la evidencia se adjunta con rapid attach"],
+    "acceptance_criteria": ["There is attached evidence that supports the conclusion", "The recommendation is documented"],
+    "testing_strategy": ["A spike does not require tests; the evidence is attached with rapid attach"],
     "implementation_tasks": [
-      "T001: Definir la pregunta y los criterios de comparación",
-      "T002: Ejecutar el experimento, guardar los hallazgos con sus fuentes en experiments/<id-de-la-spec>/T002.md y adjuntarlos",
-      "T003: Documentar la conclusión y la recomendación en experiments/<id-de-la-spec>/T003.md y adjuntarla"
+      "T001: Define the question and the comparison criteria",
+      "T002: Run the experiment, save the findings with their sources in experiments/<spec-id>/T002.md and attach them",
+      "T003: Document the conclusion and the recommendation in experiments/<spec-id>/T003.md and attach it"
     ]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación del spike siguiendo spec_template. Un spike no tiene tests obligatorios ni baseline: la evidencia se adjunta con rapid attach.",
-    "run_baseline": "Un spike no exige baseline. Si el contrato la pide, ejecuta la verificación indicada.",
-    "activate": "Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada. Los tests no son obligatorios: adjunta los hallazgos con rapid attach <ruta> --label TEXT.",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
-    "done": "El ciclo de ejecución ha concluido.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento."
+    "author_spec": "Write the spike spec following spec_template. A spike has no required tests or baseline: the evidence is attached with rapid attach.",
+    "run_baseline": "A spike does not require a baseline. If the contract asks for one, run the given check.",
+    "activate": "Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task. Tests are not required: attach the findings with rapid attach <path> --label TEXT.",
+    "verify": "Run the automatic checks of the machine gates or required capabilities.",
+    "await_human_approval": "Human review gates pending. Wait for the reviewer's approval.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run.",
+    "done": "The execution cycle has ended.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment."
   },
   "extras": {
     "codegraph": {
-      "author_spec": "Con CodeGraph: usa codegraph_explore para orientarte en el código que toca la pregunta.",
-      "implement_task": "Con CodeGraph: para lo que preguntes sobre el código usa codegraph_explore, y cita cada hallazgo con su archivo:línea. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "author_spec": "With CodeGraph: use codegraph_explore to find your way in the code the question touches.",
+      "implement_task": "With CodeGraph: for what you ask about the code use codegraph_explore, and cite each finding with its file:line. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     }
   }
 }

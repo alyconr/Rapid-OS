@@ -182,14 +182,14 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertEqual(res.returncode, 1)
         self.assertIn("RAPID1438", res.stderr)
         self.assertIn("catalog/reader.py", res.stderr)
-        self.assertIn("no existe", res.stderr)
+        self.assertIn("does not exist", res.stderr)
         self._no_run()
 
     def test_the_template_asks_for_the_cause_first(self):
         template = json.loads(self._rapid("start", "bugfix", "--json").stdout)["action"]["spec_template"]
         self.assertEqual(set(template["root_cause"]), {"file", "symbol", "how_found", "explanation"})
-        self.assertTrue(template["implementation_tasks"][0].startswith("T001: Localizar"))
-        self.assertIn("Reproducir", template["implementation_tasks"][1])
+        self.assertTrue(template["implementation_tasks"][0].startswith("T001: Locate"))
+        self.assertIn("Reproduce", template["implementation_tasks"][1])
 
     # -- closing the fix task -----------------------------------------------------------------------------------
     def test_a_reproduction_that_passes_on_the_baseline_does_not_close_the_fix(self):
@@ -207,7 +207,7 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         closed = self._rapid("task", "done", "T003")
         self.assertEqual(closed.returncode, 1, closed.stdout)
         self.assertIn("RAPID1439", closed.stderr)
-        self.assertIn("no hacen fallar ningún test más: 0 fallidos con ellos y 0 sin ellos", closed.stderr)
+        self.assertIn("make no more tests fail: 0 failed with them and 0 without them", closed.stderr)
         self.assertIn("tests/test_pricer.py", closed.stderr)
         status = {t["id"]: t["status"] for t in json.loads(self._rapid("status", "--json").stdout)["run"]["tasks"]}
         self.assertEqual(status["T003"], "in_progress")
@@ -222,7 +222,7 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         (self.project / "validation.py").write_text("def positive(value):\n    return value >= 0\n", encoding="utf-8")
         closed = self._rapid("task", "done", "T003")
         self.assertEqual(closed.returncode, 0, closed.stderr + closed.stdout)
-        self.assertIn("falla en el árbol del baseline", closed.stdout)
+        self.assertIn("fails on the baseline tree", closed.stdout)
         holds = self._holds(run_id)
         self.assertEqual(len(holds), 1)
         self.assertEqual(holds[0].task_ids, ("T003",))
@@ -241,11 +241,11 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertNotIn("warning", bugfix)
 
         text = self._rapid("next").stdout
-        self.assertIn("Causa raíz: pricer.py · OrderPricer.calculate_total", text)
-        self.assertIn("Corrección en la causa (pricer.py):", text)
-        self.assertIn("Defensas adicionales (fuera de la causa):\n  - validation.py (+", text)
-        self.assertIn(f"evidencia: {holds[0].id}", text)
-        self.assertNotIn("AVISO", text)
+        self.assertIn("Root cause: pricer.py · OrderPricer.calculate_total", text)
+        self.assertIn("Fix at the cause (pricer.py):", text)
+        self.assertIn("Additional defenses (outside the cause):\n  - validation.py (+", text)
+        self.assertIn(f"evidence: {holds[0].id}", text)
+        self.assertNotIn("WARNING", text)
 
         self.assertEqual(self._approve("gate.final-verification").returncode, 0)
         self.assertEqual(self._finish()["verdict"], "pass")
@@ -261,8 +261,8 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertFalse(bugfix["touches_root_cause"])
         self.assertEqual(bugfix["fix_at_cause"], [])
         self.assertEqual([d["file"] for d in bugfix["additional_defenses"]], ["pricer.py"])
-        self.assertIn("el arreglo no toca la causa declarada", bugfix["warning"])
-        self.assertIn("AVISO: el arreglo no toca la causa declarada (discounts.py · normalize).", self._rapid("next").stdout)
+        self.assertIn("the fix does not touch the declared cause", bugfix["warning"])
+        self.assertIn("WARNING: the fix does not touch the declared cause (discounts.py · normalize).", self._rapid("next").stdout)
 
     # -- inconclusive: the person's way out ---------------------------------------------------------------------
     def _rapid_as(self, args, *answers, tty=True, agent=False):
@@ -298,7 +298,7 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         closed = self._rapid("task", "done", "T003")
         self.assertEqual(closed.returncode, 1, closed.stdout)
         self.assertIn("RAPID1439", closed.stderr)
-        self.assertIn("sin un resumen de tests que contar", closed.stderr)
+        self.assertIn("without a test summary to count", closed.stderr)
         self.assertIn('rapid task done T003 --accept-reproduction --reason "<reason>"', closed.stderr)
 
         accept = ["task", "done", "T003", "--accept-reproduction", "--reason", "el runner muere sin el arreglo"]
@@ -312,7 +312,7 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertIn("TTY", without_tty.stderr)
         declined = self._rapid_as(accept, "")
         self.assertEqual(declined.returncode, 1)
-        self.assertIn("Sin cambios: T003 sigue en curso.", declined.stderr)
+        self.assertIn("No change: T003 is still in progress.", declined.stderr)
         accepted_reviews = lambda: [e for e in self._registry().list(run_id)
                                     if e.payload.get("accepts") == "reproduction_inconclusive"]
         self.assertEqual(accepted_reviews(), [])
@@ -330,8 +330,8 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertEqual(action["kind"], "await_human_approval", action)
         bugfix = json.loads(self._rapid("next", "--json").stdout)["action"]["bugfix"]
         self.assertEqual(bugfix["reproduction_accepted"]["evidence_id"], reviews[0].id)
-        self.assertIn(f"Reproducción: no comprobada en el baseline; la aceptó Lab Dev: «el runner muere sin el arreglo» "
-                      f"(evidencia: {reviews[0].id})", self._rapid("next").stdout)
+        self.assertIn(f"Reproduction: not checked on the baseline; Lab Dev accepted it: «el runner muere sin el arreglo» "
+                      f"(evidence: {reviews[0].id})", self._rapid("next").stdout)
         self.assertEqual(self._approve("gate.final-verification").returncode, 0)
         self.assertEqual(self._finish()["verdict"], "pass")
         shown = self._rapid("eval", "show", "--run", run_id)
@@ -398,8 +398,8 @@ class ReproductionCountTests(unittest.TestCase):
         outcome = self.check()
         self.assertEqual(outcome.status, "holds", outcome.message)
         self.assertEqual((outcome.counts["failed"], outcome.baseline_failed), (1, 0))
-        self.assertIn("1 fallidos con los tests del run", outcome.message)
-        self.assertIn("frente a 0 sin ellos", outcome.message)
+        self.assertIn("1 failed with the run's tests", outcome.message)
+        self.assertIn("against 0 without them", outcome.message)
         self.assertEqual(outcome.failed_tests, ["tests/test_double"])
         listed = self.git("worktree", "list", "--porcelain")
         self.assertEqual(listed.count("worktree "), 1)  # the temporary worktree is gone
@@ -416,7 +416,7 @@ class ReproductionCountTests(unittest.TestCase):
         outcome = self.check([sys.executable, "run_all.py"])
         self.assertEqual(outcome.status, "not_reproduced", outcome.message)
         self.assertEqual(outcome.exit_code, 1)
-        self.assertIn("no hacen fallar ningún test más: 0 fallidos con ellos y 0 sin ellos", outcome.message)
+        self.assertIn("make no more tests fail: 0 failed with them and 0 without them", outcome.message)
 
     def test_a_test_that_already_failed_on_the_baseline_does_not_make_a_passing_test_a_reproduction(self):
         self.write_test("test_old_red.py", "    def test_red(self):\n        self.assertEqual(1, 2)\n")
@@ -444,7 +444,7 @@ class ReproductionCountTests(unittest.TestCase):
         )
         outcome = self.check(baseline_failed=0)
         self.assertEqual(outcome.status, "not_reproduced", outcome.message)
-        self.assertIn("fallan otros tests en el baseline, no el de reproducción: tests/test_ok", outcome.message)
+        self.assertIn("other tests fail on the baseline, not the reproduction one: tests/test_ok", outcome.message)
 
     def test_an_output_without_a_summary_is_inconclusive(self):
         import sys
@@ -469,7 +469,7 @@ class ReproductionCountTests(unittest.TestCase):
         missing = "import sys; print('npm ERR! Missing script: \"test\"'); sys.exit(1)"
         outcome = self.check(self._combined(missing), baseline_failed=0)
         self.assertEqual(outcome.status, "inconclusive", outcome.message)
-        self.assertIn("no dio un resumen de tests", outcome.message)
+        self.assertIn("gave no test summary", outcome.message)
         self.assertIn("npm ERR!", outcome.message)  # the component is named
         self.assertNotIn("0 fallidos", outcome.message)
         # Same when the baseline itself has to be counted (no count in the run's baseline evidence).

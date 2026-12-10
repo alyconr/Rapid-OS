@@ -137,9 +137,9 @@ class GateTestsRunsTheConfiguredCommandTests(LabScenarioBase):
         payload = evidence[0].payload
         self.assertEqual(payload["accepted"], {"reviewer": "Lab Dev", "reason": "CI corre este script",
                                                "via": "rapid:check"})
-        self.assertEqual(payload["argv"][-1], "<externo>/fake_tests.py")
+        self.assertEqual(payload["argv"][-1], "<external>/fake_tests.py")
         self.assertIn(
-            {"path": "<externo>/fake_tests.py", "sha256": hashlib.sha256(script.read_bytes()).hexdigest()},
+            {"path": "<external>/fake_tests.py", "sha256": hashlib.sha256(script.read_bytes()).hexdigest()},
             payload["argv_files"],
         )
         self.assertFalse(payload["test_command"])
@@ -170,7 +170,7 @@ class GateTestsRunsTheConfiguredCommandTests(LabScenarioBase):
         self.assertIn("RAPID1310", from_agent.stderr)
         declined = self._rapid_tty(argv, "N")
         self.assertEqual(declined.returncode, 1)
-        self.assertIn("no se aceptó", declined.stderr)
+        self.assertIn("was not accepted", declined.stderr)
         without_tty = self._rapid(*argv)
         self.assertEqual(without_tty.returncode, 1)
         self.assertIn("RAPID1310", without_tty.stderr)
@@ -236,7 +236,7 @@ class MismatchOfOldEvidenceTests(unittest.TestCase):
         latest = self.evidence(["gate.tests"], counted=True, test_command=False, passed=31,
                                command="python -c print('==== 31 passed, 7 skipped in 1.00s ====')")
         mismatch = test_command_mismatch(self.contract(), [baseline, latest])
-        self.assertEqual(mismatch[0], "el test_command del proyecto")
+        self.assertEqual(mismatch[0], "the project's test_command")
         self.assertIn("31 passed", mismatch[1])
 
     def test_digests_decide_when_both_have_them(self):

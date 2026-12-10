@@ -2,28 +2,28 @@
   "schema_version": 1,
   "mode": "hardening",
   "spec_template": {
-    "title": "Título descriptivo del endurecimiento",
-    "business_objective": "¿Qué riesgo de seguridad o robustez se reduce y por qué importa?",
-    "problem_statement": "Describe la superficie expuesta, el vector de ataque o el fallo de robustez.",
-    "scope": ["Validar y acotar las entradas o fronteras indicadas"],
-    "out_of_scope": ["Cambios funcionales no relacionados con el endurecimiento"],
-    "actors_users": ["Usuario final", "Atacante potencial"],
-    "main_flow": ["Entrada actual sin validar", "Entrada validada y acotada"],
-    "edge_cases": ["Entradas vacías, enormes, con bytes nulos o con formato inválido"],
-    "business_rules": ["Las entradas inválidas se rechazan con un error explícito"],
-    "technical_constraints": ["Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"],
+    "title": "Descriptive title of the hardening",
+    "business_objective": "What security or robustness risk is reduced, and why does it matter?",
+    "problem_statement": "Describe the exposed surface, the attack vector or the robustness failure.",
+    "scope": ["Validate and bound the given inputs or boundaries"],
+    "out_of_scope": ["Functional changes unrelated to the hardening"],
+    "actors_users": ["End user", "Potential attacker"],
+    "main_flow": ["Current unvalidated input", "Validated and bounded input"],
+    "edge_cases": ["Empty, huge, null-byte or malformed inputs"],
+    "business_rules": ["Invalid inputs are rejected with an explicit error"],
+    "technical_constraints": ["Respect the project's stack (tech-stack); new dependencies only if the spec justifies them"],
     "affected_paths": ["src/"],
-    "acceptance_criteria": ["Las entradas inválidas se rechazan", "Las entradas válidas siguen funcionando"],
-    "testing_strategy": ["Tests de entradas maliciosas y de límites que fallen sin el endurecimiento y nombren el criterio que cubren (AC1, AC2...)", "Suite completa en el workspace aislado"],
+    "acceptance_criteria": ["Invalid inputs are rejected", "Valid inputs keep working"],
+    "testing_strategy": ["Tests of malicious inputs and of limits that fail without the hardening and name the criterion they cover (AC1, AC2...)", "Full suite in the isolated workspace"],
     "implementation_tasks": [
-      "T001: Escribir tests de entradas inválidas y de límites",
-      "T002: Implementar la validación defensiva",
-      "T003: Verificar la suite completa en el workspace aislado"
+      "T001: Write tests of invalid inputs and of limits",
+      "T002: Implement the defensive validation",
+      "T003: Check the full suite in the isolated workspace"
     ],
     "findings": [
       {
         "id": "SEC-001",
-        "title": "Salida HTML no escapada",
+        "title": "Unescaped HTML output",
         "cwe": "CWE-79",
         "cvss_v4_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
         "severity": "medium",
@@ -32,23 +32,23 @@
     ]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación de endurecimiento siguiendo spec_template. El modo hardening eleva el riesgo a high: el contrato exigirá un workspace aislado y revisión humana. Añade tags (security, auth, migration...) si aplican. findings es un campo persistente de la spec: registra cada hallazgo con id, title, cwe (CWE-<n>), cvss_v4_vector completo (CVSS v4.0, CVSS:4.0/ y todas las métricas base), severity coherente con ese vector y standard_ref que coincida con una cita de .rapid-os/standards/security.md. Cada hallazgo debe tener un criterio de aceptación en acceptance_criteria que cite su id o CWE y luego evidencia de tarea. No aceptes una spec sin findings.",
-    "run_baseline": "Ejecuta la verificación de baseline en el workspace aislado. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
-    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada, editando los archivos en el workspace aislado del run. Corre los tests con rapid check.",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Espera la aprobación del revisor. Incluye la tabla de findings con id, CWE, vector CVSS v4.0, severidad y standard_ref.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y muestra la tabla de findings con id, CWE, vector CVSS v4.0, severidad y regla standard_ref.",
-    "done": "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree."
+    "author_spec": "Write the hardening spec following spec_template. The hardening mode raises the risk to high: the contract will require an isolated workspace and human review. Add tags (security, auth, migration...) if they apply. findings is a persistent field of the spec: record each finding with id, title, cwe (CWE-<n>), a complete cvss_v4_vector (CVSS v4.0, CVSS:4.0/ and all the base metrics), a severity consistent with that vector and a standard_ref that matches a citation in .rapid-os/standards/security.md. Each finding must have an acceptance criterion in acceptance_criteria that cites its id or CWE, and then task evidence. Do not accept a spec without findings.",
+    "run_baseline": "Run the baseline check in the isolated workspace. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
+    "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task, editing the files in the run's isolated workspace. Run the tests with rapid check.",
+    "verify": "Run the automatic checks of the machine gates or required capabilities.",
+    "await_human_approval": "Human review gates pending. Wait for the reviewer's approval. Include the findings table with id, CWE, CVSS v4.0 vector, severity and standard_ref.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run and show the findings table with id, CWE, CVSS v4.0 vector, severity and standard_ref rule.",
+    "done": "The execution cycle has ended; the worktree's rapid/<run-id> branch is ready to integrate.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment. If the isolated workspace is missing, run rapid start --resume --worktree."
   },
   "extras": {
     "codegraph": {
-      "author_spec": "Con CodeGraph: usa codegraph_explore para mapear las fronteras de confianza: las entradas (rutas HTTP, CLI, colas, archivos subidos), dónde se validan, y quién llama a las funciones sensibles (autenticación y autorización, consultas a la base de datos, ejecución de comandos, deserialización, criptografía, lectura de secretos). Cita cada hallazgo con su archivo:línea.",
-      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Comprueba que el control llega a todos los llamadores de la función sensible, no solo al del hallazgo. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "author_spec": "With CodeGraph: use codegraph_explore to map the trust boundaries: the inputs (HTTP routes, CLI, queues, uploaded files), where they are validated, and who calls the sensitive functions (authentication and authorization, database queries, command execution, deserialization, cryptography, reading secrets). Cite each finding with its file:line.",
+      "implement_task": "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. Check that the control reaches every caller of the sensitive function, not only the one of the finding. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
-      "implement_task": "Con ponytail: en hardening el cambio mínimo es el que cierra el hallazgo completo, con su test; nunca quites ni simplifiques una validación, un control de acceso o un manejo de errores para que el diff sea menor. Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+      "implement_task": "With ponytail: in hardening the minimal change is the one that closes the whole finding, with its test; never remove or simplify a validation, an access control or an error handling to make the diff smaller. With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed."
     }
   }
 }

@@ -105,7 +105,7 @@ See the [Rapid OS v3.1.1 release notes](../release-v3.1.1.md) for details and kn
    rapid shortcuts install
    ```
 4. Add `.rapid-os/** -text` to `.gitattributes` if `rapid doctor` reports `RAPID1436`.
-5. Human gates are decided in your own terminal with `[s/N]`: `rapid approve <gate>` approves only with `s`, and rejecting is `rapid approve <gate> --reject --reason "<motivo>"`.
+5. Human gates are decided in your own terminal with `[y/N]`: `rapid approve <gate>` approves only with `y`, and rejecting is `rapid approve <gate> --reject --reason "<reason>"`.
 6. Optional: the installer offers the ponytail skill and the CodeGraph MCP (`[s/N]`). If you install them, turn them on per project with `rapid extras use ponytail codegraph`; see [Third-party extras](../guides/extras.md).
 
 The 3.2.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.2 brings, every upgrade step ("Upgrading from 3.1.x") and the known issues.

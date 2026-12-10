@@ -23,6 +23,7 @@ from rapid_os.domain.harnesses import (
     validate_harness_id,
 )
 from rapid_os.domain.policy import sha256_canonical_json
+from rapid_os.core.i18n import tr
 
 
 RUN_EVIDENCE_SCHEMA_VERSION = 1
@@ -355,22 +356,18 @@ def reserved_evidence_input(raw: Mapping[str, object]) -> str | None:
     kind = str(raw.get("kind", "")).strip().lower()
     if producer.startswith(RESERVED_PRODUCER_PREFIX):
         return (
-            f"El productor '{producer}' es de Rapid OS: esa evidencia la escriben `rapid check`, "
-            "`rapid start`, `rapid finish` y `rapid attach`, no `rapid evidence add`. Ejecuta el comando "
-            "(por ejemplo `rapid check -- <test_command>`) en lugar de declarar su resultado."
+            tr("The producer '{producer}' belongs to Rapid OS: that evidence is written by `rapid check`, `rapid start`, `rapid finish` and `rapid attach`, not by `rapid evidence add`. Run the command (for example `rapid check -- <test_command>`) instead of declaring its result.").format(producer=producer)
         )
     if kind == EvidenceKind.REVIEW.value and producer == RESERVED_REVIEW_PRODUCER:
         return (
-            "Un review con producer 'user' solo lo escribe `rapid approve <gate>`, en la terminal de "
-            "la persona que aprueba; `rapid evidence add` no puede registrarlo."
+            tr("A review with producer 'user' is only written by `rapid approve <gate>`, in the terminal of the person who approves; `rapid evidence add` cannot record it.")
         )
     payload = raw.get("payload")
     if kind == EvidenceKind.REVIEW.value and isinstance(payload, Mapping):
         reserved = sorted(RESERVED_REVIEW_PAYLOAD_KEYS & set(payload))
         if reserved:
             return (
-                f"Los campos {reserved} de un review los escriben `rapid approve` y `rapid finish`; "
-                "`rapid evidence add` no puede ponerlos."
+                tr("The fields {reserved} of a review are written by `rapid approve` and `rapid finish`; `rapid evidence add` cannot set them.").format(reserved=reserved)
             )
     return None
 

@@ -199,7 +199,7 @@ class H28RefactorProtectionTests(Project):
         data = self.next()
         self.assertNotEqual(data["action"]["kind"], "blocked")
         warning = " ".join(data.get("notes", []))
-        self.assertIn("La baseline se grabó con", warning)
+        self.assertIn("The baseline was recorded with", warning)
         self.assertIn("-q", warning)
 
     def test_the_same_command_has_no_warning(self):
@@ -217,7 +217,7 @@ class H28RefactorProtectionTests(Project):
         self.baseline_with_test_command()
         self.ok("check", "--task", "T001", "--", *UNITTEST, "-q")
         warning = verification_warning(self.root, self.root / ".rapid-os")
-        self.assertIn("La baseline se grabó con", warning)
+        self.assertIn("The baseline was recorded with", warning)
 
 
 class H68AnotherCommandForTheBaselineTests(Project):

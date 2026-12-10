@@ -126,8 +126,8 @@ def static_signals(
             weakened.extend(weakening(path, old, text, elsewhere(path)))
             empty = tests_without_assertions(text, _added_lines(toplevel, start_head, path))
         if empty:
-            shown = ", ".join(empty[:5]) + (f" y {len(empty) - 5} más" if len(empty) > 5 else "")
-            warnings.append(f"{path}: {'test sin aserciones' if len(empty) == 1 else 'tests sin aserciones'}: {shown}")
+            shown = ", ".join(empty[:5]) + (f" and {len(empty) - 5} more" if len(empty) > 5 else "")
+            warnings.append(f"{path}: {'test without assertions' if len(empty) == 1 else 'tests without assertions'}: {shown}")
     return warnings, weakened
 
 
@@ -149,7 +149,7 @@ def check_test_strength(
     if not session.start_head:
         return StrengthOutcome(strength_payload(
             STATUS_UNAVAILABLE,
-            message="El run empezó sin commit: no hay un árbol sin la implementación donde ejecutar sus tests.",
+            message="The run started without a commit: there is no tree without the implementation to run its tests on.",
         ))
     cwd = Path(cwd).resolve()
     try:
@@ -166,8 +166,8 @@ def check_test_strength(
     unknown = sorted({n for named in mentions.values() for n in named if n > criteria_total or n < 1})
     if unknown:
         warnings.append(
-            f"los tests nombran {', '.join(f'AC{n}' for n in unknown)}, pero la spec tiene "
-            f"{criteria_total} {'criterio' if criteria_total == 1 else 'criterios'}"
+            f"the tests name {', '.join(f'AC{n}' for n in unknown)}, but the spec has "
+            f"{criteria_total} {'criterion' if criteria_total == 1 else 'criteria'}"
         )
     if not judged:
         return StrengthOutcome(
@@ -192,10 +192,10 @@ def check_test_strength(
                 warnings=warnings,
                 weakened=weakened,
                 message=(
-                    f"en el árbol de partida ({short}) con los tests del run, el comando de tests salió con código "
-                    f"{exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
-                    "los tests fallaron o si no llegaron a ejecutarse (dependencias, servicios o un paso de build "
-                    f"que falta allí). Log: {log_path.as_posix()}"
+                    f"on the starting tree ({short}) with the run's tests, the test command exited with code "
+                    f"{exit_code} without a test summary to count{_uncounted_detail(uncounted)}: it is not known whether "
+                    "the tests failed or did not get to run (dependencies, services or a build step missing "
+                    f"there). Log: {log_path.as_posix()}"
                 ),
             ),
             log_path, test_files,

@@ -33,7 +33,7 @@ class HardeningFindingValidationTests(unittest.TestCase):
     def test_requires_at_least_one_finding(self):
         error = validate_hardening_findings([], self.security)
         self.assertIn("RAPID1343", error)
-        self.assertIn("al menos un hallazgo", error)
+        self.assertIn("at least one finding", error)
 
     def test_reports_the_concrete_finding_for_cwe_vector_severity_and_reference_errors(self):
         mutations = (
@@ -55,12 +55,12 @@ class HardeningFindingValidationTests(unittest.TestCase):
         self.assertIsNone(validate_hardening_findings([{**low, "severity": "Medium"}], self.security))
         error = validate_hardening_findings([{**low, "severity": "high"}], self.security)
         self.assertIn("4.1", error)
-        self.assertIn("esperada medium", error)
+        self.assertIn("expected medium", error)
         critical = {**VALID, "cvss_v4_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}
         self.assertIsNone(validate_hardening_findings([{**critical, "severity": "critical"}], self.security))
         error = validate_hardening_findings([{**critical, "severity": "high"}], self.security)
         self.assertIn("9.3", error)
-        self.assertIn("esperada critical", error)
+        self.assertIn("expected critical", error)
 
     def test_a_valid_severity_is_never_rejected_for_its_impact_class(self):
         # 5.3 with only Low impacts is medium; a High-impact vector may still be "medium" if its score says so.
@@ -85,7 +85,7 @@ class HardeningFindingValidationTests(unittest.TestCase):
             "[" + ", ".join(f"OWASP A0{n}:2025" for n in range(1, 9)) + "]", encoding="utf-8"
         )
         error = validate_hardening_findings([{**VALID, "standard_ref": "2025"}], self.security)
-        listed = error.split("Citas parecidas (usa una, tal cual):\n")[1].split("\n")
+        listed = error.split("Similar citations (use one, as it is):\n")[1].split("\n")
         self.assertEqual(len(listed), 5)
         self.assertTrue(all(item.startswith("  «OWASP A0") and item.endswith("»") for item in listed), listed)
 
@@ -95,8 +95,8 @@ class HardeningFindingValidationTests(unittest.TestCase):
         self.security.write_text("[OWASP A03:2025, CWE-1104, OWASP A06:2025]", encoding="utf-8")
         error = validate_hardening_findings([{**VALID, "standard_ref": "OWASP A03:2025, CWE-1104"}], self.security)
         self.assertIn("RAPID1343", error)
-        self.assertIn("standard_ref es una sola cita, escrita tal como aparece en security.md", error)
-        self.assertIn("varias citas separadas por comas: elige una", error)
+        self.assertIn("standard_ref is a single citation, written as it appears in security.md", error)
+        self.assertIn("several citations separated by commas: choose one", error)
         lines = error.split("\n")
         self.assertIn("  «OWASP A03:2025»", lines)
         self.assertIn("  «CWE-1104»", lines)

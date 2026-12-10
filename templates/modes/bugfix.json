@@ -2,75 +2,75 @@
   "schema_version": 1,
   "mode": "bugfix",
   "spec_template": {
-    "title": "Título descriptivo del bug a corregir",
-    "business_objective": "¿Qué comportamiento correcto se restablece y qué impacto tiene el bug?",
-    "problem_statement": "Describe el síntoma observado, el comportamiento esperado y cómo reproducirlo.",
+    "title": "Descriptive title of the bug to fix",
+    "business_objective": "What correct behaviour is restored, and what is the impact of the bug?",
+    "problem_statement": "Describe the observed symptom, the expected behaviour and how to reproduce it.",
     "root_cause": {
-      "file": "Ruta, relativa a la raíz del proyecto, del archivo donde está el defecto",
-      "symbol": "Función, método o clase defectuosa (o usa \"line\": <número>)",
-      "how_found": "git blame | git log -S | traza del test | lectura del código",
-      "explanation": "Por qué ese código produce el síntoma"
+      "file": "Path, relative to the project root, of the file where the defect is",
+      "symbol": "Faulty function, method or class (or use \"line\": <number>)",
+      "how_found": "git blame | git log -S | test trace | reading the code",
+      "explanation": "Why that code produces the symptom"
     },
     "scope": [
-      "Corregir la causa raíz declarada en root_cause"
+      "Fix the root cause declared in root_cause"
     ],
     "out_of_scope": [
-      "Refactors o mejoras no relacionadas con el bug"
+      "Refactors or improvements unrelated to the bug"
     ],
     "actors_users": [
-      "Usuario afectado por el bug"
+      "User affected by the bug"
     ],
     "main_flow": [
-      "Entrada o escenario que dispara el bug",
-      "Resultado erróneo actual",
-      "Resultado correcto esperado"
+      "Input or scenario that triggers the bug",
+      "Current wrong result",
+      "Expected correct result"
     ],
     "edge_cases": [
-      "Variantes de la entrada que podrían seguir fallando"
+      "Variants of the input that could still fail"
     ],
     "business_rules": [
-      "Regla de negocio que el bug viola"
+      "Business rule the bug breaks"
     ],
     "technical_constraints": [
-      "Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"
+      "Respect the project's stack (tech-stack); new dependencies only if the spec justifies them"
     ],
     "affected_paths": [
       "src/"
     ],
     "acceptance_criteria": [
-      "La corrección está en el código de root_cause",
-      "Un test de reproducción que ejecuta el código de root_cause falla en el baseline y pasa tras la corrección",
-      "La suite completa sigue en verde"
+      "The fix is in the root_cause code",
+      "A reproduction test that runs the root_cause code fails on the baseline and passes after the fix",
+      "The full suite stays green"
     ],
     "testing_strategy": [
-      "Test de reproducción en rojo antes de corregir, que ejecuta el código de root_cause: si la causa está en un adaptador, en infraestructura o en la base de datos, es un test de integración con los servicios levantados, no uno con dobles del componente defectuoso",
-      "Suite completa tras la corrección; cada test nuevo nombra el criterio que cubre (AC1, AC2...)"
+      "A red reproduction test before fixing, which runs the root_cause code: if the cause is in an adapter, in infrastructure or in the database, it is an integration test with the services up, not one with doubles of the faulty component",
+      "Full suite after the fix; each new test names the criterion it covers (AC1, AC2...)"
     ],
     "implementation_tasks": [
-      "T001: Localizar y confirmar la causa raíz (root_cause) antes de escribir el test",
-      "T002: Reproducir con un test en rojo que ejecute el código de root_cause",
-      "T003: Corregir la causa raíz",
-      "T004: Verificar la regresión con la suite completa"
+      "T001: Locate and confirm the root cause (root_cause) before writing the test",
+      "T002: Reproduce with a red test that runs the root_cause code",
+      "T003: Fix the root cause",
+      "T004: Check for regressions with the full suite"
     ]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación del bug siguiendo spec_template. Antes de redactarla localiza la causa raíz sin editar archivos (git blame, git log -S, la traza de un test o la lectura del código) y declárala en root_cause: file (debe existir en el repositorio), symbol o line, how_found y explanation; sin root_cause, rapid start bugfix rechaza la spec (RAPID1438). Las tareas van en este orden: localizar y confirmar la causa, reproducir con un test en rojo que ejecute el código de root_cause, corregir la causa y verificar con la suite completa. La baseline se toma al iniciar, ANTES de escribir el test.",
-    "run_baseline": "Ejecuta la verificación de baseline antes de escribir cualquier test de reproducción. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
-    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada. Localizar la causa: confirma root_cause leyendo el código y su historia; no escribas tests ni cambies código todavía. Reproducir: escribe un test que ejecute el código de root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, un test de integración con los servicios levantados, no uno con dobles del componente defectuoso) y regístralo con rapid check --expect fail. Corregir: cambia el código de root_cause; al cerrar la tarea Rapid OS comprueba que el test de reproducción falla en el árbol del baseline y pasa en el actual (reproduction_holds). Corre los tests con rapid check.",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Entrega nombrando la causa raíz (root_cause), las líneas del diff que la corrigen y, aparte, las defensas adicionales; espera la aprobación del revisor.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
-    "done": "El ciclo de ejecución ha concluido.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento."
+    "author_spec": "Write the bug spec following spec_template. Before writing it, locate the root cause without editing files (git blame, git log -S, a test trace or reading the code) and declare it in root_cause: file (it must exist in the repository), symbol or line, how_found and explanation; without root_cause, rapid start bugfix rejects the spec (RAPID1438). The tasks go in this order: locate and confirm the cause, reproduce with a red test that runs the root_cause code, fix the cause and check with the full suite. The baseline is taken at start, BEFORE writing the test.",
+    "run_baseline": "Run the baseline check before writing any reproduction test. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
+    "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task. Locate the cause: confirm root_cause by reading the code and its history; do not write tests or change code yet. Reproduce: write a test that runs the root_cause code (if the cause is in an adapter, in infrastructure or in the database, an integration test with the services up, not one with doubles of the faulty component) and record it with rapid check --expect fail. Fix: change the root_cause code; when the task is closed Rapid OS checks that the reproduction test fails on the baseline tree and passes on the current one (reproduction_holds). Run the tests with rapid check.",
+    "verify": "Run the automatic checks of the machine gates or required capabilities.",
+    "await_human_approval": "Human review gates pending. Hand over naming the root cause (root_cause), the diff lines that fix it and, separately, the additional defenses; wait for the reviewer's approval.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run.",
+    "done": "The execution cycle has ended.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment."
   },
   "extras": {
     "codegraph": {
-      "author_spec": "Con CodeGraph: usa codegraph_explore con los símbolos del síntoma para seguir el camino de llamadas hasta la causa, y cita su archivo:línea en root_cause.",
-      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Antes de corregir, revisa quién más llama al código de root_cause: la corrección no debe romper a otros llamadores. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "author_spec": "With CodeGraph: use codegraph_explore with the symbols of the symptom to follow the call path to the cause, and cite its file:line in root_cause.",
+      "implement_task": "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. Before fixing, check who else calls the root_cause code: the fix must not break other callers. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
-      "implement_task": "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+      "implement_task": "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed."
     }
   }
 }

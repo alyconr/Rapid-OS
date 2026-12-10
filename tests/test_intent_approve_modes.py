@@ -52,7 +52,7 @@ class ApproveContractTests(unittest.TestCase):
                         "gate.review", is_tty=True, ancestry=AncestryResult(()), reason=reason, **{flag: True}
                     )
                     self.assertEqual(code, 1)
-                    self.assertIn(f"RAPID1333 --{flag} necesita un motivo (--reason) que explique la decisión", msg)
+                    self.assertIn(f"RAPID1333 --{flag} needs a reason (--reason) that explains the decision", msg)
 
     def test_an_agent_gets_rapid1310_before_any_reason_check(self):
         # Review of PR #126: without --reason, RAPID1333 came before the barriers (in English).
@@ -135,9 +135,9 @@ class PlaybookTests(unittest.TestCase):
     def test_bugfix_locates_the_cause_then_reproduces_it(self):
         # H-67: the cause first (before the test), then the red test that runs its code, then the fix.
         tasks = load_playbook("bugfix", templates_dir=ROOT / "templates").spec_template["implementation_tasks"]
-        self.assertTrue(tasks[0].startswith("T001: Localizar y confirmar la causa raíz (root_cause)"), tasks[0])
-        self.assertEqual(tasks[1], "T002: Reproducir con un test en rojo que ejecute el código de root_cause")
-        self.assertEqual(tasks[2], "T003: Corregir la causa raíz")
+        self.assertTrue(tasks[0].startswith("T001: Locate and confirm the root cause (root_cause)"), tasks[0])
+        self.assertEqual(tasks[1], "T002: Reproduce with a red test that runs the root_cause code")
+        self.assertEqual(tasks[2], "T003: Fix the root cause")
 
     def test_attach_is_a_valid_evidence_producer(self):
         self.assertEqual(validate_evidence_producer("rapid:attach"), "rapid:attach")

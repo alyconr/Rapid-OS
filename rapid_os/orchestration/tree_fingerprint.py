@@ -22,6 +22,7 @@ from typing import Mapping, Sequence
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.file_changes import content_digest, is_tool_artifact, normalize_path
 from rapid_os.orchestration.git import run_git
+from rapid_os.core.i18n import tr
 
 MISSING = "<missing>"  # a tracked file that was deleted
 TREES_DIR = ("scratch", "trees")
@@ -94,7 +95,7 @@ def changed_files(before: Mapping[str, str], after: Mapping[str, str]) -> list[s
 
 
 def _shown(files: Sequence[str]) -> str:
-    return ", ".join(files[:8]) + (f" (+{len(files) - 8} más)" if len(files) > 8 else "")
+    return ", ".join(files[:8]) + (tr(" (+{value} more)").format(value=len(files) - 8) if len(files) > 8 else "")
 
 
 @dataclass(frozen=True)
@@ -112,17 +113,14 @@ class StaleVerification:
         how = (
             f"`rapid check --gate {self.gate_id}`"
             if self.command
-            else f"`rapid check --gate {self.gate_id}` (antes configura el comando de test)"
+            else tr("`rapid check --gate {gate_id}` (configure the test command first)").format(gate_id=self.gate_id)
         )
         if self.unverifiable:
             return (
-                f"RAPID1434 La última evidencia de {self.gate_id} no dice qué árbol de trabajo verificó (no guardó "
-                f"`tree` o su snapshot no se puede leer): el código actual cuenta como no verificado. "
-                f"Vuelve a ejecutar {how} y repite el comando."
+                tr("RAPID1434 The last evidence of {gate_id} does not say which working tree it verified (it did not store `tree` or its snapshot cannot be read): the current code counts as unverified. Run {how} again and repeat the command.").format(gate_id=self.gate_id, how=how)
             )
         return (
-            f"{code} El código cambió desde el último check de {self.gate_id}: {_shown(self.files)}. "
-            f"Nada verificó esos cambios. Vuelve a ejecutar {how} y repite el comando."
+            tr("{code} The code changed since the last check of {gate_id}: {value}. Nothing verified those changes. Run {how} again and repeat the command.").format(code=code, gate_id=self.gate_id, value=_shown(self.files), how=how)
         )
 
 
@@ -136,14 +134,12 @@ class StaleApproval:
 
     def message(self) -> str:
         what = (
-            "la aprobación no guardó el árbol que se aprobó (o su snapshot no se puede leer)"
+            tr("the approval did not store the tree that was approved (or its snapshot cannot be read)")
             if self.unverifiable
-            else f"el código cambió desde que se aprobó: {_shown(self.files)}"
+            else tr("the code changed since it was approved: {value}").format(value=_shown(self.files))
         )
         return (
-            f"RAPID1433 {what[0].upper()}{what[1:]}. Nadie aprobó el código que terminaría el run. Ejecuta de nuevo el "
-            f"check de tests (`rapid next` da el comando) y pide a la persona otra aprobación con "
-            f"`rapid approve {self.gate_id}` en su terminal; después repite `rapid finish`."
+            tr("RAPID1433 {value}{value2}. Nobody approved the code that would finish the run. Run the test check again (`rapid next` gives the command) and ask the person for another approval with `rapid approve {gate_id}` in their terminal; then repeat `rapid finish`.").format(value=what[0].upper(), value2=what[1:], gate_id=self.gate_id)
         )
 
 

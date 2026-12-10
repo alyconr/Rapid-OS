@@ -541,10 +541,10 @@ class DocumentBankTests(unittest.TestCase):
         relational = with_scaffold_task([], services=True, data_model="relational")[0]
         documents = with_scaffold_task([], services=True, data_model="documents")[0]
         baas_only = with_scaffold_task([], data_model="documents")[0]
-        self.assertIn("migraciones versionadas", relational)
-        self.assertIn("no hay migraciones", documents)
-        self.assertIn("índices", documents)
-        self.assertIn("no hay migraciones", baas_only)
+        self.assertIn("versioned migrations", relational)
+        self.assertIn("there are no migrations", documents)
+        self.assertIn("indexes", documents)
+        self.assertIn("there are no migrations", baas_only)
         self.assertEqual(with_scaffold_task([], services=True)[0], with_scaffold_task([], services=True, data_model="relational")[0])
 
 
@@ -723,7 +723,7 @@ class RehearsalTests(Project):
         config = json.loads((self.root / ".rapid-os" / "config.json").read_text(encoding="utf-8"))
         self.assertEqual(config["test_command"][:3], ["pnpm", "exec", "vitest"])
         show = self.ok("setup", "show")
-        self.assertEqual("(agente)" in show, delegate)
+        self.assertEqual("(agent)" in show, delegate)
         code, out, err = self.run_text("validate", "--strict")
         self.assertEqual(code, 0, f"validate --strict: {out}{err}")
         code, out, err = self.run_text("arch", "check")

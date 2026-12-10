@@ -10,12 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Mapping
+from rapid_os.core.i18n import tr
 
 ROOT_CAUSE_CODE = "RAPID1438"
 ROOT_CAUSE_KEYS = ("file", "symbol", "line", "how_found", "explanation")
 ROOT_CAUSE_SHAPE = (
-    '"root_cause": {"file": "<ruta del archivo>", "symbol": "<función o clase>" o "line": <n>, '
-    '"how_found": "git blame | git log -S | traza del test | lectura del código", "explanation": "<por qué falla>"}'
+    tr("\"root_cause\": {\"file\": \"<file path>\", \"symbol\": \"<function or class>\" or \"line\": <n>, \"how_found\": \"git blame | git log -S | test trace | code reading\", \"explanation\": \"<why it fails>\"}")
 )
 
 
@@ -49,7 +49,7 @@ class RootCause:
         if self.symbol:
             parts.append(self.symbol)
         if self.line is not None:
-            parts.append(f"línea {self.line}")
+            parts.append(tr("line {line}").format(line=self.line))
         return " · ".join(parts)
 
     def to_dict(self) -> dict[str, object]:
@@ -93,27 +93,25 @@ def root_cause_error(raw: object, project_root: Path) -> str | None:
     """RAPID1438 when a bugfix spec's `root_cause` is missing or invalid, naming what is missing; else None."""
     if raw is None or raw == {} or raw == "":
         return (
-            f"{ROOT_CAUSE_CODE} Una spec bugfix requiere root_cause: localiza la causa antes de redactar la spec "
-            f"(git blame, git log -S, la traza de un test o la lectura del código) y añádela: {ROOT_CAUSE_SHAPE}."
+            tr("{ROOT_CAUSE_CODE} A bugfix spec requires root_cause: locate the cause before drafting the spec (git blame, git log -S, a test's trace or reading the code) and add it: {ROOT_CAUSE_SHAPE}.").format(ROOT_CAUSE_CODE=ROOT_CAUSE_CODE, ROOT_CAUSE_SHAPE=ROOT_CAUSE_SHAPE)
         )
     if isinstance(raw, RootCause):
         cause = raw
     else:
         if not isinstance(raw, Mapping):
-            return f"{ROOT_CAUSE_CODE} root_cause debe ser un objeto: {ROOT_CAUSE_SHAPE}."
+            return tr("{code} root_cause must be an object: {shape}.").format(code=ROOT_CAUSE_CODE, shape=ROOT_CAUSE_SHAPE)
         missing = [key for key in ("file", "how_found", "explanation") if not str(raw.get(key) or "").strip()]
         if not str(raw.get("symbol") or "").strip() and raw.get("line") in (None, ""):
             missing.append("symbol o line")
         if missing:
-            return f"{ROOT_CAUSE_CODE} A root_cause le falta: {', '.join(missing)}. Forma: {ROOT_CAUSE_SHAPE}."
+            return tr("{ROOT_CAUSE_CODE} root_cause is missing: {missing_list}. Shape: {ROOT_CAUSE_SHAPE}.").format(ROOT_CAUSE_CODE=ROOT_CAUSE_CODE, missing_list=', '.join(missing), ROOT_CAUSE_SHAPE=ROOT_CAUSE_SHAPE)
         try:
             cause = RootCause.from_dict(raw)
         except ValueError as exc:
-            return f"{ROOT_CAUSE_CODE} root_cause no es válido: {exc}. Forma: {ROOT_CAUSE_SHAPE}."
+            return tr("{ROOT_CAUSE_CODE} root_cause is not valid: {exc}. Shape: {ROOT_CAUSE_SHAPE}.").format(ROOT_CAUSE_CODE=ROOT_CAUSE_CODE, exc=exc, ROOT_CAUSE_SHAPE=ROOT_CAUSE_SHAPE)
     target = Path(project_root) / cause.file
     if cause.file.split("/")[0] == ".rapid-os" or not target.is_file():
         return (
-            f"{ROOT_CAUSE_CODE} root_cause.file '{cause.file}' no existe en el repositorio: indica la ruta, relativa a "
-            "la raíz del proyecto, del archivo donde está el defecto."
+            tr("{ROOT_CAUSE_CODE} root_cause.file '{file}' does not exist in the repository: give the path, relative to the project root, of the file where the defect is.").format(ROOT_CAUSE_CODE=ROOT_CAUSE_CODE, file=cause.file)
         )
     return None
