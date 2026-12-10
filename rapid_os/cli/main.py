@@ -342,7 +342,7 @@ def _init_pending_message(selected_tools):
         return INIT_DOCS_PENDING_MESSAGE
     if not others:
         return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", "$rapid-init")
-    return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", "/rapid-init (o $rapid-init en Codex)")
+    return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", tr("/rapid-init (or $rapid-init in Codex)"))
 RAPID_NOT_ON_PATH_MESSAGE = (
     tr((
         "RAPID1414 The shortcuts and hooks run rapid from the agent's shell, and rapid is not on the PATH. Install "
@@ -1112,9 +1112,9 @@ def scope_feature(args):
         mode=normalize_mode(input(tr("Mode [1]: ")).strip()),
         business_objective=input(tr("Business goal: ")).strip(),
         problem_statement=input(tr("Problem to solve: ")).strip(),
-        scope=parse_list(input("Alcance: ").strip()),
+        scope=parse_list(input(tr("Scope: ")).strip()),
         out_of_scope=parse_list(input(tr("Out of scope: ")).strip()),
-        actors_users=parse_list(input("Actores/usuarios: ").strip()),
+        actors_users=parse_list(input(tr("Actors/users: ")).strip()),
         main_flow=parse_list(input(tr("Main flow: ")).strip()),
         edge_cases=parse_list(input(tr("Edge cases: ")).strip()),
         business_rules=parse_list(input(tr("Business rules: ")).strip()),
@@ -2881,40 +2881,40 @@ def _collect_spec_wizard_fields(
 
     default_title = base_revision.title if base_revision else ""
     default_mode = base_revision.mode.value if base_revision else SpecMode.FEATURE.value
-    title = _prompt_with_default("Nombre iniciativa: ", default_title)
-    mode_input = _prompt_with_default("Modo [1]: ", default_mode)
+    title = _prompt_with_default(tr("Initiative name: "), default_title)
+    mode_input = _prompt_with_default(tr("Mode [1]: "), default_mode)
     mode = SpecMode.coerce(mode_input) if mode_input else SpecMode.FEATURE
 
     business_objective = _prompt_with_default(
-        "Objetivo de negocio: ",
+        tr("Business goal: "),
         base_revision.business_objective if base_revision else "",
     )
     problem_statement = _prompt_with_default(
-        "Problema a resolver: ",
+        tr("Problem to solve: "),
         base_revision.problem_statement if base_revision else "",
     )
     scope = _prompt_list_with_default(
-        "Alcance: ",
+        tr("Scope: "),
         base_revision.scope if base_revision else (),
     )
     out_of_scope = _prompt_list_with_default(
-        "Fuera de alcance: ",
+        tr("Out of scope: "),
         base_revision.out_of_scope if base_revision else (),
     )
     actors_users = _prompt_list_with_default(
-        "Actores/usuarios: ",
+        tr("Actors/users: "),
         base_revision.actors_users if base_revision else (),
     )
     main_flow = _prompt_list_with_default(
-        "Flujo principal: ",
+        tr("Main flow: "),
         base_revision.main_flow if base_revision else (),
     )
     edge_cases = _prompt_list_with_default(
-        "Casos borde: ",
+        tr("Edge cases: "),
         base_revision.edge_cases if base_revision else (),
     )
     business_rules = _prompt_list_with_default(
-        "Reglas de negocio: ",
+        tr("Business rules: "),
         base_revision.business_rules if base_revision else (),
     )
     technical_constraints = _prompt_list_with_default(
@@ -2926,7 +2926,7 @@ def _collect_spec_wizard_fields(
         base_revision.affected_paths if base_revision else (),
     )
     data_impact = _prompt_with_default(
-        "Impacto en datos: ",
+        tr("Data impact: "),
         base_revision.data_impact if base_revision else "",
     )
     acceptance_criteria = _prompt_list_with_default(
@@ -2934,7 +2934,7 @@ def _collect_spec_wizard_fields(
         base_revision.acceptance_criteria if base_revision else (),
     )
     testing_strategy = _prompt_list_with_default(
-        "Estrategia de pruebas: ",
+        tr("Testing strategy: "),
         base_revision.testing_strategy if base_revision else (),
     )
     implementation_tasks = _prompt_list_with_default(
@@ -4225,7 +4225,7 @@ def check_command(args):
                 tr((
                     "RAPID1301 `rapid check` without a command runs the project's test_command, and none is "
                     "configured. {TEST_COMMAND_FIX}, or pass the command after `--` (rapid check -- <argv...>)."
-                )).format(TEST_COMMAND_FIX=TEST_COMMAND_FIX),
+                )).format(TEST_COMMAND_FIX=tr(TEST_COMMAND_FIX)),
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -4716,8 +4716,9 @@ def task_command(args):
             test_cmd = config.get("test_command")
             if not test_cmd or not isinstance(test_cmd, (list, tuple)):
                 print(
-                    "RAPID1301 No test_command configured in .rapid-os/config.json to verify task. "
-                    f"{TEST_COMMAND_FIX}",
+                    tr("RAPID1301 No test_command configured in .rapid-os/config.json to verify the task. {fix}").format(
+                        fix=tr(TEST_COMMAND_FIX)
+                    ),
                     file=sys.stderr,
                 )
                 sys.exit(1)
@@ -5121,7 +5122,7 @@ def _format_setup_action(action) -> list[str]:
 
 LOCAL_SERVICES_FILES = ("compose.yaml", ".env.example")
 LOCAL_SERVICES_NOTE = tr("Local services added by Rapid OS: review them before starting them")
-LOCAL_SERVICES_PLANNED_NOTE = "Rapid OS lo va a escribir en `setup finish` (servicios @now)"
+LOCAL_SERVICES_PLANNED_NOTE = N_("Rapid OS will write it at `setup finish` (services @now)")
 
 SETUP_SUBCOMMANDS = "next, show, set, stack, doc, review, research, story, finish, ci, standards"
 
@@ -5668,7 +5669,7 @@ def _setup_story_command(args):
     if result.outcome == "not_found":
         fail(tr("RAPID1413 {value} does not exist in the stories of {file}; nothing changed").format(value=args.story_id.upper(), file=brief.file))
     if result.outcome == "unmanaged":
-        fail(f"RAPID1413 {brief.file} no tiene frontmatter rapid-doc, no lo toco; desmarca {shown} a mano")
+        fail(tr("RAPID1413 {file} has no rapid-doc frontmatter, so it is left as it is; uncheck {shown} by hand").format(file=brief.file, shown=shown))
     for warning in result.warnings:
         print(f"WARNING {warning}", file=sys.stderr)
     if result.outcome == "marked":
@@ -5727,7 +5728,7 @@ def setup_command(args):
             print(json.dumps({"origin": snapshot.origin, "state": state}, indent=2))
             return 0
         stack = ", ".join(
-            f"{c}={choice['id']}" + (" (agente)" if choice.get("decided_by") == "agent" else "")
+            f"{c}={choice['id']}" + (tr(" (agent)") if choice.get("decided_by") == "agent" else "")
             for c, choice in state["stacks"].items()
         ) or "-"
         docs = ", ".join(_doc_summary(k, v) for k, v in state["docs"].items()) or "-"
@@ -5881,7 +5882,7 @@ def setup_command(args):
             for path, _language in apply.planned_ci_workflows(CURRENT_DIR, current_state.stack_ids, project_model)
         ]
         for name in apply.planned_local_environment(CURRENT_DIR, current_state, catalog, project_model):
-            planned.append({"file": name, "note": LOCAL_SERVICES_PLANNED_NOTE})
+            planned.append({"file": name, "note": tr(LOCAL_SERVICES_PLANNED_NOTE)})
         return planned
 
     summary = None
@@ -5996,7 +5997,7 @@ def next_command(args):
         for line in strength_lines:
             print(line)
         for item in commands:
-            label = "Aprobar" if item["id"] == "approve" else "Rechazar"
+            label = tr("Approve") if item["id"] == "approve" else tr("Reject")
             print(f"{label}: {item['display']}")
             print(f"  -> {item['consequence']}")
         if findings:
@@ -6036,7 +6037,7 @@ def _bugfix_handover(run_id: str, cause) -> dict[str, object] | None:
         return None
 
 
-REJECT_REASON_PLACEHOLDER = "<motivo>"
+REJECT_REASON_PLACEHOLDER = N_("<reason>")
 
 
 def approval_commands(gate_ids) -> list[dict[str, object]]:
@@ -6045,7 +6046,7 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
     The agent hands both over; the person decides and runs them in their own terminal."""
     gate_ids = list(gate_ids)
     after_approve = (
-        "permite `rapid finish`"
+        tr("allows `rapid finish`")
         if len(gate_ids) == 1
         else tr("allows `rapid finish` once every pending human gate is approved")
     )
@@ -6069,8 +6070,8 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
             {
                 "id": "reject",
                 "gate_id": gate_id,
-                "command": ["rapid", "approve", gate_id, "--reject", "--reason", REJECT_REASON_PLACEHOLDER],
-                "display": f'rapid approve {gate_id} --reject --reason "{REJECT_REASON_PLACEHOLDER}"',
+                "command": ["rapid", "approve", gate_id, "--reject", "--reason", tr(REJECT_REASON_PLACEHOLDER)],
+                "display": f'rapid approve {gate_id} --reject --reason "{tr(REJECT_REASON_PLACEHOLDER)}"',
                 "consequence": (
                     tr((
                         "Rejecting leaves {gate_id} in FAIL for this run; then comes `rapid abort` and a new run "
@@ -6171,7 +6172,7 @@ def _story_lines(run_id, verdict, tick=True):
                 lines.append(tr("{shown} does not exist in the stories of {brief_file}; nothing changed").format(shown=shown, brief_file=brief_file))
             else:
                 lines.append(
-                    f"{brief_file} no tiene frontmatter rapid-doc, no lo toco; marca {shown} a mano"
+                    tr("{brief_file} has no rapid-doc frontmatter, so it is left as it is; check {shown} by hand").format(brief_file=brief_file, shown=shown)
                 )
         elif verdict in ("pass", "pass_with_waivers"):
             lines.append(tr("Check {shown} as done in {brief_file}").format(shown=shown, brief_file=brief_file))
@@ -6577,7 +6578,7 @@ def finish_command(args):
 
             from rapid_os.orchestration.lifecycle import is_yes
 
-            print(f"Run:   {run_id} (veredicto PASS)", file=output)
+            print(tr("Run:   {run_id} (verdict PASS)").format(run_id=run_id), file=output)
             print(f"Spec:  {merge_message}", file=output)
             if merge_criteria:
                 print(tr("Acceptance criteria:"), file=output)
@@ -6907,7 +6908,7 @@ def _status_strength_line(strength):
     if strength.get("evidence_id") is None:
         return tr("not checked yet (rapid check --gate gate.tests)")
     if strength.get("accepted"):
-        return tr("accepted as they are by {value} ({evidence_id})").format(value=strength['accepted'].get('reviewer') or 'la persona', evidence_id=strength['evidence_id'])
+        return tr("accepted as they are by {value} ({evidence_id})").format(value=strength['accepted'].get('reviewer') or tr("the person"), evidence_id=strength['evidence_id'])
     if strength.get("verdict") == "pass":
         return tr("the tests show the change ({evidence_id})").format(evidence_id=strength['evidence_id'])
     return f"{strength.get('verdict', 'unverified').upper()} ({strength['evidence_id']}): {strength.get('reason', '')}"
@@ -8159,13 +8160,13 @@ def create_parser():
     check_p.add_argument("--json", action="store_true", help="Emit JSON result on stdout.")
     check_p.add_argument(
         "--accept-test-command",
-        metavar="MOTIVO",
-        help="Accept, answering s in your own terminal, that this check of gate.tests or gate.baseline runs another command than test_command (RAPID1440); the reason, the argv and the digest of each file argument are recorded. An agent cannot do it.",
+        metavar="REASON",
+        help="Accept, answering y in your own terminal, that this check of gate.tests or gate.baseline runs another command than test_command (RAPID1440); the reason, the argv and the digest of each file argument are recorded. An agent cannot do it.",
     )
     check_p.add_argument(
         "--accept-weak-tests",
-        metavar="MOTIVO",
-        help="Accept, answering s in your own terminal, the run's tests as they are when the test strength check of gate.tests says they do not prove the change or could not tell (RAPID1467); the run ends at best PASS_WITH_WAIVERS. An agent cannot do it.",
+        metavar="REASON",
+        help="Accept, answering y in your own terminal, the run's tests as they are when the test strength check of gate.tests says they do not prove the change or could not tell (RAPID1467); the run ends at best PASS_WITH_WAIVERS. An agent cannot do it.",
     )
     check_p.add_argument("--reviewer", help="Name recorded with --accept-test-command or --accept-weak-tests (default: git config user.name).")
     check_p.add_argument("argv", nargs=argparse.REMAINDER, help="Command to execute after --. Without it, the project's test_command runs.")
@@ -8238,8 +8239,8 @@ def create_parser():
     finish_p.add_argument("--merge", action="store_true", help="After a passing verdict, confirm, commit the run worktree, and merge its branch into the current checkout; the worktree remains for you to remove.")
     finish_p.add_argument(
         "--accept-test-command",
-        metavar="MOTIVO",
-        help="Accept, answering s in your own terminal, that the last test check used another command than the baseline (RAPID1435); the reason is recorded as evidence. An agent cannot do it.",
+        metavar="REASON",
+        help="Accept, answering y in your own terminal, that the last test check used another command than the baseline (RAPID1435); the reason is recorded as evidence. An agent cannot do it.",
     )
     finish_p.add_argument("--reviewer", help="Name recorded with --accept-test-command (default: git config user.name).")
     finish_p.add_argument(

@@ -207,11 +207,11 @@ class StartInADifferentRepositoryTests(unittest.TestCase):
     def test_modes_that_need_code_are_refused_with_rapid1413(self):
         commit_all(self.root)
         self.init()
-        for mode, verb in (("bugfix", "arreglar"), ("refactor", "refactorizar"), ("hardening", "endurecer")):
+        for mode, verb in (("bugfix", "fix"), ("refactor", "refactor"), ("hardening", "harden")):
             with self.subTest(mode=mode):
                 result = self.start(mode=mode)
                 self.assertEqual(result.returncode, 1)
-                self.assertIn(f"RAPID1413 No hay código que {verb}; usa /rapid-feature", result.stderr)
+                self.assertIn(f"RAPID1413 There is no code to {verb}; use /rapid-feature", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertFalse((self.root / ".rapid-os" / "runs").exists())
         # Without a spec it is refused too, and research is not.

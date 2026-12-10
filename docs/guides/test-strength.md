@@ -46,18 +46,18 @@ The shortcuts tell the agent to write tests this way. Naming an id is a claim; f
 
 ## What you see
 
-`rapid check --gate gate.tests` and `rapid next` (when it asks for your approval) print a block like this, and `rapid approve` shows it before asking `[s/N]`:
+`rapid check --gate gate.tests` and `rapid next` (when it asks for your approval) print a block like this, and `rapid approve` shows it before asking `[y/N]`:
 
 ```text
-Fuerza de los tests (E012): hay tests que no demuestran el cambio
-  [ok] AC1 the greeting includes the name: falla sin la implementación (tests/test_greet.py)
-  [X]  AC2 an empty name greets without a name: solo tests huecos, pasan sin la implementación (tests/test_empty.py)
-  Archivos de test del run:
-    [ok] tests/test_greet.py: falla sin la implementación
-    [X]  tests/test_empty.py: HUECO: pasa también sin la implementación
-  Tests que ya existían, debilitados por el run:
-    [X]  tests/test_api.py: 2 aserciones menos en test_rejects_overlap
-  Aviso: tests/test_greet.py: test sin aserciones: test_ac2_logs
+Test strength (E012): there are tests that do not prove the change
+  [ok] AC1 the greeting includes the name: fails without the implementation (tests/test_greet.py)
+  [X]  AC2 an empty name greets without a name: only hollow tests, they pass without the implementation (tests/test_empty.py)
+  Test files of the run:
+    [ok] tests/test_greet.py: fails without the implementation
+    [X]  tests/test_empty.py: HOLLOW: passes without the implementation too
+  Tests that already existed, weakened by the run:
+    [X]  tests/test_api.py: 2 assertions fewer in test_rejects_overlap
+  Warning: tests/test_greet.py: test without assertions: test_ac2_logs
 ```
 
 Read the diff only where you see `[X]` or a warning. `rapid next --json` carries the same data in `action.test_strength`, and `rapid status` shows the latest result in one line (`run.test_strength` with `--json`).
@@ -90,7 +90,7 @@ In both cases you can decide to accept the tests as they are, in your own termin
 rapid check --gate gate.tests --accept-weak-tests "the greeting was checked by hand with the product owner"
 ```
 
-It runs the check again, shows the block, and asks `¿Aceptas los tests como están? [s/N]`. The reason needs at least 10 characters that are not only yes/no (`RAPID1467`). With `s`, a `review` evidence (`via: rapid:check`, `accepts: test_strength`) is recorded after the check, and the run can end at best in `PASS_WITH_WAIVERS`. A later `gate.tests` check needs a new decision.
+It runs the check again, shows the block, and asks `Do you accept the tests as they are? [y/N]`. The reason needs at least 10 characters that are not only yes/no (`RAPID1467`). With `y`, a `review` evidence (`via: rapid:check`, `accepts: test_strength`) is recorded after the check, and the run can end at best in `PASS_WITH_WAIVERS`. A later `gate.tests` check needs a new decision.
 
 ## When it does not apply
 

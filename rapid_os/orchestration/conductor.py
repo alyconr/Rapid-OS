@@ -2,6 +2,7 @@ from dataclasses import replace
 from typing import Iterable, Sequence
 
 from rapid_os.domain.evals import (
+    LEGACY_STRENGTH_RECHECK,
     STRENGTH_RECHECK,
     BehavioralEvaluator,
     EvalAssertionStatus,
@@ -21,8 +22,9 @@ from rapid_os.domain.execution import (
 from rapid_os.orchestration.actions import ActionKind, NextAction
 from rapid_os.orchestration.playbooks import Playbook
 from rapid_os.orchestration.reproduction import reproduction_task_id
+from rapid_os.core.i18n import tr
 
-NO_TEST_COMMAND_NOTICE = f"No test_command configured (RAPID1301). {TEST_COMMAND_FIX}."
+NO_TEST_COMMAND_NOTICE = tr("No test_command configured (RAPID1301). {fix}.").format(fix=tr(TEST_COMMAND_FIX))
 
 
 HUMAN_GATE_KINDS = frozenset(
@@ -200,7 +202,7 @@ def test_command_mismatch(contract: ExecutionContract, evidence: Sequence[RunEvi
     def shown(payload, command) -> str:
         if command:
             return str(command)
-        return "el test_command del proyecto" if payload.get("test_command") is True else "otro comando"
+        return tr("the project's test_command") if payload.get("test_command") is True else tr("another command")
 
     if first.get("argv_digest") and last.get("argv_digest"):
         if first["argv_digest"] != last["argv_digest"]:
@@ -766,7 +768,7 @@ def next_action(
                 cmd = ("rapid", "check", "--gate", first_mg.id)
                 instr = playbook.get_instruction(ActionKind.VERIFY)
                 if why:
-                    instr = f"{why} Ejecuta el comando de test del proyecto: `{' '.join(cmd)}`."
+                    instr = tr("{why} Run the project's test command: `{cmd_list}`.").format(why=why, cmd_list=' '.join(cmd))
             else:
                 cmd = None
                 instr = (
@@ -806,7 +808,7 @@ def next_action(
         None,
     )
     if strength is not None:
-        recheck = strength.reason.startswith(STRENGTH_RECHECK) and bool(test_command)
+        recheck = strength.reason.startswith((STRENGTH_RECHECK, LEGACY_STRENGTH_RECHECK)) and bool(test_command)
         return NextAction(
             schema_version=1,
             run_id=contract.run_id,

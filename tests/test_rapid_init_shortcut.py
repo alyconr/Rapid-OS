@@ -227,7 +227,7 @@ class ApproveWithOpenTasksTests(unittest.TestCase):
             )
             self.assertEqual(code, 1)
             self.assertIn("RAPID1014", message)
-            self.assertIn("T001 sigue en curso; espera a que el agente ejecute `rapid task done T001`.", message)
+            self.assertIn("T001 is still in progress; wait for the agent to run `rapid task done T001`.", message)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.evidence import EvidenceKind, RunEvidence
 from rapid_os.domain.policy import GateKind
 from rapid_os.orchestration import tree_fingerprint
+from rapid_os.core.i18n import tr
 
 
 PYTEST_SUMMARY_RE = re.compile(
@@ -128,7 +129,8 @@ class CheckResult:
 
 
 # Outside the project, an argument is recorded by its name only: the evidence is versioned and portable.
-EXTERNAL_PREFIX = "<externo>/"
+# Written into the evidence, so it never depends on the language (`<externo>/` before the English output).
+EXTERNAL_PREFIX = "<external>/"
 MAX_ARGV_TOKEN = 4096
 MAX_COMPONENT_COMMAND = 200
 
@@ -162,7 +164,7 @@ def _portable_path(path: Path, roots: Sequence[Path]) -> str:
 def portable_argv(argv: Sequence[str], cwd: Path, roots: Sequence[Path]) -> tuple[list[str], list[dict[str, str]]]:
     """`(argv, files)` to record for a command a person accepted instead of `test_command`.
 
-    Each argument that is a file becomes a path relative to the project (or `<externo>/<name>` outside it), and
+    Each argument that is a file becomes a path relative to the project (or `<external>/<name>` outside it), and
     `files` has the SHA-256 of each of those files when the check starts: the evidence says what ran."""
     tokens: list[str] = []
     files: list[dict[str, str]] = []
@@ -190,10 +192,7 @@ def refused_gate_message(argv: Sequence[str], gates: Sequence[str], evidence: Ru
     gate = gates[0] if gates else "gate.tests"
     recorded = f" (evidencia {evidence.id})" if evidence is not None else ""
     return (
-        f"RAPID1440 El check ejecutó `{_short(argv)}`, que no es el test_command del proyecto: se registró como un "
-        f"check normal{recorded} y no satisface {', '.join(gates)}. Ejecuta `rapid check --gate {gate}` sin "
-        "comando: Rapid OS ejecuta el test_command configurado. Aceptar otro comando es decisión de la persona, "
-        f"en su terminal: `rapid check --gate {gate} --accept-test-command \"MOTIVO\" -- <comando>`."
+        tr("RAPID1440 The check ran `{value}`, which is not the project's test_command: it was recorded as a normal check{recorded} and does not satisfy {gates_list}. Run `rapid check --gate {gate}` without a command: Rapid OS runs the configured test_command. Accepting another command is the person's decision, in their terminal: `rapid check --gate {gate} --accept-test-command \"REASON\" -- <command>`.").format(value=_short(argv), recorded=recorded, gates_list=', '.join(gates), gate=gate)
     )
 
 

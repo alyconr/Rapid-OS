@@ -2,44 +2,44 @@
   "schema_version": 1,
   "mode": "refactor",
   "spec_template": {
-    "title": "Título descriptivo del refactor",
-    "business_objective": "¿Qué se mejora (legibilidad, acoplamiento, mantenibilidad) sin cambiar el comportamiento?",
-    "problem_statement": "Describe la deuda técnica o el acoplamiento que se quiere eliminar.",
-    "scope": ["Reestructurar el código indicado sin cambiar su comportamiento observable"],
-    "out_of_scope": ["Cambios de comportamiento o nuevas funcionalidades"],
-    "actors_users": ["Desarrollador que mantiene el código"],
-    "main_flow": ["Estado actual del código", "Estructura objetivo tras el refactor"],
-    "edge_cases": ["Comportamientos sutiles que los tests actuales no cubren"],
-    "business_rules": ["El comportamiento observable no cambia"],
-    "technical_constraints": ["Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"],
+    "title": "Descriptive title of the refactor",
+    "business_objective": "What is improved (readability, coupling, maintainability) without changing the behaviour?",
+    "problem_statement": "Describe the technical debt or the coupling to remove.",
+    "scope": ["Restructure the given code without changing its observable behaviour"],
+    "out_of_scope": ["Behaviour changes or new features"],
+    "actors_users": ["Developer who maintains the code"],
+    "main_flow": ["Current state of the code", "Target structure after the refactor"],
+    "edge_cases": ["Subtle behaviours the current tests do not cover"],
+    "business_rules": ["The observable behaviour does not change"],
+    "technical_constraints": ["Respect the project's stack (tech-stack); new dependencies only if the spec justifies them"],
     "affected_paths": ["src/"],
-    "acceptance_criteria": ["Los tests que pasaban en la baseline siguen pasando", "El número de tests pasados no disminuye"],
-    "testing_strategy": ["Tests existentes como red de seguridad", "Tests de caracterización donde falte cobertura"],
+    "acceptance_criteria": ["The tests that passed on the baseline keep passing", "The number of passed tests does not go down"],
+    "testing_strategy": ["Existing tests as a safety net", "Characterization tests where coverage is missing"],
     "implementation_tasks": [
-      "T001: Caracterizar el comportamiento actual con tests",
-      "T002: Refactorizar sin cambiar el comportamiento",
-      "T003: Verificar que no bajan los tests pasados respecto a la baseline"
+      "T001: Characterize the current behaviour with tests",
+      "T002: Refactor without changing the behaviour",
+      "T003: Check that the passed tests do not go down against the baseline"
     ]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación del refactor siguiendo spec_template. La baseline es obligatoria: es la referencia de no regresión.",
-    "run_baseline": "La baseline es obligatoria en un refactor: ejecuta los tests antes de tocar el código. Si salen en rojo, arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
-    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada sin cambiar el comportamiento observable. Corre los tests con rapid check; los tests pasados nunca pueden bajar respecto a la baseline.",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
-    "done": "El ciclo de ejecución ha concluido.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento."
+    "author_spec": "Write the refactor spec following spec_template. The baseline is required: it is the no-regression reference.",
+    "run_baseline": "The baseline is required in a refactor: run the tests before touching the code. If they come out red, fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
+    "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline.",
+    "verify": "Run the automatic checks of the machine gates or required capabilities.",
+    "await_human_approval": "Human review gates pending. Wait for the reviewer's approval.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run.",
+    "done": "The execution cycle has ended.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment."
   },
   "extras": {
     "codegraph": {
-      "author_spec": "Con CodeGraph: usa codegraph_explore con los símbolos a refactorizar para ver quién los llama (cada llamador es un comportamiento que el refactor debe conservar) y si hay tests que los cubran; si el radio de impacto no tiene tests, añade una tarea para cubrirlo antes de cambiarlo.",
-      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "author_spec": "With CodeGraph: use codegraph_explore with the symbols to refactor to see who calls them (each caller is a behaviour the refactor must keep) and whether tests cover them; if the blast radius has no tests, add a task to cover it before changing it.",
+      "implement_task": "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
-      "author_spec": "Con ponytail: si el alcance lo pide, usa la skill ponytail-audit para encontrar lo que sobra (código muerto, duplicado o capas sin uso) y llévalo a scope.",
-      "implement_task": "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+      "author_spec": "With ponytail: if the scope asks for it, use the ponytail-audit skill to find what is not needed (dead code, duplicates or unused layers) and carry it into scope.",
+      "implement_task": "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed."
     }
   }
 }

@@ -155,7 +155,7 @@ class ModeTemplateTests(unittest.TestCase):
         self.assertEqual(spec["affected_paths"], ["experiments/<id-de-la-spec>/"])
         tasks = spec["implementation_tasks"]
         for task in tasks[1:]:
-            self.assertIn("experiments/<id-de-la-spec>/", task)
+            self.assertIn("experiments/<spec-id>/", task)
 
 
 class ShortcutInstallerTests(unittest.TestCase):

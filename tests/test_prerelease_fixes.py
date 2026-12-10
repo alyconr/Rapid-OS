@@ -202,7 +202,7 @@ class PlaybookInstructionTests(unittest.TestCase):
     def test_feature_author_spec_points_at_start_not_spec_create(self):
         data = json.loads((ROOT / "templates" / "modes" / "feature.json").read_text(encoding="utf-8"))
         text = data["instructions"]["author_spec"]
-        self.assertIn("rapid start <modo> --spec-file -", text)
+        self.assertIn("rapid start <mode> --spec-file -", text)
         self.assertNotIn("rapid spec create", text)
 
 

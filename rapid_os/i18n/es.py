@@ -13,10 +13,14 @@ MESSAGES = {
         "\n¿Añadir archivos de sesión, scratch y artefactos de herramientas (__pycache__, *.pyc, .pytest_cache) a .gitignore? [Y/n]: ",
     "\nInstall the /rapid-<mode> shortcuts for your agents? [y/N]: ":
         "\n¿Instalar los shortcuts /rapid-<modo> para tus agentes? [y/N]: ",
+    "\nSimilar citations (use one, as it is):":
+        "\nCitas parecidas (usa una, tal cual):",
     "\nTip: 'rapid shortcuts install' creates the /rapid-<mode> commands in your agents.":
         "\nTip: 'rapid shortcuts install' crea los comandos /rapid-<modo> en tus agentes.",
     "\nTo leave the project document (docs/DEPLOYMENT.md): rapid setup doc deployment --reopen":
         "\nPara dejar el documento del proyecto (docs/DEPLOYMENT.md): rapid setup doc deployment --reopen",
+    "\n{id} is still in progress; wait for the agent to run `rapid task done {id}`.":
+        "\n{id} sigue en curso; espera a que el agente ejecute `rapid task done {id}`.",
     "\n🌐 REMOTE SKILLS (Vercel Marketplace):":
         "\n🌐 SKILLS REMOTAS (Vercel Marketplace):",
     "\n🏗️  CHOOSE A TOPOLOGY:":
@@ -37,10 +41,34 @@ MESSAGES = {
         "\n🧪 COMANDO DE TEST DETECTADO: {cmd_display}",
     "\n🧰 LOCAL SKILLS (Templates):":
         "\n🧰 SKILLS LOCALES (Templates):",
+    "  (evidence: {ids})":
+        "  (evidencia: {ids})",
     "  (no changes)":
         "  (sin cambios)",
+    "  Accepted as they are by {reviewer}: «{reason}»":
+        "  Aceptados como están por {reviewer}: «{reason}»",
+    "  Explanation: {explanation}":
+        "  Explicación: {explanation}",
+    "  How it was found: {how_found}":
+        "  Cómo se encontró: {how_found}",
+    "  Test files of the run:":
+        "  Archivos de test del run:",
+    "  Tests that already existed, weakened by the run:":
+        "  Tests que ya existían, debilitados por el run:",
+    "  Warning: {warning}":
+        "  Aviso: {warning}",
+    "  Why: {why}":
+        "  Por qué: {why}",
+    "  [X]  {label}: no test names it":
+        "  [X]  {label}: ningún test lo nombra",
+    "  [X]  {label}: only hollow tests, they pass without the implementation ({items})":
+        "  [X]  {label}: solo tests huecos, pasan sin la implementación ({items})",
+    " (+{value} more)":
+        " (+{value} más)",
     " (There are no local templates in templates/skills)":
         " (No hay templates locales en templates/skills)",
+    " (agent)":
+        " (agente)",
     " (and {value} more)":
         " (y {value} más)",
     " (architecture.md and architecture.json rewritten; previous copies as .bak)":
@@ -49,8 +77,14 @@ MESSAGES = {
         " (decidido por el agente: la persona delegó)",
     " (no test summary in the output; the count comes from the exit code)":
         " (sin resumen de tests en la salida; el conteo sale del código de salida)",
+    " (only because it does not load)":
+        " (solo porque no carga)",
     " (security.md and coding-rules.md regenerated; previous copies as .bak)":
         " (security.md y coding-rules.md regenerados; copias anteriores como .bak)",
+    " ({commands} gave no test summaries: that part of the command did not get to run its tests)":
+        " ({commands} no dieron un resumen de tests: esa parte del comando no llegó a ejecutar sus tests)",
+    " ({commands} gave no test summary: that part of the command did not get to run its tests)":
+        " ({commands} no dio un resumen de tests: esa parte del comando no llegó a ejecutar sus tests)",
     " -> mark added (the content does not change)":
         " -> marca añadida (el contenido no cambia)",
     " -> not touched; the new one is in {written}: compare them, carry your changes to the new one and rename it to the standard's name; after renaming it, run `{STANDARDS_REGENERATE_COMMAND}` again to regenerate AGENTS.md/CLAUDE.md":
@@ -91,10 +125,24 @@ MESSAGES = {
         " Corrígelo con `rapid setup set test-command '<comando>'`.",
     " For this project's stacks the catalog proposes {per_component}. Apply it with `rapid setup set test-command --recommended`.":
         " El catálogo propone, para los stacks de este proyecto, {per_component}. Aplícalo con `rapid setup set test-command --recommended`.",
+    " Here there are several citations separated by commas: choose one.":
+        " Aquí hay varias citas separadas por comas: elige una.",
     " No changes.":
         " Sin cambios.",
+    " The worktree \"{workspace_path}\" (branch rapid/{run_id}) is kept; if you no longer need it: git worktree remove \"{workspace_path}\". {UNINTEGRATED_FORCE_WARNING}":
+        " El worktree \"{workspace_path}\" (rama rapid/{run_id}) se conserva; si ya no lo necesitas: git worktree remove \"{workspace_path}\". {UNINTEGRATED_FORCE_WARNING}",
     " Use 'rapid skill add <name>' to install thousands of community skills.":
         " Usa 'rapid skill add <nombre>' para instalar miles de skills de la comunidad.",
+    " Your tasks were renumbered to match the run: {moved_list}.":
+        " Tus tareas se renumeraron para coincidir con el run: {moved_list}.",
+    " and {value} more":
+        " y {value} más",
+    " in {names}":
+        " en {names}",
+    " than at the start":
+        " que al empezar",
+    "\"root_cause\": {\"file\": \"<file path>\", \"symbol\": \"<function or class>\" or \"line\": <n>, \"how_found\": \"git blame | git log -S | test trace | code reading\", \"explanation\": \"<why it fails>\"}":
+        "\"root_cause\": {\"file\": \"<ruta del archivo>\", \"symbol\": \"<función o clase>\" o \"line\": <n>, \"how_found\": \"git blame | git log -S | traza del test | lectura del código\", \"explanation\": \"<por qué falla>\"}",
     "## PROJECT CONTEXT\n":
         "## CONTEXTO DEL PROYECTO\n",
     "'extras' in .rapid-os/config.json has values Rapid OS does not know ({value}); they are ignored.":
@@ -111,10 +159,16 @@ MESSAGES = {
         "'{local_path}' es un directorio, no un archivo.",
     "'{local_path}' is empty.":
         "'{local_path}' está vacío.",
+    "(none)":
+        "(ninguno)",
     "(previous) {value}":
         "(previa) {value}",
+    "(the full summary could not be put together: {exc})":
+        "(no se pudo armar el resumen completo: {exc})",
     "(the spec has no acceptance criteria)":
         "(la spec no tiene criterios de aceptación)",
+    ", and it passes on the current one.":
+        ", y pasa en el actual.",
     "- Create the folder structure first.\n":
         "- Crea primero la estructura de carpetas.\n",
     "- Set up the base environment.\n":
@@ -129,6 +183,8 @@ MESSAGES = {
         "--merge no integró el worktree: el veredicto fue {value}.",
     ". Where the composition goes: {composition}":
         ". Dónde va la composición: {composition}",
+    "/rapid-init (or $rapid-init in Codex)":
+        "/rapid-init (o $rapid-init en Codex)",
     "1.  **ANALYSIS**: Read `business.md` and compare it with the current code.\n":
         "1.  **ANÁLISIS**: Lee `business.md` y compara con el código actual.\n",
     "1. Do not invent rules that contradict `business.md`.\n":
@@ -151,6 +207,8 @@ MESSAGES = {
         "; OpenCode carga el plugin al abrir el proyecto",
     "; Pi loads the extension once you trust the project with /trust":
         "; Pi carga la extensión cuando confías en el proyecto con /trust",
+    "<reason>":
+        "<motivo>",
     "A Kotlin SQL library with a DSL and DAO. It does not apply its migration scripts: they are integrated into Flyway or Liquibase (Exposed offers no integration of its own with Liquibase).":
         "Librería SQL de Kotlin con DSL y DAO. No aplica sus scripts de migración: se integran en Flyway o Liquibase (Exposed no ofrece integración propia con Liquibase).",
     "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations.":
@@ -163,6 +221,16 @@ MESSAGES = {
         "Una sugerencia mínima del stack, no una decisión: la persona decide.",
     "A person must confirm the merge in their own terminal.":
         "El merge debe confirmarlo una persona en su propia terminal.",
+    "A red reproduction test before fixing, which runs the root_cause code: if the cause is in an adapter, in infrastructure or in the database, it is an integration test with the services up, not one with doubles of the faulty component":
+        "Test de reproducción en rojo antes de corregir, que ejecuta el código de root_cause: si la causa está en un adaptador, en infraestructura o en la base de datos, es un test de integración con los servicios levantados, no uno con dobles del componente defectuoso",
+    "A reproduction test that runs the root_cause code fails on the baseline and passes after the fix":
+        "Un test de reproducción que ejecuta el código de root_cause falla en el baseline y pasa tras la corrección",
+    "A review with producer 'user' is only written by `rapid approve <gate>`, in the terminal of the person who approves; `rapid evidence add` cannot record it.":
+        "Un review con producer 'user' solo lo escribe `rapid approve <gate>`, en la terminal de la persona que aprueba; `rapid evidence add` no puede registrarlo.",
+    "A spike does not require a baseline. If the contract asks for one, run the given check.":
+        "Un spike no exige baseline. Si el contrato la pide, ejecuta la verificación indicada.",
+    "A spike does not require tests; the evidence is attached with rapid attach":
+        "Un spike no exige tests; la evidencia se adjunta con rapid attach",
     "A standard's template could not be read: {exc}":
         "No se pudo leer la plantilla de un estándar: {exc}",
     "A typed SQL query builder, not an ORM: the migrations are written by hand and run with its `Migrator` or with the optional kysely-ctl CLI (`kysely init` creates its configuration). MariaDB only has a third-party dialect: out.":
@@ -187,14 +255,28 @@ MESSAGES = {
         "Criterios de aceptación: ",
     "Accepted by {value}: {what}, reason \"{value2}\" ({id})":
         "Aceptado por {value}: {what}, motivo «{value2}» ({id})",
+    "Activate the run to start executing tasks.":
+        "Activa el run para comenzar la ejecución de tareas.",
     "ActiveModel validations on each model: they apply in the application, not to writes made outside it.":
         "Validaciones de ActiveModel en cada modelo: aplican en la aplicación, no a las escrituras hechas fuera de ella.",
+    "Actors/users: ":
+        "Actores/usuarios: ",
     "Added .codegraph/ to .gitignore.":
         "Añadido .codegraph/ a .gitignore.",
+    "Additional defenses (outside the cause):":
+        "Defensas adicionales (fuera de la causa):",
+    "Additional defenses: none":
+        "Defensas adicionales: ninguna",
     "Affected files/modules, if known: ":
         "Archivos/módulos afectados si se conocen: ",
     "After renaming it, run '{STANDARDS_REGENERATE_COMMAND}' to regenerate AGENTS.md/CLAUDE.md.":
         "Después de renombrarlo, ejecuta '{STANDARDS_REGENERATE_COMMAND}' para regenerar AGENTS.md/CLAUDE.md.",
+    "All tasks and gates have been completed successfully. Finish the run and remind the person of the secrets they must load and the commands of action.deploy.person_commands before the first deployment.":
+        "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y recuerda a la persona los secretos que debe cargar y los comandos de action.deploy.person_commands antes del primer despliegue.",
+    "All tasks and gates have been completed successfully. Finish the run and show the findings table with id, CWE, CVSS v4.0 vector, severity and standard_ref rule.":
+        "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y muestra la tabla de findings con id, CWE, vector CVSS v4.0, severidad y regla standard_ref.",
+    "All tasks and gates have been completed successfully. Finish the run.":
+        "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
     "An ORM and query builder with types checked at compile time.":
         "ORM y query builder con tipos verificados al compilar.",
     "An asynchronous ODM on PyMongo; it includes data and schema migrations.":
@@ -207,6 +289,8 @@ MESSAGES = {
         "Android compila en macOS, Linux o Windows; compilar y publicar para iOS necesita macOS con Xcode",
     "Android only; the AndroidX libraries require Android 7 (API 24) or later by default, and Google Play requires targeting Android 16 (API 36) for new apps and updates":
         "solo Android; las bibliotecas de AndroidX piden por defecto Android 7 (API 24) o posterior, y Google Play exige apuntar a Android 16 (API 36) en apps nuevas y actualizaciones",
+    "Approve":
+        "Aprobar",
     "Architecture OK according to {delegate}.":
         "Arquitectura OK según {delegate}.",
     "Architecture OK: {checked} file(s) in {modules_count} module(s).":
@@ -215,14 +299,22 @@ MESSAGES = {
         "Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y concurrencia frente a velocidad de desarrollo). ",
     "AsyncSession on asyncpg or asyncmy; Alembic ships the `alembic init -t async` template. It does not run on Python Workers: async SQLAlchemy needs greenlet, which that environment does not have.":
         "AsyncSession sobre asyncpg o asyncmy; Alembic trae la plantilla `alembic init -t async`. No corre en Python Workers: SQLAlchemy async necesita greenlet, que ese entorno no tiene.",
+    "Before the next story: commit the changes (Rapid OS does not) and clear the context window with {value}. The state lives in .rapid-os/ and in Git; in the new session, `/rapid-next` continues from there.":
+        "Antes de la siguiente historia: haz commit de los cambios (Rapid OS no lo hace) y limpia la ventana de contexto con {value}. El estado vive en .rapid-os/ y en Git; en la sesión nueva, `/rapid-next` sigue desde ahí.",
     "Before the person decides, check online the versions and claims of the recommended option and of the alternative in their official sources (your harness's web tools or Context7), cite the URL and the date and record it with `rapid setup research`; if something differs from the catalog, tell the person and do not change the recommendation on your own. Without web access, say so and go on.":
         "Antes de que la persona decida, comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa en sus fuentes oficiales (herramientas web de tu harness o Context7), cita URL y fecha y regístralo con `rapid setup research`; si algo difiere del catálogo, díselo a la persona y no cambies la recomendación por tu cuenta. Sin acceso web, dilo y sigue.",
+    "Behaviour changes or new features":
+        "Cambios de comportamiento o nuevas funcionalidades",
     "Built on SQLAlchemy and Pydantic, by the same author as FastAPI; it supports the SQLAlchemy databases. FastAPI says to use Alembic directly for the migrations.":
         "Basado en SQLAlchemy y Pydantic, del mismo autor que FastAPI; admite las bases de SQLAlchemy. FastAPI indica usar Alembic directamente para las migraciones.",
     "Business API in Python with FastAPI, Pydantic and asynchronous SQLAlchemy.":
         "API de negocio en Python con FastAPI, Pydantic y SQLAlchemy asíncrono.",
     "Business goal: ":
         "Objetivo de negocio: ",
+    "Business rule 1":
+        "Regla de negocio 1",
+    "Business rule the bug breaks":
+        "Regla de negocio que el bug viola",
     "Business rules: ":
         "Reglas de negocio: ",
     "C# API with ASP.NET Core: Minimal APIs or controllers, Entity Framework Core and Microsoft tooling.":
@@ -235,8 +327,12 @@ MESSAGES = {
         "Invocando Vercel Skills para instalar '{validated_skill}'...",
     "Capabilities lock written to: {lock_path} ({profiles_count} profiles)":
         "Capabilities lock escrito en: {lock_path} ({profiles_count} profiles)",
+    "Careful: --force when removing the worktree deletes the run's unintegrated work; integrate it first (rapid finish --merge or git merge).":
+        "Ojo: --force al retirar el worktree borra el trabajo sin integrar del run; intégralo antes (rapid finish --merge o git merge).",
     "Changes that will go into the commit (git -C \"{workspace}\" status --short):":
         "Cambios que entrarán al commit (git -C \"{workspace}\" status --short):",
+    "Characterization tests where coverage is missing":
+        "Tests de caracterización donde falte cobertura",
     "Check the `claims` of each option (or, without them, what the catalog says about its version) in the official sources; `checked` is the date the catalog was reviewed. Record each checked option with `command`; with `differs`, add `--note` with what the source says. Recording decides nothing.":
         "Comprueba las `claims` de cada opción (o, sin ellas, lo que el catálogo afirma de su versión) en las fuentes oficiales; `checked` es la fecha en que se revisó el catálogo. Registra cada opción comprobada con `command`; con `differs`, añade `--note` con lo que dice la fuente. Registrar no decide nada.",
     "Check {shown} as done in {brief_file}":
@@ -259,6 +355,8 @@ MESSAGES = {
         "CodeGraph {version} ya está instalado; se omite npm install.",
     "Commit {short_hash} ({subject}) created on rapid/{run_id} and merged into {value}.":
         "Commit {short_hash} ({subject}) creado en rapid/{run_id} y mergeado en {value}.",
+    "Compare the alternatives with a bounded experiment":
+        "Comparar las alternativas con un experimento acotado",
     "Complete the documentation with /rapid-init or rapid setup next":
         "Completa la documentación con /rapid-init o rapid setup next",
     "Configuring MCP...":
@@ -273,12 +371,52 @@ MESSAGES = {
         "Crea firebase.json, las reglas y la carpeta de funciones, y configura los emuladores. Requiere la CLI de Firebase instalada.",
     "Creates supabase/ (config.toml, migrations, functions and tests). Requires the Supabase CLI installed.":
         "Crea supabase/ (config.toml, migraciones, funciones y pruebas). Requiere la CLI de Supabase instalada.",
+    "Current state of the code":
+        "Estado actual del código",
+    "Current unvalidated input":
+        "Entrada actual sin validar",
+    "Current wrong result":
+        "Resultado erróneo actual",
     "Dart with static types and sound null safety, required since Dart 3":
         "Dart con tipos estáticos y null safety sólida, obligatoria desde Dart 3",
     "Data access: {name} is the only option of '{id}' for {engine}; it is set.":
         "Acceso a datos: {name} es la única opción de '{id}' para {engine}; queda fijada.",
     "Data impact: ":
         "Impacto en datos: ",
+    "Define comparison criteria":
+        "Definir criterios de comparación",
+    "Deployment artifacts generated with rapid deploy scaffold and adapted to the project":
+        "Artefactos de despliegue generados con rapid deploy scaffold y adaptados al proyecto",
+    "Deployment of <project> on <platform>":
+        "Despliegue de <proyecto> en <plataforma>",
+    "Deployment to production":
+        "Despliegue en producción",
+    "Describe the exposed surface, the attack vector or the robustness failure.":
+        "Describe la superficie expuesta, el vector de ataque o el fallo de robustez.",
+    "Describe the observed symptom, the expected behaviour and how to reproduce it.":
+        "Describe el síntoma observado, el comportamiento esperado y cómo reproducirlo.",
+    "Describe the technical debt or the coupling to remove.":
+        "Describe la deuda técnica o el acoplamiento que se quiere eliminar.",
+    "Describe the technical uncertainty and the alternatives to compare.":
+        "Describe la incertidumbre técnica y las alternativas a comparar.",
+    "Descriptive title of the bug to fix":
+        "Título descriptivo del bug a corregir",
+    "Descriptive title of the feature":
+        "Título descriptivo de la funcionalidad",
+    "Descriptive title of the hardening":
+        "Título descriptivo del endurecimiento",
+    "Descriptive title of the refactor":
+        "Título descriptivo del refactor",
+    "Developer":
+        "Desarrollador",
+    "Developer who maintains the code":
+        "Desarrollador que mantiene el código",
+    "Do not use --force before the merge: it deletes the run's unintegrated work.":
+        "No uses --force antes del merge: borra el trabajo sin integrar del run.",
+    "Do you approve {gate_id}? [y/N] ":
+        "¿Apruebas {gate_id}? [s/N] ",
+    "Document the conclusion":
+        "Documentar la conclusión",
     "Documentation site built with Docusaurus.":
         "Sitio de documentación construido con Docusaurus.",
     "Does it need real time (chat, collaboration, live notifications)?":
@@ -289,10 +427,16 @@ MESSAGES = {
         "EAS Update publica cambios de JavaScript y recursos sin pasar por la tienda; un cambio nativo necesita una compilación nueva",
     "Edge Functions in TypeScript on Deno (`supabase functions new`, `supabase functions serve`); privileged work goes there, not in the client":
         "Edge Functions en TypeScript sobre Deno (`supabase functions new`, `supabase functions serve`); lo privilegiado va ahí, no en el cliente",
+    "Edge case to consider":
+        "Caso borde a considerar",
     "Edge cases: ":
         "Casos borde: ",
+    "Empty, huge, null-byte or malformed inputs":
+        "Entradas vacías, enormes, con bytes nulos o con formato inválido",
     "Emulator Suite: `firebase emulators:start` and `firebase emulators:exec`; the emulators are not for production":
         "Emulator Suite: `firebase emulators:start` y `firebase emulators:exec`; los emuladores no son para producción",
+    "End user":
+        "Usuario final",
     "Enterprise systems in Java with Spring Boot and Spring Modulith.":
         "Sistemas empresariales en Java con Spring Boot y Spring Modulith.",
     "Enterprise systems in Kotlin with Spring Boot and Spring Modulith.":
@@ -301,12 +445,26 @@ MESSAGES = {
         "Todos los borradores quedaron confirmados; no hay nada más que revisar",
     "Evidence '{id}' ({value}) recorded for run '{run_id}'.":
         "Evidence '{id}' ({value}) registrada para run '{run_id}'.",
+    "Execution is blocked. Check the reason or the blocked task and resolve the impediment.":
+        "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento.",
+    "Execution is blocked. Check the reason or the blocked task and resolve the impediment. If the isolated workspace is missing, run rapid start --resume --worktree.":
+        "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree.",
     "Execution policy initialized in: {written_path}":
         "Execution policy inicializada en: {written_path}",
+    "Existing tests as a safety net":
+        "Tests existentes como red de seguridad",
+    "Expected correct result":
+        "Resultado correcto esperado",
     "Exploration {id} ({outcome}): {hypothesis}":
         "Exploración {id} ({outcome}): {hypothesis}",
     "Expo SDK and community modules; your own native code goes in an Expo module (Swift and Kotlin) and a development build":
         "módulos del SDK de Expo y de la comunidad; el código nativo propio va en un módulo de Expo (Swift y Kotlin) y una compilación de desarrollo",
+    "FAIL (expected)":
+        "FAIL (esperado)",
+    "Faulty function, method or class (or use \"line\": <number>)":
+        "Función, método o clase defectuosa (o usa \"line\": <número>)",
+    "Final implementation of the chosen alternative":
+        "Implementación definitiva de la alternativa elegida",
     "Firebase Authentication; the security rules authorize with request.auth and App Check verifies that the client is your app":
         "Firebase Authentication; las reglas de seguridad autorizan con request.auth y App Check verifica que el cliente sea tu app",
     "Firebase: Google's Firestore (documents), Authentication, Storage and Cloud Functions; security lives in the security rules and App Check.":
@@ -315,12 +473,34 @@ MESSAGES = {
         "Firestore sincroniza cambios en tiempo real hacia los clientes suscritos",
     "Firestore with real-time listeners; Cloud Functions are stateless functions":
         "Firestore con escuchas en tiempo real; Cloud Functions son funciones sin estado",
+    "Fix at the cause ({file}):":
+        "Corrección en la causa ({file}):",
+    "Fix the root cause declared in root_cause":
+        "Corregir la causa raíz declarada en root_cause",
+    "Full suite after the fix; each new test names the criterion it covers (AC1, AC2...)":
+        "Suite completa tras la corrección; cada test nuevo nombra el criterio que cubre (AC1, AC2...)",
+    "Full suite in the isolated workspace":
+        "Suite completa en el workspace aislado",
     "Full-stack application in Nuxt (Vue) with TypeScript: universal rendering and server routes with Nitro.":
         "Aplicación full-stack en Nuxt (Vue) con TypeScript: renderizado universal y rutas de servidor con Nitro.",
     "Full-stack application in SvelteKit with TypeScript: server rendering and +server endpoints.":
         "Aplicación full-stack en SvelteKit con TypeScript: renderizado en servidor y endpoints +server.",
     "Full-stack web application in Next.js with TypeScript: interface and Route Handlers in the same project.":
         "Aplicación web full-stack en Next.js con TypeScript: interfaz y Route Handlers en el mismo proyecto.",
+    "Functional changes unrelated to the hardening":
+        "Cambios funcionales no relacionados con el endurecimiento",
+    "GET /health returns 200 after each deployment":
+        "GET /health devuelve 200 tras cada despliegue",
+    "Gate '{gate_id}' approved again on the current code.\n{value}":
+        "Gate '{gate_id}' aprobado de nuevo sobre el código actual.\n{value}",
+    "Gate '{gate_id}' approved and acknowledged.":
+        "Gate '{gate_id}' aprobado y reconocido.",
+    "Gate '{gate_id}' rejected (changes_requested). Run 'rapid abort' and start a new run.":
+        "Gate '{gate_id}' rechazado (changes_requested). Ejecuta 'rapid abort' e inicia un run nuevo.",
+    "Gate:    {gate_id}\nReason:  «{value}»\nConsequence: {gate_id} is waived; the run's verdict will be pass_with_waivers at best.\nDo you waive {gate_id} with the reason «{value}»? [y/N] ":
+        "Gate:    {gate_id}\nMotivo:  «{value}»\nConsecuencia: {gate_id} queda dispensado (waived); el veredicto del run será como mucho pass_with_waivers.\n¿Dispensas {gate_id} con el motivo «{value}»? [s/N] ",
+    "Gate:    {gate_id}\nReason:  «{value}»\nConsequence: {gate_id} stays in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.\nDo you reject {gate_id} with the reason «{value}»? [y/N] ":
+        "Gate:    {gate_id}\nMotivo:  «{value}»\nConsecuencia: {gate_id} queda en FAIL para este run; después toca `rapid abort` y un run nuevo que atienda el motivo.\n¿Rechazas {gate_id} con el motivo «{value}»? [s/N] ",
     "Git repository created on the branch {branch} (Rapid OS observes the changes with git)":
         "Repositorio git creado en la rama {branch} (Rapid OS observa los cambios con git)",
     "Give the name (e.g. vercel-labs/agent-skills).":
@@ -331,6 +511,8 @@ MESSAGES = {
         "Gradle con JDK 17 o posterior; compila en Windows, macOS, Linux y ChromeOS con Android Studio o solo con la línea de comandos",
     "Graduate the prototype? [y/N]: ":
         "¿Graduar el prototipo? [s/N]: ",
+    "HOLLOW: passes without the implementation too":
+        "HUECO: pasa también sin la implementación",
     "HTTP services in Go with the standard library: a self-contained binary and concurrency with goroutines.":
         "Servicios HTTP en Go con la biblioteca estándar: binario autocontenido y concurrencia con goroutines.",
     "HTTP services in Rust with Axum and Tokio: no garbage collector and strong static typing.":
@@ -339,26 +521,60 @@ MESSAGES = {
         "Hallazgos de hardening:",
     "Harness profile '{id}' written to: {path}":
         "Harness profile '{id}' escrito en: {path}",
+    "How it is deployed today (not at all, by hand, another platform) and what is missing for a clean deployment.":
+        "Cómo se despliega hoy (nada, a mano, otra plataforma) y qué falta para un despliegue limpio.",
+    "Human review gates pending. Hand over naming the root cause (root_cause), the diff lines that fix it and, separately, the additional defenses; wait for the reviewer's approval.":
+        "Compuertas de revisión humana pendientes. Entrega nombrando la causa raíz (root_cause), las líneas del diff que la corrigen y, aparte, las defensas adicionales; espera la aprobación del revisor.",
+    "Human review gates pending. Hand over with the deployment plan (action.deploy): profile, platform, IaC, CI/CD, environments, secrets, rollback, post-deploy check and the facts from the code. List each SKIPPED check of rapid deploy verify (the tool that was missing) and what the person must review because of it. Give the commands of action.deploy.person_commands (terraform plan with their credentials) and who deploys after the merge. Rapid OS does not run terraform apply or the deployment. In a store plan, person_commands are `eas credentials` and `eas build --profile preview`, or `bundle exec fastlane <platform> beta`: the person runs them; Rapid OS never builds, signs or publishes the app.":
+        "Compuertas de revisión humana pendientes. Entrega con el plan de despliegue (action.deploy): perfil, plataforma, IaC, CI/CD, entornos, secretos, reversión, comprobación tras desplegar y los hechos del código. Lista cada comprobación SKIPPED de rapid deploy verify (la herramienta que faltaba) y qué debe revisar la persona por eso. Da los comandos de action.deploy.person_commands (terraform plan con sus credenciales) y quién despliega después del merge. Rapid OS no ejecuta terraform apply ni el despliegue. En un plan de tiendas, person_commands son `eas credentials` y `eas build --profile preview`, o `bundle exec fastlane <plataforma> beta`: los ejecuta la persona; Rapid OS nunca construye, firma ni publica la app.",
+    "Human review gates pending. Wait for the reviewer's approval.":
+        "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
+    "Human review gates pending. Wait for the reviewer's approval. Include the findings table with id, CWE, CVSS v4.0 vector, severity and standard_ref.":
+        "Compuertas de revisión humana pendientes. Espera la aprobación del revisor. Incluye la tabla de findings con id, CWE, vector CVSS v4.0, severidad y standard_ref.",
     "I could not check {shown} in {brief_file} ({exc}); check it by hand":
         "No pude marcar {shown} en {brief_file} ({exc}); márcala a mano",
+    "If .rapid-os/ is already in commits: in the copy where 'rapid evidence verify' passes (the bytes Rapid OS wrote), add the rule '{LINE_ENDINGS_RULE}', run 'git add --renormalize .rapid-os/' and commit. In a clone that already fails do not renormalize (it would store the converted bytes): bring .rapid-os/ from the good copy.":
+        "Si .rapid-os/ ya está en commits: en la copia donde 'rapid evidence verify' pasa (los bytes que escribió Rapid OS), añade la regla '{LINE_ENDINGS_RULE}', ejecuta 'git add --renormalize .rapid-os/' y haz commit. En un clon que ya falla no renormalices (guardaría los bytes convertidos): trae .rapid-os/ de la copia buena.",
     "If the person delegates the decision (\"you decide\"), choose with the catalog's reasons, tell them which one you chose and why, and record the decision as taken by the agent with `--decided-by agent` (it is added to the command). A decision of the person goes without that flag. Never mark as decided by the person one they did not take.":
         "Si la persona delega la decisión («decide tú»), elige tú con las razones del catálogo, dile cuál elegiste y por qué, y registra la decisión como tomada por el agente con `--decided-by agent` (se añade al comando). Una decisión de la persona va sin esa bandera. Nunca marques como decidida por la persona una que ella no tomó.",
     "If the person delegates the decision (\"you decide\"), choose with those reasons, tell them which one you chose and why, and record it with `--decided-by agent`.":
         "Si la persona delega la decisión («decide tú»), elige tú con esas razones, dile cuál elegiste y por qué, y regístrala con `--decided-by agent`.",
     "If the person reviews the log and accepts the reproduction without checking, they decide it in their terminal: rapid task done {target_task_id} --accept-reproduction --reason \"<reason>\"":
         "Si la persona revisa el log y acepta la reproducción sin comprobar, la decide ella en su terminal: rapid task done {target_task_id} --accept-reproduction --reason \"<motivo>\"",
+    "If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
+        "Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
     "Image description: ":
         "Descripción imagen: ",
+    "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline.":
+        "Implementa solo la tarea indicada sin cambiar el comportamiento observable. Corre los tests con rapid check; los tests pasados nunca pueden bajar respecto a la baseline.",
+    "Implement only the given task, editing the files in the run's isolated workspace. Run the tests with rapid check.":
+        "Implementa solo la tarea indicada, editando los archivos en el workspace aislado del run. Corre los tests con rapid check.",
+    "Implement only the given task, in the run's workspace. Generate: run `rapid deploy scaffold` (it writes infra/terraform, the pipeline, the Dockerfile or wrangler.toml depending on the plan; a file that already existed is left as <file>.new: merge it into the original and delete the .new). Adapt: fill in each <<MARKER>> outside the comments with the data from the code (code_facts) and from the person; never write a secret into a file: the values go to the secret manager of the platform or the CI. Document: update docs/DEPLOYMENT.md with the target, the configuration and the secrets, the managed services and the verification and rollback. Verify: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Each task is closed with action.after, as in the other modes: the project's tests keep passing.":
+        "Implementa solo la tarea indicada, en el workspace del run. Generar: ejecuta `rapid deploy scaffold` (escribe infra/terraform, el pipeline, el Dockerfile o wrangler.toml según el plan; un archivo que ya existía queda como <archivo>.new: intégralo en el original y borra el .new). Adaptar: rellena cada <<MARCADOR>> fuera de los comentarios con los datos del código (code_facts) y de la persona; nunca escribas un secreto en un archivo: los valores van al gestor de secretos de la plataforma o del CI. Documentar: actualiza docs/DEPLOYMENT.md con el destino, la configuración y los secretos, los servicios gestionados y la verificación y reversión. Verificar: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Cada tarea se cierra con action.after, como en los demás modos: los tests del proyecto siguen pasando.",
+    "Implement only the given task. Locate the cause: confirm root_cause by reading the code and its history; do not write tests or change code yet. Reproduce: write a test that runs the root_cause code (if the cause is in an adapter, in infrastructure or in the database, an integration test with the services up, not one with doubles of the faulty component) and record it with rapid check --expect fail. Fix: change the root_cause code; when the task is closed Rapid OS checks that the reproduction test fails on the baseline tree and passes on the current one (reproduction_holds). Run the tests with rapid check.":
+        "Implementa solo la tarea indicada. Localizar la causa: confirma root_cause leyendo el código y su historia; no escribas tests ni cambies código todavía. Reproducir: escribe un test que ejecute el código de root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, un test de integración con los servicios levantados, no uno con dobles del componente defectuoso) y regístralo con rapid check --expect fail. Corregir: cambia el código de root_cause; al cerrar la tarea Rapid OS comprueba que el test de reproducción falla en el árbol del baseline y pasa en el actual (reproduction_holds). Corre los tests con rapid check.",
+    "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467).":
+        "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación, y los tests que ya existían no pierden aserciones ni se saltan: Rapid OS lo comprueba al pasar gate.tests (RAPID1467).",
+    "Implement only the given task. Tests are not required: attach the findings with rapid attach <path> --label TEXT.":
+        "Implementa solo la tarea indicada. Los tests no son obligatorios: adjunta los hallazgos con rapid attach <ruta> --label TEXT.",
     "Implement the feature described in **SPECS.md** step by step.\n":
         "Implementa la funcionalidad descrita en **SPECS.md** paso a paso.\n",
     "Implementation tasks: ":
         "Tareas de implementación: ",
     "In a prototype the test command is optional: propose the stack's, and if the person does not want tests yet, set it to none.":
         "En un prototipo el comando de test es opcional: propón el del stack, y si la persona no quiere tests todavía, fíjalo como none.",
+    "In-scope item 1":
+        "Elemento en alcance 1",
+    "In-scope item 2":
+        "Elemento en alcance 2",
+    "Inconclusive results":
+        "Resultados no concluyentes",
     "Initializing Rapid OS...":
         "Inicializando Rapid OS...",
     "Initiative name: ":
         "Nombre iniciativa: ",
+    "Input or scenario that triggers the bug":
+        "Entrada o escenario que dispara el bug",
     "Install git: Rapid OS runs need it to observe the changes":
         "Instala git: los runs de Rapid OS lo necesitan para observar los cambios",
     "Installing local template '{safe_skill_name}'...":
@@ -369,6 +585,10 @@ MESSAGES = {
         "Respuesta no valida. Usa y/n o 0 para cancelar.",
     "Invalid configuration in {config_file} ({status}): {error}":
         "Configuracion invalida en {config_file} ({status}): {error}",
+    "Invalid inputs are rejected":
+        "Las entradas inválidas se rechazan",
+    "Invalid inputs are rejected with an explicit error":
+        "Las entradas inválidas se rechazan con un error explícito",
     "Invalid option. Use 1, 2, 3 or 4.":
         "Opción no válida. Usa 1, 2, 3 o 4.",
     "Invalid option. Use a number from the list, or 0 to exit.":
@@ -419,6 +639,10 @@ MESSAGES = {
         "MVPs y equipos pequeños que quieren auth, base de datos, almacenamiento y realtime sin escribir un backend",
     "Main flow: ":
         "Flujo principal: ",
+    "Manual approval":
+        "Aprobación manual",
+    "Merge into the main branch":
+        "Merge a la rama principal",
     "Mobile app for iOS and Android with Flutter, in Dart.":
         "App móvil para iOS y Android con Flutter, en Dart.",
     "Mobile app for iOS and Android with React Native and Expo, in TypeScript.":
@@ -441,8 +665,14 @@ MESSAGES = {
         "NestJS trae el paquete `@nestjs/mongoose`. Modela cada colección con un esquema.",
     "NestJS ships the `@nestjs/typeorm` package. `migration:run` works on `.js`: with TypeScript use the `typeorm-ts-node-commonjs` executable (or `typeorm-ts-node-esm` in ESM).":
         "NestJS trae el paquete `@nestjs/typeorm`. `migration:run` trabaja sobre `.js`: con TypeScript usa el ejecutable `typeorm-ts-node-commonjs` (o `typeorm-ts-node-esm` en ESM).",
+    "New project (no code or tests): Rapid OS added the task T001, «{SCAFFOLD_TASK_TEXT}», and the run has no baseline.":
+        "Proyecto nuevo (sin código ni tests): Rapid OS añadió la tarea T001, «{SCAFFOLD_TASK_TEXT}», y el run no tiene baseline.",
     "Next step: a `rapid start refactor` run (or /rapid-refactor) with the spec \"move to a modular monolith\"; its gate.architecture checks the new rule.":
         "Siguiente paso: un run `rapid start refactor` (o /rapid-refactor) con la spec «migrar a monolito modular»; su gate.architecture comprueba la regla nueva.",
+    "Next: `rapid finish --merge` (it commits on rapid/{active_run_id} and merges after your [y/N]). After finish the run can no longer be canceled.":
+        "Siguiente: `rapid finish --merge` (hace el commit en rapid/{active_run_id} y el merge tras tu [s/N]). Tras finish el run ya no se puede cancelar.",
+    "Next: `rapid finish` (or /rapid-next in your agent). After finish the run can no longer be canceled.":
+        "Siguiente: `rapid finish` (o /rapid-next en tu agente). Tras finish el run ya no se puede cancelar.",
     "No EF Core model layer: the shape is set by the code and the collection's validation.":
         "Sin capa de modelos de EF Core: la forma la fija el código y la validación de la colección.",
     "No Rapid OS initialization was found for MCP.":
@@ -451,8 +681,26 @@ MESSAGES = {
         "No se detectó un proyecto Rapid OS. Ejecuta 'rapid init' primero.",
     "No baseline: new project":
         "Sin baseline: proyecto nuevo",
+    "No change: the test command was not accepted.":
+        "Sin cambios: no se aceptó el comando de tests.",
+    "No change: the tests were not accepted.":
+        "Sin cambios: los tests no se aceptaron.",
+    "No change: {gate_id} stays as it was.":
+        "Sin cambios: {gate_id} sigue como estaba.",
+    "No change: {gate_id} {state_word} (only «y» approves). If you meant to reject it: rapid approve {gate_id} --reject --reason \"<reason>\"":
+        "Sin cambios: {gate_id} {state_word} (solo «s» aprueba). Si querías rechazarlo: rapid approve {gate_id} --reject --reason \"<motivo>\"",
+    "No change: {task_id} is still in progress.":
+        "Sin cambios: {task_id} sigue en curso.",
+    "No file changes were observed: git does not trust this folder (dubious ownership)":
+        "No se observaron cambios de archivos: git no confía en esta carpeta (dubious ownership)",
+    "No file changes were observed: git works but the run changed no project file (outside .rapid-os/ and tool artifacts)":
+        "No se observaron cambios de archivos: git funciona pero el run no cambió ningún archivo del proyecto (fuera de .rapid-os/ y de artefactos de herramientas)",
+    "No file changes were observed: the folder is not a git repository":
+        "No se observaron cambios de archivos: la carpeta no es un repositorio git",
     "No isolation: the repository has no commits yet":
         "Sin aislamiento: el repositorio aún no tiene commits",
+    "No isolation: the repository has no commits yet; the work happens in the current workspace and the human gates still stand.":
+        "Sin aislamiento: el repositorio aún no tiene commits; se trabaja en el espacio actual y las puertas humanas siguen en pie.",
     "No model layer: the shape of each document is set by the code and the collection's validation.":
         "Sin capa de modelos: la forma de cada documento la fija el código y la validación de la colección.",
     "No modules in {roots}/ yet: nothing to check.":
@@ -461,10 +709,14 @@ MESSAGES = {
         "No se creó un commit nuevo; se mergeó {short_hash} ({subject}) desde rapid/{run_id} en {value}.",
     "No new violations: {checked} file(s) in {modules_count} module(s).":
         "Sin violaciones nuevas: {checked} archivo(s) en {modules_count} módulo(s).",
+    "No secret in the repository":
+        "Ningún secreto en el repositorio",
     "No stack templates were found in {stacks_path}":
         "No se encontraron templates de stack en {stacks_path}",
     "No standards to regenerate: the stack or the archetype is missing (rapid setup).":
         "Sin estándares que regenerar: faltan el stack o el arquetipo (rapid setup).",
+    "No test_command configured (RAPID1301). {fix}.":
+        "No hay test_command configurado (RAPID1301). {fix}.",
     "Not integrated: {merge_reason}. The run did finish.":
         "No se integró: {merge_reason}. El run sí quedó terminado.",
     "Note: '{target_task_id}' is the bugfix's fix task: the tests run even if you pass --no-check.":
@@ -499,8 +751,14 @@ MESSAGES = {
         "Opcional: no bloquea rapid setup finish. Pregúntalo junto con los agentes; sin herramientas, el valor es none. Después la persona ejecuta rapid mcp --ide all en su terminal: escribe estos servidores, y los de la base de datos, en el formato de cada agente del proyecto, con las claves de API como marcadores que completa a mano.",
     "Out of scope: ":
         "Fuera de alcance: ",
+    "Out-of-scope item":
+        "Elemento fuera de alcance",
     "PHP with type declarations; Pint and PHPStan help keep the code consistent":
         "PHP con declaraciones de tipos; Pint y PHPStan ayudan a mantener el código consistente",
+    "Path, relative to the project root, of the file where the defect is":
+        "Ruta, relativa a la raíz del proyecto, del archivo donde está el defecto",
+    "Person who deploys":
+        "Persona que despliega",
     "Pin Prisma ORM 7: the npm `latest` tag points to the 8 prerelease (8.0.0-rc), which replaces these commands with `prisma migration plan` and `prisma db migrate` and does not yet give stable support for MySQL or MariaDB. Prisma 7 does not support MongoDB either (use `mongodb` or Mongoose). `migrate dev` never runs in production.":
         "Fija Prisma ORM 7: el tag `latest` de npm apunta a la prerelease 8 (8.0.0-rc), que cambia estos comandos por `prisma migration plan` y `prisma db migrate` y aún no da soporte estable a MySQL ni a MariaDB. Prisma 7 tampoco admite MongoDB (usa `mongodb` o Mongoose). `migrate dev` nunca se ejecuta en producción.",
     "Pin Prisma ORM 7: the npm `latest` tag points to the 8 prerelease (8.0.0-rc), which replaces these commands with `prisma migration plan` and `prisma db migrate` and does not yet give stable support for MySQL or MariaDB. Prisma 7 does not support MongoDB either (use `mongodb` or Mongoose). `migrate dev` never runs in production. In Workers it connects through Hyperdrive with `pg` ≥ 8.16.3 and `@prisma/adapter-pg`; the Cloudflare guide only covers PostgreSQL.":
@@ -511,8 +769,14 @@ MESSAGES = {
         "PostgreSQL con Npgsql; MySQL y MariaDB con el proveedor Pomelo.",
     "Postgres managed by the provider; the Edge Functions are stateless functions on the Deno runtime":
         "Postgres gestionado por el proveedor; las Edge Functions son funciones sin estado sobre el runtime de Deno",
+    "Potential attacker":
+        "Atacante potencial",
     "Problem to solve: ":
         "Problema a resolver: ",
+    "Production only with manual approval":
+        "Producción solo con aprobación manual",
+    "Production requires a manual approval in the pipeline":
+        "Producción exige una aprobación manual en el pipeline",
     "Project extras: {listed}.":
         "Extras del proyecto: {listed}.",
     "Prompt for the AI: ACT AS ARCHITECT. REFINE:\n\n{value}":
@@ -525,6 +789,8 @@ MESSAGES = {
         "Modelos Pydantic: la forma se valida en la aplicación al leer y escribir.",
     "Queries checked at compile time, without a DSL; it is not an ORM.":
         "Consultas verificadas al compilar, sin DSL; no es un ORM.",
+    "Question or hypothesis to investigate":
+        "Pregunta o hipótesis a investigar",
     "RAPID1001 A 'rapid run' subcommand is required.":
         "RAPID1001 Subcomando 'rapid run' requerido.",
     "RAPID1005 A 'rapid policy' subcommand is required.":
@@ -535,6 +801,8 @@ MESSAGES = {
         "RAPID1202 Subcomando 'rapid evidence' requerido (use: list, show, add, verify).",
     "RAPID1221 A 'rapid eval' subcommand is required (use: run, list, show).":
         "RAPID1221 Subcomando 'rapid eval' requerido (use: run, list, show).",
+    "RAPID1301 No test_command configured in .rapid-os/config.json to verify the task. {fix}":
+        "RAPID1301 No hay test_command configurado en .rapid-os/config.json para verificar la tarea. {fix}",
     "RAPID1301 `rapid check` without a command runs the project's test_command, and none is configured. {TEST_COMMAND_FIX}, or pass the command after `--` (rapid check -- <argv...>).":
         "RAPID1301 `rapid check` sin comando ejecuta el test_command del proyecto, y no hay uno configurado. {TEST_COMMAND_FIX}, o pasa el comando después de `--` (rapid check -- <argv...>).",
     "RAPID1302 Interactive input required but stdin is not a terminal. Use {value} to run 'rapid init' unattended.":
@@ -543,6 +811,8 @@ MESSAGES = {
         "RAPID1306 Subcomando de tarea requerido (start, done, skip).",
     "RAPID1318 A shortcuts subcommand is required (install, list, remove).":
         "RAPID1318 Subcomando de shortcuts requerido (install, list, remove).",
+    "RAPID1333 {flag} needs a reason (--reason) that explains the decision: at least {MIN_REASON_LENGTH} characters that are not just yes/no (received: «{value}»). Nothing changed.":
+        "RAPID1333 {flag} necesita un motivo (--reason) que explique la decisión: al menos {MIN_REASON_LENGTH} caracteres que no sean solo sí/no (recibido: «{value}»). Nada cambió.",
     "RAPID1341 --merge requires a written confirmation in an interactive terminal.":
         "RAPID1341 --merge requiere confirmación escrita en una terminal interactiva.",
     "RAPID1341 --merge requires an active run with a worktree.":
@@ -561,10 +831,14 @@ MESSAGES = {
         "RAPID1413 Indica la plataforma con --target. Disponibles: {available_list}.",
     "RAPID1413 I could not reopen {value} in {file} ({exc})":
         "RAPID1413 No pude reabrir {value} en {file} ({exc})",
+    "RAPID1413 There is no code to {value}; use /rapid-feature":
+        "RAPID1413 No hay código que {value}; usa /rapid-feature",
     "RAPID1413 Unknown platform '{target}'. Available: {available_list}.":
         "RAPID1413 Plataforma desconocida '{target}'. Disponibles: {available_list}.",
     "RAPID1413 Unsupported language '{value}'. Use one of: {languages}.":
         "RAPID1413 Idioma no admitido '{value}'. Usa uno de: {languages}.",
+    "RAPID1413 {file} has no rapid-doc frontmatter, so it is left as it is; uncheck {shown} by hand":
+        "RAPID1413 {file} no tiene frontmatter rapid-doc, no lo toco; desmarca {shown} a mano",
     "RAPID1413 {path} could not be read ({exc}); nothing was written.":
         "RAPID1413 No se pudo leer {path} ({exc}); no se escribió nada.",
     "RAPID1413 {path} is not a JSON object; nothing was written.":
@@ -573,24 +847,48 @@ MESSAGES = {
         "RAPID1413 {value} no existe en las historias de {file}; no cambió nada",
     "RAPID1414 The shortcuts and hooks run rapid from the agent's shell, and rapid is not on the PATH. Install it with the installer or with pipx.":
         "RAPID1414 Los shortcuts y hooks ejecutan rapid desde el shell del agente, y rapid no está en el PATH. Instálalo con el instalador o con pipx.",
+    "RAPID1416 Rapid OS observes the run's changes with git and this folder is not a repository. Run: git init  (or rapid setup finish, which creates it)":
+        "RAPID1416 Rapid OS observa los cambios del run con git y esta carpeta no es un repositorio. Ejecuta: git init  (o rapid setup finish, que lo crea)",
+    "RAPID1416 git does not trust this folder (dubious ownership), so Rapid OS cannot observe the changes. Run: {value}":
+        "RAPID1416 git no confía en esta carpeta (dubious ownership), así que Rapid OS no puede observar los cambios. Ejecuta: {value}",
     "RAPID1417 You are not in a project: the .rapid-os of this directory ({rapid_dir}) is the Rapid OS installation, not a project. Go to your project's folder and run the command again; nothing was written.":
         "RAPID1417 No estás en un proyecto: el .rapid-os de este directorio ({rapid_dir}) es la instalación de Rapid OS, no un proyecto. Entra en la carpeta de tu proyecto y vuelve a ejecutar el comando; esto no escribió nada.",
     "RAPID1420 An arch subcommand is required (check).":
         "RAPID1420 Subcomando de arch requerido (check).",
     "RAPID1431 '{gate_id}' is a human gate ({value}): `rapid run gate` cannot change it. A person approves it with `rapid approve {gate_id}` in their own terminal (or waives it with `--waive --reason TEXT`, or rejects it with `--reject --reason TEXT`).":
         "RAPID1431 '{gate_id}' es un gate humano ({value}): `rapid run gate` no puede cambiarlo. Una persona lo aprueba con `rapid approve {gate_id}` en su propia terminal (o lo dispensa con `--waive --reason TEXTO`, o lo rechaza con `--reject --reason TEXTO`).",
+    "RAPID1432 The gate '{unchecked}' is acknowledged but has no test execution: nothing verified the code that would be approved. Run `rapid check --gate {unchecked}` (it runs the configured test_command) and repeat the approval.":
+        "RAPID1432 El gate '{unchecked}' está reconocido pero no tiene ninguna ejecución de tests: nada verificó el código que se aprobaría. Ejecuta `rapid check --gate {unchecked}` (corre el test_command configurado) y repite la aprobación.",
+    "RAPID1433 {value}{value2}. Nobody approved the code that would finish the run. Run the test check again (`rapid next` gives the command) and ask the person for another approval with `rapid approve {gate_id}` in their terminal; then repeat `rapid finish`.":
+        "RAPID1433 {value}{value2}. Nadie aprobó el código que terminaría el run. Ejecuta de nuevo el check de tests (`rapid next` da el comando) y pide a la persona otra aprobación con `rapid approve {gate_id}` en su terminal; después repite `rapid finish`.",
+    "RAPID1434 The last evidence of {gate_id} does not say which working tree it verified (it did not store `tree` or its snapshot cannot be read): the current code counts as unverified. Run {how} again and repeat the command.":
+        "RAPID1434 La última evidencia de {gate_id} no dice qué árbol de trabajo verificó (no guardó `tree` o su snapshot no se puede leer): el código actual cuenta como no verificado. Vuelve a ejecutar {how} y repite el comando.",
+    "RAPID1435 '--accept-test-command' needs a non-empty reason.":
+        "RAPID1435 '--accept-test-command' necesita un motivo no vacío.",
+    "RAPID1435 The baseline was recorded with `{baseline_cmd}` and the last test check used `{latest_cmd}`: their counts are not comparable and another command may run fewer tests. Repeat the check with the baseline's command (`rapid next` gives it), or have the person accept it in their terminal with `rapid finish --accept-test-command \"REASON\"`.":
+        "RAPID1435 La baseline se grabó con `{baseline_cmd}` y el último check de tests usó `{latest_cmd}`: sus conteos no son comparables y otro comando puede ejecutar menos tests. Repite el check con el comando de la baseline (`rapid next` lo da), o que la persona lo acepte en su terminal con `rapid finish --accept-test-command \"MOTIVO\"`.",
     "RAPID1439 '--accept-reproduction' needs a reason: --reason \"<reason>\".":
         "RAPID1439 '--accept-reproduction' necesita un motivo: --reason \"<motivo>\".",
     "RAPID1439 --accept-reproduction only applies to the fix task of a bugfix run.":
         "RAPID1439 --accept-reproduction solo vale para la tarea de corrección de un run bugfix.",
+    "RAPID1440 '--accept-test-command' needs a non-empty reason.":
+        "RAPID1440 '--accept-test-command' necesita un motivo no vacío.",
+    "RAPID1440 The check ran `{value}`, which is not the project's test_command: it was recorded as a normal check{recorded} and does not satisfy {gates_list}. Run `rapid check --gate {gate}` without a command: Rapid OS runs the configured test_command. Accepting another command is the person's decision, in their terminal: `rapid check --gate {gate} --accept-test-command \"REASON\" -- <command>`.":
+        "RAPID1440 El check ejecutó `{value}`, que no es el test_command del proyecto: se registró como un check normal{recorded} y no satisface {gates_list}. Ejecuta `rapid check --gate {gate}` sin comando: Rapid OS ejecuta el test_command configurado. Aceptar otro comando es decisión de la persona, en su terminal: `rapid check --gate {gate} --accept-test-command \"MOTIVO\" -- <comando>`.",
     "RAPID1440 `--accept-test-command` accepts a command other than test_command: pass it after `--`. Without a command, `rapid check` already runs the configured one.":
         "RAPID1440 `--accept-test-command` acepta un comando distinto del test_command: pásalo después de `--`. Sin comando, `rapid check` ya ejecuta el configurado.",
     "RAPID1440 `--accept-test-command` only applies to a check of gate.tests or gate.baseline (`rapid check --gate gate.tests --accept-test-command \"REASON\" -- <command>`).":
         "RAPID1440 `--accept-test-command` solo vale para un check de gate.tests o gate.baseline (`rapid check --gate gate.tests --accept-test-command \"MOTIVO\" -- <comando>`).",
+    "RAPID1441 The {mode} run changed nothing outside .rapid-os/: the tree is the same as when it started ({start} plus the untracked files that were already there). A {mode} run does not end in PASS without the change it declares (if it was undone, for example by restoring a file to its previous version, there is nothing left to approve). Make the change and verify again (`rapid next` gives the command), or abandon the run with `rapid abort`.":
+        "RAPID1441 El run de {mode} no cambió nada fuera de .rapid-os/: el árbol es igual que al empezar ({start} más los archivos sin seguimiento que ya había). Un run de {mode} no termina en PASS sin el cambio que declara (si se deshizo, por ejemplo devolviendo un archivo a su versión anterior, no queda nada que aprobar). Haz el cambio y vuelve a verificar (`rapid next` da el comando), o abandona el run con `rapid abort`.",
+    "RAPID1442 The change touches no affected_path of the spec ({affected_list}): it changed {shown}. Check that it is the change the run declares before approving it.":
+        "RAPID1442 El cambio no toca ningún affected_path de la spec ({affected_list}): cambió {shown}. Revisa que sea el cambio que declara el run antes de aprobarlo.",
     "RAPID1453 A signing subcommand is required (setup, status, remove).":
         "RAPID1453 Subcomando de signing requerido (setup, status, remove).",
     "RAPID1467 --accept-weak-tests asks in the terminal: it cannot be combined with --json.":
         "RAPID1467 --accept-weak-tests pregunta en la terminal: no se combina con --json.",
+    "RAPID1467 --accept-weak-tests needs a reason that explains the decision: at least {MIN_REASON_LENGTH} characters that are not just yes/no (received: «{value}»). Nothing changed.":
+        "RAPID1467 --accept-weak-tests necesita un motivo que explique la decisión: al menos {MIN_REASON_LENGTH} caracteres que no sean solo sí/no (recibido: «{value}»). Nada cambió.",
     "RAPID1467 --accept-weak-tests only applies to the check of the tests gate (`rapid check --gate {value} --accept-weak-tests \"REASON\"`).":
         "RAPID1467 --accept-weak-tests solo vale en el check del gate de tests (`rapid check --gate {value} --accept-weak-tests \"MOTIVO\"`).",
     "RAPID1467 This run does not check test strength: there is nothing to accept.":
@@ -605,26 +903,50 @@ MESSAGES = {
         "Rapid OS añadió este workflow; revísalo antes del primer commit",
     "Rapid OS does not commit: review the changes and commit them yourself":
         "Rapid OS no hace commit: revisa los cambios y haz commit tú",
+    "Rapid OS generates and verifies; it never deploys":
+        "Rapid OS genera y verifica; nunca despliega",
     "Rapid OS installed the Claude Code hooks (Stop, PreToolUse) in the project; the /rapid-* shortcuts were not copied here (install them once for your user with `rapid shortcuts install --global --harness claude`)":
         "Rapid OS instaló los hooks de Claude Code (Stop, PreToolUse) en el proyecto; los /rapid-* no se copiaron aquí (instálalos una vez para tu usuario con `rapid shortcuts install --global --harness claude`)",
     "Rapid OS installed the {label} hooks ({events_list}) in the project":
         "Rapid OS instaló los hooks de {label} ({events_list}) en el proyecto",
     "Rapid OS will add this workflow when the onboarding closes; review it before the first commit":
         "Rapid OS añadirá este workflow al cerrar el onboarding; revísalo antes del primer commit",
+    "Rapid OS will write it at `setup finish` (services @now)":
+        "Rapid OS lo va a escribir en `setup finish` (servicios @now)",
     "Read successfully: {name}":
         "Leído correctamente: {name}",
     "Realtime offers Broadcast, Presence and Postgres Changes; public connections last at most 24 hours unless the user is authenticated":
         "Realtime ofrece Broadcast, Presence y Postgres Changes; las conexiones públicas duran como máximo 24 horas salvo autenticación de usuario",
     "Recommend `recommended` and an alternative, with the `notes` of each option applied to this product. Before the person decides, check online what the catalog states about both in their official `sources`, cite URL and date and record it with `verify.command`; if something differs, tell the person and do not change the recommendation on your own. Without web access, say so and go on. The person decides.":
         "Recomienda `recommended` y una alternativa, con las `notes` de cada opción aplicadas a este producto. Antes de que la persona decida, comprueba en línea lo que el catálogo afirma de las dos en sus `sources` oficiales, cita URL y fecha y regístralo con `verify.command`; si algo difiere, díselo a la persona y no cambies la recomendación por tu cuenta. Sin acceso web, dilo y sigue. La persona decide.",
+    "Refactors or improvements unrelated to the bug":
+        "Refactors o mejoras no relacionadas con el bug",
     "Reference added":
         "Referencia agregada",
+    "Reject":
+        "Rechazar",
     "Rejecting leaves {gate_id} in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.":
         "Rechazar deja {gate_id} en FAIL para este run; después toca `rapid abort` y un run nuevo que atienda el motivo.",
     "Repositories on JDBC, without the JPA layer. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.":
         "Repositorios sobre JDBC, sin la capa de JPA. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
     "Reproduction accepted without checking; {target_task_id} is closed.":
         "Reproducción aceptada sin comprobar; {target_task_id} se cierra.",
+    "Reproduction: no reproduction_holds evidence":
+        "Reproducción: sin evidencia reproduction_holds",
+    "Reproduction: not checked on the baseline; {reviewer} accepted it: «{reason}» (evidence: {evidence_id})":
+        "Reproducción: no comprobada en el baseline; la aceptó {reviewer}: «{reason}» (evidencia: {evidence_id})",
+    "Reproduction: the test fails on the baseline and passes now (evidence: {holds})":
+        "Reproducción: el test falla en el baseline y pasa ahora (evidencia: {holds})",
+    "Respect the project's stack (tech-stack); new dependencies only if the spec justifies them":
+        "Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica",
+    "Restructure the given code without changing its observable behaviour":
+        "Reestructurar el código indicado sin cambiar su comportamiento observable",
+    "Reviewer of the production approval":
+        "Revisor de la aprobación de producción",
+    "Root cause: {location}":
+        "Causa raíz: {location}",
+    "Route traffic to the previous Cloud Run revision":
+        "Dirigir el tráfico a la revisión anterior de Cloud Run",
     "Run 'codegraph init' at the root of the project.":
         "Ejecuta 'codegraph init' en la raíz del proyecto.",
     "Run 'rapid extras install codegraph --harness <id>'.":
@@ -647,8 +969,36 @@ MESSAGES = {
         "Ejecuta '{STANDARDS_REGENERATE_COMMAND}': lo reemplaza (copia en .rapid-os/backups/) y regenera AGENTS.md/CLAUDE.md.",
     "Run '{id}' created (spec={spec_id}@r{spec_revision}, status={value}, class={value2}, risk={label})":
         "Run '{id}' creado (spec={spec_id}@r{spec_revision}, status={value}, class={value2}, risk={label})",
+    "Run '{run_id}' canceled and session cleaned.":
+        "Run '{run_id}' cancelado y sesión limpiada.",
     "Run `rapid approve {gate_id}` in your terminal and answer y: approving {gate_id} {after_approve}.":
         "Ejecuta `rapid approve {gate_id}` en tu terminal y responde s: aprobar {gate_id} {after_approve}.",
+    "Run the automatic checks of the machine gates or required capabilities.":
+        "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
+    "Run the automatic checks of the machine gates. gate.deploy-verification is only met by `rapid check --gate gate.deploy-verification -- rapid deploy verify` exiting with 0.":
+        "Ejecuta las verificaciones automáticas de machine gates. gate.deploy-verification solo la cumple `rapid check --gate gate.deploy-verification -- rapid deploy verify` saliendo en 0.",
+    "Run the baseline check before writing any reproduction test. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.":
+        "Ejecuta la verificación de baseline antes de escribir cualquier test de reproducción. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
+    "Run the baseline check in the isolated workspace. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.":
+        "Ejecuta la verificación de baseline en el workspace aislado. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
+    "Run the baseline check in the run's workspace. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort.":
+        "Ejecuta la verificación de baseline en el workspace del run. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort.",
+    "Run the baseline check to record the healthy state of the repository before starting changes. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.":
+        "Ejecuta la verificación de baseline para registrar el estado saludable del repositorio antes de iniciar cambios. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
+    "Run the experiment":
+        "Ejecutar el experimento",
+    "Run:   {run_id}\nTask:  {task_id}\n{outcome_message}\nIt will be recorded that {name} accepts closing {task_id} without the reproduction having been checked on the baseline, with the reason «{value}».\nDo you accept the unchecked reproduction? [y/N] ":
+        "Run:   {run_id}\nTarea: {task_id}\n{outcome_message}\nSe registrará que {name} acepta cerrar {task_id} sin que la reproducción se haya podido comprobar en el baseline, con el motivo «{value}».\n¿Aceptas la reproducción sin comprobar? [s/N] ",
+    "Run:   {run_id} (verdict PASS)":
+        "Run:   {run_id} (veredicto PASS)",
+    "Run: {run_id}\nThe baseline used `{baseline_cmd}` and the last check `{latest_cmd}`: their counts are not comparable.\nIt will be recorded that {name} accepts `{latest_cmd}` with the reason «{reason}», and `rapid finish` will go on.\nDo you accept the test command? [y/N] ":
+        "Run: {run_id}\nLa baseline usó `{baseline_cmd}` y el último check `{latest_cmd}`: sus conteos no son comparables.\nSe registrará que {name} acepta `{latest_cmd}` con el motivo «{reason}», y `rapid finish` seguirá.\n¿Aceptas el comando de tests? [s/N] ",
+    "Run: {run_id}\nThe project's test_command is `{configured}`.\nThis check of {gate_ids_list} would run another command:\n  {tokens_list}\nFiles it receives as arguments (their digest is stored):{listed}\nIt will be recorded that {name} accepts this command for {gate_ids_list} with the reason «{value}».\nDo you accept the test command? [y/N] ":
+        "Run: {run_id}\nEl test_command del proyecto es `{configured}`.\nEste check de {gate_ids_list} ejecutaría otro comando:\n  {tokens_list}\nArchivos que recibe como argumento (se guarda su digest):{listed}\nSe registrará que {name} acepta este comando para {gate_ids_list} con el motivo «{value}».\n¿Aceptas el comando de tests? [s/N] ",
+    "Run: {run_id}\n{strength_lines_text}\nIt will be recorded that {name} accepts these tests as they are with the reason «{value}»; the run's verdict will be pass_with_waivers at best.\nDo you accept the tests as they are? [y/N] ":
+        "Run: {run_id}\n{strength_lines_text}\nSe registrará que {name} acepta estos tests como están con el motivo «{value}»; el veredicto del run será como mucho pass_with_waivers.\n¿Aceptas los tests como están? [s/N] ",
+    "Running terraform apply or the deployment: the pipeline or the person does it":
+        "Ejecutar terraform apply o el despliegue: lo hacen el pipeline o la persona",
     "SEO or server rendering are requirements from the start":
         "el SEO o el renderizado en servidor son requisitos desde el inicio",
     "SEO or server rendering are requirements from the start (use Nuxt)":
@@ -657,6 +1007,12 @@ MESSAGES = {
         "el SEO o el renderizado en servidor son requisitos desde el inicio (usa SvelteKit)",
     "SQL and Postgres are very widespread skills; Supabase as a platform is newer than Firebase":
         "SQL y Postgres son habilidades muy extendidas; Supabase como plataforma es más reciente que Firebase",
+    "Scope: ":
+        "Alcance: ",
+    "Secret Manager per environment; keyless CI with Workload Identity Federation":
+        "Secret Manager por entorno; CI sin claves con Workload Identity Federation",
+    "Set the command with rapid setup set test-command <cmd>":
+        "Configura el comando con rapid setup set test-command <cmd>",
     "Setup is valid":
         "Setup válido",
     "Shortcuts installed: {written_count} file(s) written.":
@@ -693,6 +1049,12 @@ MESSAGES = {
         "Levanta Postgres, Auth, Storage y Edge Functions en local (necesita Docker u otro runtime de contenedores); las claves salen de `supabase status`.",
     "Starts the emulators (Authentication, Firestore, Functions, Storage) locally; they are not for production.":
         "Levanta los emuladores (Authentication, Firestore, Functions, Storage) en local; no son para producción.",
+    "Step 1 of the main flow":
+        "Paso 1 del flujo principal",
+    "Step 2 of the main flow":
+        "Paso 2 del flujo principal",
+    "Subtle behaviours the current tests do not cover":
+        "Comportamientos sutiles que los tests actuales no cubren",
     "Supabase Auth; RLS policies authorize per row with `auth.uid()`, which returns null without a session":
         "Supabase Auth; las políticas RLS autorizan por fila con `auth.uid()` y sin sesión devuelve null",
     "Supabase: managed Postgres with Auth, Storage, Realtime and Edge Functions; security lives in the database (RLS).":
@@ -703,6 +1065,52 @@ MESSAGES = {
         "equipos Svelte que quieren interfaz y API en un solo proyecto",
     "Swift with static types and optionals in the type system":
         "Swift con tipos estáticos y opcionales en el sistema de tipos",
+    "T001: Characterize the current behaviour with tests":
+        "T001: Caracterizar el comportamiento actual con tests",
+    "T001: Define the question and the comparison criteria":
+        "T001: Definir la pregunta y los criterios de comparación",
+    "T001: Generate the artifacts with rapid deploy scaffold":
+        "T001: Generar los artefactos con rapid deploy scaffold",
+    "T001: Locate and confirm the root cause (root_cause) before writing the test":
+        "T001: Localizar y confirmar la causa raíz (root_cause) antes de escribir el test",
+    "T001: Model and rules of the feature":
+        "T001: Modelo y reglas de la funcionalidad",
+    "T001: Write tests of invalid inputs and of limits":
+        "T001: Escribir tests de entradas inválidas y de límites",
+    "T002: Adapt the artifacts to the project (port, health path, variables, services) and fill in the markers":
+        "T002: Adaptar los artefactos al proyecto (puerto, ruta de salud, variables, servicios) y rellenar los marcadores",
+    "T002: Implement the defensive validation":
+        "T002: Implementar la validación defensiva",
+    "T002: Refactor without changing the behaviour":
+        "T002: Refactorizar sin cambiar el comportamiento",
+    "T002: Reproduce with a red test that runs the root_cause code":
+        "T002: Reproducir con un test en rojo que ejecute el código de root_cause",
+    "T002: Run the experiment, save the findings with their sources in experiments/<spec-id>/T002.md and attach them":
+        "T002: Ejecutar el experimento, guardar los hallazgos con sus fuentes en experiments/<id-de-la-spec>/T002.md y adjuntarlos",
+    "T002: Use case and entry point":
+        "T002: Caso de uso y punto de entrada",
+    "T003: Check that the passed tests do not go down against the baseline":
+        "T003: Verificar que no bajan los tests pasados respecto a la baseline",
+    "T003: Check the full suite in the isolated workspace":
+        "T003: Verificar la suite completa en el workspace aislado",
+    "T003: Document the conclusion and the recommendation in experiments/<spec-id>/T003.md and attach it":
+        "T003: Documentar la conclusión y la recomendación en experiments/<id-de-la-spec>/T003.md y adjuntarla",
+    "T003: Document the deployment, the secrets and the rollback in docs/DEPLOYMENT.md":
+        "T003: Documentar el despliegue, los secretos y la reversión en docs/DEPLOYMENT.md",
+    "T003: Fix the root cause":
+        "T003: Corregir la causa raíz",
+    "T003: Tests of the feature":
+        "T003: Tests de la funcionalidad",
+    "T004: Check for regressions with the full suite":
+        "T004: Verificar la regresión con la suite completa",
+    "T004: Verify with rapid deploy verify":
+        "T004: Verificar con rapid deploy verify",
+    "Target structure after the refactor":
+        "Estructura objetivo tras el refactor",
+    "Tasks: {finished}/{tasks_count} finished":
+        "Tareas: {finished}/{tasks_count} terminadas",
+    "Team that will take the decision":
+        "Equipo que tomará la decisión",
     "Technical constraints: ":
         "Restricciones técnicas: ",
     "Template '{safe_skill_name}' does not exist. Use 'add' to search remotely.":
@@ -711,8 +1119,18 @@ MESSAGES = {
         "Templates no encontrados en {stacks_path}",
     "Test strategy: ":
         "Estrategia de pruebas: ",
+    "Test strength: not checked yet (`rapid check --gate gate.tests` checks it)":
+        "Fuerza de los tests: sin comprobar todavía (la comprueba `rapid check --gate gate.tests`)",
+    "Test strength{where}: {headline}":
+        "Fuerza de los tests{where}: {headline}",
+    "Testing strategy: ":
+        "Estrategia de pruebas: ",
     "Tests accepted as they are; the run's verdict will be at most pass_with_waivers.":
         "Tests aceptados como están; el veredicto del run será como mucho pass_with_waivers.",
+    "Tests of malicious inputs and of limits that fail without the hardening and name the criterion they cover (AC1, AC2...)":
+        "Tests de entradas maliciosas y de límites que fallen sin el endurecimiento y nombren el criterio que cubren (AC1, AC2...)",
+    "Tests of the feature according to the stack: each acceptance criterion with a test that names its id (AC1, AC2...) and fails without the implementation":
+        "Tests de la funcionalidad según el stack: cada criterio de aceptación con un test que nombre su id (AC1, AC2...) y falle sin la implementación",
     "Tests the Firestore and Storage rules in the emulators (needs Java).":
         "Prueba las reglas de Firestore y Storage en los emuladores (necesita Java).",
     "Tests the RLS policies with pgTAP against the local Supabase.":
@@ -721,38 +1139,74 @@ MESSAGES = {
         "El proveedor BaaS ya da la base de datos, la autenticación y el almacenamiento: no propongas el rol database (si la persona lo pide, adviértele que tendría dos fuentes de datos y que el proveedor es la de la app). Propón caché, colas o streaming solo si el brief lo justifica, con una línea de porqué por cada uno, y márcalos @later si no hacen falta para la primera historia; si nada lo justifica, `none`. La persona decide.",
     "The ODM with official MongoDB support for Ruby.":
         "El ODM con soporte oficial de MongoDB para Ruby.",
+    "The acceptance must be made by a person in their own terminal.":
+        "La aceptación debe hacerla una persona en su propia terminal.",
+    "The approval must be made by a person in their own terminal.":
+        "La aprobación debe hacerla una persona en su propia terminal.",
     "The architecture stays a layered monolith. To move to modular, the person runs rapid setup set architecture-style modular in their terminal.":
         "La arquitectura sigue como monolito por capas. Para migrar a modular, la persona ejecuta rapid setup set architecture-style modular en su terminal.",
     "The backend does not support MongoDB schema validation yet: validate the shape in the application (Django models and forms).":
         "El backend aún no soporta la validación de esquema de MongoDB: valida la forma en la aplicación (modelos y formularios de Django).",
+    "The baseline is required in a refactor: run the tests before touching the code. If they come out red, fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.":
+        "La baseline es obligatoria en un refactor: ejecuta los tests antes de tocar el código. Si salen en rojo, arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
+    "The baseline was checked successfully. Activate the run to start executing tasks.":
+        "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
+    "The baseline was recorded with `{baseline}` and the last test check used `{latest}`: their counts are not comparable. Repeat the baseline or the check with the same test command.":
+        "La baseline se grabó con `{baseline}` y el último check de tests usó `{latest}`: sus conteos no son comparables. Repite la baseline o el check con el mismo comando de test.",
     "The coding rules could not be copied: {exc}":
         "No se pudo copiar las reglas de codigo: {exc}",
     "The command is the project's test_command: there is nothing to accept.":
         "El comando es el test_command del proyecto: no hace falta aceptarlo.",
     "The compose file could not be read as block YAML: Rapid OS leaves it untouched. Add the missing services by hand (see docs/concepts/infrastructure-services.md).":
         "No se pudo leer el archivo compose como YAML de bloques: Rapid OS no lo toca. Añade a mano los servicios que faltan (ver docs/concepts/infrastructure-services.md).",
+    "The conclusion rests on attached evidence":
+        "La conclusión se sustenta en evidencia adjunta",
     "The data access option '{id}' no longer fits; it is undecided again.":
         "La opción de acceso a datos '{id}' ya no encaja; vuelve a estar sin decidir.",
+    "The deployment fails the post-deploy check: it is rolled back to the previous version":
+        "El despliegue no pasa la comprobación tras desplegar: se revierte a la versión anterior",
+    "The execution cycle has ended.":
+        "El ciclo de ejecución ha concluido.",
+    "The execution cycle has ended; the worktree's rapid/<run-id> branch is ready to integrate.":
+        "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar.",
+    "The execution cycle has ended; the worktree's rapid/<run-id> branch is ready to integrate. The pipeline deploys after the merge, or the person does.":
+        "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar. El despliegue lo hace el pipeline tras el merge, o la persona.",
+    "The fields {reserved} of a review are written by `rapid approve` and `rapid finish`; `rapid evidence add` cannot set them.":
+        "Los campos {reserved} de un review los escriben `rapid approve` y `rapid finish`; `rapid evidence add` no puede ponerlos.",
     "The file '{local_path}' does not exist.":
         "No existe el archivo '{local_path}'.",
     "The file does not exist":
         "Archivo no existe",
+    "The fix is in the root_cause code":
+        "La corrección está en el código de root_cause",
+    "The full suite stays green":
+        "La suite completa sigue en verde",
     "The git repository could not be created ({detail})":
         "No se pudo crear el repositorio git ({detail})",
     "The git repository was created (git init), but the branch {branch} could not be set ({detail}); HEAD stayed on the branch git chose":
         "Se creó el repositorio git (git init), pero no se pudo fijar la rama {branch} ({detail}); HEAD quedó en la rama que eligió git",
+    "The harness runs the commands as another Windows user and git requires the owner of the folder to be the same user that uses it.":
+        "El harness ejecuta los comandos con otro usuario de Windows y git exige que el dueño de la carpeta sea el mismo usuario que lo usa.",
     "The image does not exist":
         "Imagen no existe",
     "The migrations section names this tool and these commands as they are; replace only what is between `<` and `>`. `generate` set to null means the migrations are written by hand.":
         "La sección de migraciones nombra esta herramienta y estos comandos tal cual; sustituye solo lo que va entre `<` y `>`. `generate` en null significa que las migraciones se escriben a mano.",
     "The npm package is still installed; to remove it: npm uninstall -g @colbymchenry/codegraph":
         "El paquete npm sigue instalado; para quitarlo: npm uninstall -g @colbymchenry/codegraph",
+    "The number of passed tests does not go down":
+        "El número de tests pasados no disminuye",
+    "The observable behaviour does not change":
+        "El comportamiento observable no cambia",
     "The path is empty.":
         "La ruta está vacía.",
     "The person decides.":
         "La persona decide.",
     "The person starts the services (docker compose up -d); with them up, use them (DATABASE_URL from .env) for the migrations and the integration tests":
         "La persona levanta los servicios (docker compose up -d); con ellos arriba, úsalos (DATABASE_URL de .env) para las migraciones y las pruebas de integración",
+    "The pipeline deploys to staging":
+        "El pipeline despliega en staging",
+    "The producer '{producer}' belongs to Rapid OS: that evidence is written by `rapid check`, `rapid start`, `rapid finish` and `rapid attach`, not by `rapid evidence add`. Run the command (for example `rapid check -- <test_command>`) instead of declaring its result.":
+        "El productor '{producer}' es de Rapid OS: esa evidencia la escriben `rapid check`, `rapid start`, `rapid finish` y `rapid attach`, no `rapid evidence add`. Ejecuta el comando (por ejemplo `rapid check -- <test_command>`) en lugar de declarar su resultado.",
     "The project has no Rapid OS security workflows (no stack with a CI language).":
         "El proyecto no tiene workflows de seguridad de Rapid OS (ningún stack con lenguaje de CI).",
     "The project uses CodeGraph but 'codegraph' is not on the PATH.":
@@ -765,8 +1219,18 @@ MESSAGES = {
         "El proveedor {id} ya aporta base de datos, auth y almacenamiento, y se levanta en local con su propia CLI. Propón servicios adicionales (caché, cola) solo si el brief los justifica; si no, `none`.",
     "The provider {id} already gives the app's database: a separate database service is a second data source. Keep it only if something outside the provider needs it.":
         "El proveedor {id} ya da la base de datos de la app: un servicio database aparte es una segunda fuente de datos. Mantenlo solo si algo fuera del proveedor lo necesita.",
+    "The recommendation is documented":
+        "La recomendación queda documentada",
     "The remote installation failed.":
         "Falló la instalación remota.",
+    "The reproduction test fails on the baseline tree ({short}): {failed} failed with the run's tests ({files}) against {baseline_failed} without them":
+        "El test de reproducción falla en el árbol del baseline ({short}): {failed} fallidos con los tests del run ({files}) frente a {baseline_failed} sin ellos",
+    "The run '{active_run_id}' already finished ({value}); this is the next unchecked story of the brief.":
+        "El run '{active_run_id}' ya terminó ({value}); esta es la siguiente historia sin marcar del brief.",
+    "The run '{run_id}' already finished with {outcome}; only the session was cleaned (nothing was canceled). To undo what it integrated: git revert its commits and a new run (guide: docs/guides/undo-approval.md).":
+        "El run '{run_id}' ya terminó con {outcome}; solo se limpió la sesión (no se canceló nada). Para deshacer lo que integró: git revert de sus commits y un run nuevo (guía: docs/guides/undo-approval.md).",
+    "The run started without a commit, so there is no baseline tree to check that the reproduction test fails; the check was not made.":
+        "El run empezó sin commit, así que no hay árbol de baseline donde comprobar que el test de reproducción falla; la comprobación no se hizo.",
     "The run {run_id} starts from the exploration {id} (decision note in JOURNAL.md).":
         "El run {run_id} parte de la exploración {id} (nota decision en JOURNAL.md).",
     "The run's commit could not be read.":
@@ -775,14 +1239,20 @@ MESSAGES = {
         "La sección de validación del esquema parte de `schema_validation`: es cómo se valida la forma de cada documento con esta opción.",
     "The security workflow could not be read: {exc}":
         "No se pudo leer el workflow de seguridad: {exc}",
+    "The server listens on the PORT port (8000 by default)":
+        "El servidor escucha en el puerto de PORT (8000 por defecto)",
     "The source checkout has uncommitted changes; no merge was done. Resolve them first: {value}":
         "El checkout de origen tiene cambios sin commit; no se hizo merge. Resuélvelos primero: {value}",
     "The spec '{id}' (r{current_revision}) contains \"{sample}\": UTF-8 read as cp1252. Stored specs are not rewritten (the registry has fingerprints): create a new revision with the right text (`rapid spec revise`). A revision fixes the text but not the id; if the id came out altered too, a new spec is needed.":
         "La spec '{id}' (r{current_revision}) contiene «{sample}»: UTF-8 leído como cp1252. Las specs guardadas no se reescriben (el registro tiene huellas): crea una revisión nueva con el texto correcto (`rapid spec revise`). Una revisión corrige el texto pero no el id; si el id también salió alterado, hace falta una spec nueva.",
+    "The spec lost characters in '{field_name}' («{word}»): accents or ñ turned into '?' by a pipe that is not UTF-8. Nothing was saved (no spec, no revision, no run). In Windows PowerShell do not pipe the spec: write it to a temporary UTF-8 file outside .rapid-os (`Set-Content -Encoding utf8 $env:TEMP\\rapid-spec.json`) and use `--spec-file $env:TEMP\\rapid-spec.json`; in bash or zsh, stdin (heredoc) still works.":
+        "La spec perdió caracteres en '{field_name}' («{word}»): acentos o ñ convertidos en '?' por una tubería que no es UTF-8. No se guardó nada (ni spec, ni revisión, ni run). En Windows PowerShell no pases la spec por tubería: escríbela en un archivo temporal UTF-8 fuera de .rapid-os (`Set-Content -Encoding utf8 $env:TEMP\\rapid-spec.json`) y usa `--spec-file $env:TEMP\\rapid-spec.json`; en bash o zsh, stdin (heredoc) sigue bien.",
     "The stack '{stack_ids_list}' is an AI stack: the security standard always includes the AI section.":
         "El stack '{stack_ids_list}' es de IA: el estándar de seguridad incluye siempre la sección de IA.",
     "The tests already show the change: there is nothing to accept.":
         "Los tests ya demuestran el cambio: no hace falta aceptarlos.",
+    "The tests that passed on the baseline keep passing":
+        "Los tests que pasaban en la baseline siguen pasando",
     "The text lost characters (accents or ñ turned into '?'); send it with --file from a UTF-8 file":
         "El texto perdió caracteres (acentos o ñ convertidos en '?'); envíalo con --file desde un archivo UTF-8",
     "The work is in {workspace}, branch rapid/{run_id}.":
@@ -791,6 +1261,8 @@ MESSAGES = {
         "El worktree no está en la rama rapid/{run_id}.",
     "There are no uncommitted changes in the worktree; no add or commit is needed.":
         "No hay cambios sin commit en el worktree; no hace falta add ni commit.",
+    "There is attached evidence that supports the conclusion":
+        "Existe evidencia adjunta que respalda la conclusión",
     "There is no data access option to recommend: the component needs a stack with 'data_access' and a decided database service.":
         "No hay opción de acceso a datos que recomendar: el componente necesita un stack con 'data_access' y un servicio database decidido.",
     "There is no {value}: this project has no architecture rule to check.":
@@ -813,8 +1285,14 @@ MESSAGES = {
         "Para levantar Supabase en local, ejecuta en tu terminal: {command}",
     "To start the Firebase emulators, run in your terminal: {command}":
         "Para levantar los emuladores de Firebase, ejecuta en tu terminal: {command}",
+    "To start the local services (database, etc.), run in your terminal: {command}":
+        "Para levantar los servicios locales (base de datos, etc.), ejecuta en tu terminal: {command}",
     "To test the provider's access rules, run in your terminal: {command}":
         "Para probar las reglas de acceso del proveedor, ejecuta en tu terminal: {command}",
+    "To undo it: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run (guide: docs/guides/undo-approval.md).":
+        "Para deshacerlo: `rapid abort` antes de `rapid finish`; después de `rapid finish`, `git revert` y un run nuevo (guía: docs/guides/undo-approval.md).",
+    "To use git yourself in this folder, run in your terminal: {command}":
+        "Para usar git tú mismo en esta carpeta, ejecuta en tu terminal: {command}",
     "TypeScript API with Fastify: a small core, encapsulated plugins and validation with JSON Schema.":
         "API en TypeScript con Fastify: núcleo pequeño, plugins encapsulados y validación con JSON Schema.",
     "TypeScript API with Hono on Cloudflare Workers: Web Standards, few dependencies and deployment at the edge.":
@@ -843,6 +1321,8 @@ MESSAGES = {
         "SQL con tipos generado desde el esquema; requiere Java 21 o posterior. El catálogo solo declara PostgreSQL: el sitio de jOOQ no se pudo consultar y las otras ediciones y motores quedan sin citar. Spring Boot solo autoconfigura los dialectos de la edición open source. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
     "Unconfirmed drafts: {documents}. To confirm one: rapid setup doc <id> --confirm":
         "Borradores sin confirmar: {documents}. Para confirmar uno: rapid setup doc <id> --confirm",
+    "Unescaped HTML output":
+        "Salida HTML no escapada",
     "Unsafe destination path for a local skill: {exc}":
         "Ruta de destino insegura para skill local: {exc}",
     "Unsafe or invalid local skill name: {exc}":
@@ -859,8 +1339,20 @@ MESSAGES = {
         "Usa una lista con {EXTRAS_list} ('rapid extras use <extra>').",
     "Use this test command? [{cmd_display}] [Y/n]: ":
         "¿Usar este comando de test? [{cmd_display}] [Y/n]: ",
+    "User affected by the bug":
+        "Usuario afectado por el bug",
     "V8 isolates with per-request compute and asynchronous I/O; there is no persistent process":
         "isolates de V8 con cómputo por petición y E/S asíncrona; no hay un proceso persistente",
+    "Valid inputs keep working":
+        "Las entradas válidas siguen funcionando",
+    "Validate and bound the given inputs or boundaries":
+        "Validar y acotar las entradas o fronteras indicadas",
+    "Validated and bounded input":
+        "Entrada validada y acotada",
+    "Variants of the input that could still fail":
+        "Variantes de la entrada que podrían seguir fallando",
+    "Verifiable criterion 1":
+        "Criterio verificable 1",
     "Visual reference cancelled.":
         "Referencia visual cancelada.",
     "Vue sites and applications with SEO and server rendering":
@@ -873,6 +1365,8 @@ MESSAGES = {
         "WARNING RAPID1432 `--kind test` no basta: la salida no tenía un resumen de tests (pytest, unittest, vitest, jest, cargo test, go test -v) y el comando no es el test_command del proyecto. Se guardó como command_result y no satisface gate.tests ni gate.baseline. Ejecuta el comando de test del proyecto (`rapid next` lo da).",
     "WARNING: There may be build/cache artifacts; add them to .gitignore before confirming.":
         "WARNING: Hay posibles artefactos de build/cache; añádelos a .gitignore antes de confirmar.",
+    "WARNING: {warning}.":
+        "AVISO: {warning}.",
     "WSGI by default (PEP 3333); supports ASGI; the CPython GIL limits CPU parallelism within a process":
         "WSGI por defecto (PEP 3333); soporta ASGI; el GIL de CPython limita el paralelismo de CPU dentro de un proceso",
     "Web application in Ruby on Rails: convention over configuration, Active Record and server-rendered views.":
@@ -885,6 +1379,14 @@ MESSAGES = {
         "Rastreo web y extracción de datos de páginas (necesita FIRECRAWL_API_KEY)",
     "What constraints does the organization impose (approved languages, cloud, licenses, compliance)?":
         "¿Qué restricciones impone la organización (lenguajes aprobados, nube, licencias, cumplimiento)?",
+    "What correct behaviour is restored, and what is the impact of the bug?":
+        "¿Qué comportamiento correcto se restablece y qué impacto tiene el bug?",
+    "What decision will this spike inform?":
+        "¿Qué decisión informará este spike?",
+    "What is improved (readability, coupling, maintainability) without changing the behaviour?":
+        "¿Qué se mejora (legibilidad, acoplamiento, mantenibilidad) sin cambiar el comportamiento?",
+    "What is published, for whom and with what guarantees (environments, approval, rollback)?":
+        "¿Qué se publica, para quién y con qué garantías (entornos, aprobación, reversión)?",
     "What is the infrastructure budget?":
         "¿Cuál es el presupuesto de infraestructura?",
     "What is the maintenance horizon?":
@@ -893,14 +1395,60 @@ MESSAGES = {
         "¿Qué tipo de producto es?",
     "What load and latency are expected (concurrent users, requests per second, acceptable response time)?":
         "¿Qué carga y qué latencia se esperan (usuarios simultáneos, peticiones por segundo, tiempo de respuesta aceptable)?",
+    "What problem does it solve?":
+        "¿Qué problema resuelve?",
+    "What security or robustness risk is reduced, and why does it matter?":
+        "¿Qué riesgo de seguridad o robustez se reduce y por qué importa?",
     "Which languages does the team master?":
         "¿Qué lenguajes domina el equipo?",
+    "Why is this being built and what value does it bring?":
+        "¿Por qué se construye esto y qué valor aporta?",
+    "Why that code produces the symptom":
+        "Por qué ese código produce el síntoma",
     "Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?":
         "¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?",
+    "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. Before fixing, check who else calls the root_cause code: the fix must not break other callers. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
+        "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Antes de corregir, revisa quién más llama al código de root_cause: la corrección no debe romper a otros llamadores. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
+    "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. Check that the control reaches every caller of the sensitive function, not only the one of the finding. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
+        "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Comprueba que el control llega a todos los llamadores de la función sensible, no solo al del hallazgo. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
+    "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
+        "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
+    "With CodeGraph: before writing the spec, use codegraph_explore to locate where the feature fits (the modules and symbols it will touch and who calls them) and carry that into affected_paths.":
+        "Con CodeGraph: antes de redactar la spec, usa codegraph_explore para localizar dónde encaja la funcionalidad (los módulos y símbolos que tocará y quién los llama) y llevarlo a affected_paths.",
+    "With CodeGraph: for what you ask about the code use codegraph_explore, and cite each finding with its file:line. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
+        "Con CodeGraph: para lo que preguntes sobre el código usa codegraph_explore, y cita cada hallazgo con su archivo:línea. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
+    "With CodeGraph: use codegraph_explore to find your way in the code the question touches.":
+        "Con CodeGraph: usa codegraph_explore para orientarte en el código que toca la pregunta.",
+    "With CodeGraph: use codegraph_explore to map the trust boundaries: the inputs (HTTP routes, CLI, queues, uploaded files), where they are validated, and who calls the sensitive functions (authentication and authorization, database queries, command execution, deserialization, cryptography, reading secrets). Cite each finding with its file:line.":
+        "Con CodeGraph: usa codegraph_explore para mapear las fronteras de confianza: las entradas (rutas HTTP, CLI, colas, archivos subidos), dónde se validan, y quién llama a las funciones sensibles (autenticación y autorización, consultas a la base de datos, ejecución de comandos, deserialización, criptografía, lectura de secretos). Cita cada hallazgo con su archivo:línea.",
+    "With CodeGraph: use codegraph_explore with the symbols of the symptom to follow the call path to the cause, and cite its file:line in root_cause.":
+        "Con CodeGraph: usa codegraph_explore con los símbolos del síntoma para seguir el camino de llamadas hasta la causa, y cita su archivo:línea en root_cause.",
+    "With CodeGraph: use codegraph_explore with the symbols to refactor to see who calls them (each caller is a behaviour the refactor must keep) and whether tests cover them; if the blast radius has no tests, add a task to cover it before changing it.":
+        "Con CodeGraph: usa codegraph_explore con los símbolos a refactorizar para ver quién los llama (cada llamador es un comportamiento que el refactor debe conservar) y si hay tests que los cubran; si el radio de impacto no tiene tests, añade una tarea para cubrirlo antes de cambiarlo.",
+    "With ponytail: generate only the artifacts and resources the plan asks for; do not add services, environments or pipeline steps the plan does not name.":
+        "Con ponytail: genera solo los artefactos y recursos que pide el plan; no añadas servicios, entornos ni pasos de pipeline que el plan no nombra.",
+    "With ponytail: if the scope asks for it, use the ponytail-audit skill to find what is not needed (dead code, duplicates or unused layers) and carry it into scope.":
+        "Con ponytail: si el alcance lo pide, usa la skill ponytail-audit para encontrar lo que sobra (código muerto, duplicado o capas sin uso) y llévalo a scope.",
+    "With ponytail: in hardening the minimal change is the one that closes the whole finding, with its test; never remove or simplify a validation, an access control or an error handling to make the diff smaller. With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed.":
+        "Con ponytail: en hardening el cambio mínimo es el que cierra el hallazgo completo, con su test; nunca quites ni simplifiques una validación, un control de acceso o un manejo de errores para que el diff sea menor. Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre.",
+    "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed.":
+        "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre.",
     "Worktree kept; everything is integrated, so you can remove it with:":
         "Worktree conservado; todo está integrado, así que puedes retirarlo con:",
     "Worktree with uncommitted changes: {workspace}":
         "Worktree con cambios sin commit: {workspace}",
+    "Write the bug spec following spec_template. Before writing it, locate the root cause without editing files (git blame, git log -S, a test trace or reading the code) and declare it in root_cause: file (it must exist in the repository), symbol or line, how_found and explanation; without root_cause, rapid start bugfix rejects the spec (RAPID1438). The tasks go in this order: locate and confirm the cause, reproduce with a red test that runs the root_cause code, fix the cause and check with the full suite. The baseline is taken at start, BEFORE writing the test.":
+        "Redacta la especificación del bug siguiendo spec_template. Antes de redactarla localiza la causa raíz sin editar archivos (git blame, git log -S, la traza de un test o la lectura del código) y declárala en root_cause: file (debe existir en el repositorio), symbol o line, how_found y explanation; sin root_cause, rapid start bugfix rechaza la spec (RAPID1438). Las tareas van en este orden: localizar y confirmar la causa, reproducir con un test en rojo que ejecute el código de root_cause, corregir la causa y verificar con la suite completa. La baseline se toma al iniciar, ANTES de escribir el test.",
+    "Write the deployment spec following spec_template; deploy_plan is required. Before writing it: (1) Analyze the repository with `rapid deploy recommend --json`, `rapid scan --json` and docs/DEPLOYMENT.md if it exists. (2) Analyze the code: if `codegraph.indexed` is true, use the MCP tool codegraph_explore with these questions: the server's entry point and port; the environment variables it reads (os.environ, process.env); the health path; background jobs, cron or workers; external HTTP clients and SDKs (S3, Stripe, OpenAI…); database migrations; writes to the local disk; websockets. If `codegraph.cli` is installed but there is no index, offer the person `codegraph init` once, explaining what it is for; if they say no, or without CodeGraph, answer those questions by reading the files (grep and reading). Record each finding in deploy_plan.code_facts with its file:line. The findings decide the plan: variables -> secrets_strategy; port -> Dockerfile and platform; workers or cron -> a platform that supports them (or repeat recommend with --needs long-running); local disk -> --needs local-files; websockets -> --needs websockets; native modules -> --needs native-modules; health path -> smoke_check. (3) Ask the profile first (prototype, mvp or corporate), explaining in one or two lines what each one implies (`profiles` from recommend) and which one follows from the archetype. (4) Present the 2-3 options from recommend with their reasons, their effort, their dependence on the platform and what was detected in the repository; with prototype, say whether they fit entirely in free tiers, their limits and warnings, and the date and source of each one (free tiers change: the person should confirm them). Never propose a paid service in a prototype without asking. (5) Ask the platform, the CI/CD (GitHub Actions, GitLab CI or Jenkins; name the one the repository already uses, if any) and the environments. With Jenkins on aws, azure or gcp ask whether Jenkins can give the cloud OIDC tokens: the OpenID Connect Provider plugin with an issuer the cloud can read (Jenkins reachable over HTTPS, or an alternative issuer that publishes its keys). If it can, ci_auth 'oidc' (keyless); if not, ci_auth 'store' (long-lived keys in the Jenkins credential store) and, in corporate, ci_auth_reason with the reason. GitHub Actions and GitLab CI always deploy keyless: do not include ci_auth. Ask about Terraform only if the profile allows it: prototype never has Terraform and corporate on aws, azure or gcp always does. Do not write the spec without those answers. (6) Mobile app: if recommend returns `mobile_options`, publishing the app to the stores is a separate plan from the hosting. A project with a backend and an app runs /rapid-deploy twice, once for the hosting and once for the stores: ask which one this run is for. A store plan uses platform `eas` (Expo only) or `fastlane`, iac `native`, `stores` (app-store, google-play) and as `environments` the internal, beta and production tracks: a prototype does not reach production, and mvp or corporate go through internal or beta before production. Ask the stores, the tracks, who owns the accounts (Apple Developer Program and Google Play Console; show `store_accounts` with their cost and their source), how it is signed (the EAS credentials, or the upload keystore and the App Store Connect API key as CI secrets; never in the repository) and on which runners it is built (iOS with fastlane needs macOS). Record in code_facts the bundle id or applicationId, the version and the build number, the permissions (Info.plist, AndroidManifest.xml), push notifications, deep links and the minimum OS version. rollback: halt the staged rollout on Google Play or pause the phased release on the App Store. smoke_check: the internal track build installs and opens on a device. Never run `eas build`, `eas submit`, `eas credentials` or a fastlane lane: the person or the pipeline runs them.":
+        "Redacta la especificación de despliegue siguiendo spec_template; deploy_plan es obligatorio. Antes de redactarla: (1) Analiza el repositorio con `rapid deploy recommend --json`, `rapid scan --json` y docs/DEPLOYMENT.md si existe. (2) Analiza el código: si `codegraph.indexed` es true, usa la herramienta MCP codegraph_explore con estas preguntas: punto de entrada del servidor y puerto; variables de entorno que lee (os.environ, process.env); ruta de salud; jobs en segundo plano, cron o workers; clientes HTTP y SDK externos (S3, Stripe, OpenAI…); migraciones de base de datos; escrituras en el disco local; websockets. Si `codegraph.cli` es installed pero no hay índice, ofrécele a la persona una vez `codegraph init` explicando para qué sirve; si dice que no, o sin CodeGraph, responde esas preguntas leyendo los archivos (grep y lectura). Registra cada hallazgo en deploy_plan.code_facts con su archivo:línea. Los hallazgos deciden el plan: variables -> secrets_strategy; puerto -> Dockerfile y plataforma; workers o cron -> una plataforma que los admita (o repite recommend con --needs long-running); disco local -> --needs local-files; websockets -> --needs websockets; módulos nativos -> --needs native-modules; ruta de salud -> smoke_check. (3) Pregunta primero el perfil (prototype, mvp o corporate) explicando en una o dos líneas qué implica cada uno (`profiles` de recommend) y cuál sale del arquetipo. (4) Presenta las 2-3 opciones de recommend con sus razones, su esfuerzo, su dependencia de la plataforma y lo detectado en el repositorio; con prototype, di si caben enteras en capas gratuitas, sus límites y advertencias, y la fecha y fuente de cada una (las capas gratuitas cambian: que la persona las confirme). Nunca propongas un servicio de pago en un prototipo sin preguntarlo. (5) Pregunta la plataforma, el CI/CD (GitHub Actions, GitLab CI o Jenkins; nómbralos si el repositorio ya usa uno) y los entornos. Con Jenkins en aws, azure o gcp pregunta si Jenkins puede dar a la nube tokens OIDC: el plugin OpenID Connect Provider con un emisor que la nube pueda leer (Jenkins por HTTPS accesible, o un emisor alternativo que publique sus claves). Si puede, ci_auth 'oidc' (sin claves); si no, ci_auth 'store' (claves de larga duración en el almacén de credenciales de Jenkins) y, en corporate, ci_auth_reason con el motivo. GitHub Actions y GitLab CI despliegan siempre sin claves: no lleves ci_auth. Pregunta por Terraform solo si el perfil lo admite: prototype nunca lleva Terraform y corporate en aws, azure o gcp siempre. No redactes la spec sin esas respuestas. (6) App móvil: si recommend trae `mobile_options`, publicar la app en las tiendas es un plan aparte del hosting. Un proyecto con backend y app ejecuta /rapid-deploy dos veces, una para el hosting y otra para las tiendas: pregunta cuál toca en este run. Un plan de tiendas usa platform `eas` (solo Expo) o `fastlane`, iac `native`, `stores` (app-store, google-play) y como `environments` las pistas internal, beta y production: un prototype no llega a production, y mvp o corporate llevan internal o beta antes de production. Pregunta las tiendas, las pistas, quién es dueño de las cuentas (Apple Developer Program y Google Play Console; muestra `store_accounts` con su coste y su fuente), cómo se firma (las credenciales de EAS, o el keystore de subida y la clave de la API de App Store Connect como secretos del CI; nunca en el repositorio) y en qué runners se construye (iOS con fastlane necesita macOS). Registra en code_facts el bundle id o applicationId, la versión y el número de build, los permisos (Info.plist, AndroidManifest.xml), las notificaciones push, los deep links y la versión mínima del sistema. rollback: detener el despliegue por fases en Google Play o pausar la publicación por fases en la App Store. smoke_check: el build de la pista internal se instala y abre en un dispositivo. Nunca ejecutes `eas build`, `eas submit`, `eas credentials` ni una lane de fastlane: los ejecutan la persona o el pipeline.",
+    "Write the hardening spec following spec_template. The hardening mode raises the risk to high: the contract will require an isolated workspace and human review. Add tags (security, auth, migration...) if they apply. findings is a persistent field of the spec: record each finding with id, title, cwe (CWE-<n>), a complete cvss_v4_vector (CVSS v4.0, CVSS:4.0/ and all the base metrics), a severity consistent with that vector and a standard_ref that matches a citation in .rapid-os/standards/security.md. Each finding must have an acceptance criterion in acceptance_criteria that cites its id or CWE, and then task evidence. Do not accept a spec without findings.":
+        "Redacta la especificación de endurecimiento siguiendo spec_template. El modo hardening eleva el riesgo a high: el contrato exigirá un workspace aislado y revisión humana. Añade tags (security, auth, migration...) si aplican. findings es un campo persistente de la spec: registra cada hallazgo con id, title, cwe (CWE-<n>), cvss_v4_vector completo (CVSS v4.0, CVSS:4.0/ y todas las métricas base), severity coherente con ese vector y standard_ref que coincida con una cita de .rapid-os/standards/security.md. Cada hallazgo debe tener un criterio de aceptación en acceptance_criteria que cite su id o CWE y luego evidencia de tarea. No aceptes una spec sin findings.",
+    "Write the refactor spec following spec_template. The baseline is required: it is the no-regression reference.":
+        "Redacta la especificación del refactor siguiendo spec_template. La baseline es obligatoria: es la referencia de no regresión.",
+    "Write the spec following spec_template, with atomic tasks, and pass it through stdin to `rapid start <mode> --spec-file -`.":
+        "Redacta la especificación siguiendo spec_template, con tareas atómicas, y pásala por stdin a `rapid start <modo> --spec-file -`.",
+    "Write the spike spec following spec_template. A spike has no required tests or baseline: the evidence is attached with rapid attach.":
+        "Redacta la especificación del spike siguiendo spec_template. Un spike no tiene tests obligatorios ni baseline: la evidencia se adjunta con rapid attach.",
     "Write the test command (or Enter to skip): ":
         "Escribe el comando de test (o Enter para omitir): ",
     "Write {value} (two empty lines to finish):":
@@ -919,6 +1467,8 @@ MESSAGES = {
         "Tienes {value} instalado para tu usuario: 'rapid extras use {value}' añade su regla a los archivos del agente de este proyecto.",
     "You need Node.js (npx) to install remote skills.":
         "Necesitas Node.js (npx) para instalar skills remotas.",
+    "`rapid check --gate {gate_id}` (configure the test command first)":
+        "`rapid check --gate {gate_id}` (antes configura el comando de test)",
     "`standard` is the structure .rapid-os/standards/architecture.md will set when the onboarding finishes (it does not exist yet). Quote its folders, its public entry point (`public_entry`), its layers and its dependency rules as they are; do not invent another public entry point or other layers. The product's own rules are added, they do not replace these.":
         "`standard` es la estructura que fijará .rapid-os/standards/architecture.md al terminar (aún no existe). Cita sus carpetas, su punto público (`public_entry`), sus capas y sus reglas de dependencia tal cual; no inventes otro punto público ni otras capas. Las reglas propias del producto se añaden, no sustituyen.",
     "a JavaScript thread with asynchronous work through promises; the interface is drawn on the native thread":
@@ -951,6 +1501,12 @@ MESSAGES = {
         "se busca un framework con ORM y administración incluidos",
     "a minimal binary without a managed runtime is needed":
         "se necesita un binario mínimo sin runtime administrado",
+    "a new chat":
+        "un chat nuevo",
+    "a new conversation":
+        "una conversación nueva",
+    "a new conversation (`/clear` or `/new`)":
+        "una conversación nueva (`/clear` o `/new`)",
     "a single codebase for iOS and Android":
         "una sola base de código para iOS y Android",
     "a single codebase for iOS and Android with the same interface on both":
@@ -959,12 +1515,16 @@ MESSAGES = {
         "aceptados como están por {value} ({evidence_id})",
     "aliases must be an object that maps each prefix to a folder.":
         "aliases debe ser un objeto que asigna a cada prefijo una carpeta.",
+    "allows `rapid finish`":
+        "permite `rapid finish`",
     "allows `rapid finish` once every pending human gate is approved":
         "permite `rapid finish` cuando estén aprobados todos los gates humanos pendientes",
     "an Android-only app that uses everything the platform offers":
         "una app solo para Android que aprovecha todo lo que ofrece la plataforma",
     "an iPhone and iPad only app that uses everything the platform offers":
         "una app solo para iPhone y iPad que aprovecha todo lo que ofrece la plataforma",
+    "another command":
+        "otro comando",
     "applications served as static files":
         "aplicaciones servidas como archivos estáticos",
     "as with --no-check (UNVERIFIED).":
@@ -997,10 +1557,14 @@ MESSAGES = {
         "codegraph (versión fijada {version}; CLI: {cli_state}{value})",
     "content, marketing and blog sites":
         "sitios de contenido, marketing y blogs",
+    "cwe must have the format CWE-<n>":
+        "cwe debe tener el formato CWE-<n>",
     "dashboards and interactive applications behind a sign-in":
         "paneles y aplicaciones interactivas tras un inicio de sesión",
     "default":
         "por defecto",
+    "deploy":
+        "desplegar",
     "deployment with adapters (Node, static, Vercel, Cloudflare, Netlify)":
         "despliegue con adaptadores (Node, estático, Vercel, Cloudflare, Netlify)",
     "developer portals":
@@ -1009,10 +1573,14 @@ MESSAGES = {
         "acceso directo a las APIs de Apple sin una capa intermedia",
     "direct access to the Android APIs and Jetpack without an intermediate layer":
         "acceso directo a las APIs de Android y a Jetpack sin una capa intermedia",
+    "docs/DEPLOYMENT.md describes the deployment, the secrets and the rollback":
+        "docs/DEPLOYMENT.md describe el despliegue, los secretos y la reversión",
     "documentation sites":
         "sitios de documentación",
     "documents and collections in Firestore (not tables); no joins, so the data is modeled around the queries":
         "documentos y colecciones en Firestore (no tablas); sin joins, así que los datos se modelan según las consultas",
+    "does not apply":
+        "no aplica",
     "does not apply to the server, the provider manages it; locally `supabase start` recommends at least 7 GB of RAM for all the services":
         "no aplica al servidor, lo gestiona el proveedor; en local `supabase start` recomienda al menos 7 GB de RAM para todos los servicios",
     "does not apply to the server, the provider manages it; locally the Emulator Suite runs":
@@ -1035,14 +1603,22 @@ MESSAGES = {
         "editado por la persona",
     "edited by the person (or not written by Rapid OS)":
         "editado por la persona (o no lo escribió Rapid OS)",
+    "empty":
+        "vacío",
     "enterprise APIs in organizations with a Microsoft ecosystem":
         "APIs empresariales en organizaciones con ecosistema Microsoft",
     "enterprise systems with large teams":
         "sistemas empresariales con equipos grandes",
     "environment variable {variable}":
         "variable de entorno {variable}",
+    "evidence":
+        "evidencia",
     "existing repositories without a catalog match":
         "repositorios existentes sin coincidencia en el catálogo",
+    "fails without the implementation":
+        "falla sin la implementación",
+    "fails without the implementation (it does not load: it tests new code)":
+        "falla sin la implementación (no carga: prueba código nuevo)",
     "fast: native code and system frameworks":
         "rápido: código nativo y frameworks del sistema",
     "fast: native, and with Baseline Profiles startup avoids interpretation and JIT compilation":
@@ -1053,12 +1629,16 @@ MESSAGES = {
         "TypeScript de primera clase; los proyectos nuevos activan el modo estricto",
     "first-class TypeScript; the RPC shares the API types with the client":
         "TypeScript de primera clase; el RPC comparte los tipos de la API con el cliente",
+    "fix":
+        "arreglar",
     "full: every Android and Jetpack API, without a bridge":
         "total: todas las APIs de Android y de Jetpack, sin puente",
     "full: every Apple API, without a bridge":
         "total: todas las APIs de Apple, sin puente",
     "generated by an earlier version of Rapid OS, not changed by the person":
         "generado por una versión anterior de Rapid OS, sin cambios de la persona",
+    "git blame | git log -S | test trace | reading the code":
+        "git blame | git log -S | traza del test | lectura del código",
     "git does not trust this folder (dubious ownership). Run: {value}":
         "git no confía en esta carpeta (dubious ownership). Ejecuta: {value}",
     "git init failed":
@@ -1069,6 +1649,8 @@ MESSAGES = {
         "bueno: el código Dart llega compilado a código máquina, sin intérprete al arrancar",
     "goroutines and channels: communicate to share memory, do not share memory to communicate":
         "goroutines y canales: comunicar para compartir memoria, no compartir memoria para comunicar",
+    "harden":
+        "endurecer",
     "high and identical on both platforms: Flutter draws its own widgets instead of using the system's":
         "alta y idéntica en las dos plataformas: Flutter dibuja sus propios widgets en lugar de usar los del sistema",
     "high at steady state: JVM with runtime optimization":
@@ -1229,6 +1811,8 @@ MESSAGES = {
         "iOS 15 o posterior y Android 7 (API 24) o posterior desde el mismo código; también web y escritorio",
     "iPhone and iPad only (and the other Apple platforms); Xcode 27 supports iOS 15 to 27 as the minimum version":
         "solo iPhone y iPad (y las demás plataformas de Apple); Xcode 27 admite iOS 15 a 27 como versión mínima",
+    "id must be a short identifier (letters, numbers, dot, hyphen or underscore)":
+        "id debe ser un identificador corto (letras, números, punto, guion o guion bajo)",
     "intensive compute behind an API":
         "cómputo intensivo detrás de una API",
     "interactive interfaces with a gentle learning curve":
@@ -1237,6 +1821,10 @@ MESSAGES = {
         "interfaces que se sirven como archivos estáticos",
     "interfaces with complex forms":
         "interfaces con formularios complejos",
+    "is still pending":
+        "sigue pendiente",
+    "it could not be checked":
+        "no se pudo comprobar",
     "knowledge bases":
         "bases de conocimiento",
     "language must be one of {values}.":
@@ -1255,6 +1843,8 @@ MESSAGES = {
         "salir del proveedor o autoalojar es un requisito",
     "lightweight interfaces that load fast":
         "interfaces ligeras y rápidas de cargar",
+    "line {line}":
+        "línea {line}",
     "long-lived persistent connections are needed":
         "se necesitan conexiones persistentes de larga duración",
     "long-lived persistent connections are needed without Octane":
@@ -1523,6 +2113,8 @@ MESSAGES = {
         "TypeScript opcional que create-vue ofrece al crear el proyecto",
     "pages that must load fast with little JavaScript":
         "páginas que deben cargar rápido con poco JavaScript",
+    "pending · last evidence: {last_evidence_result}":
+        "pending · última evidencia: {last_evidence_result}",
     "pgx is the PostgreSQL driver and sqlc generates typed code from the SQL. Migrations with goose (`GOOSE_DRIVER` and `GOOSE_DBSTRING` give the engine and the connection); golang-migrate is the alternative.":
         "pgx es el driver de PostgreSQL y sqlc genera código con tipos desde el SQL. Migraciones con goose (`GOOSE_DRIVER` y `GOOSE_DBSTRING` dan el motor y la conexión); golang-migrate es la alternativa.",
     "plugins from pub.dev and from the Flutter team; your own native code goes in a plugin or through platform channels in Swift and Kotlin":
@@ -1561,10 +2153,16 @@ MESSAGES = {
         "public_policy debe ser uno de {values}.",
     "pure_layer '{pure_layer}' is not a layer of layers.":
         "pure_layer '{pure_layer}' no es una capa de layers.",
+    "rapid deploy verify in the run's workspace":
+        "rapid deploy verify en el workspace del run",
+    "rapid deploy verify passes without FAIL":
+        "rapid deploy verify pasa sin FAIL",
     "rapid prototype graduate moves this project to mvp: governed runs with tests and human approval. The architecture stays layered (now checked by gate.architecture), coding-rules.md and security.md are regenerated (copies in .rapid-os/backups/) and the skipped documents are asked for again.":
         "rapid prototype graduate pasa este proyecto a mvp: runs gobernados con tests y aprobación humana. La arquitectura sigue por capas (ahora la comprueba gate.architecture), coding-rules.md y security.md se regeneran (copias en .rapid-os/backups/) y los documentos omitidos se piden de nuevo.",
     "read without AST: syntax newer than the Python of Rapid OS (3.{minor})":
         "leído sin AST: sintaxis más nueva que el Python de Rapid OS (3.{minor})",
+    "refactor":
+        "refactorizar",
     "relational: tables, foreign keys, transactions and SQL on Postgres; the schema evolves through migrations":
         "relacional: tablas, claves foráneas, transacciones y SQL sobre Postgres; el esquema evoluciona por migraciones",
     "reproduction not checked at the baseline ({task_ids_list})":
@@ -1583,6 +2181,8 @@ MESSAGES = {
         "servicios que se despliegan en Azure o en contenedores",
     "services with strict latency and memory requirements":
         "servicios con requisitos estrictos de latencia y memoria",
+    "severity does not match the CVSS v4.0 score {score:.1f} of the vector: expected {expected}, received {value}":
+        "severity no corresponde a la puntuación CVSS v4.0 {score:.1f} del vector: esperada {expected}, recibida {value}",
     "shared cannot import any layer (here, '{layer}')":
         "shared no puede importar ninguna capa (aquí, '{layer}')",
     "shared cannot import any module (here, '{module}')":
@@ -1603,6 +2203,8 @@ MESSAGES = {
         "pequeño: sin motor añadido; la App Store limita el tamaño de las apps que se descargan por datos móviles",
     "standard Python type annotations; Pydantic validates the data at runtime":
         "anotaciones de tipos estándar de Python; Pydantic valida los datos en ejecución",
+    "standard_ref «{reference}» is not a citation of {value}. standard_ref is a single citation, written as it appears in security.md (an item between brackets).":
+        "standard_ref «{reference}» no es una cita de {value}. standard_ref es una sola cita, escrita tal como aparece en security.md (un elemento entre corchetes).",
     "standards/security.md does not mention OWASP ASVS: the project was initialized before the security baseline.":
         "standards/security.md no menciona OWASP ASVS: el proyecto se inicializó antes de la base de seguridad.",
     "static typing":
@@ -1615,6 +2217,8 @@ MESSAGES = {
         "tipado estático con seguridad frente a nulos (Kotlin)",
     "static typing with ownership and borrowing checked by the compiler":
         "tipado estático con propiedad y préstamos verificados por el compilador",
+    "stays as it was":
+        "sigue como estaba",
     "strict TypeScript with Expo's base configuration (expo/tsconfig.base)":
         "TypeScript estricto con la configuración base de Expo (expo/tsconfig.base)",
     "teams coming from Java, Kotlin, C# or TypeScript that accept learning Dart":
@@ -1663,6 +2267,8 @@ MESSAGES = {
         "No se encontró templates/architecture/{template_name}: el proyecto queda sin regla de arquitectura.",
     "templates/{value}/{value2} was not found: the minimal security standard was used.":
         "No se encontró templates/{value}/{value2}: se usó el estándar de seguridad mínimo.",
+    "terraform plan is reviewed by the person with their credentials":
+        "terraform plan lo revisa la persona con sus credenciales",
     "the API needs a persistent process, RabbitMQ or Kafka":
         "la API necesita un proceso persistente, RabbitMQ o Kafka",
     "the Edge Functions can have cold starts; the database and the data API do not depend on them":
@@ -1677,16 +2283,24 @@ MESSAGES = {
         "la app debe salir también en iOS con un solo equipo: Expo o Flutter comparten el código",
     "the application is highly interactive with a lot of client-side state":
         "la aplicación es muy interactiva y con mucho estado en el cliente",
+    "the approval did not store the tree that was approved (or its snapshot cannot be read)":
+        "la aprobación no guardó el árbol que se aprobó (o su snapshot no se puede leer)",
+    "the code changed since it was approved: {value}":
+        "el código cambió desde que se aprobó: {value}",
     "the commit and merge were not confirmed":
         "no se confirmó el commit y merge",
     "the commit or the merge failed":
         "falló el commit o el merge",
+    "the commit {value}":
+        "el commit {value}",
     "the data lives in MongoDB or Redis":
         "los datos viven en MongoDB o Redis",
     "the data model is nested documents without relations and Firestore is preferred":
         "el modelo de datos es de documentos anidados sin relaciones y se prefiere Firestore",
     "the deadline is short and the team does not know Rust":
         "el plazo es corto y el equipo no conoce Rust",
+    "the fix does not touch the declared cause":
+        "el arreglo no toca la causa declarada",
     "the layer '{layer}' of the module '{module}'":
         "la capa '{layer}' del módulo '{module}'",
     "the layer '{source}' cannot import the layer '{target}' (allowed: {allowed})":
@@ -1701,12 +2315,18 @@ MESSAGES = {
         "el módulo '{module}' solo puede importar el punto público {value} del módulo '{module2}', no su capa '{value2}'",
     "the module '{module}' cannot import the module '{module2}': what they share goes in {shared_root}":
         "el módulo '{module}' no puede importar el módulo '{module2}': lo que comparten va en {shared_root}",
+    "the person":
+        "la persona",
     "the product is an interactive application":
         "el producto es una aplicación interactiva",
     "the project has no backend or database":
         "el proyecto no tiene backend ni base de datos",
+    "the project's test_command":
+        "el test_command del proyecto",
     "the same as this version's, it only lacks the Rapid OS mark":
         "igual al de esta versión, solo le falta la marca de Rapid OS",
+    "the starting tree":
+        "el árbol del inicio",
     "the state of the worktree could not be read: ":
         "no se pudo leer el estado del worktree: ",
     "the team already masters Swift and Kotlin and ships on only one platform":
@@ -1745,6 +2365,10 @@ MESSAGES = {
         "el equipo quiere una biblioteca ligera y elegir cada pieza",
     "the team wants a structure imposed by the framework":
         "el equipo quiere una estructura impuesta por el framework",
+    "the tests fail without the implementation":
+        "los tests fallan sin la implementación",
+    "the tests fail without the implementation (the runner does not say which)":
+        "los tests fallan sin la implementación (el runner no dice cuál)",
     "the tests show the change ({evidence_id})":
         "los tests demuestran el cambio ({evidence_id})",
     "the way out is standard Postgres; self-hosting with Docker does not include branches, managed backups or PITR and support comes from the community":
@@ -1755,6 +2379,8 @@ MESSAGES = {
         "no hay actualizaciones por aire oficiales: cada cambio de código sale como versión nueva en las tiendas",
     "there are no over-the-air updates: Google Play in-app updates only invite installing the new version from the store":
         "no hay actualizaciones por aire: las actualizaciones in-app de Google Play solo invitan a instalar la versión nueva de la tienda",
+    "there are tests that do not prove the change":
+        "hay tests que no demuestran el cambio",
     "this file":
         "este archivo",
     "up to date":
@@ -1789,6 +2415,8 @@ MESSAGES = {
         "aplicaciones web y SaaS con renderizado en servidor",
     "with the 'rapid check' evidence it already has.":
         "con la evidencia de 'rapid check' que ya tiene.",
+    "without a starting commit the run's diff cannot be read":
+        "sin commit de partida no se puede leer el diff del run",
     "without the Rapid OS mark (a version earlier than 3.2.0rc5, or written by the person)":
         "sin la marca de Rapid OS (versión anterior a 3.2.0rc5, o lo escribió la persona)",
     "written by an earlier version of Rapid OS, not changed by the person":
@@ -1799,18 +2427,54 @@ MESSAGES = {
         "{EXTRA_REQUEST_CODE} Subcomando de extras requerido (list, install, remove, use).",
     "{EXTRA_REQUEST_CODE} This project is not indexed: run 'codegraph init' at its root so the agent can use codegraph_explore.":
         "{EXTRA_REQUEST_CODE} Este proyecto no está indexado: ejecuta 'codegraph init' en su raíz para que el agente pueda usar codegraph_explore.",
+    "{FINDING_CODE} A hardening spec requires at least one finding in findings.":
+        "{FINDING_CODE} Una spec hardening requiere al menos un hallazgo en findings.",
+    "{FINDING_CODE} Finding {label}: standard_ref cannot be validated; {value} is missing: {exc}. Run rapid init to create the security baseline.":
+        "{FINDING_CODE} Hallazgo {label}: no se puede validar standard_ref; falta {value}: {exc}. Ejecuta rapid init para crear la base de seguridad.",
+    "{FOREIGN_WORKTREE_CODE} This directory is in a git worktree ({toplevel}) that is not the one of a Rapid OS run. The run's state lives in the main checkout and Rapid OS creates the run's worktree next to it: run the Rapid OS commands from the main checkout, {main} (cd \"{main}\"). If the run requires an isolated workspace, Rapid OS creates it with 'rapid start --resume --worktree'; do not use the harness's worktree. This wrote nothing.":
+        "{FOREIGN_WORKTREE_CODE} Este directorio está en un worktree de git ({toplevel}) que no es el de un run de Rapid OS. El estado del run vive en el checkout principal y Rapid OS crea allí al lado el worktree del run: ejecuta los comandos de Rapid OS desde el checkout principal, {main} (cd \"{main}\"). Si el run exige un workspace aislado, lo crea Rapid OS con 'rapid start --resume --worktree'; no uses el worktree del harness. Esto no escribió nada.",
     "{INPUT_ENCODING_CODE} The text from {source} is not valid UTF-8 (byte 0x{value:02x} at position {start}). Save the content as UTF-8 and send it again; Rapid OS does not store altered text.":
         "{INPUT_ENCODING_CODE} El texto de {source} no es UTF-8 válido (byte 0x{value:02x} en la posición {start}). Guarda el contenido como UTF-8 y vuelve a enviarlo; Rapid OS no guarda texto alterado.",
+    "{LINE_ENDINGS_CAUSE_CODE} Likely cause: git may have changed the line endings (core.autocrlf); add .gitattributes with '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}":
+        "{LINE_ENDINGS_CAUSE_CODE} Causa probable: git pudo cambiar los finales de línea (core.autocrlf); añade .gitattributes con '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}",
     "{MACOS_CODE} {needs_list} needs macOS with Xcode: its tests (swift test) and its build do not run here. Write the code here and run the tests on a Mac or on a macOS CI runner.":
         "{MACOS_CODE} {needs_list} necesita macOS con Xcode: aquí no corren sus tests (swift test) ni su compilación. Escribe el código aquí y ejecuta los tests en un Mac o en un runner de macOS del CI.",
+    "{REPRODUCTION_CODE} On the baseline tree ({short}) and without the run's tests, the test command gave no test summary to count{value}, so there is nothing to compare with: it is not known whether the reproduction test fails there. The fix task is not closed. Check the log: {base_log}":
+        "{REPRODUCTION_CODE} En el árbol del baseline ({short}) y sin los tests del run, el comando de tests no dio un resumen de tests que contar{value}, así que no hay con qué comparar: no se sabe si el test de reproducción falla allí. La tarea de corrección no se cierra. Revisa el log: {base_log}",
+    "{REPRODUCTION_CODE} On the baseline tree ({short}) other tests fail on the baseline, not the reproduction one: {failed_tests_list} (the run's tests are {files}). The fix task is not closed. Log: {log_path}":
+        "{REPRODUCTION_CODE} En el árbol del baseline ({short}) fallan otros tests en el baseline, no el de reproducción: {failed_tests_list} (los tests del run son {files}). La tarea de corrección no se cierra. Log: {log_path}",
+    "{REPRODUCTION_CODE} On the baseline tree ({short}) the run's tests ({files}) make no more tests fail: {failed} failed with them and {baseline_failed} without them. The test does not reproduce the bug, so the fix task is not closed. It must run the root_cause code (if the cause is in an adapter, in infrastructure or in the database, with an integration test and the services up, not with doubles of the faulty component) and fail without the fix. Log: {log_path}":
+        "{REPRODUCTION_CODE} En el árbol del baseline ({short}) los tests del run ({files}) no hacen fallar ningún test más: {failed} fallidos con ellos y {baseline_failed} sin ellos. El test no reproduce el bug, así que la tarea de corrección no se cierra. Debe ejecutar el código de root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, con un test de integración y los servicios levantados, no con dobles del componente defectuoso) y fallar sin la corrección. Log: {log_path}",
+    "{REPRODUCTION_CODE} On the baseline tree ({short}) with {files}, the test command exited with code {exit_code} without a test summary to count{value}: it is not known whether the reproduction test failed or the tests did not get to run (dependencies, services or a build step missing there), so the fix task is not closed. Check the log: {log_path}":
+        "{REPRODUCTION_CODE} En el árbol del baseline ({short}) con {files}, el comando de tests salió con código {exit_code} sin un resumen de tests que contar{value}: no se sabe si el test de reproducción falló o si los tests no llegaron a ejecutarse (dependencias, servicios o un paso de build que falta allí), así que la tarea de corrección no se cierra. Revisa el log: {log_path}",
+    "{REPRODUCTION_CODE} The run added or changed no test file: there is no reproduction test to check against the baseline. Write the test that reproduces the bug (it must run the root_cause code) and record it with `rapid check --expect fail`.":
+        "{REPRODUCTION_CODE} El run no añadió ni cambió ningún archivo de test: no hay test de reproducción que comprobar contra el baseline. Escribe el test que reproduce el bug (debe ejecutar el código de root_cause) y regístralo con `rapid check --expect fail`.",
+    "{ROOT_CAUSE_CODE} A bugfix spec requires root_cause: locate the cause before drafting the spec (git blame, git log -S, a test's trace or reading the code) and add it: {ROOT_CAUSE_SHAPE}.":
+        "{ROOT_CAUSE_CODE} Una spec bugfix requiere root_cause: localiza la causa antes de redactar la spec (git blame, git log -S, la traza de un test o la lectura del código) y añádela: {ROOT_CAUSE_SHAPE}.",
+    "{ROOT_CAUSE_CODE} root_cause is missing: {missing_list}. Shape: {ROOT_CAUSE_SHAPE}.":
+        "{ROOT_CAUSE_CODE} A root_cause le falta: {missing_list}. Forma: {ROOT_CAUSE_SHAPE}.",
+    "{ROOT_CAUSE_CODE} root_cause is not valid: {exc}. Shape: {ROOT_CAUSE_SHAPE}.":
+        "{ROOT_CAUSE_CODE} root_cause no es válido: {exc}. Forma: {ROOT_CAUSE_SHAPE}.",
+    "{ROOT_CAUSE_CODE} root_cause.file '{file}' does not exist in the repository: give the path, relative to the project root, of the file where the defect is.":
+        "{ROOT_CAUSE_CODE} root_cause.file '{file}' no existe en el repositorio: indica la ruta, relativa a la raíz del proyecto, del archivo donde está el defecto.",
     "{TEST_COMMAND_MISSING_CODE} test_command ('{value}') cannot run: '{value2}' is not on the PATH, so `rapid task done` and the baseline will fail with \"command not found\".":
         "{TEST_COMMAND_MISSING_CODE} test_command ('{value}') no se puede ejecutar: '{value2}' no se encuentra en el PATH, así que `rapid task done` y la baseline fallarán con «comando no encontrado».",
     "{VERIFY_CODE} The deployment verification failed.":
         "{VERIFY_CODE} La verificación del despliegue falló.",
     "{blocking_count} architecture violation(s) (rule in .rapid-os/standards/architecture.md).":
         "{blocking_count} violación(es) de la arquitectura (regla en .rapid-os/standards/architecture.md).",
+    "{brief_file} has no rapid-doc frontmatter, so it is left as it is; check {shown} by hand":
+        "{brief_file} no tiene frontmatter rapid-doc, no lo toco; marca {shown} a mano",
+    "{code} Finding {index}: must be an object":
+        "{code} Hallazgo {index}: debe ser un objeto",
+    "{code} Finding {label}: {reason}":
+        "{code} Hallazgo {label}: {reason}",
     "{code} Invalid context request: {exc}":
         "{code} Solicitud de contexto invalida: {exc}",
+    "{code} The code changed since the last check of {gate_id}: {value}. Nothing verified those changes. Run {how} again and repeat the command.":
+        "{code} El código cambió desde el último check de {gate_id}: {value}. Nada verificó esos cambios. Vuelve a ejecutar {how} y repite el comando.",
+    "{code} root_cause must be an object: {shape}.":
+        "{code} root_cause debe ser un objeto: {shape}.",
     "{code} {file}:{line} imports '{imported}': {message}":
         "{code} {file}:{line} importa '{imported}': {message}",
     "{err_code} Could not read the context source {source_id} ({path}): {message}":
@@ -1831,6 +2495,8 @@ MESSAGES = {
         "{file} lo escribió una versión anterior de Rapid OS y esta versión lo escribiría distinto (por ejemplo, reglas de cadena de suministro nuevas): el agente no las ve.",
     "{file}.new is still next to {file}: compare it and rename it, or delete it. Meanwhile the agent reads the old one.":
         "{file}.new sigue al lado de {file}: compáralo y renómbralo, o bórralo. Mientras tanto el agente lee el anterior.",
+    "{gate} PASS ({ids}), recorded at finish":
+        "{gate} PASS ({ids}), se registra en finish",
     "{key} must be a non-empty relative path.":
         "{key} debe ser una ruta relativa no vacía.",
     "{label} hooks: {action} ({value}).":
@@ -1843,6 +2509,24 @@ MESSAGES = {
         "{name} creado",
     "{name} exported":
         "{name} exportado",
+    "{path}: an assertion that compared now only checks that something is true or exists":
+        "{path}: una aserción que comparaba ahora solo comprueba que algo es verdadero o existe",
+    "{path}: one assertion fewer":
+        "{path}: 1 aserción menos",
+    "{path}: one new skipped test (skip)":
+        "{path}: 1 test saltado nuevo (skip)",
+    "{path}: test file deleted":
+        "{path}: archivo de test borrado",
+    "{path}: the test was removed: {names}":
+        "{path}: se quitó el test {names}",
+    "{path}: the tests were removed: {names}":
+        "{path}: se quitaron los tests {names}",
+    "{path}: {count} assertions fewer":
+        "{path}: {count} aserciones menos",
+    "{path}: {count} assertions that compared now only check that something is true or exists":
+        "{path}: {count} aserciones que comparaban ahora solo comprueban que algo es verdadero o existe",
+    "{path}: {count} new skipped tests (skip)":
+        "{path}: {count} tests saltados nuevos (skip)",
     "{path}:{line}: it looks like a secret key of {what} in client code":
         "{path}:{line}: parece una clave secreta de {what} en código del cliente",
     "{path}:{line}: {what} is a public variable and its name says it is a secret":
@@ -1867,6 +2551,10 @@ MESSAGES = {
         "{story_id} marcada como hecha en {brief_file}",
     "{story_id} was already checked in {brief_file}; nothing changed":
         "{story_id} ya estaba marcada en {brief_file}; no cambió nada",
+    "{why} Run the project's test command: `{cmd_list}`.":
+        "{why} Ejecuta el comando de test del proyecto: `{cmd_list}`.",
+    "… ({value} more lines: git diff {value2} -- {cause_path})":
+        "… ({value} líneas más: git diff {value2} -- {cause_path})",
     "ℹ️  {file} is already resolved; it is kept.":
         "ℹ️  {file} ya está resuelto; se conserva.",
     "✂️  COPY THIS PROMPT INTO YOUR AGENT (CURSOR/CLAUDE)":

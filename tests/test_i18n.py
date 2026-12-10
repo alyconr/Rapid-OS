@@ -13,6 +13,7 @@ from unittest import mock
 
 from rapid_os.core import i18n
 from rapid_os.i18n.es import MESSAGES
+from rapid_os.orchestration.playbooks import UNTRANSLATED_SPEC_KEYS
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "rapid_os"
@@ -40,7 +41,8 @@ def catalog_msgids():
 
 
 def template_msgids():
-    """The catalog texts that are shown through tr(): the stack questions and the descriptions of the stacks.
+    """The catalog texts that are shown through tr(): the stack questions, the descriptions of the stacks and
+    the texts of the mode playbooks (except the values under UNTRANSLATED_SPEC_KEYS).
 
     Of a stack: `summary`, `fits`, `avoid_if`, every factor except `hosting_fit` (values the code reads) and
     the `notes` and `schema_validation` of its data access options. Names are not translated."""
@@ -59,6 +61,20 @@ def template_msgids():
         for text in texts:
             if isinstance(text, str) and text:
                 found.setdefault(text, where)
+    for path in sorted((templates / "modes").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        where = str(path.relative_to(ROOT))
+        pending = [("", data["spec_template"]), ("", data["instructions"]), ("", data.get("extras") or {})]
+        while pending:
+            key, node = pending.pop()
+            if key in UNTRANSLATED_SPEC_KEYS:
+                continue
+            if isinstance(node, str):
+                found.setdefault(node, where)
+            elif isinstance(node, list):
+                pending.extend((key, item) for item in node)
+            elif isinstance(node, dict):
+                pending.extend(node.items())
     return found
 
 

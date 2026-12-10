@@ -85,29 +85,33 @@ from rapid_os.orchestration.session import (
     save_session,
 )
 from rapid_os.orchestration.workspace import WorkspaceError, create_run_worktree
+from rapid_os.core.i18n import N_, tr
 
 
 NOT_A_GIT_REPOSITORY_MESSAGE = (
-    "RAPID1416 Rapid OS observa los cambios del run con git y esta carpeta no es un repositorio. "
-    "Ejecuta: git init  (o rapid setup finish, que lo crea)"
+    tr("RAPID1416 Rapid OS observes the run's changes with git and this folder is not a repository. Run: git init  (or rapid setup finish, which creates it)")
 )
 ISOLATION_WAIVED_NOTE = (
-    "Sin aislamiento: el repositorio aún no tiene commits; se trabaja en el espacio actual "
-    "y las puertas humanas siguen en pie."
+    tr("No isolation: the repository has no commits yet; the work happens in the current workspace and the human gates still stand.")
 )
-SCAFFOLD_TASK_TEXT = "Scaffold mínimo con un test que pase"
+# The scaffold task is written into the run's spec, so its text never depends on the language.
+SCAFFOLD_TASK_TEXT = "Minimal scaffold with a passing test"
+# Its text before the English output: a spec written then still has its scaffold.
+LEGACY_SCAFFOLD_TASK_TEXTS = ("Scaffold mínimo con un test que pase",)
 # Modes that need existing code: in a brand-new repository they cannot start.
 EMPTY_REPO_REFUSED_VERBS = {
-    "bugfix": "arreglar",
-    "refactor": "refactorizar",
-    "hardening": "endurecer",
-    "deploy": "desplegar",
+    "bugfix": N_("fix"),
+    "refactor": N_("refactor"),
+    "hardening": N_("harden"),
+    "deploy": N_("deploy"),
 }
 _TASK_PREFIX_RE = re.compile(r"^T\d+\s*[:.\-]\s*")
 
 
 def has_scaffold_task(tasks) -> bool:
-    return bool(tasks) and SCAFFOLD_TASK_TEXT in str(tasks[0])
+    return bool(tasks) and any(
+        text in str(tasks[0]) for text in (SCAFFOLD_TASK_TEXT, *LEGACY_SCAFFOLD_TASK_TEXTS)
+    )
 
 
 def _has_local_services(project_rapid_dir) -> bool:
@@ -131,12 +135,12 @@ def _data_model(project_rapid_dir) -> str | None:
     return data_model(state.services, state.stacks) if state is not None else None
 
 
-SCAFFOLD_TEST_COMMAND_HINT = f"{TEST_COMMAND_FIX} antes de cerrarla"
+SCAFFOLD_TEST_COMMAND_HINT = f"{TEST_COMMAND_FIX} before closing it"
 
 
 SCAFFOLD_ARCHITECTURE_HINT = (
-    "con la estructura de .rapid-os/standards/architecture.md "
-    "(un módulo de ejemplo con sus cuatro capas y su punto público)"
+    "with the structure of .rapid-os/standards/architecture.md "
+    "(a sample module with its four layers and its public entry point)"
 )
 
 
@@ -150,19 +154,19 @@ def _complementary_architecture_test(project_rapid_dir) -> str:
 
 
 SCAFFOLD_SERVICES_HINT = (
-    "Lee la configuración de .env.example (nunca valores fijos); {schema}; "
-    "las pruebas unitarias no usan servicios externos y las de integración llevan un marcador propio, "
-    "de modo que gate.tests pasa sin Docker; Dockerfile multi-stage con usuario no root y healthcheck"
+    "Read the configuration from .env.example (never fixed values); {schema}; "
+    "the unit tests use no external services and the integration tests carry their own marker, "
+    "so gate.tests passes without Docker; a multi-stage Dockerfile with a non-root user and a healthcheck"
 )
 # Where the schema lives, by data model: migrations for tables; validation and indexes for documents.
 SCAFFOLD_SCHEMA_HINTS = {
-    "relational": "el esquema de datos va en migraciones versionadas",
+    "relational": "the data schema goes in versioned migrations",
     "documents": (
-        "no hay migraciones: la forma de cada documento se valida al escribirlo (validación de esquema o "
-        "reglas del proveedor) y los índices se declaran en el repositorio"
+        "there are no migrations: the shape of each document is validated when it is written (schema validation or "
+        "the provider's rules) and the indexes are declared in the repository"
     ),
 }
-SCAFFOLD_DATA_HINT = "{schema}; lee la configuración de .env.example (nunca valores fijos)"
+SCAFFOLD_DATA_HINT = "{schema}; read the configuration from .env.example (never fixed values)"
 
 
 def with_scaffold_task(
@@ -190,7 +194,7 @@ def with_scaffold_task(
     if architecture:
         scaffold += f" {SCAFFOLD_ARCHITECTURE_HINT}"
     if complementary:
-        scaffold += f". Añade como test complementario (el gate sigue siendo rapid arch check): {complementary}"
+        scaffold += f". Add as a complementary test (the gate is still rapid arch check): {complementary}"
     schema = SCAFFOLD_SCHEMA_HINTS.get(data_model or "relational")
     if services:
         scaffold += ". " + SCAFFOLD_SERVICES_HINT.format(schema=schema)
@@ -213,11 +217,10 @@ def scaffold_notes(original, injected) -> tuple[str, ...]:
         if old and new and old.group(0) != new.group(0):
             moved.append(f"{old.group(0)}→{new.group(0)}")
     note = (
-        f"Proyecto nuevo (sin código ni tests): Rapid OS añadió la tarea T001, «{SCAFFOLD_TASK_TEXT}», "
-        "y el run no tiene baseline."
+        tr("New project (no code or tests): Rapid OS added the task T001, «{SCAFFOLD_TASK_TEXT}», and the run has no baseline.").format(SCAFFOLD_TASK_TEXT=SCAFFOLD_TASK_TEXT)
     )
     if moved:
-        note += f" Tus tareas se renumeraron para coincidir con el run: {', '.join(moved)}."
+        note += tr(" Your tasks were renumbered to match the run: {moved_list}.").format(moved_list=', '.join(moved))
     return (note,)
 
 
@@ -283,13 +286,9 @@ def _run_diff(project_root, sess) -> list[str] | None:
 
 def unchanged_run_message(sess) -> str:
     """RAPID1441: the tree is the one the run started from, so it cannot end in PASS (H-70)."""
-    start = f"el commit {sess.start_head[:12]}" if sess.start_head else "el árbol del inicio"
+    start = tr("the commit {value}").format(value=sess.start_head[:12]) if sess.start_head else tr("the starting tree")
     return (
-        f"RAPID1441 El run de {sess.mode} no cambió nada fuera de .rapid-os/: el árbol es igual que al empezar "
-        f"({start} más los archivos sin seguimiento que ya había). Un run de {sess.mode} no termina en PASS sin el "
-        "cambio que declara (si se deshizo, por ejemplo devolviendo un archivo a su versión anterior, no queda nada "
-        "que aprobar). Haz el cambio y vuelve a verificar (`rapid next` da el comando), o abandona el run con "
-        "`rapid abort`."
+        tr("RAPID1441 The {mode} run changed nothing outside .rapid-os/: the tree is the same as when it started ({start} plus the untracked files that were already there). A {mode} run does not end in PASS without the change it declares (if it was undone, for example by restoring a file to its previous version, there is nothing left to approve). Make the change and verify again (`rapid next` gives the command), or abandon the run with `rapid abort`.").format(mode=sess.mode, start=start)
     )
 
 
@@ -318,10 +317,9 @@ def out_of_scope_message(project_root, project_rapid_dir, sess, changed: Sequenc
         return None
     if not affected or any(_in_affected_path(p, a) for p in changed for a in affected):
         return None
-    shown = ", ".join(sorted(changed)[:5]) + (f" y {len(changed) - 5} más" if len(changed) > 5 else "")
+    shown = ", ".join(sorted(changed)[:5]) + (tr(" and {value} more").format(value=len(changed) - 5) if len(changed) > 5 else "")
     return (
-        f"RAPID1442 El cambio no toca ningún affected_path de la spec ({', '.join(affected)}): cambió {shown}. "
-        "Revisa que sea el cambio que declara el run antes de aprobarlo."
+        tr("RAPID1442 The change touches no affected_path of the spec ({affected_list}): it changed {shown}. Check that it is the change the run declares before approving it.").format(affected_list=', '.join(affected), shown=shown)
     )
 
 
@@ -412,8 +410,7 @@ def mismatch_warning(contract, evidence) -> str | None:
         return None
     baseline, latest = mismatch
     return (
-        f"La baseline se grabó con `{baseline}` y el último check de tests usó `{latest}`: sus conteos no son "
-        "comparables. Repite la baseline o el check con el mismo comando de test."
+        tr("The baseline was recorded with `{baseline}` and the last test check used `{latest}`: their counts are not comparable. Repeat the baseline or the check with the same test command.").format(baseline=baseline, latest=latest)
     )
 
 
@@ -539,8 +536,7 @@ def execute_start(
         if git_state == "untrusted":
             return (
                 1,
-                "RAPID1416 git no confía en esta carpeta (dubious ownership), así que Rapid OS no puede "
-                f"observar los cambios. Ejecuta: {git_trust_command(project_root)}",
+                tr("RAPID1416 git does not trust this folder (dubious ownership), so Rapid OS cannot observe the changes. Run: {value}").format(value=git_trust_command(project_root)),
             )
         if git_state != "inside":
             return 1, NOT_A_GIT_REPOSITORY_MESSAGE
@@ -563,7 +559,7 @@ def execute_start(
         if empty_repository and mode in EMPTY_REPO_REFUSED_VERBS:
             return (
                 1,
-                f"RAPID1413 No hay código que {EMPTY_REPO_REFUSED_VERBS[mode]}; usa /rapid-feature",
+                tr("RAPID1413 There is no code to {value}; use /rapid-feature").format(value=tr(EMPTY_REPO_REFUSED_VERBS[mode])),
             )
 
     # 1.c Ensure .rapid-os/project.json exists
@@ -1076,8 +1072,7 @@ def execute_next(
         if offered.seed:
             return 0, replace(
                 offered,
-                notes=(f"El run '{sess.active_run_id}' ya terminó ({action.outcome or 'ended'}); "
-                       "esta es la siguiente historia sin marcar del brief.", *fresh),
+                notes=(tr("The run '{active_run_id}' already finished ({value}); this is the next unchecked story of the brief.").format(active_run_id=sess.active_run_id, value=action.outcome or 'ended'), *fresh),
             )
         if fresh:
             action = replace(action, notes=(*action.notes, *fresh))
@@ -1245,15 +1240,12 @@ def execute_finish(
     if mismatch is not None and not _accepted_command_change(evidence_reg.list(run_id)):
         baseline_cmd, latest_cmd = mismatch
         blocked = (
-            f"RAPID1435 La baseline se grabó con `{baseline_cmd}` y el último check de tests usó `{latest_cmd}`: "
-            "sus conteos no son comparables y otro comando puede ejecutar menos tests. Repite el check con el "
-            "comando de la baseline (`rapid next` lo da), o que la persona lo acepte en su terminal con "
-            "`rapid finish --accept-test-command \"MOTIVO\"`."
+            tr("RAPID1435 The baseline was recorded with `{baseline_cmd}` and the last test check used `{latest_cmd}`: their counts are not comparable and another command may run fewer tests. Repeat the check with the baseline's command (`rapid next` gives it), or have the person accept it in their terminal with `rapid finish --accept-test-command \"REASON\"`.").format(baseline_cmd=baseline_cmd, latest_cmd=latest_cmd)
         )
         if accept_test_command is None:
             return 1, blocked
         if not accept_test_command.strip():
-            return 1, "RAPID1435 '--accept-test-command' necesita un motivo no vacío."
+            return 1, tr("RAPID1435 '--accept-test-command' needs a non-empty reason.")
         accepted = _accept_command_change(
             project_root, project_rapid_dir, run_id, evidence_reg, mismatch, accept_test_command.strip(),
             reviewer=reviewer, is_tty=is_tty, input_func=input_func, environ=environ, ancestry=ancestry,
@@ -1297,7 +1289,7 @@ def _accept_command_change(
 
         environ = dict(os.environ)
     refusal = human_terminal_refusal(environ, ancestry, is_tty, "Accepting another test command",
-                                     "La aceptación debe hacerla una persona en su propia terminal.")
+                                     tr("The acceptance must be made by a person in their own terminal."))
     if refusal:
         return refusal
     ask = input_func if input_func is not None else input
@@ -1309,15 +1301,12 @@ def _accept_command_change(
             return "RAPID1331 A reviewer name is required: pass --reviewer or set 'git config user.name'."
         baseline_cmd, latest_cmd = mismatch
         typed = ask(
-            f"Run: {run_id}\n"
-            f"La baseline usó `{baseline_cmd}` y el último check `{latest_cmd}`: sus conteos no son comparables.\n"
-            f"Se registrará que {name} acepta `{latest_cmd}` con el motivo «{reason}», y `rapid finish` seguirá.\n"
-            "¿Aceptas el comando de tests? [s/N] "
+            tr("Run: {run_id}\nThe baseline used `{baseline_cmd}` and the last check `{latest_cmd}`: their counts are not comparable.\nIt will be recorded that {name} accepts `{latest_cmd}` with the reason «{reason}», and `rapid finish` will go on.\nDo you accept the test command? [y/N] ").format(run_id=run_id, baseline_cmd=baseline_cmd, latest_cmd=latest_cmd, name=name, reason=reason)
         )
     except EOFError:
         return "RAPID1310 Accepting another test command requires interactive terminal confirmation (TTY). Stdin was closed before the answer (EOF)."
     if not is_yes(typed):
-        return "Sin cambios: no se aceptó el comando de tests."
+        return tr("No change: the test command was not accepted.")
     current_state = RunRegistry(project_root, project_rapid_dir).get_state(run_id)
     evidence_reg.add(
         run_id,
@@ -1365,33 +1354,28 @@ def accept_check_command(
     from rapid_os.orchestration.check import portable_argv
 
     if not reason.strip():
-        return "RAPID1440 '--accept-test-command' necesita un motivo no vacío.", None
+        return tr("RAPID1440 '--accept-test-command' needs a non-empty reason."), None
     if environ is None:
         import os
 
         environ = dict(os.environ)
     refusal = human_terminal_refusal(environ, ancestry, is_tty, "Accepting another test command",
-                                     "La aceptación debe hacerla una persona en su propia terminal.")
+                                     tr("The acceptance must be made by a person in their own terminal."))
     if refusal:
         return refusal, None
     ask = input_func if input_func is not None else input
     name = (reviewer or "").strip() or _git_user_name(project_root)
     work_dir = Path(cwd) if cwd is not None else Path(project_root)
     tokens, files = portable_argv(argv, work_dir, [work_dir, Path(project_root)])
-    configured = " ".join(test_command) if test_command else "(ninguno)"
-    listed = "".join(f"\n  {f['path']}  sha256 {f['sha256'][:16]}..." for f in files) or "\n  (ninguno)"
+    configured = " ".join(test_command) if test_command else tr("(none)")
+    listed = "".join(f"\n  {f['path']}  sha256 {f['sha256'][:16]}..." for f in files) or "\n  " + tr("(none)")
     try:
         if not name:
             name = ask("Reviewer name (git config user.name is not set): ").strip()
         if not name:
             return "RAPID1331 A reviewer name is required: pass --reviewer or set 'git config user.name'.", None
         typed = ask(
-            f"Run: {run_id}\n"
-            f"El test_command del proyecto es `{configured}`.\n"
-            f"Este check de {', '.join(gate_ids)} ejecutaría otro comando:\n  {' '.join(tokens)}\n"
-            f"Archivos que recibe como argumento (se guarda su digest):{listed}\n"
-            f"Se registrará que {name} acepta este comando para {', '.join(gate_ids)} con el motivo «{reason.strip()}».\n"
-            "¿Aceptas el comando de tests? [s/N] "
+            tr("Run: {run_id}\nThe project's test_command is `{configured}`.\nThis check of {gate_ids_list} would run another command:\n  {tokens_list}\nFiles it receives as arguments (their digest is stored):{listed}\nIt will be recorded that {name} accepts this command for {gate_ids_list} with the reason «{value}».\nDo you accept the test command? [y/N] ").format(run_id=run_id, configured=configured, gate_ids_list=', '.join(gate_ids), tokens_list=' '.join(tokens), listed=listed, name=name, value=reason.strip())
         )
     except EOFError:
         return (
@@ -1400,12 +1384,12 @@ def accept_check_command(
             None,
         )
     if not is_yes(typed):
-        return "Sin cambios: no se aceptó el comando de tests.", None
+        return tr("No change: the test command was not accepted."), None
     return None, {"reviewer": name, "reason": reason.strip()}
 
 
 ACCEPT_REPRODUCTION_WHAT = "Accepting an unverified reproduction (rapid task done --accept-reproduction)"
-ACCEPT_REPRODUCTION_CLOSING = "La aceptación debe hacerla una persona en su propia terminal."
+ACCEPT_REPRODUCTION_CLOSING = tr("The acceptance must be made by a person in their own terminal.")
 REPRODUCTION_ACCEPTED = "reproduction_inconclusive"
 
 
@@ -1429,7 +1413,7 @@ def accept_reproduction(
     accepted. Recorded as `review` evidence (`via: rapid:task`, `accepts: reproduction_inconclusive`) linked to the
     task, which the hand-over and `rapid eval show` list. Returns an error message, or None when accepted."""
     if not str(reason or "").strip():
-        return "RAPID1439 '--accept-reproduction' necesita un motivo: --reason \"<motivo>\"."
+        return tr("RAPID1439 '--accept-reproduction' needs a reason: --reason \"<reason>\".")
     refusal = reproduction_acceptance_refusal(environ, ancestry, is_tty)
     if refusal:
         return refusal
@@ -1441,15 +1425,12 @@ def accept_reproduction(
         if not name:
             return "RAPID1331 A reviewer name is required: set 'git config user.name'."
         typed = ask(
-            f"Run:   {run_id}\nTarea: {task_id}\n{outcome_message}\n"
-            f"Se registrará que {name} acepta cerrar {task_id} sin que la reproducción se haya podido comprobar en "
-            f"el baseline, con el motivo «{reason.strip()}».\n"
-            "¿Aceptas la reproducción sin comprobar? [s/N] "
+            tr("Run:   {run_id}\nTask:  {task_id}\n{outcome_message}\nIt will be recorded that {name} accepts closing {task_id} without the reproduction having been checked on the baseline, with the reason «{value}».\nDo you accept the unchecked reproduction? [y/N] ").format(run_id=run_id, task_id=task_id, outcome_message=outcome_message, name=name, value=reason.strip())
         )
     except EOFError:
         return f"RAPID1310 {ACCEPT_REPRODUCTION_WHAT} requires interactive terminal confirmation (TTY). Stdin was closed before the answer (EOF)."
     if not is_yes(typed):
-        return f"Sin cambios: {task_id} sigue en curso."
+        return tr("No change: {task_id} is still in progress.").format(task_id=task_id)
     current_state = RunRegistry(project_root, project_rapid_dir).get_state(run_id)
     evidence_reg.add(
         run_id,
@@ -1486,14 +1467,13 @@ def weak_tests_acceptance_refusal(reason, environ=None, ancestry=None, is_tty=No
 
     refusal = human_terminal_refusal(
         dict(os.environ) if environ is None else environ, ancestry, is_tty,
-        ACCEPT_WEAK_TESTS_WHAT, "La aceptación debe hacerla una persona en su propia terminal.",
+        ACCEPT_WEAK_TESTS_WHAT, tr("The acceptance must be made by a person in their own terminal."),
     )
     if refusal:
         return refusal
     if not is_real_reason(reason):
         return (
-            f"RAPID1467 --accept-weak-tests necesita un motivo que explique la decisión: al menos {MIN_REASON_LENGTH} "
-            f"caracteres que no sean solo sí/no (recibido: «{str(reason or '').strip()}»). Nada cambió."
+            tr("RAPID1467 --accept-weak-tests needs a reason that explains the decision: at least {MIN_REASON_LENGTH} characters that are not just yes/no (received: «{value}»). Nothing changed.").format(MIN_REASON_LENGTH=MIN_REASON_LENGTH, value=str(reason or '').strip())
         )
     return None
 
@@ -1514,15 +1494,12 @@ def accept_weak_tests(
         if not name:
             return "RAPID1331 A reviewer name is required: pass --reviewer or set 'git config user.name'."
         typed = ask(
-            f"Run: {run_id}\n{strength_lines_text}\n"
-            f"Se registrará que {name} acepta estos tests como están con el motivo «{reason.strip()}»; el veredicto "
-            "del run será como mucho pass_with_waivers.\n"
-            "¿Aceptas los tests como están? [s/N] "
+            tr("Run: {run_id}\n{strength_lines_text}\nIt will be recorded that {name} accepts these tests as they are with the reason «{value}»; the run's verdict will be pass_with_waivers at best.\nDo you accept the tests as they are? [y/N] ").format(run_id=run_id, strength_lines_text=strength_lines_text, name=name, value=reason.strip())
         )
     except EOFError:
         return f"RAPID1310 {ACCEPT_WEAK_TESTS_WHAT} requires interactive terminal confirmation (TTY). Stdin was closed before the answer (EOF)."
     if not is_yes(typed):
-        return "Sin cambios: los tests no se aceptaron."
+        return tr("No change: the tests were not accepted.")
     current_state = RunRegistry(project_root, project_rapid_dir).get_state(run_id)
     evidence_reg.add(
         run_id,
@@ -1638,7 +1615,7 @@ def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, cr
     except Exception:
         return []
     if check is None:
-        return ["Fuerza de los tests: sin comprobar todavía (la comprueba `rapid check --gate gate.tests`)"]
+        return [tr("Test strength: not checked yet (`rapid check --gate gate.tests` checks it)")]
     return strength_lines(check.payload["strength"], list(criteria or ()), check.id, accepted,
                           weakening_blocks=weakened_tests_block(contract))
 
@@ -1655,25 +1632,25 @@ def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, g
         run_reg = RunRegistry(project_root, project_rapid_dir)
         contract = run_reg.get_contract(run_id)
         revision = SpecRegistry(project_root, project_rapid_dir).get_revision(contract.spec_id, contract.spec_revision)
-        lines.append("Criterios de aceptación:")
-        lines.extend(f"  - {c}" for c in revision.acceptance_criteria or ["(la spec no tiene criterios de aceptación)"])
+        lines.append(tr("Acceptance criteria:"))
+        lines.extend(f"  - {c}" for c in revision.acceptance_criteria or [tr("(the spec has no acceptance criteria)")])
         progress = run_progress(project_root, project_rapid_dir, run_reg, run_id)
         tasks = progress["tasks"]
         finished = sum(1 for t in tasks if t["status"] in ("done", "skipped"))
-        lines.append(f"Tareas: {finished}/{len(tasks)} terminadas")
+        lines.append(tr("Tasks: {finished}/{tasks_count} finished").format(finished=finished, tasks_count=len(tasks)))
         lines.extend(f"  {t['id']} [{t['status']}] {t['title']}{evidence_note(t)}" for t in tasks)
         for gate in progress["gates"]:
             if gate["id"] in ("gate.tests", ARCHITECTURE_GATE_ID, "gate.deploy-verification"):
                 if gate.get("status") == "pending" and gate.get("last_evidence_result") == "PASS":
                     # A machine gate is acknowledged by `rapid finish` (step 3.b); approving already requires its
                     # last check to be on the current tree (RAPID1433/RAPID1432), so this PASS is what is approved.
-                    ids = ", ".join(gate.get("evidence_ids") or []) or "evidencia"
-                    lines.append(f"{gate['id']} PASS ({ids}), se registra en finish")
+                    ids = ", ".join(gate.get("evidence_ids") or []) or tr("evidence")
+                    lines.append(tr("{gate} PASS ({ids}), recorded at finish").format(gate=gate["id"], ids=ids))
                 else:
                     lines.append(f"{gate['id']} [{gate_label(gate)}]{evidence_note(gate)}")
         lines.extend(strength_summary_lines(project_root, project_rapid_dir, run_id, contract, revision.acceptance_criteria))
     except Exception as exc:  # the summary informs; it never blocks the decision
-        lines.append(f"(no se pudo armar el resumen completo: {exc})")
+        lines.append(tr("(the full summary could not be put together: {exc})").format(exc=exc))
     return "\n".join(lines)
 
 
@@ -1721,12 +1698,11 @@ def unverified_reason(report, project_root: Path | str) -> str | None:
         return None
     git_state = git_work_tree_state(project_root)
     if git_state == "untrusted":
-        return "No se observaron cambios de archivos: git no confía en esta carpeta (dubious ownership)"
+        return tr("No file changes were observed: git does not trust this folder (dubious ownership)")
     if git_state != "inside":
-        return "No se observaron cambios de archivos: la carpeta no es un repositorio git"
+        return tr("No file changes were observed: the folder is not a git repository")
     return (
-        "No se observaron cambios de archivos: git funciona pero el run no cambió ningún archivo "
-        "del proyecto (fuera de .rapid-os/ y de artefactos de herramientas)"
+        tr("No file changes were observed: git works but the run changed no project file (outside .rapid-os/ and tool artifacts)")
     )
 
 
@@ -1754,11 +1730,10 @@ def stdin_is_windows_nul() -> bool:
 
 
 UNDO_APPROVAL_HINT = (
-    "Para deshacerlo: `rapid abort` antes de `rapid finish`; después de `rapid finish`, `git revert` y un "
-    "run nuevo (guía: docs/guides/undo-approval.md)."
+    tr("To undo it: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run (guide: docs/guides/undo-approval.md).")
 )
 AFTER_LAST_APPROVAL = (
-    "Siguiente: `rapid finish` (o /rapid-next en tu agente). Tras finish el run ya no se puede cancelar."
+    tr("Next: `rapid finish` (or /rapid-next in your agent). After finish the run can no longer be canceled.")
 )
 
 
@@ -1767,8 +1742,7 @@ def after_last_approval(sess) -> str:
     uncommitted in it (observed in talleres-rc2): the step that integrates it is `rapid finish --merge`."""
     if sess is not None and getattr(sess, "workspace_path", None):
         return (
-            f"Siguiente: `rapid finish --merge` (hace el commit en rapid/{sess.active_run_id} y el merge tras tu "
-            "[s/N]). Tras finish el run ya no se puede cancelar."
+            tr("Next: `rapid finish --merge` (it commits on rapid/{active_run_id} and merges after your [y/N]). After finish the run can no longer be canceled.").format(active_run_id=sess.active_run_id)
         )
     return AFTER_LAST_APPROVAL
 
@@ -1821,7 +1795,7 @@ def execute_approve(
     # if it dropped the session variables and found a pty. Unreadable ancestry never rejects.
     # The TTY check comes before touching the ledger so every mutating case fails the same way.
     refusal = human_terminal_refusal(
-        env_map, ancestry, is_tty, "Human gate approval", "La aprobación debe hacerla una persona en su propia terminal."
+        env_map, ancestry, is_tty, "Human gate approval", tr("The approval must be made by a person in their own terminal.")
     )
     if refusal:
         return 1, refusal
@@ -1830,8 +1804,7 @@ def execute_approve(
     if (reject or waive) and not is_real_reason(reason):
         flag = "--reject" if reject else "--waive"
         return 1, (
-            f"RAPID1333 {flag} necesita un motivo (--reason) que explique la decisión: al menos {MIN_REASON_LENGTH} "
-            f"caracteres que no sean solo sí/no (recibido: «{str(reason or '').strip()}»). Nada cambió."
+            tr("RAPID1333 {flag} needs a reason (--reason) that explains the decision: at least {MIN_REASON_LENGTH} characters that are not just yes/no (received: «{value}»). Nothing changed.").format(flag=flag, MIN_REASON_LENGTH=MIN_REASON_LENGTH, value=str(reason or '').strip())
         )
     raw_input_func = input_func if input_func is not None else input
     no_terminal = (
@@ -1919,8 +1892,7 @@ def execute_approve(
             for task in current_state.tasks:
                 if task.status.value == "in_progress":
                     message += (
-                        f"\n{task.id} sigue en curso; espera a que el agente ejecute "
-                        f"`rapid task done {task.id}`."
+                        tr("\n{id} is still in progress; wait for the agent to run `rapid task done {id}`.").format(id=task.id)
                     )
             return 1, message
 
@@ -1935,9 +1907,7 @@ def execute_approve(
         unchecked = _acknowledged_test_gate_without_run(contract, current_state, evidence_reg.list(run_id))
         if unchecked is not None:
             return 1, (
-                f"RAPID1432 El gate '{unchecked}' está reconocido pero no tiene ninguna ejecución de tests: nada "
-                f"verificó el código que se aprobaría. Ejecuta `rapid check --gate {unchecked}` (corre el "
-                f"test_command configurado) y repite la aprobación."
+                tr("RAPID1432 The gate '{unchecked}' is acknowledged but has no test execution: nothing verified the code that would be approved. Run `rapid check --gate {unchecked}` (it runs the configured test_command) and repeat the approval.").format(unchecked=unchecked)
             )
 
     reviewer_name = reviewer.strip() if reviewer and reviewer.strip() else None
@@ -1971,30 +1941,23 @@ def execute_approve(
     summary = approval_summary(project_root, project_rapid_dir, run_id, gate_id)
     if waive:
         question = (
-            f"Gate:    {gate_id}\nMotivo:  «{str(reason).strip()}»\n"
-            f"Consecuencia: {gate_id} queda dispensado (waived); el veredicto del run será como mucho "
-            "pass_with_waivers.\n"
-            f"¿Dispensas {gate_id} con el motivo «{str(reason).strip()}»? [s/N] "
+            tr("Gate:    {gate_id}\nReason:  «{value}»\nConsequence: {gate_id} is waived; the run's verdict will be pass_with_waivers at best.\nDo you waive {gate_id} with the reason «{value}»? [y/N] ").format(gate_id=gate_id, value=str(reason).strip())
         )
     elif reject:
         question = (
-            f"Gate:    {gate_id}\nMotivo:  «{str(reason).strip()}»\n"
-            f"Consecuencia: {gate_id} queda en FAIL para este run; después toca `rapid abort` y un run nuevo "
-            "que atienda el motivo.\n"
-            f"¿Rechazas {gate_id} con el motivo «{str(reason).strip()}»? [s/N] "
+            tr("Gate:    {gate_id}\nReason:  «{value}»\nConsequence: {gate_id} stays in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.\nDo you reject {gate_id} with the reason «{value}»? [y/N] ").format(gate_id=gate_id, value=str(reason).strip())
         )
     else:
-        question = f"¿Apruebas {gate_id}? [s/N] "
+        question = tr("Do you approve {gate_id}? [y/N] ").format(gate_id=gate_id)
     answer = ask_input(f"{summary}\n{question}")
     if answer is None:
         return 1, no_terminal
     if not is_yes(answer):
         if waive or reject:
-            return 1, f"Sin cambios: {gate_id} sigue como estaba."
-        state_word = "sigue como estaba" if reapproval else "sigue pendiente"
+            return 1, tr("No change: {gate_id} stays as it was.").format(gate_id=gate_id)
+        state_word = tr("stays as it was") if reapproval else tr("is still pending")
         return 1, (
-            f"Sin cambios: {gate_id} {state_word} (solo «s» aprueba). Si querías rechazarlo: "
-            f'rapid approve {gate_id} --reject --reason "<motivo>"'
+            tr("No change: {gate_id} {state_word} (only «y» approves). If you meant to reject it: rapid approve {gate_id} --reject --reason \"<reason>\"").format(gate_id=gate_id, state_word=state_word)
         )
 
     if waive:
@@ -2068,9 +2031,9 @@ def execute_approve(
     )
 
     if reject:
-        return 0, f"Gate '{gate_id}' rechazado (changes_requested). Ejecuta 'rapid abort' e inicia un run nuevo."
+        return 0, tr("Gate '{gate_id}' rejected (changes_requested). Run 'rapid abort' and start a new run.").format(gate_id=gate_id)
     if reapproval:
-        return 0, f"Gate '{gate_id}' aprobado de nuevo sobre el código actual.\n{after_last_approval(sess)}"
+        return 0, tr("Gate '{gate_id}' approved again on the current code.\n{value}").format(gate_id=gate_id, value=after_last_approval(sess))
 
     try:
         run_reg.transition_gate(
@@ -2081,7 +2044,7 @@ def execute_approve(
         )
     except ExecutionError as exc:
         return 1, f"{exc.code} {exc}"
-    message = f"Gate '{gate_id}' aprobado y reconocido."
+    message = tr("Gate '{gate_id}' approved and acknowledged.").format(gate_id=gate_id)
     try:
         after = run_reg.get_state(run_id)
         kinds = {g.id: g.kind for g in contract.gates}
@@ -2233,15 +2196,12 @@ def execute_abort(
             reports = ()
         outcome = reports[-1].verdict.value.upper() if reports else current_state.status.value
         message = (
-            f"El run '{run_id}' ya terminó con {outcome}; solo se limpió la sesión (no se canceló nada). "
-            "Para deshacer lo que integró: git revert de sus commits y un run nuevo "
-            "(guía: docs/guides/undo-approval.md)."
+            tr("The run '{run_id}' already finished with {outcome}; only the session was cleaned (nothing was canceled). To undo what it integrated: git revert its commits and a new run (guide: docs/guides/undo-approval.md).").format(run_id=run_id, outcome=outcome)
         )
     else:
-        message = f"Run '{run_id}' cancelado y sesión limpiada."
+        message = tr("Run '{run_id}' canceled and session cleaned.").format(run_id=run_id)
     if sess.workspace_path:
         message += (
-            f' El worktree "{sess.workspace_path}" (rama rapid/{run_id}) se conserva; si ya no lo necesitas: '
-            f'git worktree remove "{sess.workspace_path}". {UNINTEGRATED_FORCE_WARNING}'
+            tr(" The worktree \"{workspace_path}\" (branch rapid/{run_id}) is kept; if you no longer need it: git worktree remove \"{workspace_path}\". {UNINTEGRATED_FORCE_WARNING}").format(workspace_path=sess.workspace_path, run_id=run_id, UNINTEGRATED_FORCE_WARNING=UNINTEGRATED_FORCE_WARNING)
         )
     return 0, message

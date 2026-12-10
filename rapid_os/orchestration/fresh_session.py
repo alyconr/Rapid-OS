@@ -20,6 +20,7 @@ import time
 from rapid_os.core.config import load_project_config
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.shortcuts import CLEAR_COMMANDS
+from rapid_os.core.i18n import tr
 
 FRESH_FILE = "fresh-session.json"
 SESSION_RUNS_FILE = "session-runs.json"
@@ -29,7 +30,7 @@ FRESH_SESSION_CODE = "RAPID1468"
 
 def clear_command(harness: str | None) -> str:
     """How to clear the window in `harness`; a generic phrase for an unknown one."""
-    return CLEAR_COMMANDS.get(harness or "", "una conversación nueva (`/clear` o `/new`)")
+    return tr(CLEAR_COMMANDS[harness]) if harness in CLEAR_COMMANDS else tr("a new conversation (`/clear` or `/new`)")
 
 
 def _scratch(rapid_dir: Path) -> Path:
@@ -124,7 +125,5 @@ def fresh_session_denial(run_id: str, harness: str) -> str:
 def finish_note(harness: str | None) -> str:
     """The note `rapid next` adds after `rapid finish`, before the next story."""
     return (
-        "Antes de la siguiente historia: haz commit de los cambios (Rapid OS no lo hace) y limpia la ventana de "
-        f"contexto con {clear_command(harness)}. El estado vive en .rapid-os/ y en Git; en la sesión nueva, "
-        "`/rapid-next` sigue desde ahí."
+        tr("Before the next story: commit the changes (Rapid OS does not) and clear the context window with {value}. The state lives in .rapid-os/ and in Git; in the new session, `/rapid-next` continues from there.").format(value=clear_command(harness))
     )

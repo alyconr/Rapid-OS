@@ -96,11 +96,11 @@ class PureRulesTests(unittest.TestCase):
         verdict, reason = strength_judgement(hollow)
         self.assertEqual(verdict, "fail")
         self.assertIn(STRENGTH_CODE, reason)
-        self.assertIn("tests/test_a.py pasa también sin la implementación", reason)
-        self.assertIn("ningún test nombra AC2", reason)
+        self.assertIn("tests/test_a.py passes without the implementation too", reason)
+        self.assertIn("no test names AC2", reason)
         self.assertIn("--accept-weak-tests", reason)
         nothing = strength_payload("checked", criteria=[{"id": "AC1", "status": "untested", "files": []}])
-        self.assertIn("no añadió ni cambió ningún archivo de test", strength_judgement(nothing)[1])
+        self.assertIn("the run added or changed no test file", strength_judgement(nothing)[1])
         self.assertEqual(strength_judgement(strength_payload("inconclusive", message="x"))[0], "unverified")
         self.assertEqual(strength_judgement(strength_payload("unavailable"))[0], "not_applicable")
         unattributed = strength_payload("checked", files=[{"path": "a_test.go", "outcome": UNATTRIBUTED}])
@@ -201,12 +201,12 @@ class PureRulesTests(unittest.TestCase):
         verdict, reason = strength_judgement(weak)
         self.assertEqual(verdict, "fail")
         self.assertIn(STRENGTH_CODE, reason)
-        self.assertIn("debilitó tests que ya existían", reason)
-        self.assertIn("tests/test_base.py: 2 aserciones menos en test_saluda", reason)
-        self.assertIn("tests/test_old.py: archivo de test borrado", reason)
+        self.assertIn("it weakened tests that already existed", reason)
+        self.assertIn("tests/test_base.py: 2 assertions fewer in test_saluda", reason)
+        self.assertIn("tests/test_old.py: test file deleted", reason)
         self.assertIn("--accept-weak-tests", reason)
         lines = "\n".join(strength_lines(weak, ["x"]))
-        self.assertIn("[X]  tests/test_base.py: 2 aserciones menos en test_saluda", lines)
+        self.assertIn("[X]  tests/test_base.py: 2 assertions fewer in test_saluda", lines)
         # Weakened tests are known even when the run on the start tree could not tell anything.
         inconclusive = strength_payload("inconclusive", message="sin resumen", weakened=weak["weakened"])
         self.assertEqual(strength_judgement(inconclusive)[0], "fail")
@@ -214,9 +214,9 @@ class PureRulesTests(unittest.TestCase):
         self.assertEqual(strength_judgement(weak, weakening_blocks=False)[0], "pass")
         self.assertEqual(strength_judgement(inconclusive, weakening_blocks=False)[0], "unverified")
         old_lines = "\n".join(strength_lines(weak, ["x"], weakening_blocks=False))
-        self.assertIn("Aviso: tests/test_base.py: 2 aserciones menos en test_saluda", old_lines)
+        self.assertIn("Warning: tests/test_base.py: 2 assertions fewer in test_saluda", old_lines)
         self.assertNotIn("[X]  tests/test_base.py", old_lines)
-        self.assertIn("una aserción que comparaba", weakening_text(
+        self.assertIn("an assertion that compared", weakening_text(
             {"path": "t.py", "kind": ASSERTIONS_WEAKENED, "count": 1, "names": ["test_a"]}))
         for bad in ({**weak, "weakened": [{"path": "x", "kind": "softened", "count": 1, "names": []}]},
                     {**weak, "weakened": [{"path": "x", "kind": FILE_DELETED, "count": 0, "names": []}]},
@@ -354,8 +354,8 @@ class StrengthOfAFeatureTests(Project):
         handover = json.loads(self.ok("next", "--json").stdout)["action"]["test_strength"]
         self.assertEqual(handover["verdict"], "pass")
         text = self.ok("next").stdout
-        self.assertIn("Fuerza de los tests", text)
-        self.assertIn("[ok] AC1 el saludo incluye el nombre: falla sin la implementación (tests/test_greet.py)", text)
+        self.assertIn("Test strength", text)
+        self.assertIn("[ok] AC1 el saludo incluye el nombre: fails without the implementation (tests/test_greet.py)", text)
         status = json.loads(self.ok("status", "--json").stdout)["run"]["test_strength"]
         self.assertEqual((status["verdict"], status["evidence_id"]), ("pass", record["id"]))
         self.assertIn("Test strength: the tests show the change", self.ok("status").stdout)
@@ -371,12 +371,12 @@ class StrengthOfAFeatureTests(Project):
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": HOLLOW_TEST})
         self.assertEqual(action["kind"], "blocked")
         self.assertIn(STRENGTH_CODE, action["instructions"])
-        self.assertIn("tests/test_greet.py pasa también sin la implementación", action["instructions"])
+        self.assertIn("tests/test_greet.py passes without the implementation too", action["instructions"])
         self.assertEqual(action["after"], ["rapid", "check", "--gate", "gate.tests"])
         self.assertEqual(self.strength_records()[-1]["payload"]["strength"]["files"][0]["outcome"], "hollow")
         checked = self.rapid("check", "--gate", "gate.tests")
         self.assertEqual(checked.returncode, 0, checked.stderr)  # the tests passed; their strength is reported
-        self.assertIn("HUECO: pasa también sin la implementación", checked.stdout)
+        self.assertIn("HOLLOW: passes without the implementation too", checked.stdout)
         self.assertIn(STRENGTH_CODE, checked.stderr)
         self.assertIn("Test strength: FAIL", self.ok("status").stdout)
         # The agent writes tests that prove the change and checks again: the person can approve.
@@ -388,12 +388,12 @@ class StrengthOfAFeatureTests(Project):
         only_ac1 = GOOD_TEST.replace("test_ac2_sin_nombre", "test_sin_nombre")
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": only_ac1})
         self.assertEqual(action["kind"], "blocked")
-        self.assertIn("ningún test nombra AC2", action["instructions"])
+        self.assertIn("no test names AC2", action["instructions"])
 
     def test_code_only_and_no_test_blocks_the_run(self):
         action = self.drive({"app.py": NEW_APP})
         self.assertEqual(action["kind"], "blocked")
-        self.assertIn("no añadió ni cambió ningún archivo de test", action["instructions"])
+        self.assertIn("the run added or changed no test file", action["instructions"])
 
     def test_a_person_may_accept_the_tests_as_they_are(self):
         self.drive({"app.py": NEW_APP, "tests/test_greet.py": HOLLOW_TEST})
@@ -412,7 +412,7 @@ class StrengthOfAFeatureTests(Project):
         self.assertEqual(review[0]["payload"]["via"], "rapid:check")
         approval = self.go_on()
         self.assertEqual(approval["kind"], "await_human_approval")
-        self.assertIn("Aceptados como están por T", self.ok("next").stdout)
+        self.assertIn("Accepted as they are by T", self.ok("next").stdout)
         self.assertEqual(self.as_person("approve", approval["gate_ids"][0]).returncode, 0)
         done = self.rapid("finish", "--json")
         self.assertEqual(json.loads(done.stdout)["verdict"], "pass_with_waivers", done.stdout + done.stderr)
@@ -430,13 +430,13 @@ class WeakenedTestsTests(Project):
         action = self.drive({"app.py": NEW_APP, "tests/test_base.py": WEAKENED_BASE})
         self.assertEqual(action["kind"], "blocked")
         self.assertIn(STRENGTH_CODE, action["instructions"])
-        self.assertIn("tests/test_base.py: 1 aserción menos en test_saluda", action["instructions"])
+        self.assertIn("tests/test_base.py: one assertion fewer in test_saluda", action["instructions"])
         strength = self.strength_records()[-1]["payload"]["strength"]
         self.assertEqual(strength["files"], [{"path": "tests/test_base.py", "outcome": "falsifies"}])
         self.assertEqual(strength["weakened"], [
             {"path": "tests/test_base.py", "kind": "assertions_removed", "count": 1, "names": ["test_saluda"]}
         ])
-        self.assertIn("[X]  tests/test_base.py: 1 aserción menos en test_saluda",
+        self.assertIn("[X]  tests/test_base.py: one assertion fewer in test_saluda",
                       self.rapid("check", "--gate", "gate.tests").stdout)
         checked = json.loads(self.ok("check", "--gate", "gate.tests", "--json").stdout)["strength"]
         self.assertEqual((checked["verdict"], checked["weakened"][0]["kind"]), ("fail", "assertions_removed"))
@@ -454,7 +454,7 @@ class WeakenedTestsTests(Project):
     def test_a_deleted_test_file_blocks_until_the_person_accepts_it(self):
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": GOOD_TEST, "tests/test_base.py": None})
         self.assertEqual(action["kind"], "blocked")
-        self.assertIn("tests/test_base.py: archivo de test borrado", action["instructions"])
+        self.assertIn("tests/test_base.py: test file deleted", action["instructions"])
         accepted = self.as_person("check", "--gate", "gate.tests", "--accept-weak-tests",
                                   "test_base cubría un saludo que ya no existe")
         self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
@@ -480,7 +480,7 @@ class InconclusiveStrengthTests(Project):
         (self.root / "enabled.flag").write_text("", encoding="utf-8")
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": GOOD_TEST})
         self.assertEqual(action["kind"], "blocked")
-        self.assertIn("No se pudo saber si los tests del run fallan sin la implementación", action["instructions"])
+        self.assertIn("It could not be known whether the run's tests fail without the implementation", action["instructions"])
         self.assertEqual(self.strength_records()[-1]["payload"]["strength"]["status"], "inconclusive")
         accepted = self.as_person("check", "--gate", "gate.tests", "--accept-weak-tests",
                                   "los tests no corren sin el flag de entorno")
@@ -495,7 +495,7 @@ class StrengthOffTests(Project):
         self.assertEqual(self.drive({"app.py": NEW_APP})["kind"], "await_human_approval")
         self.assertNotIn("test_strength_criteria", self.contract())
         self.assertEqual(self.strength_records(), [])
-        self.assertNotIn("Fuerza de los tests", self.ok("next").stdout)
+        self.assertNotIn("Test strength", self.ok("next").stdout)
 
 
 class RefactorIsNotJudgedTests(Project):

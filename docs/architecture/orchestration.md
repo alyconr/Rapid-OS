@@ -173,7 +173,7 @@ Approving a human gate requires these checks, from cheapest to strongest:
 1. **TTY:** without an interactive terminal it fails with `RAPID1310` (an EOF during confirmation is treated the same way).
 2. **Session marker:** `CLAUDE_CODE_CHILD_SESSION=1` rejects the execution.
 3. **Ancestry:** if any ancestor process is an agent harness (Claude Code: `claude`/`claude.exe`; Codex: `codex`/`codex.exe`), it fails with `RAPID1310` even when there is a TTY and no variables remain.
-4. **Confirmation:** after a summary of what is approved (run, gate, acceptance criteria, tasks, `gate.tests` and `gate.architecture`), it asks `¿Apruebas <gate-id>? [s/N]` (`¿Dispensas …?` for `--waive`, `¿Rechazas …?` for `--reject`). Any answer but yes (`N`, Enter, anything else) leaves everything unchanged and names the command to reject: `rapid approve <gate-id> --reject --reason "<motivo>"`.
+4. **Confirmation:** after a summary of what is approved (run, gate, acceptance criteria, tasks, `gate.tests` and `gate.architecture`), it asks `Do you approve <gate-id>? [y/N]` (`Do you waive …?` for `--waive`, `Do you reject …?` for `--reject`). Any answer but yes (`N`, Enter, anything else) leaves everything unchanged and names the command to reject: `rapid approve <gate-id> --reject --reason "<reason>"`.
 5. **Hooks (optional, in every harness; OpenCode has no stop hook):** the pre-tool hook denies the agent `rapid approve`, `rapid abort`, `rapid run gate`, `rapid evidence add`, and editing `.rapid-os/`, and denies removing the session variables.
 6. **Evidence:** the approval is stored as a `review` with producer `user`; the evaluator does not accept one from a `harness:*` (ruleset v2).
 

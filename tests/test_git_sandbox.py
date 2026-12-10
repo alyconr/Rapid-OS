@@ -162,7 +162,7 @@ class OtherOwnerSandboxTests(GitIsolated):
         (action,) = payload["person_actions"]
         self.assertEqual(action["id"], PERSON_ACTION_ID)
         self.assertEqual(action["command"], self.command())
-        self.assertIn("otro usuario de Windows", action["why"])
+        self.assertIn("another Windows user", action["why"])
         self.assertNotIn("--system", action["command"])
         self.assertNotIn("*", action["command"])
 
@@ -172,14 +172,14 @@ class OtherOwnerSandboxTests(GitIsolated):
             result = self.as_other_owner(*argv)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(
-                f"Para usar git tú mismo en esta carpeta, ejecuta en tu terminal: {self.command()}",
+                f"To use git yourself in this folder, run in your terminal: {self.command()}",
                 result.stdout,
             )
         as_json = self.as_other_owner("setup", "next", "--json")
         self.assertEqual(json.loads(as_json.stdout)["person_actions"][0]["command"], self.command())
         doctor = self.as_other_owner("doctor", "--json")
         self.assertEqual(json.loads(doctor.stdout)["person_actions"][0]["command"], self.command())
-        self.assertIn("Para usar git tú mismo", self.as_other_owner("doctor").stdout)
+        self.assertIn("To use git yourself", self.as_other_owner("doctor").stdout)
 
     def test_start_runs_and_finish_sees_the_files(self):
         finished = self.setup_everything(test_command=TEST_COMMAND, brief=True)
@@ -241,7 +241,7 @@ class OtherOwnerSandboxTests(GitIsolated):
         self.assertEqual([a["id"] for a in actions], [PERSON_ACTION_ID])
         self.assertEqual(
             person_action_lines(actions)[0],
-            f"Para usar git tú mismo en esta carpeta, ejecuta en tu terminal: {self.command()}",
+            f"To use git yourself in this folder, run in your terminal: {self.command()}",
         )
 
     def test_if_run_git_fails_too_there_is_no_person_action(self):

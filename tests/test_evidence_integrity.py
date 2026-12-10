@@ -107,7 +107,7 @@ class EvidenceIntegrityTests(LabScenarioBase):
         self.assertEqual(last.payload["passed"] + last.payload["failed"], 0)
         action = self._next()
         self.assertEqual(action["kind"], "verify")
-        self.assertIn("no ejecutó ningún test", action["instructions"])
+        self.assertIn("ran no test", action["instructions"])
 
     # -- R2 / R3 -----------------------------------------------------------------
     def test_r2_plumbing_cannot_satisfy_a_human_gate(self):
@@ -236,7 +236,7 @@ class EvidenceIntegrityTests(LabScenarioBase):
         # Enter (or anything but s/si/sí/y/yes) cancels: no acceptance, no report, exit 1.
         cancelled = self._rapid_tty(["finish", "--accept-test-command", "same suite, verbose"], "")
         self.assertEqual(cancelled.returncode, 1)
-        self.assertIn("Sin cambios: no se aceptó el comando de tests.", cancelled.stderr)
+        self.assertIn("No change: the test command was not accepted.", cancelled.stderr)
         self.assertEqual(self._reports(run_id), ())
         accepts = [e for e in self._registry().list(run_id) if e.payload.get("accepts") == "test_command_mismatch"]
         self.assertEqual(accepts, [])

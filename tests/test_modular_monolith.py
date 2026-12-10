@@ -373,8 +373,8 @@ class EndToEndTests(Project):
     def test_the_scaffold_task_asks_for_the_modular_structure(self):
         self.begin()
         scaffold = self.contract().tasks[0].description
-        self.assertIn("con la estructura de .rapid-os/standards/architecture.md", scaffold)
-        self.assertIn("un módulo de ejemplo con sus cuatro capas y su punto público", scaffold)
+        self.assertIn("with the structure of .rapid-os/standards/architecture.md", scaffold)
+        self.assertIn("a sample module with its four layers and its public entry point", scaffold)
 
     def test_without_the_rule_the_scaffold_task_is_the_old_one(self):
         self.finish_onboarding("generic", "fullstack-separated", TEST_COMMAND)

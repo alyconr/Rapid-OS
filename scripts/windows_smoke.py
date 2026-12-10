@@ -26,9 +26,9 @@ Standard library only. It drives the `rapid` executable of a clean venv, in a te
    `rapid check --gate gate.tests -- python -c "print('==== 31 passed ====')"` is refused with RAPID1440 and exit 1.
 10. H-81: a feature run driven with `rapid next` up to its human gate. `rapid approve <gate>` of the wheel, run from
    Windows PowerShell 5.1 with "s" piped, is refused with RAPID1310 (no terminal, or an agent among its ancestors).
-   The [s/N] itself cannot be reached from a script through the real executable (that is the barrier), so the
+   The [y/N] itself cannot be reached from a script through the real executable (that is the barrier), so the
    wheel's `execute_approve` is called with the barrier inputs injected (a terminal, no agent ancestor) and the
-   answer read from the stdin PowerShell 5.1 pipes: an empty answer and "x" exit 1 with "Sin cambios" and the gate
+   answer read from the stdin PowerShell 5.1 pipes: an empty answer and "x" exit 1 with "No change" and the gate
    stays pending, with no review recorded.
 11. H-79: an onboarded project whose `.rapid-os/standards/security.md` has no stamp and a body of its own:
    `rapid doctor --json` (from PowerShell 5.1) reports RAPID1444 for it, and `rapid setup standards --regenerate`
@@ -483,13 +483,13 @@ def main(argv: list[str]) -> int:
                 approval, f"{piped_answer} | & {ps_quote(venv_python)} {ps_quote(prompt_script)} {human_gate}"
             )
             answered_out = answered.stdout.decode("utf-8", "replace") + answered.stderr.decode("utf-8", "replace")
-            if f"¿Apruebas {human_gate}? [s/N]" not in answered_out:
-                fail(f"H-81 ({label}): the [s/N] question was not asked:\n{answered_out}")
-            if answered.returncode != 1 or "Sin cambios" not in answered_out:
-                fail(f"H-81 ({label}): expected exit 1 and 'Sin cambios', got exit {answered.returncode}:\n{answered_out}")
+            if f"Do you approve {human_gate}? [y/N]" not in answered_out:
+                fail(f"H-81 ({label}): the [y/N] question was not asked:\n{answered_out}")
+            if answered.returncode != 1 or "No change" not in answered_out:
+                fail(f"H-81 ({label}): expected exit 1 and 'No change', got exit {answered.returncode}:\n{answered_out}")
             if gate_snapshot() != before:
                 fail(f"H-81 ({label}): the gate or the reviews changed: {before} -> {gate_snapshot()}")
-        print(f"ok  H-81: approve {human_gate} with 's' piped -> RAPID1310; an empty answer and 'x' at the [s/N] "
+        print(f"ok  H-81: approve {human_gate} with 's' piped -> RAPID1310; an empty answer and 'x' at the [y/N] "
               "-> exit 1, gate still pending")
 
         # 11. H-79: a standard without the stamp is reported by doctor and regenerated beside the original.

@@ -212,7 +212,7 @@ class StartWithoutGitTests(GitIsolated):
         started = self.rapid("start", "bugfix", "--spec-file", "-", stdin=json.dumps({**SPEC, "mode": "bugfix"}))
         self.assertEqual(started.returncode, 1)
         self.assertIn("RAPID1416", started.stderr + started.stdout)
-        self.assertNotIn("No hay código", started.stderr + started.stdout)
+        self.assertNotIn("There is no code", started.stderr + started.stdout)
         self.assert_nothing_written()
 
     def test_start_without_git_installed_is_the_same_error(self):
@@ -323,13 +323,13 @@ class FromAFolderWithoutGitTests(GitIsolated):
         self.assertEqual(as_text.returncode, 1)
         self.assertIn("verdict UNVERIFIED", as_text.stdout)
         self.assertIn(
-            "No se observaron cambios de archivos: git funciona pero el run no cambió ningún archivo del proyecto",
+            "No file changes were observed: git works but the run changed no project file",
             as_text.stdout,
         )
         as_json = self.rapid("finish", "--json")
         report = json.loads(as_json.stdout)
         self.assertEqual(report["verdict"], "unverified")
-        self.assertIn("no cambió ningún archivo del proyecto", report["unverified_reason"])
+        self.assertIn("the run changed no project file", report["unverified_reason"])
 
 
 class UnverifiedReasonTests(unittest.TestCase):
@@ -347,15 +347,15 @@ class UnverifiedReasonTests(unittest.TestCase):
         ):
             self.assertEqual(
                 unverified_reason(self.report(), tmp),
-                "No se observaron cambios de archivos: la carpeta no es un repositorio git",
+                "No file changes were observed: the folder is not a git repository",
             )
 
     def test_git_works_but_nothing_changed(self):
         with mock.patch("rapid_os.orchestration.lifecycle.git_work_tree_state", return_value="inside"):
             self.assertEqual(
                 unverified_reason(self.report(), "."),
-                "No se observaron cambios de archivos: git funciona pero el run no cambió ningún archivo "
-                "del proyecto (fuera de .rapid-os/ y de artefactos de herramientas)",
+                "No file changes were observed: git works but the run changed no project file "
+                "(outside .rapid-os/ and tool artifacts)",
             )
 
     def test_only_for_an_unverified_report_that_lacks_the_write_observation(self):
@@ -432,7 +432,7 @@ class UntrustedRepositoryTests(unittest.TestCase):
                     root, root / ".rapid-os", "feature", spec_file="-", stdin_content=json.dumps(SPEC)
                 )
             self.assertEqual(code, 1)
-            self.assertTrue(message.startswith("RAPID1416 git no confía en esta carpeta (dubious ownership)"), message)
+            self.assertTrue(message.startswith("RAPID1416 git does not trust this folder (dubious ownership)"), message)
             self.assertIn("git config --global --add safe.directory C:/work/app", message)
             self.assertNotIn("git init", message)
             runs = root / ".rapid-os" / "runs"
@@ -450,8 +450,8 @@ class UntrustedRepositoryTests(unittest.TestCase):
                     root, root / ".rapid-os", "feature", spec_file="-", stdin_content=json.dumps(SPEC)
                 )
         self.assertEqual(code, 1)
-        self.assertIn("RAPID1416 Rapid OS observa los cambios del run con git y esta carpeta no es un repositorio", message)
-        self.assertIn("Ejecuta: git init", message)
+        self.assertIn("RAPID1416 Rapid OS observes the run's changes with git and this folder is not a repository", message)
+        self.assertIn("Run: git init", message)
 
     def test_unverified_reason_for_an_untrusted_folder(self):
         report = SimpleNamespace(
@@ -465,7 +465,7 @@ class UntrustedRepositoryTests(unittest.TestCase):
         with mock.patch("subprocess.run", side_effect=fake_git(DUBIOUS)):
             self.assertEqual(
                 unverified_reason(report, "."),
-                "No se observaron cambios de archivos: git no confía en esta carpeta (dubious ownership)",
+                "No file changes were observed: git does not trust this folder (dubious ownership)",
             )
 
 

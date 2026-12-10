@@ -247,8 +247,8 @@ class StoreDetectionAndPlaybookTests(unittest.TestCase):
     def test_the_playbook_and_the_shortcut_cover_the_stores(self):
         playbook = json.loads((TEMPLATES / "modes" / "deploy.json").read_text(encoding="utf-8"))
         author = playbook["instructions"]["author_spec"]
-        for needle in ("mobile_options", "dos veces", "store_accounts", "Info.plist", "pausar la publicación por fases",
-                       "Nunca ejecutes `eas build`"):
+        for needle in ("mobile_options", "twice", "store_accounts", "Info.plist", "pause the phased release",
+                       "Never run `eas build`"):
             self.assertIn(needle, author)
         shortcut = (TEMPLATES / "shortcuts" / "rapid-deploy.md").read_text(encoding="utf-8")
         self.assertIn("nunca publica en las tiendas", shortcut)

@@ -227,7 +227,7 @@ class FinishStoryHintTests(unittest.TestCase):
         action = json.loads(rapid(self.root, "next", "--json").stdout)
         self.assertEqual(action["action"]["kind"], "author_spec")
         self.assertEqual([story["id"] for story in action["action"]["seed"]["stories"]], ["H003"])
-        self.assertIn("ya terminó", action["notes"][0])
+        self.assertIn("already finished", action["notes"][0])
 
     def test_with_every_story_done_next_still_says_done(self):
         self.run_to_the_end(["story:H002"])  # no brief: nothing to offer

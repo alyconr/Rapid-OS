@@ -230,7 +230,7 @@ class TestCommandNoticeTests(unittest.TestCase):
     def test_the_text_sends_to_rapid_setup_set_test_command(self):
         self.assertIn("rapid setup set test-command <cmd>", NO_TEST_COMMAND_NOTICE)
         self.assertIn("RAPID1301", NO_TEST_COMMAND_NOTICE)
-        self.assertTrue(NO_TEST_COMMAND_NOTICE.startswith("No test_command configured (RAPID1301). Configura el comando"))
+        self.assertTrue(NO_TEST_COMMAND_NOTICE.startswith("No test_command configured (RAPID1301). Set the command"))
         self.assertIn(TEST_COMMAND_FIX, NO_TEST_COMMAND_NOTICE)
 
 

@@ -17,6 +17,7 @@ from rapid_os.domain.scope import (
     render_checklist,
     render_text,
 )
+from rapid_os.core.i18n import tr
 
 
 SPEC_SCHEMA_VERSION = 1
@@ -168,11 +169,7 @@ def find_spec_lost_characters(value: object, field_name: str = "") -> tuple[str,
 def lost_characters_spec_message(field_name: str, word: str) -> str:
     """RAPID1415 for a spec: where the text broke and how to send it intact from Windows PowerShell."""
     return (
-        f"La spec perdió caracteres en '{field_name}' («{word}»): acentos o ñ convertidos en '?' por una "
-        "tubería que no es UTF-8. No se guardó nada (ni spec, ni revisión, ni run). En Windows PowerShell no pases la spec por "
-        "tubería: escríbela en un archivo temporal UTF-8 fuera de .rapid-os "
-        "(`Set-Content -Encoding utf8 $env:TEMP\\rapid-spec.json`) y usa `--spec-file $env:TEMP\\rapid-spec.json`; "
-        "en bash o zsh, stdin (heredoc) sigue bien."
+        tr("The spec lost characters in '{field_name}' («{word}»): accents or ñ turned into '?' by a pipe that is not UTF-8. Nothing was saved (no spec, no revision, no run). In Windows PowerShell do not pipe the spec: write it to a temporary UTF-8 file outside .rapid-os (`Set-Content -Encoding utf8 $env:TEMP\\rapid-spec.json`) and use `--spec-file $env:TEMP\\rapid-spec.json`; in bash or zsh, stdin (heredoc) still works.").format(field_name=field_name, word=word)
     )
 
 

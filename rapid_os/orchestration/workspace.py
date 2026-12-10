@@ -14,6 +14,7 @@ import subprocess
 from rapid_os.orchestration.git import run_git
 
 from rapid_os.orchestration.session import load_session
+from rapid_os.core.i18n import tr
 
 # Directories a test run needs that git does not check out (dependencies, virtualenvs).
 DEPENDENCY_DIRS = ("node_modules", ".venv", "venv")
@@ -233,11 +234,7 @@ def foreign_worktree_message(cwd: Path) -> str | None:
     if _is_run_worktree(main, toplevel, branch):
         return None
     return (
-        f"{FOREIGN_WORKTREE_CODE} Este directorio está en un worktree de git ({toplevel}) que no es el de un run "
-        f"de Rapid OS. El estado del run vive en el checkout principal y Rapid OS crea allí al lado el worktree "
-        f"del run: ejecuta los comandos de Rapid OS desde el checkout principal, {main} "
-        f"(cd \"{main}\"). Si el run exige un workspace aislado, lo crea Rapid OS con "
-        f"'rapid start --resume --worktree'; no uses el worktree del harness. Esto no escribió nada."
+        tr("{FOREIGN_WORKTREE_CODE} This directory is in a git worktree ({toplevel}) that is not the one of a Rapid OS run. The run's state lives in the main checkout and Rapid OS creates the run's worktree next to it: run the Rapid OS commands from the main checkout, {main} (cd \"{main}\"). If the run requires an isolated workspace, Rapid OS creates it with 'rapid start --resume --worktree'; do not use the harness's worktree. This wrote nothing.").format(FOREIGN_WORKTREE_CODE=FOREIGN_WORKTREE_CODE, toplevel=toplevel, main=main)
     )
 
 
@@ -249,10 +246,9 @@ def foreign_worktree_message(cwd: Path) -> str | None:
 # sets it for that one command (https://git-scm.com/docs/git). `git branch -d` deletes the branch only when it is
 # fully merged (https://git-scm.com/docs/git-branch), so it cannot lose the run's commits.
 UNINTEGRATED_FORCE_WARNING = (
-    "Ojo: --force al retirar el worktree borra el trabajo sin integrar del run; intégralo antes "
-    "(rapid finish --merge o git merge)."
+    tr("Careful: --force when removing the worktree deletes the run's unintegrated work; integrate it first (rapid finish --merge or git merge).")
 )
-FORCE_BEFORE_MERGE_WARNING = "No uses --force antes del merge: borra el trabajo sin integrar del run."
+FORCE_BEFORE_MERGE_WARNING = tr("Do not use --force before the merge: it deletes the run's unintegrated work.")
 
 
 def integrated_worktree_removal(workspace: Path | str, run_id: str) -> list[str]:

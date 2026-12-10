@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Iterable, Mapping
 
+from rapid_os.core.i18n import N_
 from rapid_os.domain.context import CompiledContext
 from rapid_os.domain.harnesses import validate_harness_id
 
@@ -228,7 +229,8 @@ BASELINE_WAIVER_EMPTY_REPOSITORY = "empty_repository"
 ALLOWED_BASELINE_WAIVERS = frozenset({BASELINE_WAIVER_EMPTY_REPOSITORY})
 BASELINE_GATE_ID = "gate.baseline"
 # What to do when a run needs a test command and the project has none (RAPID1301).
-TEST_COMMAND_FIX = "Configura el comando con rapid setup set test-command <cmd>"
+# English in the scaffold task of a spec; shown through tr().
+TEST_COMMAND_FIX = N_("Set the command with rapid setup set test-command <cmd>")
 
 # Why a contract may omit the isolated workspace: the repository has no commit to branch a
 # worktree from. Optional like `baseline_waived`; the human gates stay.

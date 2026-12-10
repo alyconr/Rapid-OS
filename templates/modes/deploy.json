@@ -2,63 +2,63 @@
   "schema_version": 1,
   "mode": "deploy",
   "spec_template": {
-    "title": "Despliegue de <proyecto> en <plataforma>",
-    "business_objective": "¿Qué se publica, para quién y con qué garantías (entornos, aprobación, reversión)?",
-    "problem_statement": "Cómo se despliega hoy (nada, a mano, otra plataforma) y qué falta para un despliegue limpio.",
+    "title": "Deployment of <project> on <platform>",
+    "business_objective": "What is published, for whom and with what guarantees (environments, approval, rollback)?",
+    "problem_statement": "How it is deployed today (not at all, by hand, another platform) and what is missing for a clean deployment.",
     "deploy_plan": {
       "profile": "mvp",
       "platform": "gcp",
       "iac": "terraform",
       "ci": "github-actions",
       "environments": ["staging", "production"],
-      "secrets_strategy": "Secret Manager por entorno; CI sin claves con Workload Identity Federation",
-      "rollback": "Dirigir el tráfico a la revisión anterior de Cloud Run",
-      "smoke_check": "GET /health devuelve 200 tras cada despliegue",
+      "secrets_strategy": "Secret Manager per environment; keyless CI with Workload Identity Federation",
+      "rollback": "Route traffic to the previous Cloud Run revision",
+      "smoke_check": "GET /health returns 200 after each deployment",
       "registry": "Artifact Registry",
       "cost": "paid",
       "code_facts": [
-        {"fact": "El servidor escucha en el puerto de PORT (8000 por defecto)", "source": "src/app/main.py:12"}
+        {"fact": "The server listens on the PORT port (8000 by default)", "source": "src/app/main.py:12"}
       ]
     },
-    "scope": ["Artefactos de despliegue generados con rapid deploy scaffold y adaptados al proyecto"],
-    "out_of_scope": ["Ejecutar terraform apply o el despliegue: lo hacen el pipeline o la persona"],
-    "actors_users": ["Persona que despliega", "Revisor de la aprobación de producción"],
-    "main_flow": ["Merge a la rama principal", "El pipeline despliega en staging", "Aprobación manual", "Despliegue en producción"],
-    "edge_cases": ["El despliegue no pasa la comprobación tras desplegar: se revierte a la versión anterior"],
-    "business_rules": ["Ningún secreto en el repositorio", "Producción solo con aprobación manual"],
-    "technical_constraints": ["Rapid OS genera y verifica; nunca despliega"],
+    "scope": ["Deployment artifacts generated with rapid deploy scaffold and adapted to the project"],
+    "out_of_scope": ["Running terraform apply or the deployment: the pipeline or the person does it"],
+    "actors_users": ["Person who deploys", "Reviewer of the production approval"],
+    "main_flow": ["Merge into the main branch", "The pipeline deploys to staging", "Manual approval", "Deployment to production"],
+    "edge_cases": ["The deployment fails the post-deploy check: it is rolled back to the previous version"],
+    "business_rules": ["No secret in the repository", "Production only with manual approval"],
+    "technical_constraints": ["Rapid OS generates and verifies; it never deploys"],
     "affected_paths": ["infra/", ".github/workflows/", "Dockerfile", "docs/DEPLOYMENT.md"],
     "acceptance_criteria": [
-      "rapid deploy verify pasa sin FAIL",
-      "Producción exige una aprobación manual en el pipeline",
-      "docs/DEPLOYMENT.md describe el despliegue, los secretos y la reversión"
+      "rapid deploy verify passes without FAIL",
+      "Production requires a manual approval in the pipeline",
+      "docs/DEPLOYMENT.md describes the deployment, the secrets and the rollback"
     ],
-    "testing_strategy": ["rapid deploy verify en el workspace del run", "terraform plan lo revisa la persona con sus credenciales"],
+    "testing_strategy": ["rapid deploy verify in the run's workspace", "terraform plan is reviewed by the person with their credentials"],
     "implementation_tasks": [
-      "T001: Generar los artefactos con rapid deploy scaffold",
-      "T002: Adaptar los artefactos al proyecto (puerto, ruta de salud, variables, servicios) y rellenar los marcadores",
-      "T003: Documentar el despliegue, los secretos y la reversión en docs/DEPLOYMENT.md",
-      "T004: Verificar con rapid deploy verify"
+      "T001: Generate the artifacts with rapid deploy scaffold",
+      "T002: Adapt the artifacts to the project (port, health path, variables, services) and fill in the markers",
+      "T003: Document the deployment, the secrets and the rollback in docs/DEPLOYMENT.md",
+      "T004: Verify with rapid deploy verify"
     ],
     "tags": ["deployment", "infra"]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación de despliegue siguiendo spec_template; deploy_plan es obligatorio. Antes de redactarla: (1) Analiza el repositorio con `rapid deploy recommend --json`, `rapid scan --json` y docs/DEPLOYMENT.md si existe. (2) Analiza el código: si `codegraph.indexed` es true, usa la herramienta MCP codegraph_explore con estas preguntas: punto de entrada del servidor y puerto; variables de entorno que lee (os.environ, process.env); ruta de salud; jobs en segundo plano, cron o workers; clientes HTTP y SDK externos (S3, Stripe, OpenAI…); migraciones de base de datos; escrituras en el disco local; websockets. Si `codegraph.cli` es installed pero no hay índice, ofrécele a la persona una vez `codegraph init` explicando para qué sirve; si dice que no, o sin CodeGraph, responde esas preguntas leyendo los archivos (grep y lectura). Registra cada hallazgo en deploy_plan.code_facts con su archivo:línea. Los hallazgos deciden el plan: variables -> secrets_strategy; puerto -> Dockerfile y plataforma; workers o cron -> una plataforma que los admita (o repite recommend con --needs long-running); disco local -> --needs local-files; websockets -> --needs websockets; módulos nativos -> --needs native-modules; ruta de salud -> smoke_check. (3) Pregunta primero el perfil (prototype, mvp o corporate) explicando en una o dos líneas qué implica cada uno (`profiles` de recommend) y cuál sale del arquetipo. (4) Presenta las 2-3 opciones de recommend con sus razones, su esfuerzo, su dependencia de la plataforma y lo detectado en el repositorio; con prototype, di si caben enteras en capas gratuitas, sus límites y advertencias, y la fecha y fuente de cada una (las capas gratuitas cambian: que la persona las confirme). Nunca propongas un servicio de pago en un prototipo sin preguntarlo. (5) Pregunta la plataforma, el CI/CD (GitHub Actions, GitLab CI o Jenkins; nómbralos si el repositorio ya usa uno) y los entornos. Con Jenkins en aws, azure o gcp pregunta si Jenkins puede dar a la nube tokens OIDC: el plugin OpenID Connect Provider con un emisor que la nube pueda leer (Jenkins por HTTPS accesible, o un emisor alternativo que publique sus claves). Si puede, ci_auth 'oidc' (sin claves); si no, ci_auth 'store' (claves de larga duración en el almacén de credenciales de Jenkins) y, en corporate, ci_auth_reason con el motivo. GitHub Actions y GitLab CI despliegan siempre sin claves: no lleves ci_auth. Pregunta por Terraform solo si el perfil lo admite: prototype nunca lleva Terraform y corporate en aws, azure o gcp siempre. No redactes la spec sin esas respuestas. (6) App móvil: si recommend trae `mobile_options`, publicar la app en las tiendas es un plan aparte del hosting. Un proyecto con backend y app ejecuta /rapid-deploy dos veces, una para el hosting y otra para las tiendas: pregunta cuál toca en este run. Un plan de tiendas usa platform `eas` (solo Expo) o `fastlane`, iac `native`, `stores` (app-store, google-play) y como `environments` las pistas internal, beta y production: un prototype no llega a production, y mvp o corporate llevan internal o beta antes de production. Pregunta las tiendas, las pistas, quién es dueño de las cuentas (Apple Developer Program y Google Play Console; muestra `store_accounts` con su coste y su fuente), cómo se firma (las credenciales de EAS, o el keystore de subida y la clave de la API de App Store Connect como secretos del CI; nunca en el repositorio) y en qué runners se construye (iOS con fastlane necesita macOS). Registra en code_facts el bundle id o applicationId, la versión y el número de build, los permisos (Info.plist, AndroidManifest.xml), las notificaciones push, los deep links y la versión mínima del sistema. rollback: detener el despliegue por fases en Google Play o pausar la publicación por fases en la App Store. smoke_check: el build de la pista internal se instala y abre en un dispositivo. Nunca ejecutes `eas build`, `eas submit`, `eas credentials` ni una lane de fastlane: los ejecutan la persona o el pipeline.",
-    "run_baseline": "Ejecuta la verificación de baseline en el workspace del run. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort.",
-    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada, en el workspace del run. Generar: ejecuta `rapid deploy scaffold` (escribe infra/terraform, el pipeline, el Dockerfile o wrangler.toml según el plan; un archivo que ya existía queda como <archivo>.new: intégralo en el original y borra el .new). Adaptar: rellena cada <<MARCADOR>> fuera de los comentarios con los datos del código (code_facts) y de la persona; nunca escribas un secreto en un archivo: los valores van al gestor de secretos de la plataforma o del CI. Documentar: actualiza docs/DEPLOYMENT.md con el destino, la configuración y los secretos, los servicios gestionados y la verificación y reversión. Verificar: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Cada tarea se cierra con action.after, como en los demás modos: los tests del proyecto siguen pasando.",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates. gate.deploy-verification solo la cumple `rapid check --gate gate.deploy-verification -- rapid deploy verify` saliendo en 0.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Entrega con el plan de despliegue (action.deploy): perfil, plataforma, IaC, CI/CD, entornos, secretos, reversión, comprobación tras desplegar y los hechos del código. Lista cada comprobación SKIPPED de rapid deploy verify (la herramienta que faltaba) y qué debe revisar la persona por eso. Da los comandos de action.deploy.person_commands (terraform plan con sus credenciales) y quién despliega después del merge. Rapid OS no ejecuta terraform apply ni el despliegue. En un plan de tiendas, person_commands son `eas credentials` y `eas build --profile preview`, o `bundle exec fastlane <plataforma> beta`: los ejecuta la persona; Rapid OS nunca construye, firma ni publica la app.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y recuerda a la persona los secretos que debe cargar y los comandos de action.deploy.person_commands antes del primer despliegue.",
-    "done": "El ciclo de ejecución ha concluido; la rama rapid/<run-id> del worktree queda lista para integrar. El despliegue lo hace el pipeline tras el merge, o la persona.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento. Si falta el workspace aislado, ejecuta rapid start --resume --worktree."
+    "author_spec": "Write the deployment spec following spec_template; deploy_plan is required. Before writing it: (1) Analyze the repository with `rapid deploy recommend --json`, `rapid scan --json` and docs/DEPLOYMENT.md if it exists. (2) Analyze the code: if `codegraph.indexed` is true, use the MCP tool codegraph_explore with these questions: the server's entry point and port; the environment variables it reads (os.environ, process.env); the health path; background jobs, cron or workers; external HTTP clients and SDKs (S3, Stripe, OpenAI…); database migrations; writes to the local disk; websockets. If `codegraph.cli` is installed but there is no index, offer the person `codegraph init` once, explaining what it is for; if they say no, or without CodeGraph, answer those questions by reading the files (grep and reading). Record each finding in deploy_plan.code_facts with its file:line. The findings decide the plan: variables -> secrets_strategy; port -> Dockerfile and platform; workers or cron -> a platform that supports them (or repeat recommend with --needs long-running); local disk -> --needs local-files; websockets -> --needs websockets; native modules -> --needs native-modules; health path -> smoke_check. (3) Ask the profile first (prototype, mvp or corporate), explaining in one or two lines what each one implies (`profiles` from recommend) and which one follows from the archetype. (4) Present the 2-3 options from recommend with their reasons, their effort, their dependence on the platform and what was detected in the repository; with prototype, say whether they fit entirely in free tiers, their limits and warnings, and the date and source of each one (free tiers change: the person should confirm them). Never propose a paid service in a prototype without asking. (5) Ask the platform, the CI/CD (GitHub Actions, GitLab CI or Jenkins; name the one the repository already uses, if any) and the environments. With Jenkins on aws, azure or gcp ask whether Jenkins can give the cloud OIDC tokens: the OpenID Connect Provider plugin with an issuer the cloud can read (Jenkins reachable over HTTPS, or an alternative issuer that publishes its keys). If it can, ci_auth 'oidc' (keyless); if not, ci_auth 'store' (long-lived keys in the Jenkins credential store) and, in corporate, ci_auth_reason with the reason. GitHub Actions and GitLab CI always deploy keyless: do not include ci_auth. Ask about Terraform only if the profile allows it: prototype never has Terraform and corporate on aws, azure or gcp always does. Do not write the spec without those answers. (6) Mobile app: if recommend returns `mobile_options`, publishing the app to the stores is a separate plan from the hosting. A project with a backend and an app runs /rapid-deploy twice, once for the hosting and once for the stores: ask which one this run is for. A store plan uses platform `eas` (Expo only) or `fastlane`, iac `native`, `stores` (app-store, google-play) and as `environments` the internal, beta and production tracks: a prototype does not reach production, and mvp or corporate go through internal or beta before production. Ask the stores, the tracks, who owns the accounts (Apple Developer Program and Google Play Console; show `store_accounts` with their cost and their source), how it is signed (the EAS credentials, or the upload keystore and the App Store Connect API key as CI secrets; never in the repository) and on which runners it is built (iOS with fastlane needs macOS). Record in code_facts the bundle id or applicationId, the version and the build number, the permissions (Info.plist, AndroidManifest.xml), push notifications, deep links and the minimum OS version. rollback: halt the staged rollout on Google Play or pause the phased release on the App Store. smoke_check: the internal track build installs and opens on a device. Never run `eas build`, `eas submit`, `eas credentials` or a fastlane lane: the person or the pipeline runs them.",
+    "run_baseline": "Run the baseline check in the run's workspace. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort.",
+    "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task, in the run's workspace. Generate: run `rapid deploy scaffold` (it writes infra/terraform, the pipeline, the Dockerfile or wrangler.toml depending on the plan; a file that already existed is left as <file>.new: merge it into the original and delete the .new). Adapt: fill in each <<MARKER>> outside the comments with the data from the code (code_facts) and from the person; never write a secret into a file: the values go to the secret manager of the platform or the CI. Document: update docs/DEPLOYMENT.md with the target, the configuration and the secrets, the managed services and the verification and rollback. Verify: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Each task is closed with action.after, as in the other modes: the project's tests keep passing.",
+    "verify": "Run the automatic checks of the machine gates. gate.deploy-verification is only met by `rapid check --gate gate.deploy-verification -- rapid deploy verify` exiting with 0.",
+    "await_human_approval": "Human review gates pending. Hand over with the deployment plan (action.deploy): profile, platform, IaC, CI/CD, environments, secrets, rollback, post-deploy check and the facts from the code. List each SKIPPED check of rapid deploy verify (the tool that was missing) and what the person must review because of it. Give the commands of action.deploy.person_commands (terraform plan with their credentials) and who deploys after the merge. Rapid OS does not run terraform apply or the deployment. In a store plan, person_commands are `eas credentials` and `eas build --profile preview`, or `bundle exec fastlane <platform> beta`: the person runs them; Rapid OS never builds, signs or publishes the app.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run and remind the person of the secrets they must load and the commands of action.deploy.person_commands before the first deployment.",
+    "done": "The execution cycle has ended; the worktree's rapid/<run-id> branch is ready to integrate. The pipeline deploys after the merge, or the person does.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment. If the isolated workspace is missing, run rapid start --resume --worktree."
   },
   "extras": {
     "codegraph": {
-      "implement_task": "Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "implement_task": "If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
-      "implement_task": "Con ponytail: genera solo los artefactos y recursos que pide el plan; no añadas servicios, entornos ni pasos de pipeline que el plan no nombra."
+      "implement_task": "With ponytail: generate only the artifacts and resources the plan asks for; do not add services, environments or pipeline steps the plan does not name."
     }
   }
 }

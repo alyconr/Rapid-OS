@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from rapid_os.domain.cvss4 import score_vector
+from rapid_os.core.i18n import tr
 
 
 FINDING_CODE = "RAPID1343"
@@ -39,32 +40,31 @@ def validate_hardening_findings(
     """Return a RAPID1343 message when a hardening finding is invalid."""
     entries = list(findings)
     if not entries:
-        return f"{FINDING_CODE} Una spec hardening requiere al menos un hallazgo en findings."
+        return tr("{FINDING_CODE} A hardening spec requires at least one finding in findings.").format(FINDING_CODE=FINDING_CODE)
     try:
         security_text = security_file.read_text(encoding="utf-8")
     except OSError as exc:
         first = entries[0] if isinstance(entries[0], Mapping) else {}
         label = str(first.get("id") or first.get("title") or 1)
         return (
-            f"{FINDING_CODE} Hallazgo {label}: no se puede validar standard_ref; falta {security_file.as_posix()}: {exc}. "
-            "Ejecuta rapid init para crear la base de seguridad."
+            tr("{FINDING_CODE} Finding {label}: standard_ref cannot be validated; {value} is missing: {exc}. Run rapid init to create the security baseline.").format(FINDING_CODE=FINDING_CODE, label=label, value=security_file.as_posix(), exc=exc)
         )
     citations = _citations(security_text)
     by_key = {c.casefold() for c in citations}
     for index, finding in enumerate(entries, 1):
         if not isinstance(finding, Mapping):
-            return f"{FINDING_CODE} Hallazgo {index}: debe ser un objeto"
+            return tr("{code} Finding {index}: must be an object").format(code=FINDING_CODE, index=index)
         label = str(finding.get("id") or finding.get("title") or index)
         def invalid(reason: str) -> str:
-            return f"{FINDING_CODE} Hallazgo {label}: {reason}"
+            return tr("{code} Finding {label}: {reason}").format(code=FINDING_CODE, label=label, reason=reason)
         if not _FINDING_ID.fullmatch(str(finding.get("id", ""))):
-            return invalid("id debe ser un identificador corto (letras, números, punto, guion o guion bajo)")
+            return invalid(tr("id must be a short identifier (letters, numbers, dot, hyphen or underscore)"))
         for key in ("title", "standard_ref"):
             if not isinstance(finding.get(key), str) or not str(finding[key]).strip():
                 return invalid(f"{key} es obligatorio")
         cwe = str(finding.get("cwe", ""))
         if not _CWE.fullmatch(cwe):
-            return invalid("cwe debe tener el formato CWE-<n>")
+            return invalid(tr("cwe must have the format CWE-<n>"))
         try:
             score, expected = score_vector(finding.get("cvss_v4_vector", ""))
         except ValueError as exc:
@@ -72,8 +72,7 @@ def validate_hardening_findings(
         severity = str(finding.get("severity", "")).strip().casefold()
         if severity != expected:
             return invalid(
-                f"severity no corresponde a la puntuación CVSS v4.0 {score:.1f} del vector: "
-                f"esperada {expected}, recibida {severity or 'vacío'}"
+                tr("severity does not match the CVSS v4.0 score {score:.1f} of the vector: expected {expected}, received {value}").format(score=score, expected=expected, value=severity or tr("empty"))
             )
         reference = str(finding["standard_ref"]).strip()
         if reference.casefold() not in by_key:
@@ -82,12 +81,11 @@ def validate_hardening_findings(
             similar = _similar(reference, citations)
             several = "," in reference and all(part.strip().casefold() in by_key for part in reference.split(","))
             message = (
-                f"standard_ref «{reference}» no es una cita de {security_file.as_posix()}. standard_ref es una sola "
-                "cita, escrita tal como aparece en security.md (un elemento entre corchetes)."
+                tr("standard_ref «{reference}» is not a citation of {value}. standard_ref is a single citation, written as it appears in security.md (an item between brackets).").format(reference=reference, value=security_file.as_posix())
             )
             if several:
-                message += " Aquí hay varias citas separadas por comas: elige una."
+                message += tr(" Here there are several citations separated by commas: choose one.")
             if similar:
-                message += "\nCitas parecidas (usa una, tal cual):" + "".join(f"\n  «{c}»" for c in similar)
+                message += tr("\nSimilar citations (use one, as it is):") + "".join(f"\n  «{c}»" for c in similar)
             return invalid(message)
     return None

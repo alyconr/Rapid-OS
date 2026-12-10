@@ -28,6 +28,7 @@ from rapid_os.orchestration.check import (
 from rapid_os.orchestration.git import run_git
 from rapid_os.orchestration.session import Session, observed_changes
 from rapid_os.orchestration.workspace import DEPENDENCY_DIRS, LOCAL_FILES, REPRODUCTION_WORKTREE_PREFIX
+from rapid_os.core.i18n import N_, tr
 
 REPRODUCTION_LABEL = "reproduction_holds"
 REPRODUCTION_CODE = "RAPID1439"
@@ -132,14 +133,17 @@ def _run_tests(test_command: Sequence[str], cwd: Path, timeout: float) -> tuple[
     return output, exit_code, sum_summaries(components), []
 
 
-def _uncounted_detail(uncounted: Sequence[str]) -> str:
+def _uncounted_detail(uncounted: Sequence[str], *, translate: bool = False) -> str:
+    """English for the persisted strength payload; `translate` for a message that is only shown."""
     if not uncounted:
         return ""
+    t = tr if translate else (lambda text: text)
+    commands = ", ".join(f"`{command}`" for command in uncounted)
     return (
-        " (" + ", ".join(f"`{command}`" for command in uncounted)
-        + (" no dio" if len(uncounted) == 1 else " no dieron")
-        + " un resumen de tests: esa parte del comando no llegó a ejecutar sus tests)"
-    )
+        t(N_(" ({commands} gave no test summary: that part of the command did not get to run its tests)"))
+        if len(uncounted) == 1
+        else t(N_(" ({commands} gave no test summaries: that part of the command did not get to run its tests)"))
+    ).format(commands=commands)
 
 
 def _log(project_rapid_dir: Path, run_id: str, name: str, output: str) -> Path:
@@ -224,8 +228,7 @@ def check_reproduction(
     if not session.start_head:
         return ReproductionOutcome(
             "unavailable",
-            "El run empezó sin commit, así que no hay árbol de baseline donde comprobar que el test de "
-            "reproducción falla; la comprobación no se hizo.",
+            tr("The run started without a commit, so there is no baseline tree to check that the reproduction test fails; the check was not made."),
         )
     cwd = Path(cwd).resolve()
     try:
@@ -238,9 +241,7 @@ def check_reproduction(
     if not test_files:
         return ReproductionOutcome(
             "not_reproduced",
-            f"{REPRODUCTION_CODE} El run no añadió ni cambió ningún archivo de test: no hay test de reproducción "
-            "que comprobar contra el baseline. Escribe el test que reproduce el bug (debe ejecutar el código de "
-            "root_cause) y regístralo con `rapid check --expect fail`.",
+            tr("{REPRODUCTION_CODE} The run added or changed no test file: there is no reproduction test to check against the baseline. Write the test that reproduces the bug (it must run the root_cause code) and record it with `rapid check --expect fail`.").format(REPRODUCTION_CODE=REPRODUCTION_CODE),
         )
 
     try:
@@ -263,11 +264,7 @@ def _reproduce(project_rapid_dir, run_id, session, test_command, test_files, top
         if base_counts is None:
             return ReproductionOutcome(
                 "inconclusive",
-                f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) y sin los tests del run, el comando de "
-                f"tests no dio un resumen de tests que contar{_uncounted_detail(base_uncounted)}, así que no hay "
-                "con qué comparar: no se sabe si el "
-                "test de reproducción falla allí. La tarea de corrección no se cierra. Revisa el log: "
-                f"{base_log}",
+                tr("{REPRODUCTION_CODE} On the baseline tree ({short}) and without the run's tests, the test command gave no test summary to count{value}, so there is nothing to compare with: it is not known whether the reproduction test fails there. The fix task is not closed. Check the log: {base_log}").format(REPRODUCTION_CODE=REPRODUCTION_CODE, short=short, value=_uncounted_detail(base_uncounted, translate=True), base_log=base_log),
                 test_files, None, None, base_log,
             )
         baseline_failed = base_counts["failed"]
@@ -278,11 +275,7 @@ def _reproduce(project_rapid_dir, run_id, session, test_command, test_files, top
     if counts is None:
         return ReproductionOutcome(
             "inconclusive",
-            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) con {files}, el comando de tests salió con "
-            f"código {exit_code} sin un resumen de tests que contar{_uncounted_detail(uncounted)}: no se sabe si "
-            "el test de reproducción falló "
-            "o si los tests no llegaron a ejecutarse (dependencias, servicios o un paso de build que falta "
-            f"allí), así que la tarea de corrección no se cierra. Revisa el log: {log_path}",
+            tr("{REPRODUCTION_CODE} On the baseline tree ({short}) with {files}, the test command exited with code {exit_code} without a test summary to count{value}: it is not known whether the reproduction test failed or the tests did not get to run (dependencies, services or a build step missing there), so the fix task is not closed. Check the log: {log_path}").format(REPRODUCTION_CODE=REPRODUCTION_CODE, short=short, files=files, exit_code=exit_code, value=_uncounted_detail(uncounted, translate=True), log_path=log_path),
             test_files, exit_code, counts, log_path, baseline_failed,
         )
     failed_tests = parse_failed_test_files(output)
@@ -290,28 +283,20 @@ def _reproduce(project_rapid_dir, run_id, session, test_command, test_files, top
     if counts["failed"] <= baseline_failed:
         return ReproductionOutcome(
             "not_reproduced",
-            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) los tests del run ({files}) no hacen fallar "
-            f"ningún test más: {counts['failed']} fallidos con ellos y {baseline_failed} sin ellos. El test no "
-            "reproduce el bug, así que la tarea de corrección no se cierra. Debe ejecutar el código de "
-            "root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, con un test "
-            "de integración y los servicios levantados, no con dobles del componente defectuoso) y fallar sin "
-            f"la corrección. Log: {log_path}",
+            tr("{REPRODUCTION_CODE} On the baseline tree ({short}) the run's tests ({files}) make no more tests fail: {failed} failed with them and {baseline_failed} without them. The test does not reproduce the bug, so the fix task is not closed. It must run the root_cause code (if the cause is in an adapter, in infrastructure or in the database, with an integration test and the services up, not with doubles of the faulty component) and fail without the fix. Log: {log_path}").format(REPRODUCTION_CODE=REPRODUCTION_CODE, short=short, files=files, failed=counts['failed'], baseline_failed=baseline_failed, log_path=log_path),
             test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
         )
     if failed_tests and not ours:
         return ReproductionOutcome(
             "not_reproduced",
-            f"{REPRODUCTION_CODE} En el árbol del baseline ({short}) fallan otros tests en el baseline, no el de "
-            f"reproducción: {', '.join(failed_tests)} (los tests del run son {files}). La tarea de corrección no "
-            f"se cierra. Log: {log_path}",
+            tr("{REPRODUCTION_CODE} On the baseline tree ({short}) other tests fail on the baseline, not the reproduction one: {failed_tests_list} (the run's tests are {files}). The fix task is not closed. Log: {log_path}").format(REPRODUCTION_CODE=REPRODUCTION_CODE, short=short, failed_tests_list=', '.join(failed_tests), files=files, log_path=log_path),
             test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
         )
     return ReproductionOutcome(
         "holds",
-        f"El test de reproducción falla en el árbol del baseline ({short}): {counts['failed']} fallidos con los "
-        f"tests del run ({files}) frente a {baseline_failed} sin ellos"
+        tr("The reproduction test fails on the baseline tree ({short}): {failed} failed with the run's tests ({files}) against {baseline_failed} without them").format(short=short, failed=counts['failed'], files=files, baseline_failed=baseline_failed)
         + (f" ({', '.join(ours)})" if ours else "")
-        + ", y pasa en el actual.",
+        + tr(", and it passes on the current one."),
         test_files, exit_code, counts, log_path, baseline_failed, failed_tests,
     )
 
@@ -323,7 +308,7 @@ class BaselineUnavailable(Exception):
 def git_toplevel(cwd: Path) -> Path:
     top = run_git(cwd, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
-        raise BaselineUnavailable(f"git no pudo dar la raíz del repositorio: {top.stderr.strip()}")
+        raise BaselineUnavailable(f"git could not give the root of the repository: {top.stderr.strip()}")
     return Path(top.stdout.strip()).resolve()
 
 
@@ -342,7 +327,7 @@ def baseline_tree(toplevel: Path, cwd: Path, start_head: str):
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout).strip().splitlines()
             raise BaselineUnavailable(
-                f"No se pudo crear el worktree del baseline: {detail[-1] if detail else 'error desconocido'}"
+                f"The baseline worktree could not be created: {detail[-1] if detail else 'unknown error'}"
             )
         added = True
         links = _prepare_local_environment(toplevel, cwd, baseline)
@@ -395,7 +380,7 @@ def reproduction_evidence_input(run_id: str, task_id: str, state_revision: int, 
 
 
 MAX_CAUSE_DIFF_LINES = 60
-NOT_AT_CAUSE_WARNING = "el arreglo no toca la causa declarada"
+NOT_AT_CAUSE_WARNING = N_("the fix does not touch the declared cause")
 
 
 def _diff_numstat(cwd: Path, start_head: str) -> dict[str, tuple[int, int]]:
@@ -429,7 +414,7 @@ def bugfix_handover(project_rapid_dir: Path, cause, evidence, *, cwd: Path, sess
     }
     start_head = session.start_head if session is not None else None
     if not start_head:
-        handover["warning"] = "sin commit de partida no se puede leer el diff del run"
+        handover["warning"] = tr("without a starting commit the run's diff cannot be read")
         return handover
     cwd = Path(cwd)
     top = run_git(cwd, "rev-parse", "--show-toplevel")
@@ -447,7 +432,7 @@ def bugfix_handover(project_rapid_dir: Path, cause, evidence, *, cwd: Path, sess
     ]
     handover["touches_root_cause"] = any(line[:1] in "+-" for line in lines)
     if len(lines) > MAX_CAUSE_DIFF_LINES:
-        lines = lines[:MAX_CAUSE_DIFF_LINES] + [f"… ({len(lines) - MAX_CAUSE_DIFF_LINES} líneas más: git diff {start_head[:10]} -- {cause_path})"]
+        lines = lines[:MAX_CAUSE_DIFF_LINES] + [tr("… ({value} more lines: git diff {value2} -- {cause_path})").format(value=len(lines) - MAX_CAUSE_DIFF_LINES, value2=start_head[:10], cause_path=cause_path)]
     handover["fix_at_cause"] = lines
 
     stats = _diff_numstat(toplevel, start_head)
@@ -464,38 +449,37 @@ def bugfix_handover(project_rapid_dir: Path, cause, evidence, *, cwd: Path, sess
         defenses.append({"file": path, "added": added, "removed": removed})
     handover["additional_defenses"] = defenses
     if not handover["touches_root_cause"]:
-        handover["warning"] = f"{NOT_AT_CAUSE_WARNING} ({cause.location})"
+        handover["warning"] = f"{tr(NOT_AT_CAUSE_WARNING)} ({cause.location})"
     return handover
 
 
 def handover_lines(handover: dict[str, object]) -> list[str]:
     cause = handover["root_cause"]
     lines = [
-        f"Causa raíz: {cause['location']}",
-        f"  Cómo se encontró: {cause['how_found']}",
-        f"  Explicación: {cause['explanation']}",
+        tr("Root cause: {location}").format(location=cause['location']),
+        tr("  How it was found: {how_found}").format(how_found=cause['how_found']),
+        tr("  Explanation: {explanation}").format(explanation=cause['explanation']),
     ]
     if handover.get("warning"):
-        lines.append(f"AVISO: {handover['warning']}.")
+        lines.append(tr("WARNING: {warning}.").format(warning=handover["warning"]))
     if handover["fix_at_cause"]:
-        lines.append(f"Corrección en la causa ({cause['file']}):")
+        lines.append(tr("Fix at the cause ({file}):").format(file=cause['file']))
         lines.extend(f"  {line}" for line in handover["fix_at_cause"])
     defenses = handover["additional_defenses"]
-    lines.append("Defensas adicionales (fuera de la causa):" if defenses else "Defensas adicionales: ninguna")
+    lines.append(tr("Additional defenses (outside the cause):") if defenses else tr("Additional defenses: none"))
     for item in defenses:
         counts = "" if item["added"] is None else f" (+{item['added']} −{item['removed']})"
         lines.append(f"  - {item['file']}{counts}")
     holds = handover.get("reproduction_holds")
     accepted = handover.get("reproduction_accepted")
     if holds:
-        lines.append(f"Reproducción: el test falla en el baseline y pasa ahora (evidencia: {holds})")
+        lines.append(tr("Reproduction: the test fails on the baseline and passes now (evidence: {holds})").format(holds=holds))
     elif accepted:
         lines.append(
-            f"Reproducción: no comprobada en el baseline; la aceptó {accepted['reviewer']}: «{accepted['reason']}» "
-            f"(evidencia: {accepted['evidence_id']})"
+            tr("Reproduction: not checked on the baseline; {reviewer} accepted it: «{reason}» (evidence: {evidence_id})").format(reviewer=accepted['reviewer'], reason=accepted['reason'], evidence_id=accepted['evidence_id'])
         )
     else:
-        lines.append("Reproducción: sin evidencia reproduction_holds")
+        lines.append(tr("Reproduction: no reproduction_holds evidence"))
     return lines
 
 

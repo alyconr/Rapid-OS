@@ -299,7 +299,7 @@ class NamesTests(unittest.TestCase):
             rule = default_config(stack_id)
             self.assertIn(needle, rule["complementary"], stack_id)
             task = with_scaffold_task(["T001: x"], architecture=True, complementary=rule["complementary"])[0]
-            self.assertIn("test complementario", task)
+            self.assertIn("complementary test", task)
             self.assertIn(needle, task)
         self.assertNotIn("complementary", default_config("go"))
 

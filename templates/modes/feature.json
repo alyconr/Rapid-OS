@@ -2,43 +2,43 @@
   "schema_version": 1,
   "mode": "feature",
   "spec_template": {
-    "title": "Título descriptivo de la funcionalidad",
-    "business_objective": "¿Por qué se construye esto y qué valor aporta?",
-    "problem_statement": "¿Qué problema resuelve?",
-    "scope": ["Elemento en alcance 1", "Elemento en alcance 2"],
-    "out_of_scope": ["Elemento fuera de alcance"],
-    "actors_users": ["Desarrollador", "Usuario final"],
-    "main_flow": ["Paso 1 del flujo principal", "Paso 2 del flujo principal"],
-    "edge_cases": ["Caso borde a considerar"],
-    "business_rules": ["Regla de negocio 1"],
-    "technical_constraints": ["Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica"],
-    "affected_paths": ["<carpeta del módulo>/"],
-    "acceptance_criteria": ["Criterio verificable 1"],
-    "testing_strategy": ["Tests de la funcionalidad según el stack: cada criterio de aceptación con un test que nombre su id (AC1, AC2...) y falle sin la implementación"],
+    "title": "Descriptive title of the feature",
+    "business_objective": "Why is this being built and what value does it bring?",
+    "problem_statement": "What problem does it solve?",
+    "scope": ["In-scope item 1", "In-scope item 2"],
+    "out_of_scope": ["Out-of-scope item"],
+    "actors_users": ["Developer", "End user"],
+    "main_flow": ["Step 1 of the main flow", "Step 2 of the main flow"],
+    "edge_cases": ["Edge case to consider"],
+    "business_rules": ["Business rule 1"],
+    "technical_constraints": ["Respect the project's stack (tech-stack); new dependencies only if the spec justifies them"],
+    "affected_paths": ["<module folder>/"],
+    "acceptance_criteria": ["Verifiable criterion 1"],
+    "testing_strategy": ["Tests of the feature according to the stack: each acceptance criterion with a test that names its id (AC1, AC2...) and fails without the implementation"],
     "implementation_tasks": [
-      "T001: Modelo y reglas de la funcionalidad",
-      "T002: Caso de uso y punto de entrada",
-      "T003: Tests de la funcionalidad"
+      "T001: Model and rules of the feature",
+      "T002: Use case and entry point",
+      "T003: Tests of the feature"
     ]
   },
   "instructions": {
-    "author_spec": "Redacta la especificación siguiendo spec_template, con tareas atómicas, y pásala por stdin a `rapid start <modo> --spec-file -`.",
-    "run_baseline": "Ejecuta la verificación de baseline para registrar el estado saludable del repositorio antes de iniciar cambios. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
-    "activate": "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
-    "implement_task": "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación, y los tests que ya existían no pierden aserciones ni se saltan: Rapid OS lo comprueba al pasar gate.tests (RAPID1467).",
-    "verify": "Ejecuta las verificaciones automáticas de machine gates o capacidades requeridas.",
-    "await_human_approval": "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
-    "finish": "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
-    "done": "El ciclo de ejecución ha concluido.",
-    "blocked": "La ejecución está bloqueada. Revisa la razón o tarea bloqueada y resuelve el impedimento."
+    "author_spec": "Write the spec following spec_template, with atomic tasks, and pass it through stdin to `rapid start <mode> --spec-file -`.",
+    "run_baseline": "Run the baseline check to record the healthy state of the repository before starting changes. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
+    "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
+    "implement_task": "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467).",
+    "verify": "Run the automatic checks of the machine gates or required capabilities.",
+    "await_human_approval": "Human review gates pending. Wait for the reviewer's approval.",
+    "finish": "All tasks and gates have been completed successfully. Finish the run.",
+    "done": "The execution cycle has ended.",
+    "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment."
   },
   "extras": {
     "codegraph": {
-      "author_spec": "Con CodeGraph: antes de redactar la spec, usa codegraph_explore para localizar dónde encaja la funcionalidad (los módulos y símbolos que tocará y quién los llama) y llevarlo a affected_paths.",
-      "implement_task": "Con CodeGraph: antes de editar un símbolo, consulta codegraph_explore con su nombre para ver su código, quién lo llama y qué afecta el cambio. Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios."
+      "author_spec": "With CodeGraph: before writing the spec, use codegraph_explore to locate where the feature fits (the modules and symbols it will touch and who calls them) and carry that into affected_paths.",
+      "implement_task": "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
-      "implement_task": "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre."
+      "implement_task": "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed."
     }
   }
 }
