@@ -47,8 +47,8 @@ class AdapterTests(unittest.TestCase):
         frontmatter = feature.split("---\n", 2)[1]
         self.assertEqual([line.split(":", 1)[0] for line in frontmatter.splitlines()], ["description", "argument-hint"])
         self.assertNotIn("!`", feature)
-        self.assertIn("ejecuta `rapid next --json`", feature)
-        self.assertTrue(feature.endswith("Lo que escribió la persona al invocar este comando: $ARGUMENTS\n"))
+        self.assertIn("run `rapid next --json`", feature)
+        self.assertTrue(feature.endswith("What the person wrote when invoking this command: $ARGUMENTS\n"))
         status = outputs[Path(".pi/prompts/rapid-status.md")]
         self.assertNotIn("argument-hint", status.split("---\n", 2)[1])
 

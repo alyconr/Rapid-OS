@@ -405,7 +405,7 @@ class CloudflareTests(Project):
         deployment = json.loads((TEMPLATES / "setup" / "docs" / "deployment.json").read_text(encoding="utf-8"))
         platforms = next(q for q in deployment["questions"] if q["id"] == "platform")["options"]
         self.assertIn("cloudflare", platforms)
-        self.assertIn("cloudflare", (TEMPLATES / "shortcuts" / "rapid-init.md").read_text(encoding="utf-8"))
+        self.assertIn("cloudflare", (TEMPLATES / "shortcuts" / "en" / "rapid-init.md").read_text(encoding="utf-8"))
 
     def test_rapid_deploy_prints_the_template(self):
         result = self.rapid("deploy", "--target", "cloudflare")

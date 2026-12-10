@@ -27,7 +27,7 @@ from rapid_os.orchestration.conductor import test_command_mismatch
 from tests.test_intent_loop import LabScenarioBase
 
 ROOT = Path(__file__).resolve().parents[1]
-SHORTCUTS = ROOT / "templates" / "shortcuts"
+SHORTCUTS = ROOT / "templates" / "shortcuts" / "en"
 FAKE_SUMMARY = "print('==== 31 passed, 7 skipped in 1.00s ====')"
 SPEC = {
     "title": "Booking availability",
@@ -349,9 +349,9 @@ class ShortcutsUseTheCheckWithoutArgvTests(unittest.TestCase):
         for name in ("rapid-feature", "rapid-bugfix", "rapid-refactor", "rapid-hardening", "rapid-next"):
             text = (SHORTCUTS / f"{name}.md").read_text("utf-8")
             with self.subTest(shortcut=name):
-                self.assertIn("Corre los tests siempre con `rapid check` sin comando", text)
-                self.assertIn("no lo copies ni lo cites en la terminal", text)
-                self.assertNotIn("Corre los tests siempre con `rapid check -- <comando>`", text)
+                self.assertIn("Always run the tests with `rapid check` and no command", text)
+                self.assertIn("do not copy it or quote it in the terminal", text)
+                self.assertNotIn("Always run the tests with `rapid check -- <command>`", text)
 
 
 if __name__ == "__main__":

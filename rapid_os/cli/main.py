@@ -2242,6 +2242,9 @@ def config_command(args):
     print(tr("Language: {language} ({source})").format(language=language, source=_language_source_text(source)))
     if value is not None and source != (i18n.SOURCE_PROJECT if args.project else i18n.SOURCE_USER):
         print(tr("It does not apply here: {source} takes precedence.").format(source=_language_source_text(source)))
+    if value is not None:
+        print(tr("The /rapid-* shortcuts already installed keep their language: run `rapid shortcuts install` again "
+                 "(with --global for the user's)."))
     return 0
 
 
@@ -2380,6 +2383,8 @@ def doctor_command(args):
 
         for duplicate in detect_scope_duplicates(Path.home(), CURRENT_DIR, DEFAULT_AGENT_REGISTRY.ids(), TEMPLATES_DIR):
             diagnostics.append(Diagnostic(WARNING, "RAPID1321", duplicate.message.removeprefix("RAPID1321 ")))
+
+        diagnostics.extend(_shortcut_language_diagnostics(chosen_agents))
 
         pi_protected = [p for p in (".pi/prompts", ".pi/mcp.json", ".pi/extensions") if (CURRENT_DIR / p).exists()]
         if "pi" in chosen_agents and pi_protected:
@@ -7207,6 +7212,35 @@ def hook_command(args):
         sys.stdout.write(output + "\n")
         sys.stdout.flush()
     sys.exit(code)
+
+
+SHORTCUT_LANGUAGE_CODE = "RAPID1344"
+LANGUAGE_NAMES = {"en": "English", "es": "Spanish"}
+
+
+def _shortcut_language_diagnostics(chosen_agents) -> list:
+    """RAPID1344: the /rapid-* installed in the project or for the user are those of another language."""
+    from rapid_os.adapters.shortcut_installer import detect_other_language
+
+    language = i18n.current_language()
+    diagnostics = []
+    places = (
+        (CURRENT_DIR, list(chosen_agents), "project", "this project", ""),
+        (Path.home(), [h for h in DEFAULT_AGENT_REGISTRY.ids() if DEFAULT_AGENT_REGISTRY.get(h).global_skills_root],
+         "global", "your user folder", "--global "),
+    )
+    for root, harness_ids, scope, where, flag in places:
+        for harness, installed in detect_other_language(root, harness_ids, TEMPLATES_DIR, scope=scope, language=language):
+            diagnostics.append(
+                Diagnostic(
+                    WARNING,
+                    SHORTCUT_LANGUAGE_CODE,
+                    f"The /rapid-* shortcuts of {harness} in {where} are in {LANGUAGE_NAMES[installed]}, and the "
+                    f"language in effect is {LANGUAGE_NAMES.get(language, language)}.",
+                    hint=f"Install them again in the language in effect: rapid shortcuts install {flag}--harness {harness}",
+                )
+            )
+    return diagnostics
 
 
 def shortcuts_command(args):

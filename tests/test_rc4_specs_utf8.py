@@ -17,7 +17,7 @@ from rapid_os.domain.specs import find_spec_lost_characters
 from tests.strength_helpers import without_test_strength
 
 ROOT = Path(__file__).resolve().parents[1]
-SHORTCUTS = ROOT / "templates" / "shortcuts"
+SHORTCUTS = ROOT / "templates" / "shortcuts" / "en"
 WORK_SHORTCUTS = ("rapid-feature", "rapid-bugfix", "rapid-refactor", "rapid-hardening", "rapid-research")
 TEST_COMMAND = f'"{sys.executable}" -m unittest discover -s tests -t .'
 SMOKE_TEST = "import unittest\n\nclass Smoke(unittest.TestCase):\n    def test_smoke(self):\n        self.assertTrue(True)\n"
@@ -172,10 +172,10 @@ class WorkShortcutsSendSpecsByFileOnPowerShellTests(unittest.TestCase):
         for name in WORK_SHORTCUTS:
             text = (SHORTCUTS / f"{name}.md").read_text("utf-8")
             with self.subTest(shortcut=name):
-                self.assertIn("En Windows PowerShell no pases la spec por tubería", text)
+                self.assertIn("In Windows PowerShell do not pipe the spec", text)
                 self.assertIn("Set-Content -Encoding utf8 $env:TEMP\\rapid-spec.json", text)
                 self.assertIn("RAPID1415", text)
-                self.assertIn("stdin (heredoc) sigue bien", text)
+                self.assertIn("stdin (heredoc) works fine", text)
 
 
 # --- H-54: task progress in `rapid status` -------------------------------------------------------------------
@@ -415,18 +415,18 @@ class WorkShortcutsHandOverOnlyWhatIsReadyTests(unittest.TestCase):
         for name in WORK_SHORTCUTS + ("rapid-next",):
             text = (SHORTCUTS / f"{name}.md").read_text("utf-8")
             with self.subTest(shortcut=name):
-                self.assertIn("revisa uno por uno los criterios de `action.acceptance` con su evidencia", text)
-                self.assertIn("rapid check -- <comando>", text)
+                self.assertIn("go through the criteria of `action.acceptance` one by one with their evidence", text)
+                self.assertIn("rapid check -- <command>", text)
                 # The person starts the services (as /rapid-init says); the agent asks and waits.
-                self.assertIn("sus servicios no los levantas tú", text)
-                self.assertIn("pídele a la persona que ejecute `docker compose up -d` en su terminal, espera a que te confirme que están arriba y después córrelos con `rapid check`", text)
-                self.assertNotIn("levanta los servicios", text)
-                self.assertIn("repetirá `gate.tests` y `gate.architecture` porque el árbol cambió", text)
-                self.assertIn("algo depende de la persona", text)
-                self.assertIn("«cumple»", text)
-                self.assertIn('--reject --reason "<motivo>"', text)
-                self.assertIn("Nunca entregues aconsejando no aprobar", text)
-                self.assertIn("solo cuando action.kind sea await_human_approval", text)
+                self.assertIn("you do not start their services", text)
+                self.assertIn("ask the person to run `docker compose up -d` in their terminal, wait until they confirm they are up and then run them with `rapid check`", text)
+                self.assertNotIn("start the services yourself", text)
+                self.assertIn("it will repeat `gate.tests` and `gate.architecture` because the tree changed", text)
+                self.assertIn("something depends on the person", text)
+                self.assertIn("«met»", text)
+                self.assertIn('--reject --reason "<reason>"', text)
+                self.assertIn("Never hand over advising against approving", text)
+                self.assertIn("only when action.kind is await_human_approval", text)
 
 
 # --- H-59: approving without typing phrases ------------------------------------------------------------------
@@ -588,8 +588,8 @@ class ApprovalTextSaysAnswerSTests(unittest.TestCase):
         for name in WORK_SHORTCUTS + ("rapid-next",):
             text = (SHORTCUTS / f"{name}.md").read_text("utf-8")
             with self.subTest(shortcut=name):
-                self.assertIn("ejecute `rapid approve` en otra terminal, fuera del agente, y responda `s`", text)
-        self.assertIn("responda `s`", (SHORTCUTS / "rapid-approve.md").read_text("utf-8"))
+                self.assertIn("run `rapid approve` in another terminal, outside the agent, and answer `y`", text)
+        self.assertIn("and answer `y`", (SHORTCUTS / "rapid-approve.md").read_text("utf-8"))
 
 
 # --- H-57: `rapid check` reads the command's output as UTF-8 -----------------------------------------------

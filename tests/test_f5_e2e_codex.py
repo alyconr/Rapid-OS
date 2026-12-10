@@ -211,12 +211,12 @@ class SetupDocLostCharactersTests(TempProject):
 
 class ShortcutTemplateTests(unittest.TestCase):
     def test_init_shortcut_warns_about_powershell_pipes(self):
-        text = (ROOT / "templates" / "shortcuts" / "rapid-init.md").read_text("utf-8")
-        self.assertIn("En Windows PowerShell no envíes el documento por tubería", text)
+        text = (ROOT / "templates" / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
+        self.assertIn("In Windows PowerShell do not pipe the document", text)
         self.assertIn("Set-Content -Encoding utf8", text)
 
     def test_feature_shortcut_asks_for_the_story_tag(self):
-        text = (ROOT / "templates" / "shortcuts" / "rapid-feature.md").read_text("utf-8")
+        text = (ROOT / "templates" / "shortcuts" / "en" / "rapid-feature.md").read_text("utf-8")
         self.assertIn("`story:<ID>`", text)
         self.assertIn("story:H001", text)
 

@@ -62,9 +62,9 @@ class RapidInitTemplateTests(unittest.TestCase):
         for needle in (
             "rapid setup next --json", "action.kind", "action.command", "alt_command", "recommended",
             "questions", "notes", "legacy_source", "--source drafted", "--source provided",
-            "SOLO si la persona dice explícitamente", "unconfirmed_docs", "/rapid-feature",
-            "Nunca edites `.rapid-os/` ni `docs/`", "action.verify.command", "no cambies la recomendación por tu cuenta",
-            "Sin acceso web, dilo y sigue",
+            "ONLY if the person says explicitly", "unconfirmed_docs", "/rapid-feature",
+            "Never edit `.rapid-os/` or `docs/`", "action.verify.command", "do not change the recommendation on your own",
+            "Without web access, say so and go on",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, body)
@@ -72,8 +72,8 @@ class RapidInitTemplateTests(unittest.TestCase):
     def test_the_agent_checks_before_the_person_decides(self):
         # H-37: the old rule ("claim nothing the catalog does not say") gave way to checking the sources online.
         body = self.templates["rapid-init"].body
-        self.assertNotIn("No afirmes nada que el catálogo no diga", body)
-        self.assertIn("comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa", body)
+        self.assertNotIn("claim nothing the catalog does not say", body)
+        self.assertIn("check online the versions and claims of the recommended option and of the alternative", body)
 
     def test_rendered_for_every_harness_and_only_claude_runs_the_context_command(self):
         for harness in HARNESSES:
@@ -94,17 +94,18 @@ class ApprovalWordingTests(unittest.TestCase):
         for name in APPROVAL_SHORTCUTS:
             body = self.templates[name].body
             with self.subTest(shortcut=name):
-                self.assertIn("otra terminal", body)
+                self.assertIn("another terminal", body)
                 self.assertNotIn("`!", body)
-                self.assertNotIn("puede variar", body)
+                self.assertNotIn("may vary", body)
                 if name != "rapid-approve":
-                    self.assertIn("solo cuando action.kind sea await_human_approval", body)
-                    self.assertIn("ignora awaiting_human", body)
+                    self.assertIn("only when action.kind is await_human_approval", body)
+                    self.assertIn("ignore awaiting_human", body)
                     self.assertIn("rapid approve gate.final-verification", body)
-                if name == "rapid-hardening":
-                    for word in ("aprobación", "acción", "Después", "tú", "confirmación"):
-                        with self.subTest(word=word):
-                            self.assertIn(word, body)
+        # The Spanish version keeps its accents.
+        spanish = (TEMPLATES / "shortcuts" / "es" / "rapid-hardening.md").read_text(encoding="utf-8")
+        for word in ("aprobación", "acción", "Después", "tú", "confirmación"):
+            with self.subTest(word=word):
+                self.assertIn(word, spanish)
 
     def test_no_rendered_shortcut_suggests_the_bang_prefix(self):
         for harness in HARNESSES:
@@ -113,7 +114,7 @@ class ApprovalWordingTests(unittest.TestCase):
                 if any(name in path.as_posix() for name in APPROVAL_SHORTCUTS):
                     with self.subTest(harness=harness, path=path.as_posix()):
                         self.assertNotIn("`!", content)
-                        self.assertNotIn("puede variar", content)
+                        self.assertNotIn("may vary", content)
 
 
 class InstallInAnEmptyFolderTests(unittest.TestCase):

@@ -59,13 +59,13 @@ class IntegrationIsFinishMergeTests(unittest.TestCase):
     def test_the_shortcuts_name_finish_merge_and_no_longer_ask_for_a_commit_first(self):
         from pathlib import Path
 
-        shortcuts = Path(__file__).resolve().parents[1] / "templates" / "shortcuts"
+        shortcuts = Path(__file__).resolve().parents[1] / "templates" / "shortcuts" / "en"
         for name in ("rapid-feature", "rapid-hardening", "rapid-refactor", "rapid-research"):
             with self.subTest(shortcut=name):
                 text = (shortcuts / f"{name}.md").read_text(encoding="utf-8")
-                self.assertNotIn("primero un commit", text)
-                self.assertIn("la integración es `rapid finish --merge`", text)
-                self.assertIn("El commit manual en el worktree solo es el camino de un `rapid finish` sin `--merge`", text)
+                self.assertNotIn("a commit first", text)
+                self.assertIn("the integration is `rapid finish --merge`", text)
+                self.assertIn("A manual commit in the worktree is only the path of a `rapid finish` without `--merge`", text)
 
 
 class AbortAFinishedRunTests(Project):
@@ -122,11 +122,11 @@ class AfterTheLastApprovalTests(Project):
     def test_the_shortcuts_say_finish_merge_with_a_worktree(self):
         from pathlib import Path
 
-        shortcuts = Path(__file__).resolve().parents[1] / "templates" / "shortcuts"
+        shortcuts = Path(__file__).resolve().parents[1] / "templates" / "shortcuts" / "en"
         next_text = (shortcuts / "rapid-next.md").read_text(encoding="utf-8")
-        self.assertIn("Si el run tiene worktree (`action.workspace_path`), después de la última aprobación el "
-                      "siguiente paso es `rapid finish --merge`", next_text)
-        self.assertIn("Tras la última aprobación, si el run tiene worktree el siguiente paso es `rapid finish --merge`",
+        self.assertIn("If the run has a worktree (`action.workspace_path`), after the last approval the next step "
+                      "is `rapid finish --merge`", next_text)
+        self.assertIn("After the last approval, if the run has a worktree the next step is `rapid finish --merge`",
                       (shortcuts / "rapid-approve.md").read_text(encoding="utf-8"))
 
 

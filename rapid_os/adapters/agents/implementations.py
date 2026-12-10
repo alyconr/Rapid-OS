@@ -9,7 +9,7 @@ from rapid_os.adapters.agents.shortcut_render import (
     skill_frontmatter,
     yaml_string,
 )
-from rapid_os.core.i18n import N_
+from rapid_os.core.i18n import N_, tr
 from rapid_os.domain.shortcuts import ShortcutTemplate
 
 
@@ -281,7 +281,8 @@ class PiAdapter(AgentAdapter):
             if template.argument_hint:
                 frontmatter.append(("argument-hint", yaml_string(template.argument_hint)))
             body = template.render_body(context_step(template, inline=False))
-            body = body.rstrip("\n") + "\n\nLo que escribió la persona al invocar este comando: $ARGUMENTS\n"
+            arguments = tr("What the person wrote when invoking this command:", template.language)
+            body = body.rstrip("\n") + f"\n\n{arguments} $ARGUMENTS\n"
             outputs[Path(".pi") / "prompts" / f"{template.name}.md"] = document(frontmatter, body)
         return outputs
 
