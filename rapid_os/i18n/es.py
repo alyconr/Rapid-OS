@@ -141,6 +141,8 @@ MESSAGES = {
         " en {names}",
     " than at the start":
         " que al empezar",
+    "\"deploy_plan\": {\"profile\": \"prototype|mvp|corporate\", \"platform\": \"<rapid deploy recommend>\", \"iac\": \"terraform|native|none\", \"ci\": \"github-actions|gitlab-ci|jenkins|none\", \"environments\": [\"production\"], \"secrets_strategy\": \"...\", \"rollback\": \"...\", \"smoke_check\": \"...\", \"artifacts\": [\"<relative path>\"]}; with platform eas or fastlane add \"stores\": [\"app-store\", \"google-play\"] (and \"environments\" are tracks: internal, beta, production); with ci jenkins on aws, azure or gcp add \"ci_auth\": \"oidc|store\" (store in corporate needs \"ci_auth_reason\")":
+        "\"deploy_plan\": {\"profile\": \"prototype|mvp|corporate\", \"platform\": \"<rapid deploy recommend>\", \"iac\": \"terraform|native|none\", \"ci\": \"github-actions|gitlab-ci|jenkins|none\", \"environments\": [\"production\"], \"secrets_strategy\": \"...\", \"rollback\": \"...\", \"smoke_check\": \"...\", \"artifacts\": [\"<ruta relativa>\"]}; con platform eas o fastlane añade \"stores\": [\"app-store\", \"google-play\"] (y \"environments\" son pistas: internal, beta, production); con ci jenkins en aws, azure o gcp añade \"ci_auth\": \"oidc|store\" (store en corporate necesita \"ci_auth_reason\")",
     "\"root_cause\": {\"file\": \"<file path>\", \"symbol\": \"<function or class>\" or \"line\": <n>, \"how_found\": \"git blame | git log -S | test trace | code reading\", \"explanation\": \"<why it fails>\"}":
         "\"root_cause\": {\"file\": \"<ruta del archivo>\", \"symbol\": \"<función o clase>\" o \"line\": <n>, \"how_found\": \"git blame | git log -S | traza del test | lectura del código\", \"explanation\": \"<por qué falla>\"}",
     "## PROJECT CONTEXT\n":
@@ -159,6 +161,8 @@ MESSAGES = {
         "'{local_path}' es un directorio, no un archivo.",
     "'{local_path}' is empty.":
         "'{local_path}' está vacío.",
+    "(and {count} more)":
+        "(y {count} más)",
     "(none)":
         "(ninguno)",
     "(previous) {value}":
@@ -167,6 +171,8 @@ MESSAGES = {
         "(no se pudo armar el resumen completo: {exc})",
     "(the spec has no acceptance criteria)":
         "(la spec no tiene criterios de aceptación)",
+    "(until {deadline})":
+        "(hasta {deadline})",
     ", and it passes on the current one.":
         ", y pasa en el actual.",
     "- Create the folder structure first.\n":
@@ -183,22 +189,56 @@ MESSAGES = {
         "--merge no integró el worktree: el veredicto fue {value}.",
     ". Where the composition goes: {composition}":
         ". Dónde va la composición: {composition}",
+    ".gitignore covers the signing material":
+        ".gitignore cubre el material de firma",
     "/rapid-init (or $rapid-init in Codex)":
         "/rapid-init (o $rapid-init en Codex)",
+    "1 earlier violation; it does not block this run (it is debt from before it: fix it with /rapid-refactor).":
+        "1 violación previa; no bloquean este run (son deuda anterior a él: corrígelas con /rapid-refactor).",
+    "1 earlier violation; it does not block this run (it is debt from before it: fix it with /rapid-refactor, which leaves no touched file in violation).":
+        "1 violación previa; no bloquean este run (son deuda anterior a él: corrígelas con /rapid-refactor, que no deja un archivo tocado violando).",
     "1.  **ANALYSIS**: Read `business.md` and compare it with the current code.\n":
         "1.  **ANÁLISIS**: Lee `business.md` y compara con el código actual.\n",
     "1. Do not invent rules that contradict `business.md`.\n":
         "1. No inventes reglas que contradigan `business.md`.\n",
+    "10 GB-month of storage; 1 million class A and 10 million class B operations a month; free egress":
+        "10 GB-mes de almacenamiento; 1 millón de operaciones de clase A y 10 millones de clase B al mes; salida gratis",
+    "10 ms of CPU falls short for heavy SSR or expensive authentication":
+        "10 ms de CPU se queda corto para SSR pesado o autenticación costosa",
+    "10,000 operations a day; 24-hour message retention":
+        "10.000 operaciones al día; retención de mensajes de 24 horas",
+    "100 GB of transfer, 1 million function invocations and 4 hours of active CPU a month":
+        "100 GB de transferencia, 1 millón de invocaciones de funciones y 4 horas de CPU activa al mes",
+    "100,000 requests a day; 10 ms of CPU per invocation; 128 MB of memory":
+        "100.000 peticiones al día; 10 ms de CPU por invocación; 128 MB de memoria",
+    "15 Android and 15 iOS builds a month":
+        "15 builds de Android y 15 de iOS al mes",
     "2.  **DETECTION**: Find violations of the new rules.\n":
         "2.  **DETECCIÓN**: Identifica violaciones a las nuevas reglas.\n",
     "2. If information is missing, ASK.\n":
         "2. Si falta información, PREGUNTA.\n",
+    "250 MB of data, 500,000 commands and 10 GB of transfer a month; 1 database":
+        "250 MB de datos, 500.000 comandos y 10 GB de transferencia al mes; 1 base de datos",
     "3.  **PLAN**: List the changes before making them.\n":
         "3.  **PLAN**: Enumera los cambios antes de ejecutar.\n",
     "3. Use Clean Architecture and SOLID principles.\n":
         "3. Usa Clean Architecture y principios SOLID.\n",
+    "300 credits cover about 20 production deployments or about 15 GB of transfer if spent on one thing only":
+        "300 créditos dan para unos 20 despliegues a producción o unos 15 GB de transferencia si se gastan en una sola cosa",
+    "300 credits; a production deployment costs 15 credits and each GB of bandwidth 20":
+        "300 créditos; un despliegue a producción cuesta 15 créditos y cada GB de ancho de banda 20",
     "4.  **ACTION**: Refactor, putting maintainability and compliance with the rules first.\n":
         "4.  **ACCIÓN**: Refactoriza priorizando la mantenibilidad y el cumplimiento de normas.\n",
+    "400 compute minutes a month per group on the shared runners":
+        "400 minutos de cómputo al mes por grupo en los runners compartidos",
+    "5 million rows read and 100,000 written a day; 5 GB in total; 10 databases":
+        "5 millones de filas leídas y 100.000 escritas al día; 5 GB en total; 10 bases de datos",
+    "500 MB of database per project, 1 GB of files, 5 GB of egress, 2 active projects":
+        "500 MB de base de datos por proyecto, 1 GB de archivos, 5 GB de salida, 2 proyectos activos",
+    "500 builds a month, 1 build at a time, 20,000 files per site":
+        "500 builds al mes, 1 build a la vez, 20.000 archivos por sitio",
+    "750 instance hours a month per workspace; 0.1 CPU and 512 MB":
+        "750 horas de instancia al mes por workspace; 0,1 CPU y 512 MB",
     "; Codex runs them once you trust them with /hooks":
         "; Codex los ejecuta cuando confíes en ellos con /hooks",
     "; Copilot runs them in a trusted folder":
@@ -207,26 +247,38 @@ MESSAGES = {
         "; OpenCode carga el plugin al abrir el proyecto",
     "; Pi loads the extension once you trust the project with /trust":
         "; Pi carga la extensión cuando confías en el proyecto con /trust",
+    "<environment>":
+        "<entorno>",
+    "<hypothesis>":
+        "<hipótesis>",
     "<reason>":
         "<motivo>",
+    "A Fastfile with beta and release lanes per platform; your CI builds and fastlane uploads.":
+        "Fastfile con lanes beta y release por plataforma; tu CI construye y fastlane sube.",
     "A Kotlin SQL library with a DSL and DAO. It does not apply its migration scripts: they are integrated into Flyway or Liquibase (Exposed offers no integration of its own with Liquibase).":
         "Librería SQL de Kotlin con DSL y DAO. No aplica sus scripts de migración: se integran en Flyway o Liquibase (Exposed no ofrece integración propia con Liquibase).",
     "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations.":
         "ORM de TypeScript sin motor propio: el esquema es código y drizzle-kit genera migraciones SQL.",
     "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations. In Workers it connects through Hyperdrive with `pg` ≥ 8.16.3 or `mysql2` ≥ 3.13.0 (Drizzle ≥ 0.26.2 on PostgreSQL). The migrations run from CI or locally against the direct connection string (`DATABASE_URL`), not from the Worker.":
         "ORM de TypeScript sin motor propio: el esquema es código y drizzle-kit genera migraciones SQL. En Workers conecta por Hyperdrive con `pg` ≥ 8.16.3 o `mysql2` ≥ 3.13.0 (Drizzle ≥ 0.26.2 en PostgreSQL). Las migraciones corren desde CI o local contra la cadena directa (`DATABASE_URL`), no desde el Worker.",
+    "A deploy spec requires deploy_plan: run `rapid deploy recommend --json`, agree on the profile, the platform, the CI and the environments with the person and add it: {shape}.":
+        "Una spec deploy requiere deploy_plan: ejecuta `rapid deploy recommend --json`, acuerda el perfil, la plataforma, el CI y los entornos con la persona y añádelo: {shape}.",
     "A full ORM. `AutoMigrate` does not drop columns or version: use versioned migrations. Migrations with goose (`GOOSE_DRIVER` and `GOOSE_DBSTRING` give the engine and the connection); golang-migrate is the alternative.":
         "ORM completo. `AutoMigrate` no borra columnas ni versiona: usa migraciones versionadas. Migraciones con goose (`GOOSE_DRIVER` y `GOOSE_DBSTRING` dan el motor y la conexión); golang-migrate es la alternativa.",
     "A minimal suggestion of the stack, not a decision: the person decides.":
         "Una sugerencia mínima del stack, no una decisión: la persona decide.",
     "A person must confirm the merge in their own terminal.":
         "El merge debe confirmarlo una persona en su propia terminal.",
+    "A product with users who pay for it or depend on it: staging and production, a simple CI/CD pipeline and managed services. Terraform is optional.":
+        "Producto con usuarios que pagan o dependen de él: staging y producción, un pipeline de CI/CD sencillo y servicios gestionados. Terraform es opcional.",
     "A red reproduction test before fixing, which runs the root_cause code: if the cause is in an adapter, in infrastructure or in the database, it is an integration test with the services up, not one with doubles of the faulty component":
         "Test de reproducción en rojo antes de corregir, que ejecuta el código de root_cause: si la causa está en un adaptador, en infraestructura o en la base de datos, es un test de integración con los servicios levantados, no uno con dobles del componente defectuoso",
     "A reproduction test that runs the root_cause code fails on the baseline and passes after the fix":
         "Un test de reproducción que ejecuta el código de root_cause falla en el baseline y pasa tras la corrección",
     "A review with producer 'user' is only written by `rapid approve <gate>`, in the terminal of the person who approves; `rapid evidence add` cannot record it.":
         "Un review con producer 'user' solo lo escribe `rapid approve <gate>`, en la terminal de la persona que aprueba; `rapid evidence add` no puede registrarlo.",
+    "A single member: read the Hobby terms of use before using it for a product":
+        "Un solo miembro: revisa los términos de uso de Hobby antes de usarlo para un producto",
     "A spike does not require a baseline. If the contract asks for one, run the given check.":
         "Un spike no exige baseline. Si el contrato la pide, ejecuta la verificación indicada.",
     "A spike does not require tests; the evidence is attached with rapid attach":
@@ -247,6 +299,8 @@ MESSAGES = {
         "APIs que se despliegan como un binario en contenedores",
     "ASGI and asyncio (async def for I/O); the CPython GIL limits CPU parallelism within a process":
         "ASGI y asyncio (async def para E/S); el GIL de CPython limita el paralelismo de CPU dentro de un proceso",
+    "Above the daily limit, requests fail (error 1027) until 00:00 UTC":
+        "Por encima del límite diario las peticiones fallan (error 1027) hasta las 00:00 UTC",
     "Acceptance criteria (acceptance.md of the run's revision):":
         "Criterios de aceptación (acceptance.md de la revisión del run):",
     "Acceptance criteria:":
@@ -255,6 +309,8 @@ MESSAGES = {
         "Criterios de aceptación: ",
     "Accepted by {value}: {what}, reason \"{value2}\" ({id})":
         "Aceptado por {value}: {what}, motivo «{value2}» ({id})",
+    "Account for {store}: {fee}":
+        "Cuenta de {store}: {fee}",
     "Activate the run to start executing tasks.":
         "Activa el run para comenzar la ejecución de tareas.",
     "ActiveModel validations on each model: they apply in the application, not to writes made outside it.":
@@ -269,6 +325,8 @@ MESSAGES = {
         "Defensas adicionales: ninguna",
     "Affected files/modules, if known: ":
         "Archivos/módulos afectados si se conocen: ",
+    "After going over a limit you have to wait 30 days; Hobby does not allow buying extra usage":
+        "Al superar un límite hay que esperar 30 días; Hobby no permite comprar uso adicional",
     "After renaming it, run '{STANDARDS_REGENERATE_COMMAND}' to regenerate AGENTS.md/CLAUDE.md.":
         "Después de renombrarlo, ejecuta '{STANDARDS_REGENERATE_COMMAND}' para regenerar AGENTS.md/CLAUDE.md.",
     "All tasks and gates have been completed successfully. Finish the run and remind the person of the secrets they must load and the commands of action.deploy.person_commands before the first deployment.":
@@ -277,6 +335,8 @@ MESSAGES = {
         "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run y muestra la tabla de findings con id, CWE, vector CVSS v4.0, severidad y regla standard_ref.",
     "All tasks and gates have been completed successfully. Finish the run.":
         "Todas las tareas y compuertas han sido completadas satisfactoriamente. Finaliza el run.",
+    "Already there: {paths}. Rapid OS does not overwrite them: merge each `.new` into its file and delete it (verify fails while it exists).":
+        "Ya existían: {paths}. Rapid OS no los sobrescribe: integra cada `.new` en su archivo y bórralo (verify falla mientras exista).",
     "An ORM and query builder with types checked at compile time.":
         "ORM y query builder con tipos verificados al compilar.",
     "An asynchronous ODM on PyMongo; it includes data and schema migrations.":
@@ -285,26 +345,40 @@ MESSAGES = {
         "ORM asíncrono y dinámico, construido sobre sqlx (`sea-orm-cli migrate init` crea la carpeta de migraciones).",
     "An entity framework whose schema is Go code; its versioned migrations are generated with Atlas.":
         "Framework de entidades cuyo esquema es código Go; sus migraciones versionadas se generan con Atlas.",
+    "An organization with audits, several teams and compliance: a cloud with Terraform, a pipeline with federated identity (OIDC/WIF) and a manual approval for production, and a security review.":
+        "Organización con auditoría, varios equipos y cumplimiento: nube con Terraform, pipeline con identidad federada (OIDC/WIF) y aprobación manual para producción, y revisión de seguridad.",
     "Android builds on macOS, Linux or Windows; building and publishing for iOS needs macOS with Xcode":
         "Android compila en macOS, Linux o Windows; compilar y publicar para iOS necesita macOS con Xcode",
     "Android only; the AndroidX libraries require Android 7 (API 24) or later by default, and Google Play requires targeting Android 16 (API 36) for new apps and updates":
         "solo Android; las bibliotecas de AndroidX piden por defecto Android 7 (API 24) o posterior, y Google Play exige apuntar a Android 16 (API 36) en apps nuevas y actualizaciones",
+    "Apple Developer Program: 99 USD a year (or its equivalent in local currency)":
+        "Apple Developer Program: 99 USD al año (o su equivalente en moneda local)",
     "Approve":
         "Aprobar",
     "Architecture OK according to {delegate}.":
         "Arquitectura OK según {delegate}.",
     "Architecture OK: {checked} file(s) in {modules_count} module(s).":
         "Arquitectura OK: {checked} archivo(s) en {modules_count} módulo(s).",
+    "Architecture warning: {line}":
+        "Aviso de arquitectura: {line}",
     "Ask the questions the brief does not answer. Recommend one option and one alternative, and explain the difference with the catalog's factors applied to this product (e.g. memory use and concurrency against development speed). ":
         "Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y concurrencia frente a velocidad de desarrollo). ",
     "AsyncSession on asyncpg or asyncmy; Alembic ships the `alembic init -t async` template. It does not run on Python Workers: async SQLAlchemy needs greenlet, which that environment does not have.":
         "AsyncSession sobre asyncpg o asyncmy; Alembic trae la plantilla `alembic init -t async`. No corre en Python Workers: SQLAlchemy async necesita greenlet, que ese entorno no tiene.",
+    "Azure Container Apps with Terraform, a registry and Key Vault.":
+        "Azure Container Apps con Terraform, registro y Key Vault.",
+    "Before the merge, with your credentials (Rapid OS does not run it):":
+        "Antes del merge, con tus credenciales (Rapid OS no lo ejecuta):",
     "Before the next story: commit the changes (Rapid OS does not) and clear the context window with {value}. The state lives in .rapid-os/ and in Git; in the new session, `/rapid-next` continues from there.":
         "Antes de la siguiente historia: haz commit de los cambios (Rapid OS no lo hace) y limpia la ventana de contexto con {value}. El estado vive en .rapid-os/ y en Git; en la sesión nueva, `/rapid-next` sigue desde ahí.",
     "Before the person decides, check online the versions and claims of the recommended option and of the alternative in their official sources (your harness's web tools or Context7), cite the URL and the date and record it with `rapid setup research`; if something differs from the catalog, tell the person and do not change the recommendation on your own. Without web access, say so and go on.":
         "Antes de que la persona decida, comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa en sus fuentes oficiales (herramientas web de tu harness o Context7), cita URL y fecha y regístralo con `rapid setup research`; si algo difiere del catálogo, díselo a la persona y no cambies la recomendación por tu cuenta. Sin acceso web, dilo y sigue.",
     "Behaviour changes or new features":
         "Cambios de comportamiento o nuevas funcionalidades",
+    "Beside the existing file":
+        "Junto al existente",
+    "Branch {branch} deleted.":
+        "Rama {branch} borrada.",
     "Built on SQLAlchemy and Pydantic, by the same author as FastAPI; it supports the SQLAlchemy databases. FastAPI says to use Alembic directly for the migrations.":
         "Basado en SQLAlchemy y Pydantic, del mismo autor que FastAPI; admite las bases de SQLAlchemy. FastAPI indica usar Alembic directamente para las migraciones.",
     "Business API in Python with FastAPI, Pydantic and asynchronous SQLAlchemy.":
@@ -319,6 +393,10 @@ MESSAGES = {
         "Reglas de negocio: ",
     "C# API with ASP.NET Core: Minimal APIs or controllers, Entity Framework Core and Microsoft tooling.":
         "API en C# con ASP.NET Core: Minimal APIs o controladores, Entity Framework Core y herramientas de Microsoft.",
+    "CI without long-lived keys":
+        "CI sin claves de larga duración",
+    "CLI {cli}, no index":
+        "CLI {cli}, sin índice",
     "CLI: `supabase init`, `supabase start` (needs a container runtime such as Docker), `supabase db reset`, `supabase test db`":
         "CLI: `supabase init`, `supabase start` (necesita un runtime de contenedores como Docker), `supabase db reset`, `supabase test db`",
     "CPU parallelism within a process is needed":
@@ -331,8 +409,12 @@ MESSAGES = {
         "Ojo: --force al retirar el worktree borra el trabajo sin integrar del run; intégralo antes (rapid finish --merge o git merge).",
     "Changes that will go into the commit (git -C \"{workspace}\" status --short):":
         "Cambios que entrarán al commit (git -C \"{workspace}\" status --short):",
+    "Changes without a note: {files}":
+        "Cambios sin nota: {files}",
     "Characterization tests where coverage is missing":
         "Tests de caracterización donde falte cobertura",
+    "Check after deploying: {value}":
+        "Comprobación tras desplegar: {value}",
     "Check the `claims` of each option (or, without them, what the catalog says about its version) in the official sources; `checked` is the date the catalog was reviewed. Record each checked option with `command`; with `differs`, add `--note` with what the source says. Recording decides nothing.":
         "Comprueba las `claims` de cada opción (o, sin ellas, lo que el catálogo afirma de su versión) en las fuentes oficiales; `checked` es la fecha en que se revisó el catálogo. Registra cada opción comprobada con `command`; con `differs`, añade `--note` con lo que dice la fuente. Registrar no decide nada.",
     "Check {shown} as done in {brief_file}":
@@ -347,6 +429,12 @@ MESSAGES = {
         "Cloud Functions puede tener arranque en frío en funciones sin instancias activas",
     "Cloud Functions for Firebase (Node.js 20 and 22); privileged work, with the Admin SDK, goes in functions or servers":
         "Cloud Functions for Firebase (Node.js 20 y 22); lo privilegiado, con el Admin SDK, va en funciones o servidores",
+    "Cloud Run: `gcloud run deploy --source` to start, Terraform and a pipeline with WIF to grow.":
+        "Cloud Run: `gcloud run deploy --source` para empezar, Terraform y un pipeline con WIF para crecer.",
+    "Cloudflare Queues, with other semantics: at-least-once delivery, in batches and with retries; the consumer must be idempotent.":
+        "Cloudflare Queues, con otra semántica: entrega al menos una vez, en lotes y con reintentos; el consumidor debe ser idempotente.",
+    "Cloudflare has no documented MongoDB service of its own and Hyperdrive only connects PostgreSQL and MySQL: outside Cloudflare.":
+        "Cloudflare no tiene servicio propio de MongoDB documentado y Hyperdrive solo conecta PostgreSQL y MySQL: fuera de Cloudflare.",
     "CodeGraph is installed with npm and Node.js/npm is not available: install Node.js (LTS) and run the command again.":
         "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando.",
     "CodeGraph registered. Restart the agent; in each project: 'codegraph init' and 'rapid extras use codegraph'.":
@@ -361,12 +449,30 @@ MESSAGES = {
         "Completa la documentación con /rapid-init o rapid setup next",
     "Configuring MCP...":
         "Configurando MCP...",
+    "Connect the repository and publish.":
+        "Conectar el repositorio y publicar.",
+    "Connect the repository and publish: no servers or containers.":
+        "Conectar el repositorio y publicar: sin servidores ni contenedores.",
+    "Connect the repository; it detects the language or uses the Dockerfile.":
+        "Conectar el repositorio; detecta el lenguaje o usa el Dockerfile.",
     "Containment error while installing a local skill: {exc}":
         "Containment error al instalar skill local: {exc}",
     "Content-focused site in Astro with TypeScript: zero JavaScript by default and islands of interactivity.":
         "Sitio orientado a contenido en Astro con TypeScript: cero JavaScript por defecto e islas de interactividad.",
+    "Cost: {value}":
+        "Coste: {value}",
     "Could not read '{local_path}': {exc}":
         "No se pudo leer '{local_path}': {exc}",
+    "Could not read the architecture rule: {exc}":
+        "No se pudo leer la regla de arquitectura: {exc}",
+    "Could not read the security baseline: {exc}":
+        "No se pudo leer la base de seguridad: {exc}",
+    "Could not read the spec of run {run_id}: {exc}":
+        "No se pudo leer la spec del run {run_id}: {exc}",
+    "Could not read the topology '{topology}': {exc}":
+        "No se pudo leer la topología '{topology}': {exc}",
+    "Create a pipeline in Jenkins with Script Path {target}.":
+        "Crea en Jenkins un pipeline con Script Path {target}.",
     "Creates firebase.json, the rules and the functions folder, and configures the emulators. Requires the Firebase CLI installed.":
         "Crea firebase.json, las reglas y la carpeta de funciones, y configura los emuladores. Requiere la CLI de Firebase instalada.",
     "Creates supabase/ (config.toml, migrations, functions and tests). Requires the Supabase CLI installed.":
@@ -389,6 +495,8 @@ MESSAGES = {
         "Artefactos de despliegue generados con rapid deploy scaffold y adaptados al proyecto",
     "Deployment of <project> on <platform>":
         "Despliegue de <proyecto> en <plataforma>",
+    "Deployment plan:":
+        "Plan de despliegue:",
     "Deployment to production":
         "Despliegue en producción",
     "Describe the exposed surface, the attack vector or the robustness failure.":
@@ -407,6 +515,8 @@ MESSAGES = {
         "Título descriptivo del endurecimiento",
     "Descriptive title of the refactor":
         "Título descriptivo del refactor",
+    "Detected in the repository: {found}":
+        "Detectado en el repositorio: {found}",
     "Developer":
         "Desarrollador",
     "Developer who maintains the code":
@@ -415,6 +525,8 @@ MESSAGES = {
         "No uses --force antes del merge: borra el trabajo sin integrar del run.",
     "Do you approve {gate_id}? [y/N] ":
         "¿Apruebas {gate_id}? [s/N] ",
+    "Dockerfile: USER and HEALTHCHECK":
+        "Dockerfile: USER y HEALTHCHECK",
     "Document the conclusion":
         "Documentar la conclusión",
     "Documentation site built with Docusaurus.":
@@ -425,6 +537,8 @@ MESSAGES = {
         "EAS Build compila iOS y Android en la nube desde macOS, Linux o Windows; compilar iOS en local necesita macOS con Xcode",
     "EAS Update publishes JavaScript and asset changes without going through the store; a native change needs a new build":
         "EAS Update publica cambios de JavaScript y recursos sin pasar por la tienda; un cambio nativo necesita una compilación nueva",
+    "ECS Fargate with Terraform: network, load balancer, registry and roles. More work up front.":
+        "ECS Fargate con Terraform: red, balanceador, registro y roles. Más trabajo inicial.",
     "Edge Functions in TypeScript on Deno (`supabase functions new`, `supabase functions serve`); privileged work goes there, not in the client":
         "Edge Functions en TypeScript sobre Deno (`supabase functions new`, `supabase functions serve`); lo privilegiado va ahí, no en el cliente",
     "Edge case to consider":
@@ -441,6 +555,8 @@ MESSAGES = {
         "Sistemas empresariales en Java con Spring Boot y Spring Modulith.",
     "Enterprise systems in Kotlin with Spring Boot and Spring Modulith.":
         "Sistemas empresariales en Kotlin con Spring Boot y Spring Modulith.",
+    "Environments: {environments}":
+        "Entornos: {environments}",
     "Every draft is confirmed; there is nothing else to review":
         "Todos los borradores quedaron confirmados; no hay nada más que revisar",
     "Evidence '{id}' ({value}) recorded for run '{run_id}'.":
@@ -457,12 +573,18 @@ MESSAGES = {
         "Resultado correcto esperado",
     "Exploration {id} ({outcome}): {hypothesis}":
         "Exploración {id} ({outcome}): {hypothesis}",
+    "Explore the hypothesis of {id}: {hypothesis}":
+        "Explora la hipótesis de {id}: {hypothesis}",
     "Expo SDK and community modules; your own native code goes in an Expo module (Swift and Kotlin) and a development build":
         "módulos del SDK de Expo y de la comunidad; el código nativo propio va en un módulo de Expo (Swift y Kotlin) y una compilación de desarrollo",
     "FAIL (expected)":
         "FAIL (esperado)",
+    "Fastfile: beta and release lanes per platform":
+        "Fastfile: lanes beta y release por plataforma",
     "Faulty function, method or class (or use \"line\": <number>)":
         "Función, método o clase defectuosa (o usa \"line\": <número>)",
+    "Fill in the <<…>> outside the comments and run `rapid check --gate gate.deploy-verification -- rapid deploy verify`.":
+        "Rellena los <<…>> fuera de los comentarios y ejecuta `rapid check --gate gate.deploy-verification -- rapid deploy verify`.",
     "Final implementation of the chosen alternative":
         "Implementación definitiva de la alternativa elegida",
     "Firebase Authentication; the security rules authorize with request.auth and App Check verifies that the client is your app":
@@ -477,6 +599,14 @@ MESSAGES = {
         "Corrección en la causa ({file}):",
     "Fix the root cause declared in root_cause":
         "Corregir la causa raíz declarada en root_cause",
+    "Fix the violations and run `rapid finish` again.":
+        "Corrige las violaciones y vuelve a ejecutar `rapid finish`.",
+    "Free plan builds wait in a low-priority queue":
+        "Los builds del plan Free esperan en una cola de baja prioridad",
+    "Free tiers read from the official pages on the `checked` date. They change without notice: Rapid OS never promises that something is free, it shows the limits and the source so the person can confirm them. A provider that could not be verified does not appear here.":
+        "Capas gratuitas leídas de las páginas oficiales en la fecha de `checked`. Cambian sin aviso: Rapid OS nunca promete que algo sea gratis, muestra los límites y la fuente para que la persona los confirme. Un proveedor que no se pudo verificar no aparece aquí.",
+    "From the code: {fact} ({source})":
+        "Del código: {fact} ({source})",
     "Full suite after the fix; each new test names the criterion it covers (AC1, AC2...)":
         "Suite completa tras la corrección; cada test nuevo nombra el criterio que cubre (AC1, AC2...)",
     "Full suite in the isolated workspace":
@@ -501,14 +631,30 @@ MESSAGES = {
         "Gate:    {gate_id}\nMotivo:  «{value}»\nConsecuencia: {gate_id} queda dispensado (waived); el veredicto del run será como mucho pass_with_waivers.\n¿Dispensas {gate_id} con el motivo «{value}»? [s/N] ",
     "Gate:    {gate_id}\nReason:  «{value}»\nConsequence: {gate_id} stays in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.\nDo you reject {gate_id} with the reason «{value}»? [y/N] ":
         "Gate:    {gate_id}\nMotivo:  «{value}»\nConsecuencia: {gate_id} queda en FAIL para este run; después toca `rapid abort` y un run nuevo que atienda el motivo.\n¿Rechazas {gate_id} con el motivo «{value}»? [s/N] ",
+    "Generated: .agent/rules/constitution.md":
+        "Generado: .agent/rules/constitution.md",
+    "Generated: .cursorrules":
+        "Generado: .cursorrules",
+    "Generated: AGENTS.md":
+        "Generado: AGENTS.md",
+    "Generated: CLAUDE.md":
+        "Generado: CLAUDE.md",
+    "Generated: INSTRUCTIONS.md":
+        "Generado: INSTRUCTIONS.md",
     "Git repository created on the branch {branch} (Rapid OS observes the changes with git)":
         "Repositorio git creado en la rama {branch} (Rapid OS observa los cambios con git)",
+    "GitLab.com asks for a card to use the shared runners":
+        "GitLab.com pide una tarjeta para usar los runners compartidos",
     "Give the name (e.g. vercel-labs/agent-skills).":
         "Especifica el nombre (ej. vercel-labs/agent-skills).",
     "Give the name of the local template.":
         "Especifica el nombre del template local.",
+    "Google Play developer account: 25 USD, a one-time payment":
+        "Cuenta de desarrollador de Google Play: 25 USD, un único pago",
     "Gradle with JDK 17 or later; it builds on Windows, macOS, Linux and ChromeOS with Android Studio or with the command line alone":
         "Gradle con JDK 17 o posterior; compila en Windows, macOS, Linux y ChromeOS con Android Studio o solo con la línea de comandos",
+    "Gradle: no signing passwords":
+        "Gradle: sin contraseñas de firma",
     "Graduate the prototype? [y/N]: ":
         "¿Graduar el prototipo? [s/N]: ",
     "HOLLOW: passes without the implementation too":
@@ -521,6 +667,10 @@ MESSAGES = {
         "Hallazgos de hardening:",
     "Harness profile '{id}' written to: {path}":
         "Harness profile '{id}' escrito en: {path}",
+    "High: Firestore and Firebase Auth are specific to Google.":
+        "Alto: Firestore y Firebase Auth son propios de Google.",
+    "High: the Workers runtime, D1, KV and R2 are specific to Cloudflare.":
+        "Alto: runtime de Workers, D1, KV y R2 son propios de Cloudflare.",
     "How it is deployed today (not at all, by hand, another platform) and what is missing for a clean deployment.":
         "Cómo se despliega hoy (nada, a mano, otra plataforma) y qué falta para un despliegue limpio.",
     "Human review gates pending. Hand over naming the root cause (root_cause), the diff lines that fix it and, separately, the additional defenses; wait for the reviewer's approval.":
@@ -531,6 +681,8 @@ MESSAGES = {
         "Compuertas de revisión humana pendientes. Espera la aprobación del revisor.",
     "Human review gates pending. Wait for the reviewer's approval. Include the findings table with id, CWE, CVSS v4.0 vector, severity and standard_ref.":
         "Compuertas de revisión humana pendientes. Espera la aprobación del revisor. Incluye la tabla de findings con id, CWE, vector CVSS v4.0, severidad y standard_ref.",
+    "Hyperdrive supports MariaDB, but no data access option of this catalog cites it from Workers: use mysql or postgresql.":
+        "Hyperdrive admite MariaDB, pero ninguna opción de acceso a datos de este catálogo la cita desde Workers: usa mysql o postgresql.",
     "I could not check {shown} in {brief_file} ({exc}); check it by hand":
         "No pude marcar {shown} en {brief_file} ({exc}); márcala a mano",
     "If .rapid-os/ is already in commits: in the copy where 'rapid evidence verify' passes (the bytes Rapid OS wrote), add the rule '{LINE_ENDINGS_RULE}', run 'git add --renormalize .rapid-os/' and commit. In a clone that already fails do not renormalize (it would store the converted bytes): bring .rapid-os/ from the good copy.":
@@ -563,10 +715,14 @@ MESSAGES = {
         "Tareas de implementación: ",
     "In a prototype the test command is optional: propose the stack's, and if the person does not want tests yet, set it to none.":
         "En un prototipo el comando de test es opcional: propón el del stack, y si la persona no quiere tests todavía, fíjalo como none.",
+    "In memory only: the data is lost on every restart":
+        "Solo en memoria: los datos se pierden en cada reinicio",
     "In-scope item 1":
         "Elemento en alcance 1",
     "In-scope item 2":
         "Elemento en alcance 2",
+    "Include {target} from .gitlab-ci.yml (include: local) and add its stages {stages}.":
+        "Incluye {target} desde .gitlab-ci.yml (include: local) y añade sus stages {stages}.",
     "Inconclusive results":
         "Resultados no concluyentes",
     "Initializing Rapid OS...":
@@ -605,8 +761,18 @@ MESSAGES = {
         "Viene con Django; las migraciones salen de los modelos.",
     "It does not apply here: {source} takes precedence.":
         "Aquí no se aplica: manda {source}.",
+    "It expires 30 days after creation (14 days of grace before deletion)":
+        "Caduca a los 30 días de crearla (14 días de gracia antes de borrarla)",
+    "It is SQLite, not PostgreSQL or MySQL: the code and the migrations have to be written for D1":
+        "Es SQLite, no PostgreSQL ni MySQL: el código y las migraciones tienen que ser para D1",
+    "It is not RabbitMQ or Kafka: at-least-once delivery, in batches; a delivered message costs about 3 operations":
+        "No es RabbitMQ ni Kafka: entrega al menos una vez, en lotes; un mensaje entregado cuesta unas 3 operaciones",
     "It is not part of the test command (gate.tests passes without Docker or Java): it runs in the CI job and the person runs it with the provider up.":
         "No va en el comando de test (gate.tests pasa sin Docker ni Java): corre en el job de CI y la persona lo ejecuta con el proveedor levantado.",
+    "It never builds, signs or publishes the app to the stores: the pipeline or the person does.":
+        "Nunca construye, firma ni publica la app en las tiendas: lo hacen el pipeline o la persona.",
+    "It sleeps after 15 minutes without traffic and takes about a minute to wake up":
+        "Se duerme tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar",
     "It stays as an assumption: the agent receives it under the notice 'Assumptions drafted by the agent, not confirmed by the person', may question it, warns you at the start of each run and asks you before implementing something that depends on it. rapid start and rapid next list it as unconfirmed, and rapid validate and rapid doctor warn with RAPID1408. Confirm it whenever you want with rapid setup doc <id> --confirm.":
         "Queda como supuesto: el agente la recibe bajo el aviso 'Supuestos redactados por el agente, no confirmados por la persona', puede cuestionarla, te avisa al empezar cada run y te pregunta antes de implementar algo que dependa de ella. rapid start y rapid next la listan como sin confirmar, y rapid validate y rapid doctor avisan con RAPID1408. La confirmas cuando quieras con rapid setup doc <id> --confirm.",
     "JPA repositories on Hibernate. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.":
@@ -631,6 +797,16 @@ MESSAGES = {
         "Servicios locales añadidos por Rapid OS: revísalos antes de levantarlos",
     "Local skill enabled.":
         "Skill local activada.",
+    "Low for compute (containers on Cloud Run), medium for managed data.":
+        "Bajo en cómputo (contenedores en Cloud Run), medio en datos gestionados.",
+    "Low: an open source tool that runs in your CI.":
+        "Bajo: herramienta de código abierto que corre en tu CI.",
+    "Low: compose and containers on your server.":
+        "Bajo: compose y contenedores en tu servidor.",
+    "Low: standard containers and Postgres.":
+        "Bajo: contenedores y Postgres estándar.",
+    "Low: standard containers.":
+        "Bajo: contenedores estándar.",
     "MCP configuration ({ide}, {value}): {written_path}":
         "Configuracion MCP ({ide}, {value}): {written_path}",
     "MCP configuration cancelled.":
@@ -641,12 +817,24 @@ MESSAGES = {
         "Flujo principal: ",
     "Manual approval":
         "Aprobación manual",
+    "Medium: Netlify Functions and their configuration.":
+        "Medio: Netlify Functions y su configuración.",
+    "Medium: functions and middleware specific to the platform.":
+        "Medio: funciones y middleware propios de la plataforma.",
+    "Medium: standard containers on AWS services.":
+        "Medio: contenedores estándar sobre servicios de AWS.",
+    "Medium: standard containers on Azure services.":
+        "Medio: contenedores estándar sobre servicios de Azure.",
+    "Medium: the builds (and the credentials, if EAS manages them) live in EAS; the app is still an Expo project.":
+        "Medio: los builds (y las credenciales, si las gestiona EAS) viven en EAS; la app sigue siendo un proyecto Expo.",
     "Merge into the main branch":
         "Merge a la rama principal",
     "Mobile app for iOS and Android with Flutter, in Dart.":
         "App móvil para iOS y Android con Flutter, en Dart.",
     "Mobile app for iOS and Android with React Native and Expo, in TypeScript.":
         "App móvil para iOS y Android con React Native y Expo, en TypeScript.",
+    "Mobile app, to the stores:":
+        "App móvil, a las tiendas:",
     "Mode [1]: ":
         "Modo [1]: ",
     "Models each collection with a schema.":
@@ -655,6 +843,8 @@ MESSAGES = {
         "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
     "Mongoose schemas: the validators are declared on each `SchemaType` and run in the application.":
         "Esquemas de Mongoose: los validadores se declaran en cada `SchemaType` y corren en la aplicación.",
+    "Moving to pay-as-you-go requires registering a card":
+        "Para pasar a pago por uso hay que registrar una tarjeta",
     "Name of the local template: ":
         "Nombre del template local: ",
     "Native Android app in Kotlin with Jetpack Compose.":
@@ -667,6 +857,8 @@ MESSAGES = {
         "NestJS trae el paquete `@nestjs/typeorm`. `migration:run` trabaja sobre `.js`: con TypeScript usa el ejecutable `typeorm-ts-node-commonjs` (o `typeorm-ts-node-esm` en ESM).",
     "New project (no code or tests): Rapid OS added the task T001, «{SCAFFOLD_TASK_TEXT}», and the run has no baseline.":
         "Proyecto nuevo (sin código ni tests): Rapid OS añadió la tarea T001, «{SCAFFOLD_TASK_TEXT}», y el run no tiene baseline.",
+    "New violations of the layered architecture: {violations}. Fix them or note them as `decision` or `debt`.":
+        "Violaciones nuevas de la arquitectura por capas: {violations}. Corrígelas o anótalas como `decision` o `debt`.",
     "Next step: a `rapid start refactor` run (or /rapid-refactor) with the spec \"move to a modular monolith\"; its gate.architecture checks the new rule.":
         "Siguiente paso: un run `rapid start refactor` (o /rapid-refactor) con la spec «migrar a monolito modular»; su gate.architecture comprueba la regla nueva.",
     "Next: `rapid finish --merge` (it commits on rapid/{active_run_id} and merges after your [y/N]). After finish the run can no longer be canceled.":
@@ -679,6 +871,12 @@ MESSAGES = {
         "No se detecto inicializacion Rapid OS para MCP.",
     "No Rapid OS project was found. Run 'rapid init' first.":
         "No se detectó un proyecto Rapid OS. Ejecuta 'rapid init' primero.",
+    "No active run. Start one with `rapid start deploy \"<goal>\"`.":
+        "No hay un run activo. Empieza uno con `rapid start deploy \"<objetivo>\"`.",
+    "No automatic backups":
+        "Sin copias de seguridad automáticas",
+    "No backups":
+        "Sin copias de seguridad",
     "No baseline: new project":
         "Sin baseline: proyecto nuevo",
     "No change: the test command was not accepted.":
@@ -717,6 +915,8 @@ MESSAGES = {
         "Sin estándares que regenerar: faltan el stack o el arquetipo (rapid setup).",
     "No test_command configured (RAPID1301). {fix}.":
         "No hay test_command configurado (RAPID1301). {fix}.",
+    "No: EAS also builds the iOS app on its servers.":
+        "No: EAS construye también la app de iOS en sus servidores.",
     "Not integrated: {merge_reason}. The run did finish.":
         "No se integró: {merge_reason}. El run sí quedó terminado.",
     "Note: '{target_task_id}' is the bugfix's fix task: the tests run even if you pass --no-check.":
@@ -737,6 +937,10 @@ MESSAGES = {
         "Proveedor oficial, en desarrollo activo: no soporta migraciones, claves foráneas ni proyecciones `Select`.",
     "On Python Workers it is the only supported variant (\"only synchronous SQLAlchemy ORMs are supported\"), with `compatibility_date` 2026-09-08 or later and serializing the operations with an `asyncio.Lock`. Hyperdrive tested psycopg and pg8000 on PostgreSQL and pymysql on MySQL. Alembic runs from CI or locally, not from the Worker.":
         "En Python Workers es la única variante admitida («only synchronous SQLAlchemy ORMs are supported»), con `compatibility_date` 2026-09-08 o posterior y serializando las operaciones con un `asyncio.Lock`. Hyperdrive probó psycopg y pg8000 en PostgreSQL y pymysql en MySQL. Alembic corre desde CI o local, no desde el Worker.",
+    "One database per workspace, 1 GB":
+        "Una base por workspace, 1 GB",
+    "One instance per workspace":
+        "Una instancia por workspace",
     "Operation cancelled.":
         "Operacion cancelada.",
     "Option (e.g. 1,2, or Enter for none): ":
@@ -755,6 +959,8 @@ MESSAGES = {
         "Elemento fuera de alcance",
     "PHP with type declarations; Pint and PHPStan help keep the code consistent":
         "PHP con declaraciones de tipos; Pint y PHPStan ayudan a mantener el código consistente",
+    "Pages Functions use up the Workers Free limits":
+        "Las Pages Functions consumen los límites de Workers Free",
     "Path, relative to the project root, of the file where the defect is":
         "Ruta, relativa a la raíz del proyecto, del archivo donde está el defecto",
     "Person who deploys":
@@ -777,12 +983,18 @@ MESSAGES = {
         "Producción solo con aprobación manual",
     "Production requires a manual approval in the pipeline":
         "Producción exige una aprobación manual en el pipeline",
+    "Profile: {profile} ({source})":
+        "Perfil: {profile} ({source})",
+    "Profile: {profile} · Platform: {platform} · IaC: {iac} · CI/CD: {ci}":
+        "Perfil: {profile} · Plataforma: {platform} · IaC: {iac} · CI/CD: {ci}",
     "Project extras: {listed}.":
         "Extras del proyecto: {listed}.",
     "Prompt for the AI: ACT AS ARCHITECT. REFINE:\n\n{value}":
         "Prompt para IA: ACT AS ARCHITECT. REFINE:\n\n{value}",
     "Propose the services from the brief and the business rules, with a one-line reason for each. Check online the version of each engine you propose (`image` and `sources` in the catalog) and record it with `verify.command`. Start with the minimum: a database. Propose cache, queues or streaming only if the brief justifies them (e.g. payment webhooks with retries -> queue; bulk WhatsApp notifications -> queue), and mark them @later if the first story does not need them. The person decides; do not set anything without their answer.":
         "Propón los servicios a partir del brief y las reglas de negocio, con una línea de porqué por cada uno. Comprueba en línea la versión de cada motor que propongas (`image` y `sources` del catálogo) y regístralo con `verify.command`. Empieza por lo mínimo: una base de datos. Propón caché, colas o streaming solo si el brief lo justifica (p. ej. webhooks de pago con reintentos -> cola; notificaciones masivas por WhatsApp -> cola), y márcalos @later si no hacen falta para la primera historia. La persona decide; no fijes nada sin su respuesta.",
+    "Public repositories: standard runners for free. Private (Free plan): 12 USD of compute included a month, about 2,000 minutes on Linux":
+        "Repositorios públicos: runners estándar gratis. Privados (plan Free): 12 USD de cómputo incluido al mes, unos 2.000 minutos en Linux",
     "Puma with threads (RAILS_MAX_THREADS) and processes (WEB_CONCURRENCY); the GVL limits CPU parallelism per process":
         "Puma con hilos (RAILS_MAX_THREADS) y procesos (WEB_CONCURRENCY); el GVL limita el paralelismo de CPU por proceso",
     "Pydantic models: the shape is validated in the application when reading and writing.":
@@ -855,6 +1067,14 @@ MESSAGES = {
         "RAPID1417 No estás en un proyecto: el .rapid-os de este directorio ({rapid_dir}) es la instalación de Rapid OS, no un proyecto. Entra en la carpeta de tu proyecto y vuelve a ejecutar el comando; esto no escribió nada.",
     "RAPID1420 An arch subcommand is required (check).":
         "RAPID1420 Subcomando de arch requerido (check).",
+    "RAPID1420 could not run packwerk: {exc}":
+        "RAPID1420 no se pudo ejecutar packwerk: {exc}",
+    "RAPID1420 packwerk is not available: Ruby on Rails has no imports to read and the rule delegates to `bin/packwerk check`. Install it (`bundle add packwerk --group development && bundle binstub packwerk`) and run `rapid arch check` again; until then the gate is not satisfied.":
+        "RAPID1420 packwerk no está disponible: Ruby on Rails no tiene imports que leer y la regla delega en `bin/packwerk check`. Instálalo (`bundle add packwerk --group development && bundle binstub packwerk`) y vuelve a ejecutar `rapid arch check`; mientras tanto el gate no se da por satisfecho.",
+    "RAPID1420 the run demands gate.architecture and there is no architecture.json":
+        "RAPID1420 el run exige gate.architecture y no hay architecture.json",
+    "RAPID1420 unknown delegated tool: {delegate}.":
+        "RAPID1420 herramienta delegada desconocida: {delegate}.",
     "RAPID1431 '{gate_id}' is a human gate ({value}): `rapid run gate` cannot change it. A person approves it with `rapid approve {gate_id}` in their own terminal (or waives it with `--waive --reason TEXT`, or rejects it with `--reject --reason TEXT`).":
         "RAPID1431 '{gate_id}' es un gate humano ({value}): `rapid run gate` no puede cambiarlo. Una persona lo aprueba con `rapid approve {gate_id}` en su propia terminal (o lo dispensa con `--waive --reason TEXTO`, o lo rechaza con `--reject --reason TEXTO`).",
     "RAPID1432 The gate '{unchecked}' is acknowledged but has no test execution: nothing verified the code that would be approved. Run `rapid check --gate {unchecked}` (it runs the configured test_command) and repeat the approval.":
@@ -885,6 +1105,8 @@ MESSAGES = {
         "RAPID1442 El cambio no toca ningún affected_path de la spec ({affected_list}): cambió {shown}. Revisa que sea el cambio que declara el run antes de aprobarlo.",
     "RAPID1453 A signing subcommand is required (setup, status, remove).":
         "RAPID1453 Subcomando de signing requerido (setup, status, remove).",
+    "RAPID1463 warning: {line}":
+        "RAPID1463 (aviso): {line}",
     "RAPID1467 --accept-weak-tests asks in the terminal: it cannot be combined with --json.":
         "RAPID1467 --accept-weak-tests pregunta en la terminal: no se combina con --json.",
     "RAPID1467 --accept-weak-tests needs a reason that explains the decision: at least {MIN_REASON_LENGTH} characters that are not just yes/no (received: «{value}»). Nothing changed.":
@@ -901,8 +1123,18 @@ MESSAGES = {
         "El ORM de Rails.",
     "Rapid OS added this workflow; review it before the first commit":
         "Rapid OS añadió este workflow; revísalo antes del primer commit",
+    "Rapid OS does not build, sign or publish the app to the stores.":
+        "Rapid OS no construye, no firma ni publica la app en las tiendas.",
+    "Rapid OS does not build, sign or publish the app to the stores: the pipeline or the person does.":
+        "Rapid OS no construye, no firma ni publica la app en las tiendas: lo hacen el pipeline o la persona.",
     "Rapid OS does not commit: review the changes and commit them yourself":
         "Rapid OS no hace commit: revisa los cambios y haz commit tú",
+    "Rapid OS does not run terraform apply or the deployment: the pipeline or the person runs them.":
+        "Rapid OS no ejecuta terraform apply ni el despliegue: los ejecuta el pipeline o la persona.",
+    "Rapid OS does not run terraform plan/apply or the deployment.":
+        "Rapid OS no ejecuta terraform plan/apply ni el despliegue.",
+    "Rapid OS generates and verifies the deployment; it never deploys. Free tiers change: confirm the limits at the source of each one.":
+        "Rapid OS genera y verifica el despliegue; nunca despliega. Las capas gratuitas cambian: confirma los límites en la fuente de cada una.",
     "Rapid OS generates and verifies; it never deploys":
         "Rapid OS genera y verifica; nunca despliega",
     "Rapid OS installed the Claude Code hooks (Stop, PreToolUse) in the project; the /rapid-* shortcuts were not copied here (install them once for your user with `rapid shortcuts install --global --harness claude`)":
@@ -913,6 +1145,8 @@ MESSAGES = {
         "Rapid OS añadirá este workflow al cerrar el onboarding; revísalo antes del primer commit",
     "Rapid OS will write it at `setup finish` (services @now)":
         "Rapid OS lo va a escribir en `setup finish` (servicios @now)",
+    "Rapid OS: in the exploration session {id} there are changes without a note ({shown}). Before finishing, record what was decided, learned or discarded with `rapid note <decision|learning|dead-end|debt|question> \"...\"` (one sentence is enough).":
+        "Rapid OS: en la sesión de exploración {id} hay cambios sin nota ({shown}). Antes de terminar, registra lo decidido, aprendido o descartado con `rapid note <decision|learning|dead-end|debt|question> \"...\"` (una frase basta).",
     "Read successfully: {name}":
         "Leído correctamente: {name}",
     "Realtime offers Broadcast, Presence and Postgres Changes; public connections last at most 24 hours unless the user is authenticated":
@@ -941,12 +1175,18 @@ MESSAGES = {
         "Respeta el stack del proyecto (tech-stack); nuevas dependencias solo si la spec lo justifica",
     "Restructure the given code without changing its observable behaviour":
         "Reestructurar el código indicado sin cambiar su comportamiento observable",
+    "Reused":
+        "Reutilizado",
     "Reviewer of the production approval":
         "Revisor de la aprobación de producción",
+    "Rollback: {value}":
+        "Reversión: {value}",
     "Root cause: {location}":
         "Causa raíz: {location}",
     "Route traffic to the previous Cloud Run revision":
         "Dirigir el tráfico a la revisión anterior de Cloud Run",
+    "Ruled out {platform}: {reason}":
+        "Descartada {platform}: {reason}",
     "Run 'codegraph init' at the root of the project.":
         "Ejecuta 'codegraph init' en la raíz del proyecto.",
     "Run 'rapid extras install codegraph --harness <id>'.":
@@ -987,6 +1227,8 @@ MESSAGES = {
         "Ejecuta la verificación de baseline para registrar el estado saludable del repositorio antes de iniciar cambios. Si el comando sale en rojo, el repositorio no está sano antes de empezar; arregla la causa o ejecuta rapid abort. Si el repo tiene código pero no tests, crea un test que pase en una tarea, o usa el modo research.",
     "Run the experiment":
         "Ejecutar el experimento",
+    "Run {run_id} has no deploy_plan: it is a {mode} mode run. Use a deploy mode run (/rapid-deploy).":
+        "El run {run_id} no tiene deploy_plan: es un run de modo {mode}. Usa un run de modo deploy (/rapid-deploy).",
     "Run:   {run_id}\nTask:  {task_id}\n{outcome_message}\nIt will be recorded that {name} accepts closing {task_id} without the reproduction having been checked on the baseline, with the reason «{value}».\nDo you accept the unchecked reproduction? [y/N] ":
         "Run:   {run_id}\nTarea: {task_id}\n{outcome_message}\nSe registrará que {name} acepta cerrar {task_id} sin que la reproducción se haya podido comprobar en el baseline, con el motivo «{value}».\n¿Aceptas la reproducción sin comprobar? [s/N] ",
     "Run:   {run_id} (verdict PASS)":
@@ -1011,6 +1253,10 @@ MESSAGES = {
         "Alcance: ",
     "Secret Manager per environment; keyless CI with Workload Identity Federation":
         "Secret Manager por entorno; CI sin claves con Workload Identity Federation",
+    "Secrets: {value}":
+        "Secretos: {value}",
+    "Session {id}: {hypothesis}":
+        "Sesión {id}: {hypothesis}",
     "Set the command with rapid setup set test-command <cmd>":
         "Configura el comando con rapid setup set test-command <cmd>",
     "Setup is valid":
@@ -1027,6 +1273,8 @@ MESSAGES = {
         "Aplicación de una sola página en Vue 3 con Vite y TypeScript.",
     "Skill '{validated_skill}' installed.":
         "Skill '{validated_skill}' instalada.",
+    "Skipped checks (tell the person at the approval): {checks}":
+        "Comprobaciones omitidas (díselas a la persona en la aprobación): {checks}",
     "Snapshot written to: {snapshot_path}":
         "Snapshot escrito en: {snapshot_path}",
     "Spec '{id}' created (r{current_revision}, status={value})":
@@ -1045,6 +1293,8 @@ MESSAGES = {
         "Template de stack no encontrado: {stack_id} ({template})",
     "Stack-agnostic baseline built from what the scanner detects in the repository.":
         "Base independiente del stack, construida a partir de lo que el escáner detecta en el repositorio.",
+    "Standard storage only, not Infrequent Access":
+        "Solo almacenamiento Standard, no Infrequent Access",
     "Starts Postgres, Auth, Storage and Edge Functions locally (needs Docker or another container runtime); the keys come from `supabase status`.":
         "Levanta Postgres, Auth, Storage y Edge Functions en local (necesita Docker u otro runtime de contenedores); las claves salen de `supabase status`.",
     "Starts the emulators (Authentication, Firestore, Functions, Storage) locally; they are not for production.":
@@ -1053,6 +1303,8 @@ MESSAGES = {
         "Paso 1 del flujo principal",
     "Step 2 of the main flow":
         "Paso 2 del flujo principal",
+    "Stores: {stores}":
+        "Tiendas: {stores}",
     "Subtle behaviours the current tests do not cover":
         "Comportamientos sutiles que los tests actuales no cubren",
     "Supabase Auth; RLS policies authorize per row with `auth.uid()`, which returns null without a session":
@@ -1137,6 +1389,8 @@ MESSAGES = {
         "Prueba las políticas RLS con pgTAP contra el Supabase local.",
     "The BaaS provider already gives the database, authentication and storage: do not propose the database role (if the person asks for it, warn them that they would have two data sources and that the provider is the app's). Propose cache, queues or streaming only if the brief justifies them, with a one-line reason for each, and mark them @later if the first story does not need them; if nothing justifies them, `none`. The person decides.":
         "El proveedor BaaS ya da la base de datos, la autenticación y el almacenamiento: no propongas el rol database (si la persona lo pide, adviértele que tendría dos fuentes de datos y que el proveedor es la de la app). Propón caché, colas o streaming solo si el brief lo justifica, con una línea de porqué por cada uno, y márcalos @later si no hacen falta para la primera historia; si nada lo justifica, `none`. La persona decide.",
+    "The Jenkinsfile reads long-lived keys from the Jenkins credential store (ci_auth store): give them permissions on that environment only, rotate them and say so in the handoff. With the OpenID Connect Provider plugin and an issuer the cloud can read, use ci_auth oidc.":
+        "El Jenkinsfile lee claves de larga duración del almacén de credenciales de Jenkins (ci_auth store): dales permisos solo sobre ese entorno, rótalas y dilo en la entrega. Con el plugin OpenID Connect Provider y un emisor que la nube pueda leer, usa ci_auth oidc.",
     "The ODM with official MongoDB support for Ruby.":
         "El ODM con soporte oficial de MongoDB para Ruby.",
     "The acceptance must be made by a person in their own terminal.":
@@ -1153,6 +1407,12 @@ MESSAGES = {
         "El baseline fue verificado satisfactoriamente. Activa el run para comenzar la ejecución de tareas.",
     "The baseline was recorded with `{baseline}` and the last test check used `{latest}`: their counts are not comparable. Repeat the baseline or the check with the same test command.":
         "La baseline se grabó con `{baseline}` y el último check de tests usó `{latest}`: sus conteos no son comparables. Repite la baseline o el check con el mismo comando de test.",
+    "The branch {branch} is kept as a reference (delete it with --delete-branch).":
+        "La rama {branch} se conserva como referencia (bórrala con --delete-branch).",
+    "The branch {branch} is only a reference: the run starts from main and its code goes through the gates; you can read it (git show / git diff) and rewrite what is useful, with its tests.":
+        "La rama {branch} es solo referencia: el run parte de main y su código pasa por los gates; puedes leerla (git show / git diff) y reescribir lo que sirva, con sus tests.",
+    "The code of the exploration is in the checkout: the run reviews it and completes it under its gates.":
+        "El código de la exploración está en el checkout: el run lo revisa y lo completa bajo sus gates.",
     "The coding rules could not be copied: {exc}":
         "No se pudo copiar las reglas de codigo: {exc}",
     "The command is the project's test_command: there is nothing to accept.":
@@ -1165,6 +1425,8 @@ MESSAGES = {
         "La opción de acceso a datos '{id}' ya no encaja; vuelve a estar sin decidir.",
     "The deployment fails the post-deploy check: it is rolled back to the previous version":
         "El despliegue no pasa la comprobación tras desplegar: se revierte a la versión anterior",
+    "The deployment verification failed: fix the FAIL items and run it again.":
+        "La verificación del despliegue falló: corrige los FAIL y vuelve a ejecutarla.",
     "The execution cycle has ended.":
         "El ciclo de ejecución ha concluido.",
     "The execution cycle has ended; the worktree's rapid/<run-id> branch is ready to integrate.":
@@ -1181,6 +1443,8 @@ MESSAGES = {
         "La corrección está en el código de root_cause",
     "The full suite stays green":
         "La suite completa sigue en verde",
+    "The git integration of {platform} (or its CLI, by hand) deploys after the merge.":
+        "La integración con git de {platform} (o su CLI, a mano) despliega después del merge.",
     "The git repository could not be created ({detail})":
         "No se pudo crear el repositorio git ({detail})",
     "The git repository was created (git init), but the branch {branch} could not be set ({detail}); HEAD stayed on the branch git chose":
@@ -1189,6 +1453,8 @@ MESSAGES = {
         "El harness ejecuta los comandos con otro usuario de Windows y git exige que el dueño de la carpeta sea el mismo usuario que lo usa.",
     "The image does not exist":
         "Imagen no existe",
+    "The local disk is lost when it sleeps, redeploys or restarts":
+        "El disco local se pierde al dormirse, redesplegar o reiniciar",
     "The migrations section names this tool and these commands as they are; replace only what is between `<` and `>`. `generate` set to null means the migrations are written by hand.":
         "La sección de migraciones nombra esta herramienta y estos comandos tal cual; sustituye solo lo que va entre `<` y `>`. `generate` en null significa que las migraciones se escriben a mano.",
     "The npm package is still installed; to remove it: npm uninstall -g @colbymchenry/codegraph":
@@ -1199,16 +1465,28 @@ MESSAGES = {
         "El comportamiento observable no cambia",
     "The path is empty.":
         "La ruta está vacía.",
+    "The person builds and uploads the app to {stores} with {platform}, from their machine.":
+        "La persona construye y sube la app a {stores} con {platform}, desde su máquina.",
     "The person decides.":
         "La persona decide.",
+    "The person does this in Jenkins: install the OpenID Connect Provider plugin, check that the cloud can read its issuer (reachable HTTPS or an alternative issuer), create the credentials the Jenkinsfile header lists and fill in jenkins_issuer_url and jenkins_subject (the sub claim of the job) in each .tfvars.":
+        "Lo hace la persona en Jenkins: instalar el plugin OpenID Connect Provider, comprobar que la nube puede leer su emisor (HTTPS accesible o un emisor alternativo), crear las credenciales que lista la cabecera del Jenkinsfile y rellenar jenkins_issuer_url y jenkins_subject (la claim sub del job) en cada .tfvars.",
+    "The person runs, with their credentials (Rapid OS does not):":
+        "La persona ejecuta con sus credenciales (Rapid OS no lo hace):",
     "The person starts the services (docker compose up -d); with them up, use them (DATABASE_URL from .env) for the migrations and the integration tests":
         "La persona levanta los servicios (docker compose up -d); con ellos arriba, úsalos (DATABASE_URL de .env) para las migraciones y las pruebas de integración",
+    "The pipeline ({ci}, {target}) builds and uploads the app to {stores} after the merge; the upload to production only after a manual approval.":
+        "El pipeline ({ci}, {target}) construye y sube la app a {stores} después del merge; la subida a producción solo tras una aprobación manual.",
+    "The pipeline ({ci}, {target}) deploys after the merge, with a manual approval for production.":
+        "El pipeline ({ci}, {target}) despliega después del merge, con aprobación manual para producción.",
     "The pipeline deploys to staging":
         "El pipeline despliega en staging",
     "The producer '{producer}' belongs to Rapid OS: that evidence is written by `rapid check`, `rapid start`, `rapid finish` and `rapid attach`, not by `rapid evidence add`. Run the command (for example `rapid check -- <test_command>`) instead of declaring its result.":
         "El productor '{producer}' es de Rapid OS: esa evidencia la escriben `rapid check`, `rapid start`, `rapid finish` y `rapid attach`, no `rapid evidence add`. Ejecuta el comando (por ejemplo `rapid check -- <test_command>`) en lugar de declarar su resultado.",
     "The project has no Rapid OS security workflows (no stack with a CI language).":
         "El proyecto no tiene workflows de seguridad de Rapid OS (ningún stack con lenguaje de CI).",
+    "The project pauses after 1 week without activity (it is resumed by hand)":
+        "El proyecto se pausa tras 1 semana sin actividad (se reanuda a mano)",
     "The project uses CodeGraph but 'codegraph' is not on the PATH.":
         "El proyecto usa CodeGraph pero 'codegraph' no está en el PATH.",
     "The project uses CodeGraph but is not indexed (.codegraph/ is missing).":
@@ -1255,26 +1533,46 @@ MESSAGES = {
         "Los tests que pasaban en la baseline siguen pasando",
     "The text lost characters (accents or ñ turned into '?'); send it with --file from a UTF-8 file":
         "El texto perdió caracteres (acentos o ñ convertidos en '?'); envíalo con --file desde un archivo UTF-8",
+    "The timebox expired: suggest to the person to summarize with `rapid prototype summary` (DEMO.md), close with `rapid explore end --outcome validated|refuted|open --conclusion \"...\"` or extend it with `rapid explore extend <duration>`.":
+        "El timebox venció: propón a la persona resumir con `rapid prototype summary` (DEMO.md), cerrar con `rapid explore end --outcome validated|refuted|open --conclusion \"...\"` o ampliarlo con `rapid explore extend <duración>`.",
     "The work is in {workspace}, branch rapid/{run_id}.":
         "El trabajo está en {workspace}, rama rapid/{run_id}.",
     "The worktree is not on the branch rapid/{run_id}.":
         "El worktree no está en la rama rapid/{run_id}.",
+    "There are changes without a note since the last one: record what was decided or learned with `rapid note <decision|learning|dead-end|debt|question> \"...\"`.":
+        "Hay cambios sin nota desde la última: registra lo decidido o aprendido con `rapid note <decision|learning|dead-end|debt|question> \"...\"`.",
+    "There are new violations of the layered architecture: fix them or note them as `decision` or `debt`.":
+        "Hay violaciones nuevas de la arquitectura por capas: corrígelas o anótalas como `decision` o `debt`.",
     "There are no uncommitted changes in the worktree; no add or commit is needed.":
         "No hay cambios sin commit en el worktree; no hace falta add ni commit.",
+    "There is an API key the client can read (RAPID1463): move it to the backend.":
+        "Hay una clave de API que el cliente puede leer (RAPID1463): muévela al backend.",
     "There is attached evidence that supports the conclusion":
         "Existe evidencia adjunta que respalda la conclusión",
+    "There is no Dockerfile template for {language}: write it multi-stage, with an unprivileged USER and a HEALTHCHECK (verify checks them).":
+        "No hay plantilla de Dockerfile para {language}: escríbelo multi-stage, con un USER sin privilegios y un HEALTHCHECK (verify lo comprueba).",
+    "There is no Fastfile template for {stack}: an Expo app is published with eas; with fastlane, first generate its native folders (`npx expo prebuild`) and write the Fastfile with the beta and release lanes from the guide (`rapid deploy --target fastlane`).":
+        "No hay plantilla de Fastfile para {stack}: una app Expo se publica con eas; con fastlane, genera antes sus carpetas nativas (`npx expo prebuild`) y escribe el Fastfile con las lanes beta y release a partir de la guía (`rapid deploy --target fastlane`).",
+    "There is no active exploration session. Start one with a hypothesis that can be answered: rapid explore start \"<hypothesis>\" [--timebox 48h].":
+        "No hay sesión de exploración activa. Arranca una con una hipótesis que se pueda contestar: rapid explore start \"<hipótesis>\" [--timebox 48h].",
     "There is no data access option to recommend: the component needs a stack with 'data_access' and a decided database service.":
         "No hay opción de acceso a datos que recomendar: el componente necesita un stack con 'data_access' y un servicio database decidido.",
+    "There is no {ci} template for {platform}: write the pipeline from the guide (`rapid deploy --target {platform}`) or use the platform's git integration.":
+        "No hay plantilla de {ci} para {platform}: escribe el pipeline a partir de la guía (`rapid deploy --target {platform}`) o usa la integración con git de la plataforma.",
     "There is no {value}: this project has no architecture rule to check.":
         "No hay {value}: este proyecto no tiene regla de arquitectura que verificar.",
     "These changes will be committed on the branch rapid/{run_id} and merged into the source checkout.":
         "Se hará commit de estos cambios en la rama rapid/{run_id} y merge en el checkout de origen.",
+    "This catalog does not document {shown} on Workers: host the API on another platform or on Cloudflare Containers, and keep the frontend on Cloudflare.":
+        "Este catálogo no documenta {shown} en Workers: aloja la API en otra plataforma o en Cloudflare Containers, y deja el frontend en Cloudflare.",
     "This is a prototype: the brief is the hypothesis. Ask only what the person wants to test, how they will know it worked and what is left out; a few lines are enough.":
         "Es un prototipo: el brief es la hipótesis. Pregunta solo qué quiere probar la persona, cómo sabrá si funcionó y qué queda fuera; unas pocas líneas bastan.",
     "This option brings no migrations tool: the migrations section says which one the project uses, without taking it for granted.":
         "Esta opción no trae herramienta de migraciones: la sección de migraciones dice cuál usa el proyecto, sin darla por hecha.",
     "This project is in git and the rule '{LINE_ENDINGS_RULE}' is missing from .gitattributes: with core.autocrlf git changes the line endings of the evidence and a clone fails with RAPID1205.":
         "Este proyecto está en git y falta la regla '{LINE_ENDINGS_RULE}' en .gitattributes: con core.autocrlf git cambia los finales de línea de la evidencia y un clon falla con RAPID1205.",
+    "Time: {remaining}":
+        "Tiempo: {remaining}",
     "Tip: use commas or semicolons for list answers.":
         "Tip: usa comas o punto y coma para respuestas tipo lista.",
     "To create the local Firebase project, run in your terminal: {command}":
@@ -1289,6 +1587,8 @@ MESSAGES = {
         "Para levantar los servicios locales (base de datos, etc.), ejecuta en tu terminal: {command}",
     "To test the provider's access rules, run in your terminal: {command}":
         "Para probar las reglas de acceso del proveedor, ejecuta en tu terminal: {command}",
+    "To try the idea with real users as soon as possible: a platform that builds and publishes from git, without Terraform or your own containers, and on free tiers if possible.":
+        "Para probar la idea con usuarios reales cuanto antes: una plataforma que construye y publica desde git, sin Terraform ni contenedores propios, y si se puede en capas gratuitas.",
     "To undo it: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run (guide: docs/guides/undo-approval.md).":
         "Para deshacerlo: `rapid abort` antes de `rapid finish`; después de `rapid finish`, `git revert` y un run nuevo (guía: docs/guides/undo-approval.md).",
     "To use git yourself in this folder, run in your terminal: {command}":
@@ -1323,6 +1623,10 @@ MESSAGES = {
         "Borradores sin confirmar: {documents}. Para confirmar uno: rapid setup doc <id> --confirm",
     "Unescaped HTML output":
         "Salida HTML no escapada",
+    "Unknown need: {unknown}. Valid: {valid}.":
+        "Necesidad desconocida: {unknown}. Válidas: {valid}.",
+    "Unknown profile '{profile}'. Valid: {valid}.":
+        "Perfil desconocido '{profile}'. Válidos: {valid}.",
     "Unsafe destination path for a local skill: {exc}":
         "Ruta de destino insegura para skill local: {exc}",
     "Unsafe or invalid local skill name: {exc}":
@@ -1433,12 +1737,22 @@ MESSAGES = {
         "Con ponytail: en hardening el cambio mínimo es el que cierra el hallazgo completo, con su test; nunca quites ni simplifiques una validación, un control de acceso o un manejo de errores para que el diff sea menor. Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre.",
     "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed.":
         "Con ponytail: al terminar la última tarea, antes de verificar, revisa el diff del run con la skill ponytail-review y corrige lo que falle o sobre.",
+    "Without a payment method, the workflows are blocked once the included usage runs out":
+        "Sin método de pago, al agotar lo incluido los workflows se bloquean",
+    "Workers KV for frequently read key-value data: eventual consistency and no atomic operations; it is not Redis.":
+        "Workers KV para clave-valor de lectura frecuente: consistencia eventual y sin operaciones atómicas; no es Redis.",
     "Worktree kept; everything is integrated, so you can remove it with:":
         "Worktree conservado; todo está integrado, así que puedes retirarlo con:",
     "Worktree with uncommitted changes: {workspace}":
         "Worktree con cambios sin commit: {workspace}",
+    "Worktree {path} removed.":
+        "Worktree {path} retirado.",
+    "Worktree: {path} (branch {branch})":
+        "Worktree: {path} (rama {branch})",
     "Write the bug spec following spec_template. Before writing it, locate the root cause without editing files (git blame, git log -S, a test trace or reading the code) and declare it in root_cause: file (it must exist in the repository), symbol or line, how_found and explanation; without root_cause, rapid start bugfix rejects the spec (RAPID1438). The tasks go in this order: locate and confirm the cause, reproduce with a red test that runs the root_cause code, fix the cause and check with the full suite. The baseline is taken at start, BEFORE writing the test.":
         "Redacta la especificación del bug siguiendo spec_template. Antes de redactarla localiza la causa raíz sin editar archivos (git blame, git log -S, la traza de un test o la lectura del código) y declárala en root_cause: file (debe existir en el repositorio), symbol o line, how_found y explanation; sin root_cause, rapid start bugfix rechaza la spec (RAPID1438). Las tareas van en este orden: localizar y confirmar la causa, reproducir con un test en rojo que ejecute el código de root_cause, corregir la causa y verificar con la suite completa. La baseline se toma al iniciar, ANTES de escribir el test.",
+    "Write the code only in the exploration worktree, {path} (branch {branch}); keep running rapid from the person's checkout, which does not change. That code does not go to main as it is: it comes in with a run.":
+        "Escribe el código solo en el worktree de la exploración, {path} (rama {branch}); sigue ejecutando rapid desde el checkout de la persona, que no cambia. Ese código no pasa a main tal cual: entra con un run.",
     "Write the deployment spec following spec_template; deploy_plan is required. Before writing it: (1) Analyze the repository with `rapid deploy recommend --json`, `rapid scan --json` and docs/DEPLOYMENT.md if it exists. (2) Analyze the code: if `codegraph.indexed` is true, use the MCP tool codegraph_explore with these questions: the server's entry point and port; the environment variables it reads (os.environ, process.env); the health path; background jobs, cron or workers; external HTTP clients and SDKs (S3, Stripe, OpenAI…); database migrations; writes to the local disk; websockets. If `codegraph.cli` is installed but there is no index, offer the person `codegraph init` once, explaining what it is for; if they say no, or without CodeGraph, answer those questions by reading the files (grep and reading). Record each finding in deploy_plan.code_facts with its file:line. The findings decide the plan: variables -> secrets_strategy; port -> Dockerfile and platform; workers or cron -> a platform that supports them (or repeat recommend with --needs long-running); local disk -> --needs local-files; websockets -> --needs websockets; native modules -> --needs native-modules; health path -> smoke_check. (3) Ask the profile first (prototype, mvp or corporate), explaining in one or two lines what each one implies (`profiles` from recommend) and which one follows from the archetype. (4) Present the 2-3 options from recommend with their reasons, their effort, their dependence on the platform and what was detected in the repository; with prototype, say whether they fit entirely in free tiers, their limits and warnings, and the date and source of each one (free tiers change: the person should confirm them). Never propose a paid service in a prototype without asking. (5) Ask the platform, the CI/CD (GitHub Actions, GitLab CI or Jenkins; name the one the repository already uses, if any) and the environments. With Jenkins on aws, azure or gcp ask whether Jenkins can give the cloud OIDC tokens: the OpenID Connect Provider plugin with an issuer the cloud can read (Jenkins reachable over HTTPS, or an alternative issuer that publishes its keys). If it can, ci_auth 'oidc' (keyless); if not, ci_auth 'store' (long-lived keys in the Jenkins credential store) and, in corporate, ci_auth_reason with the reason. GitHub Actions and GitLab CI always deploy keyless: do not include ci_auth. Ask about Terraform only if the profile allows it: prototype never has Terraform and corporate on aws, azure or gcp always does. Do not write the spec without those answers. (6) Mobile app: if recommend returns `mobile_options`, publishing the app to the stores is a separate plan from the hosting. A project with a backend and an app runs /rapid-deploy twice, once for the hosting and once for the stores: ask which one this run is for. A store plan uses platform `eas` (Expo only) or `fastlane`, iac `native`, `stores` (app-store, google-play) and as `environments` the internal, beta and production tracks: a prototype does not reach production, and mvp or corporate go through internal or beta before production. Ask the stores, the tracks, who owns the accounts (Apple Developer Program and Google Play Console; show `store_accounts` with their cost and their source), how it is signed (the EAS credentials, or the upload keystore and the App Store Connect API key as CI secrets; never in the repository) and on which runners it is built (iOS with fastlane needs macOS). Record in code_facts the bundle id or applicationId, the version and the build number, the permissions (Info.plist, AndroidManifest.xml), push notifications, deep links and the minimum OS version. rollback: halt the staged rollout on Google Play or pause the phased release on the App Store. smoke_check: the internal track build installs and opens on a device. Never run `eas build`, `eas submit`, `eas credentials` or a fastlane lane: the person or the pipeline runs them.":
         "Redacta la especificación de despliegue siguiendo spec_template; deploy_plan es obligatorio. Antes de redactarla: (1) Analiza el repositorio con `rapid deploy recommend --json`, `rapid scan --json` y docs/DEPLOYMENT.md si existe. (2) Analiza el código: si `codegraph.indexed` es true, usa la herramienta MCP codegraph_explore con estas preguntas: punto de entrada del servidor y puerto; variables de entorno que lee (os.environ, process.env); ruta de salud; jobs en segundo plano, cron o workers; clientes HTTP y SDK externos (S3, Stripe, OpenAI…); migraciones de base de datos; escrituras en el disco local; websockets. Si `codegraph.cli` es installed pero no hay índice, ofrécele a la persona una vez `codegraph init` explicando para qué sirve; si dice que no, o sin CodeGraph, responde esas preguntas leyendo los archivos (grep y lectura). Registra cada hallazgo en deploy_plan.code_facts con su archivo:línea. Los hallazgos deciden el plan: variables -> secrets_strategy; puerto -> Dockerfile y plataforma; workers o cron -> una plataforma que los admita (o repite recommend con --needs long-running); disco local -> --needs local-files; websockets -> --needs websockets; módulos nativos -> --needs native-modules; ruta de salud -> smoke_check. (3) Pregunta primero el perfil (prototype, mvp o corporate) explicando en una o dos líneas qué implica cada uno (`profiles` de recommend) y cuál sale del arquetipo. (4) Presenta las 2-3 opciones de recommend con sus razones, su esfuerzo, su dependencia de la plataforma y lo detectado en el repositorio; con prototype, di si caben enteras en capas gratuitas, sus límites y advertencias, y la fecha y fuente de cada una (las capas gratuitas cambian: que la persona las confirme). Nunca propongas un servicio de pago en un prototipo sin preguntarlo. (5) Pregunta la plataforma, el CI/CD (GitHub Actions, GitLab CI o Jenkins; nómbralos si el repositorio ya usa uno) y los entornos. Con Jenkins en aws, azure o gcp pregunta si Jenkins puede dar a la nube tokens OIDC: el plugin OpenID Connect Provider con un emisor que la nube pueda leer (Jenkins por HTTPS accesible, o un emisor alternativo que publique sus claves). Si puede, ci_auth 'oidc' (sin claves); si no, ci_auth 'store' (claves de larga duración en el almacén de credenciales de Jenkins) y, en corporate, ci_auth_reason con el motivo. GitHub Actions y GitLab CI despliegan siempre sin claves: no lleves ci_auth. Pregunta por Terraform solo si el perfil lo admite: prototype nunca lleva Terraform y corporate en aws, azure o gcp siempre. No redactes la spec sin esas respuestas. (6) App móvil: si recommend trae `mobile_options`, publicar la app en las tiendas es un plan aparte del hosting. Un proyecto con backend y app ejecuta /rapid-deploy dos veces, una para el hosting y otra para las tiendas: pregunta cuál toca en este run. Un plan de tiendas usa platform `eas` (solo Expo) o `fastlane`, iac `native`, `stores` (app-store, google-play) y como `environments` las pistas internal, beta y production: un prototype no llega a production, y mvp o corporate llevan internal o beta antes de production. Pregunta las tiendas, las pistas, quién es dueño de las cuentas (Apple Developer Program y Google Play Console; muestra `store_accounts` con su coste y su fuente), cómo se firma (las credenciales de EAS, o el keystore de subida y la clave de la API de App Store Connect como secretos del CI; nunca en el repositorio) y en qué runners se construye (iOS con fastlane necesita macOS). Registra en code_facts el bundle id o applicationId, la versión y el número de build, los permisos (Info.plist, AndroidManifest.xml), las notificaciones push, los deep links y la versión mínima del sistema. rollback: detener el despliegue por fases en Google Play o pausar la publicación por fases en la App Store. smoke_check: el build de la pista internal se instala y abre en un dispositivo. Nunca ejecutes `eas build`, `eas submit`, `eas credentials` ni una lane de fastlane: los ejecutan la persona o el pipeline.",
     "Write the hardening spec following spec_template. The hardening mode raises the risk to high: the contract will require an isolated workspace and human review. Add tags (security, auth, migration...) if they apply. findings is a persistent field of the spec: record each finding with id, title, cwe (CWE-<n>), a complete cvss_v4_vector (CVSS v4.0, CVSS:4.0/ and all the base metrics), a severity consistent with that vector and a standard_ref that matches a citation in .rapid-os/standards/security.md. Each finding must have an acceptance criterion in acceptance_criteria that cites its id or CWE, and then task evidence. Do not accept a spec without findings.":
@@ -1447,12 +1761,18 @@ MESSAGES = {
         "Redacta la especificación del refactor siguiendo spec_template. La baseline es obligatoria: es la referencia de no regresión.",
     "Write the spec following spec_template, with atomic tasks, and pass it through stdin to `rapid start <mode> --spec-file -`.":
         "Redacta la especificación siguiendo spec_template, con tareas atómicas, y pásala por stdin a `rapid start <modo> --spec-file -`.",
+    "Write the spec from this exploration: the problem comes from the hypothesis, the acceptance criteria from the conclusion and the decisions, and the debt and the open questions are tasks or risks the spec must cover or rule out with the person. Do not repeat the dead ends.":
+        "Escribe la spec a partir de esta exploración: el problema sale de la hipótesis, los criterios de aceptación de la conclusión y las decisiones, y la deuda y las preguntas abiertas son tareas o riesgos que la spec debe cubrir o descartar con la persona. No repitas los callejones sin salida.",
     "Write the spike spec following spec_template. A spike has no required tests or baseline: the evidence is attached with rapid attach.":
         "Redacta la especificación del spike siguiendo spec_template. Un spike no tiene tests obligatorios ni baseline: la evidencia se adjunta con rapid attach.",
     "Write the test command (or Enter to skip): ":
         "Escribe el comando de test (o Enter para omitir): ",
     "Write {value} (two empty lines to finish):":
         "Escribe {value} (dos líneas vacías para terminar):",
+    "Written":
+        "Escrito",
+    "Yes for the App Store: the iOS build runs on a macOS runner.":
+        "Sí para la App Store: el build de iOS corre en un runner macOS.",
     "You are not in a project: the .rapid-os of this directory is the Rapid OS installation ({RAPID_HOME}). Go to your project's folder to diagnose it.":
         "No estás en un proyecto: el .rapid-os de este directorio es la instalación de Rapid OS ({RAPID_HOME}). Entra en la carpeta de tu proyecto para diagnosticarlo.",
     "You are working in a **Rapid OS** environment. You must STRICTLY follow the rule files in `.rapid-os/standards/`.\n\n":
@@ -1467,10 +1787,26 @@ MESSAGES = {
         "Tienes {value} instalado para tu usuario: 'rapid extras use {value}' añade su regla a los archivos del agente de este proyecto.",
     "You need Node.js (npx) to install remote skills.":
         "Necesitas Node.js (npx) para instalar skills remotas.",
+    "Your own server with Dokploy: you maintain and update it.":
+        "Un servidor propio con Dokploy: tú lo mantienes y lo actualizas.",
+    "`HEALTHCHECK` is missing":
+        "falta `HEALTHCHECK`",
+    "`environment:` with required reviewers":
+        "`environment:` con revisores obligatorios",
+    "`platform :{platform}` is missing ({store})":
+        "falta `platform :{platform}` ({store})",
     "`rapid check --gate {gate_id}` (configure the test command first)":
         "`rapid check --gate {gate_id}` (antes configura el comando de test)",
     "`standard` is the structure .rapid-os/standards/architecture.md will set when the onboarding finishes (it does not exist yet). Quote its folders, its public entry point (`public_entry`), its layers and its dependency rules as they are; do not invent another public entry point or other layers. The product's own rules are added, they do not replace these.":
         "`standard` es la estructura que fijará .rapid-os/standards/architecture.md al terminar (aún no existe). Cita sus carpetas, su punto público (`public_entry`), sus capas y sus reglas de dependencia tal cual; no inventes otro punto público ni otras capas. Las reglas propias del producto se añaden, no sustituyen.",
+    "`{pattern}` is missing from .gitignore":
+        "falta `{pattern}` en .gitignore",
+    "a GitHub token":
+        "un token de GitHub",
+    "a Google service account key":
+        "una clave de cuenta de servicio de Google",
+    "a Google service account key (activate-service-account, --key-file or credentials_json)":
+        "una clave de cuenta de servicio de Google (activate-service-account, --key-file o credentials_json)",
     "a JavaScript thread with asynchronous work through promises; the interface is drawn on the native thread":
         "hilo de JavaScript con trabajo asíncrono mediante promesas; la interfaz se dibuja en el hilo nativo",
     "a Mac with macOS Tahoe 26.6 or later and Xcode 27; since April 28, 2026 the App Store requires building with Xcode 26 or later and the iOS 26 SDK":
@@ -1483,12 +1819,20 @@ MESSAGES = {
         "servidor Node.js con E/S asíncrona cuando se usa el adaptador de Node",
     "a Node.js server with asynchronous I/O; Route Handlers on the Web Request and Response APIs":
         "servidor Node.js con E/S asíncrona; Route Handlers sobre las APIs Web Request y Response",
+    "a Slack token":
+        "un token de Slack",
     "a backend in the same application is wanted":
         "se quiere un backend en la misma aplicación",
     "a backend with complex business logic is wanted":
         "se quiere un backend con lógica de negocio compleja",
     "a backend with long-running logic or its own persistent connections is needed":
         "se necesita un backend con lógica de larga duración o conexiones persistentes propias",
+    "a corporate deployment needs a CI/CD pipeline (github-actions, gitlab-ci or jenkins).":
+        "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins).",
+    "a corporate deployment on {platform} needs iac 'terraform'.":
+        "un despliegue corporate en {platform} necesita iac 'terraform'.",
+    "a corporate deployment with Jenkins uses ci_auth 'oidc' (tokens from the OpenID Connect Provider plugin, without keys), or ci_auth 'store' with ci_auth_reason: why the cloud cannot read the Jenkins issuer.":
+        "un despliegue corporate con Jenkins usa ci_auth 'oidc' (tokens del plugin OpenID Connect Provider, sin claves), o ci_auth 'store' con ci_auth_reason: por qué la nube no puede leer el emisor de Jenkins.",
     "a custom backend is required":
         "se requiere un backend propio",
     "a different test command than the baseline's":
@@ -1499,6 +1843,8 @@ MESSAGES = {
         "un sitio de documentación es el objetivo (usa docs-modern)",
     "a framework with an ORM and an admin included is wanted":
         "se busca un framework con ORM y administración incluidos",
+    "a job with `environment: production` (with required reviewers in GitHub)":
+        "un job con `environment: production` (con revisores obligatorios en GitHub)",
     "a minimal binary without a managed runtime is needed":
         "se necesita un binario mínimo sin runtime administrado",
     "a new chat":
@@ -1507,26 +1853,52 @@ MESSAGES = {
         "una conversación nueva",
     "a new conversation (`/clear` or `/new`)":
         "una conversación nueva (`/clear` o `/new`)",
+    "a private key":
+        "una clave privada",
+    "a production job with `when: manual`":
+        "un job de producción con `when: manual`",
+    "a prototype does not go to production in the stores: use the internal or beta track, or change the profile to 'mvp' or 'corporate'.":
+        "un prototipo no sale a producción en las tiendas: usa la pista internal o beta, o cambia el perfil a 'mvp' o 'corporate'.",
+    "a prototype has no Terraform: use iac 'native' (the platform's file) or 'none', or change the profile to 'mvp' or 'corporate'.":
+        "un prototipo no lleva Terraform: usa iac 'native' (el archivo de la plataforma) o 'none', o cambia el perfil a 'mvp' o 'corporate'.",
     "a single codebase for iOS and Android":
         "una sola base de código para iOS y Android",
     "a single codebase for iOS and Android with the same interface on both":
         "una sola base de código para iOS y Android con la misma interfaz en las dos",
+    "a store deployment uses iac 'native': the configuration is the {platform} file (eas.json or the Fastfile), without Terraform.":
+        "un despliegue a tiendas usa iac 'native': la configuración es el archivo de {platform} (eas.json o el Fastfile), sin Terraform.",
+    "a store deployment with {platform} needs stores ({stores}): which stores the app goes to.":
+        "un despliegue a tiendas con {platform} necesita stores ({stores}): a qué tiendas se sube la app.",
     "accepted as they are by {value} ({evidence_id})":
         "aceptados como están por {value} ({evidence_id})",
+    "actions pinned by SHA":
+        "acciones fijadas por SHA",
     "aliases must be an object that maps each prefix to a folder.":
         "aliases debe ser un objeto que asigna a cada prefijo una carpeta.",
     "allows `rapid finish`":
         "permite `rapid finish`",
     "allows `rapid finish` once every pending human gate is approved":
         "permite `rapid finish` cuando estén aprobados todos los gates humanos pendientes",
+    "an AWS access key":
+        "una clave de acceso de AWS",
+    "an AWS access key (AWS_SECRET_ACCESS_KEY)":
+        "una clave de acceso de AWS (AWS_SECRET_ACCESS_KEY)",
     "an Android-only app that uses everything the platform offers":
         "una app solo para Android que aprovecha todo lo que ofrece la plataforma",
+    "an Azure client secret (AZURE_CLIENT_SECRET or az login with a password)":
+        "un secreto de cliente de Azure (AZURE_CLIENT_SECRET o az login con contraseña)",
+    "an `input` step":
+        "un paso `input`",
+    "an `input` step before production":
+        "un paso `input` antes de producción",
     "an iPhone and iPad only app that uses everything the platform offers":
         "una app solo para iPhone y iPad que aprovecha todo lo que ofrece la plataforma",
     "another command":
         "otro comando",
     "applications served as static files":
         "aplicaciones servidas como archivos estáticos",
+    "artifacts":
+        "artefactos",
     "as with --no-check (UNVERIFIED).":
         "como con --no-check (UNVERIFIED).",
     "async with Tokio, a runtime with a multithreaded work-stealing scheduler":
@@ -1541,6 +1913,8 @@ MESSAGES = {
         "hilo principal del navegador con trabajo asíncrono mediante promesas",
     "browser main thread; reactivity with signals and RxJS":
         "hilo principal del navegador; reactividad con signals y RxJS",
+    "build and record with rapid note":
+        "construye y registra con rapid note",
     "building and publishing for iOS without a Mac, with EAS Build":
         "compilar y publicar para iOS sin un Mac, con EAS Build",
     "business APIs in Python":
@@ -1551,12 +1925,18 @@ MESSAGES = {
         "hace falta publicar cambios sin pasar por la tienda",
     "changes must be published without going through the store (Flutter has no over-the-air updates)":
         "hace falta publicar cambios sin pasar por la tienda (Flutter no trae actualizaciones por aire)",
+    "ci_auth is only used with ci 'jenkins' on {platforms}: GitHub Actions and GitLab CI/CD always deploy without keys (OIDC).":
+        "ci_auth solo se usa con ci 'jenkins' en {platforms}: GitHub Actions y GitLab CI/CD despliegan siempre sin claves (OIDC).",
+    "ci_auth_reason is only used with ci_auth 'store': it explains why Jenkins keeps cloud keys.":
+        "ci_auth_reason solo se usa con ci_auth 'store': explica por qué Jenkins guarda claves de la nube.",
     "code that wants to be able to move to Node.js, Bun or Deno":
         "código que quiere poder moverse a Node.js, Bun o Deno",
     "codegraph (pinned version {version}; CLI: {cli_state}{value})":
         "codegraph (versión fijada {version}; CLI: {cli_state}{value})",
     "content, marketing and blog sites":
         "sitios de contenido, marketing y blogs",
+    "cvss_v4_vector must start with CVSS:4.0/":
+        "cvss_v4_vector debe empezar por CVSS:4.0/",
     "cwe must have the format CWE-<n>":
         "cwe debe tener el formato CWE-<n>",
     "dashboards and interactive applications behind a sign-in":
@@ -1565,6 +1945,10 @@ MESSAGES = {
         "por defecto",
     "deploy":
         "desplegar",
+    "deploy_plan is not valid: {exc}. Shape: {shape}.":
+        "deploy_plan no es válido: {exc}. Forma: {shape}.",
+    "deploy_plan.platform '{platform}' is not a Rapid OS platform. Available: {platforms}.":
+        "deploy_plan.platform '{platform}' no es una plataforma de Rapid OS. Disponibles: {platforms}.",
     "deployment with adapters (Node, static, Vercel, Cloudflare, Netlify)":
         "despliegue con adaptadores (Node, estático, Vercel, Cloudflare, Netlify)",
     "developer portals":
@@ -1573,6 +1957,8 @@ MESSAGES = {
         "acceso directo a las APIs de Apple sin una capa intermedia",
     "direct access to the Android APIs and Jetpack without an intermediate layer":
         "acceso directo a las APIs de Android y a Jetpack sin una capa intermedia",
+    "docker is installed but its daemon does not answer.":
+        "docker está instalado pero su daemon no responde.",
     "docs/DEPLOYMENT.md describes the deployment, the secrets and the rollback":
         "docs/DEPLOYMENT.md describe el despliegue, los secretos y la reversión",
     "documentation sites":
@@ -1585,6 +1971,14 @@ MESSAGES = {
         "no aplica al servidor, lo gestiona el proveedor; en local `supabase start` recomienda al menos 7 GB de RAM para todos los servicios",
     "does not apply to the server, the provider manages it; locally the Emulator Suite runs":
         "no aplica al servidor, lo gestiona el proveedor; en local corre el Emulator Suite",
+    "does not build a {stack} app":
+        "no construye una app {stack}",
+    "does not host static files":
+        "no aloja archivos estáticos",
+    "does not run {label} ({languages})":
+        "no ejecuta {label} ({languages})",
+    "does not support: {needs}":
+        "no admite: {needs}",
     "domain_forbidden_imports must be a list of library names.":
         "domain_forbidden_imports debe ser una lista de nombres de librería.",
     "dynamic Python with optional annotations; models are declared as class attributes":
@@ -1597,6 +1991,12 @@ MESSAGES = {
         "se exige el aspecto nativo exacto de cada plataforma",
     "each platform's native interface is required in detail":
         "se exige la interfaz nativa de cada plataforma al detalle",
+    "each restricted_imports needs provider, scope, libraries, allowed_layers and allowed_files.":
+        "cada restricted_imports necesita provider, scope, libraries, allowed_layers y allowed_files.",
+    "eas.json with build and submit profiles; EAS builds and uploads, without your own runner.":
+        "eas.json con perfiles de build y de submit; EAS construye y sube, sin runner propio.",
+    "eas.json: builds and submit per track":
+        "eas.json: builds y submit por pista",
     "edge APIs on Cloudflare Workers":
         "APIs en el edge sobre Cloudflare Workers",
     "edited by the person":
@@ -1615,6 +2015,8 @@ MESSAGES = {
         "evidencia",
     "existing repositories without a catalog match":
         "repositorios existentes sin coincidencia en el catálogo",
+    "exited with {code}":
+        "salió con {code}",
     "fails without the implementation":
         "falla sin la implementación",
     "fails without the implementation (it does not load: it tests new code)":
@@ -1625,12 +2027,20 @@ MESSAGES = {
         "rápido: nativo, y con Baseline Profiles el arranque evita la interpretación y la compilación JIT",
     "fine-grained cost control with many reads is needed":
         "se necesita un control fino del costo con muchas lecturas",
+    "firebase.json and `firebase deploy`.":
+        "firebase.json y `firebase deploy`.",
     "first-class TypeScript; new projects turn on strict mode":
         "TypeScript de primera clase; los proyectos nuevos activan el modo estricto",
     "first-class TypeScript; the RPC shares the API types with the client":
         "TypeScript de primera clase; el RPC comparte los tipos de la API con el cliente",
+    "fits entirely in free tiers ({providers})":
+        "cabe entera en capas gratuitas ({providers})",
     "fix":
         "arreglar",
+    "free tier: {coverage}":
+        "capa gratuita: {coverage}",
+    "free tier: {service}: {limits}":
+        "capa gratuita: {service}: {limits}",
     "full: every Android and Jetpack API, without a bridge":
         "total: todas las APIs de Android y de Jetpack, sin puente",
     "full: every Apple API, without a bridge":
@@ -1643,6 +2053,8 @@ MESSAGES = {
         "git no confía en esta carpeta (dubious ownership). Ejecuta: {value}",
     "git init failed":
         "git init falló",
+    "git is not on the PATH or the workspace is not a repository.":
+        "git no está en el PATH o el workspace no es un repositorio.",
     "git symbolic-ref HEAD failed":
         "git symbolic-ref HEAD falló",
     "good: the Dart code arrives compiled to machine code, with no interpreter at startup":
@@ -1809,10 +2221,18 @@ MESSAGES = {
         "iOS (16.4 o posterior) y Android (7 o posterior) desde el mismo código, y web con React Native Web",
     "iOS 15 or later and Android 7 (API 24) or later from the same code; also web and desktop":
         "iOS 15 o posterior y Android 7 (API 24) o posterior desde el mismo código; también web y escritorio",
+    "iOS on macOS":
+        "iOS en macOS",
+    "iOS without `app_store_connect_api_key`: the API key goes in environment variables":
+        "iOS sin `app_store_connect_api_key`: la clave de la API va en variables de entorno",
     "iPhone and iPad only (and the other Apple platforms); Xcode 27 supports iOS 15 to 27 as the minimum version":
         "solo iPhone y iPad (y las demás plataformas de Apple); Xcode 27 admite iOS 15 a 27 como versión mínima",
+    "iac 'terraform' is only available for {platforms}; '{platform}' deploys with its own file (iac 'native').":
+        "iac 'terraform' solo está disponible para {platforms}; '{platform}' se despliega con su propio archivo (iac 'native').",
     "id must be a short identifier (letters, numbers, dot, hyphen or underscore)":
         "id debe ser un identificador corto (letras, números, punto, guion o guion bajo)",
+    "indexed":
+        "indexado",
     "intensive compute behind an API":
         "cómputo intensivo detrás de una API",
     "interactive interfaces with a gentle learning curve":
@@ -1821,10 +2241,20 @@ MESSAGES = {
         "interfaces que se sirven como archivos estáticos",
     "interfaces with complex forms":
         "interfaces con formularios complejos",
+    "invalid CVSS v4.0 vector near {part}":
+        "vector CVSS v4.0 inválido cerca de {part}",
+    "invalid architecture.json: it cannot be read as JSON ({exc}).":
+        "architecture.json inválido: no se puede leer como JSON ({exc}).",
     "is still pending":
         "sigue pendiente",
     "it could not be checked":
         "no se pudo comprobar",
+    "it needs bundle, the Fastfile and Gemfile.lock (bundle install) in the app.":
+        "hace falta bundle, el Fastfile y Gemfile.lock (bundle install) en la app.",
+    "it needs npx, and expo installed in the app (npm ci).":
+        "hace falta npx y expo instalado en la app (npm ci).",
+    "it needs npx, and wrangler in the project's dependencies.":
+        "hace falta npx y wrangler en las dependencias del proyecto.",
     "knowledge bases":
         "bases de conocimiento",
     "language must be one of {values}.":
@@ -1845,10 +2275,20 @@ MESSAGES = {
         "interfaces ligeras y rápidas de cargar",
     "line {line}":
         "línea {line}",
+    "line {number}: a signing password written in the file":
+        "línea {number}: contraseña de firma escrita en el archivo",
+    "line {number}: looks like {label}":
+        "línea {number}: parece {label}",
+    "line {number}: {label}":
+        "línea {number}: {label}",
+    "line {number}: {placeholder}":
+        "línea {number}: {placeholder}",
     "long-lived persistent connections are needed":
         "se necesitan conexiones persistentes de larga duración",
     "long-lived persistent connections are needed without Octane":
         "se necesitan conexiones persistentes de larga duración sin Octane",
+    "long-running processes, workers or cron in the same service":
+        "procesos largos, workers o cron en el mismo servicio",
     "low on the server (static files); a small bundle":
         "bajo en el servidor (archivos estáticos); bundle pequeño",
     "low on the server (static files); the initial load depends on the bundle size":
@@ -1909,6 +2349,10 @@ MESSAGES = {
         "bajo: la app usa los frameworks del sistema, sin runtime añadido",
     "low: the hono/tiny preset weighs under 14 kB, with no dependencies; a Worker has a 128 MB limit":
         "bajo: el preset hono/tiny pesa menos de 14 kB, sin dependencias; un Worker tiene un límite de 128 MB",
+    "manages every service of the project: {services}":
+        "gestiona todos los servicios del proyecto: {services}",
+    "manual production approval":
+        "aprobación manual de producción",
     "medium to high in I/O: Node.js (V8) with Express by default or Fastify optionally":
         "medio a alto en E/S: Node.js (V8) con Express por defecto o Fastify opcional",
     "medium to high in I/O: Node.js (V8); the documentation highlights 2-3 times faster serialization with JSON Schema":
@@ -2075,10 +2519,16 @@ MESSAGES = {
         "media: no hay estructura oficial; la regla de features de Rapid OS aporta los límites",
     "medium; Native AOT can need less memory than running with JIT":
         "medio; Native AOT puede requerir menos memoria que la ejecución con JIT",
+    "merge and delete {path}":
+        "integra y borra {path}",
     "minimal startup and low memory without a native image are needed":
         "se necesita arranque mínimo y poca memoria sin imagen nativa",
+    "missing {path}":
+        "falta {path}",
     "mobile and web apps with document-shaped data and real-time sync":
         "apps móviles y web con datos en forma de documentos y sincronización en tiempo real",
+    "mobile-build and mobile-release":
+        "mobile-build y mobile-release",
     "modular monoliths in TypeScript":
         "monolitos modulares en TypeScript",
     "modular monoliths with Spring Modulith":
@@ -2087,24 +2537,42 @@ MESSAGES = {
         "monolitos con plantillas de servidor (cubre frontend y backend)",
     "monoliths with server-rendered views (covers frontend and backend)":
         "monolitos con vistas de servidor (cubre frontend y backend)",
+    "must be a JSON object.":
+        "debe ser un objeto JSON.",
+    "native dependencies (compiled binaries) in the runtime":
+        "dependencias nativas (binarios compilados) en el runtime",
     "native: Jetpack Compose, the recommended toolkit for the Android interface":
         "nativa: Jetpack Compose, el kit recomendado para la interfaz de Android",
     "native: SwiftUI draws with the system components":
         "nativa: SwiftUI dibuja con los componentes del sistema",
     "network services with many concurrent connections":
         "servicios de red con muchas conexiones concurrentes",
+    "no <<…>> placeholders":
+        "sin marcadores <<…>>",
     "no confirmation was received":
         "no se recibió la confirmación",
     "no layer":
         "ninguna",
+    "no pending .new files":
+        "sin .new pendientes",
+    "no plain-text secrets":
+        "sin secretos en claro",
     "no test summary":
         "sin resumen de tests",
+    "no timebox":
+        "sin timebox",
     "no: App Store guideline 2.5.2 forbids downloading code that adds or changes features; each change goes through review":
         "no: la guía 2.5.2 de la App Store prohíbe descargar código que añada o cambie funcionalidades; cada cambio pasa por la revisión",
     "none":
         "ninguno",
+    "not a JSON object":
+        "no es un objeto JSON",
     "not checked yet (rapid check --gate gate.tests)":
         "sin comprobar todavía (rapid check --gate gate.tests)",
+    "not valid JSON: {exc}":
+        "no es JSON válido: {exc}",
+    "not valid TOML: {exc}":
+        "no es TOML válido: {exc}",
     "one event loop per isolate with async/await; heavy work goes to another isolate, which shares no memory and communicates through messages":
         "un event loop por isolate con async/await; el trabajo pesado va a otro isolate, que no comparte memoria y se comunica por mensajes",
     "one worker per request with PHP-FPM; Octane (FrankenPHP, Swoole, RoadRunner) keeps workers in memory":
@@ -2113,8 +2581,12 @@ MESSAGES = {
         "TypeScript opcional que create-vue ofrece al crear el proyecto",
     "pages that must load fast with little JavaScript":
         "páginas que deben cargar rápido con poco JavaScript",
+    "partial free tier: missing {uncovered}":
+        "capa gratuita parcial: falta {uncovered}",
     "pending · last evidence: {last_evidence_result}":
         "pending · última evidencia: {last_evidence_result}",
+    "persistent WebSocket connections":
+        "conexiones WebSocket persistentes",
     "pgx is the PostgreSQL driver and sqlc generates typed code from the SQL. Migrations with goose (`GOOSE_DRIVER` and `GOOSE_DBSTRING` give the engine and the connection); golang-migrate is the alternative.":
         "pgx es el driver de PostgreSQL y sqlc genera código con tipos desde el SQL. Migraciones con goose (`GOOSE_DRIVER` y `GOOSE_DBSTRING` dan el motor y la conexión); golang-migrate es la alternativa.",
     "plugins from pub.dev and from the Flutter team; your own native code goes in a plugin or through platform channels in Swift and Kotlin":
@@ -2125,6 +2597,10 @@ MESSAGES = {
         "ponytail para {harness_id} lo instaló una versión anterior de Rapid OS y difiere de la copia actual (commit {value}).",
     "ponytail installed. In each project, 'rapid extras use ponytail' adds the rule to the agent files.":
         "ponytail instalado. En cada proyecto, 'rapid extras use ponytail' añade la regla a los archivos del agente.",
+    "production deploys without a manual approval: missing {approval}":
+        "producción se despliega sin aprobación manual: falta {approval}",
+    "production in the stores needs a test track first: add internal or beta.":
+        "producción en las tiendas necesita antes una pista de prueba: añade internal o beta.",
     "products with a relational data model and a lot of CRUD logic":
         "productos con modelo de datos relacional y mucha lógica de CRUD",
     "products with a relational data model and an admin":
@@ -2157,14 +2633,22 @@ MESSAGES = {
         "rapid deploy verify en el workspace del run",
     "rapid deploy verify passes without FAIL":
         "rapid deploy verify pasa sin FAIL",
+    "rapid finish does not give PASS: gate.architecture fails on the final state of the run ({count} new problem(s)); the run stays open.":
+        "rapid finish no da PASS: gate.architecture falla sobre el estado final del run ({count} problema(s) nuevo(s)); el run sigue abierto.",
+    "rapid finish does not give PASS: {reason}":
+        "rapid finish no da PASS: {reason}",
     "rapid prototype graduate moves this project to mvp: governed runs with tests and human approval. The architecture stays layered (now checked by gate.architecture), coding-rules.md and security.md are regenerated (copies in .rapid-os/backups/) and the skipped documents are asked for again.":
         "rapid prototype graduate pasa este proyecto a mvp: runs gobernados con tests y aprobación humana. La arquitectura sigue por capas (ahora la comprueba gate.architecture), coding-rules.md y security.md se regeneran (copias en .rapid-os/backups/) y los documentos omitidos se piden de nuevo.",
+    "rapid prototype summary, rapid explore end --outcome validated|refuted|open (or rapid explore extend <duration>)":
+        "rapid prototype summary, rapid explore end --outcome validated|refuted|open (o rapid explore extend <duración>)",
     "read without AST: syntax newer than the Python of Rapid OS (3.{minor})":
         "leído sin AST: sintaxis más nueva que el Python de Rapid OS (3.{minor})",
     "refactor":
         "refactorizar",
     "relational: tables, foreign keys, transactions and SQL on Postgres; the schema evolves through migrations":
         "relacional: tablas, claves foráneas, transacciones y SQL sobre Postgres; el esquema evoluciona por migraciones",
+    "render.yaml or the dashboard; it builds from git or from a Dockerfile.":
+        "render.yaml o el panel; construye desde git o desde un Dockerfile.",
     "reproduction not checked at the baseline ({task_ids_list})":
         "reproducción sin comprobar en el baseline ({task_ids_list})",
     "restricted_imports allows layers that do not exist: {unknown_list}.":
@@ -2177,6 +2661,10 @@ MESSAGES = {
         "roles.{role} debe nombrar una capa de layers y una carpeta o lista de carpetas.",
     "root":
         "raíz",
+    "runs the Dockerfile the repository already has":
+        "ejecuta el Dockerfile que ya tiene el repositorio",
+    "schema_version must be {version}.":
+        "schema_version debe ser {version}.",
     "services deployed to Azure or in containers":
         "servicios que se despliegan en Azure o en contenedores",
     "services with strict latency and memory requirements":
@@ -2187,6 +2675,8 @@ MESSAGES = {
         "shared no puede importar ninguna capa (aquí, '{layer}')",
     "shared cannot import any module (here, '{module}')":
         "shared no puede importar ningún módulo (aquí, '{module}')",
+    "signing material outside git":
+        "material de firma fuera de git",
     "single-threaded event loop with asynchronous I/O; worker threads for CPU":
         "bucle de eventos de un hilo con E/S asíncrona; worker threads para CPU",
     "sites with dynamic content and SEO":
@@ -2219,6 +2709,10 @@ MESSAGES = {
         "tipado estático con propiedad y préstamos verificados por el compilador",
     "stays as it was":
         "sigue como estaba",
+    "store uploads with a manual approval":
+        "subidas a las tiendas con aprobación manual",
+    "stores is only used with a store platform ({platforms}); '{platform}' hosts servers or files.":
+        "stores solo se usa con una plataforma de tiendas ({platforms}); '{platform}' aloja servidores o archivos.",
     "strict TypeScript with Expo's base configuration (expo/tsconfig.base)":
         "TypeScript estricto con la configuración base de Expo (expo/tsconfig.base)",
     "teams coming from Java, Kotlin, C# or TypeScript that accept learning Dart":
@@ -2273,8 +2767,22 @@ MESSAGES = {
         "la API necesita un proceso persistente, RabbitMQ o Kafka",
     "the Edge Functions can have cold starts; the database and the data API do not depend on them":
         "las Edge Functions pueden tener arranque en frío; la base de datos y la API de datos no dependen de él",
+    "the Google Play service account key is read from a file: use `json_key_data: ENV[...]`":
+        "la clave de la cuenta de servicio de Google Play se lee de un archivo: usa `json_key_data: ENV[...]`",
     "the __init__.py of the module '{module}' can only re-export its {public_entry}":
         "el __init__.py del módulo '{module}' solo puede reexportar su {public_entry}",
+    "the `preview` build profile with `distribution: internal` is missing":
+        "falta el perfil de build `preview` con `distribution: internal`",
+    "the `production` build profile is missing":
+        "falta el perfil de build `production`",
+    "the `{platform} {lane}` lane is missing":
+        "falta la lane `{platform} {lane}`",
+    "the `{track}` submit profile does not name the Google Play track (`track`)":
+        "el perfil de submit `{track}` no nombra la pista de Google Play (`track`)",
+    "the `{track}` submit profile has no `{key}` ({store})":
+        "el perfil de submit `{track}` no tiene `{key}` ({store})",
+    "the `{track}` submit profile is missing":
+        "falta el perfil de submit `{track}`",
     "the app depends mostly on native APIs that have no Expo or community module":
         "la app depende sobre todo de APIs nativas que no tienen módulo de Expo ni de la comunidad",
     "the app must also ship on Android with a single team: Expo or Flutter share the code":
@@ -2285,6 +2793,8 @@ MESSAGES = {
         "la aplicación es muy interactiva y con mucho estado en el cliente",
     "the approval did not store the tree that was approved (or its snapshot cannot be read)":
         "la aprobación no guardó el árbol que se aprobó (o su snapshot no se puede leer)",
+    "the backend":
+        "el backend",
     "the code changed since it was approved: {value}":
         "el código cambió desde que se aprobó: {value}",
     "the commit and merge were not confirmed":
@@ -2299,8 +2809,20 @@ MESSAGES = {
         "el modelo de datos es de documentos anidados sin relaciones y se prefiere Firestore",
     "the deadline is short and the team does not know Rust":
         "el plazo es corto y el equipo no conoce Rust",
+    "the docker daemon uses Windows containers; the Dockerfile is for Linux.":
+        "el daemon de docker usa contenedores Windows; el Dockerfile es de Linux.",
+    "the environments of a store deployment are tracks ({tracks}); {unknown} is not one.":
+        "los entornos de un despliegue a tiendas son pistas ({tracks}); {unknown} no lo es.",
+    "the final image runs as root (`USER {user}`)":
+        "la imagen final corre como root (`USER {user}`)",
+    "the final image runs as root: `USER` with an unprivileged user is missing":
+        "la imagen final corre como root: falta `USER` con un usuario sin privilegios",
     "the fix does not touch the declared cause":
         "el arreglo no toca la causa declarada",
+    "the job '{name}' builds iOS outside macOS: it needs a macOS runner or agent":
+        "el job '{name}' construye iOS fuera de macOS: necesita un runner o agente macOS",
+    "the job '{name}' uploads to the stores without a manual approval: missing {approval}":
+        "el job '{name}' sube a las tiendas sin aprobación manual: falta {approval}",
     "the layer '{layer}' of the module '{module}'":
         "la capa '{layer}' del módulo '{module}'",
     "the layer '{source}' cannot import the layer '{target}' (allowed: {allowed})":
@@ -2321,10 +2843,16 @@ MESSAGES = {
         "el producto es una aplicación interactiva",
     "the project has no backend or database":
         "el proyecto no tiene backend ni base de datos",
+    "the project's language":
+        "el lenguaje del proyecto",
     "the project's test_command":
         "el test_command del proyecto",
+    "the repository already has configuration for this platform: it is reused":
+        "el repositorio ya tiene configuración para esta plataforma: se reutiliza",
     "the same as this version's, it only lacks the Rapid OS mark":
         "igual al de esta versión, solo le falta la marca de Rapid OS",
+    "the server-rendered frontend":
+        "el frontend con renderizado en servidor",
     "the starting tree":
         "el árbol del inicio",
     "the state of the worktree could not be read: ":
@@ -2371,6 +2899,8 @@ MESSAGES = {
         "los tests fallan sin la implementación (el runner no dice cuál)",
     "the tests show the change ({evidence_id})":
         "los tests demuestran el cambio ({evidence_id})",
+    "the vector must include every CVSS v4.0 base metric, in order":
+        "el vector debe incluir, en orden, todas las métricas base CVSS v4.0",
     "the way out is standard Postgres; self-hosting with Docker does not include branches, managed backups or PITR and support comes from the community":
         "la salida es Postgres estándar; el autoalojamiento con Docker no incluye ramas, copias gestionadas ni PITR y el soporte es de la comunidad",
     "the {provider} SDK is only imported from the {allowed_layers_list} layer of a feature or from the single client of shared ({files}), not from {where}":
@@ -2381,12 +2911,20 @@ MESSAGES = {
         "no hay actualizaciones por aire: las actualizaciones in-app de Google Play solo invitan a instalar la versión nueva de la tienda",
     "there are tests that do not prove the change":
         "hay tests que no demuestran el cambio",
+    "this app":
+        "esta app",
     "this file":
         "este archivo",
+    "timebox expired":
+        "timebox vencido",
+    "took longer than {timeout} s":
+        "superó {timeout} s",
     "up to date":
         "al día",
     "user configuration: {path}":
         "configuración de usuario: {path}",
+    "valid TOML":
+        "TOML válido",
     "very high: Expo SDK 58 with React Native 0.88 and React 19.3; React Native recommends starting with a framework such as Expo":
         "muy alto: Expo SDK 58 con React Native 0.88 y React 19.3; React Native recomienda empezar con un framework como Expo",
     "very high: Jetpack (AndroidX) and the Android Gradle Plugin 9.5, maintained by Google":
@@ -2419,6 +2957,10 @@ MESSAGES = {
         "sin commit de partida no se puede leer el diff del run",
     "without the Rapid OS mark (a version earlier than 3.2.0rc5, or written by the person)":
         "sin la marca de Rapid OS (versión anterior a 3.2.0rc5, o lo escribió la persona)",
+    "wrangler.toml and `wrangler deploy`, or the Pages git integration.":
+        "wrangler.toml y `wrangler deploy`, o la integración con git de Pages.",
+    "writes files to the local disk and expects to find them later":
+        "escribe archivos en el disco local y espera encontrarlos después",
     "written by an earlier version of Rapid OS, not changed by the person":
         "escrito por una versión anterior de Rapid OS, sin cambios de la persona",
     "{ARCHITECTURE_CODE} invalid architecture.json: {message}":
@@ -2477,6 +3019,14 @@ MESSAGES = {
         "{code} root_cause debe ser un objeto: {shape}.",
     "{code} {file}:{line} imports '{imported}': {message}":
         "{code} {file}:{line} importa '{imported}': {message}",
+    "{count} earlier violations; they do not block this run (they are debt from before it: fix them with /rapid-refactor).":
+        "{count} violaciones previas; no bloquean este run (son deuda anterior a él: corrígelas con /rapid-refactor).",
+    "{count} earlier violations; they do not block this run (they are debt from before it: fix them with /rapid-refactor, which leaves no touched file in violation).":
+        "{count} violaciones previas; no bloquean este run (son deuda anterior a él: corrígelas con /rapid-refactor, que no deja un archivo tocado violando).",
+    "{count} files":
+        "{count} archivos",
+    "{delegate} did not pass":
+        "{delegate} no pasó",
     "{err_code} Could not read the context source {source_id} ({path}): {message}":
         "{err_code} No se pudo leer la fuente de contexto {source_id} ({path}): {message}",
     "{file} created":
@@ -2497,8 +3047,12 @@ MESSAGES = {
         "{file}.new sigue al lado de {file}: compáralo y renómbralo, o bórralo. Mientras tanto el agente lee el anterior.",
     "{gate} PASS ({ids}), recorded at finish":
         "{gate} PASS ({ids}), se registra en finish",
+    "{key} is required":
+        "{key} es obligatorio",
     "{key} must be a non-empty relative path.":
         "{key} debe ser una ruta relativa no vacía.",
+    "{key} must be a string.":
+        "{key} debe ser un texto.",
     "{label} hooks: {action} ({value}).":
         "Hooks de {label}: {action} ({value}).",
     "{legacy} is Antigravity's old file and was not touched; Antigravity uses {written_path}. If it has servers you want to keep, copy them to the new one.":
@@ -2509,6 +3063,14 @@ MESSAGES = {
         "{name} creado",
     "{name} exported":
         "{name} exportado",
+    "{number}. {platform} ({stack}) · stores {stores} · CI/CD {ci} · tracks {tracks} · effort {effort} · lock-in {lock_in}":
+        "{number}. {platform} ({stack}) · tiendas {stores} · CI/CD {ci} · pistas {tracks} · esfuerzo {effort} · dependencia {lock_in}",
+    "{number}. {platform} · IaC {iac} · CI/CD {ci} · environments {environments} · effort {effort} · lock-in {lock_in}":
+        "{number}. {platform} · IaC {iac} · CI/CD {ci} · entornos {environments} · esfuerzo {effort} · dependencia {lock_in}",
+    "{path} has changes made by hand (it differs from what Rapid OS generated last) and will be overwritten; the previous version stays in {backups}/. Move what you want to keep to the standards in .rapid-os/standards/, which are the source.":
+        "{path} tiene cambios hechos a mano (difiere de lo último que generó Rapid OS) y se va a sobrescribir; la versión anterior queda en {backups}/. Pasa lo que quieras conservar a los estándares de .rapid-os/standards/, que son la fuente.",
+    "{path} is in git: remove it (git rm --cached) and store it as a secret":
+        "{path} está en git: sácalo (git rm --cached) y guárdalo como secreto",
     "{path}: an assertion that compared now only checks that something is true or exists":
         "{path}: una aserción que comparaba ahora solo comprueba que algo es verdadero o existe",
     "{path}: one assertion fewer":
@@ -2539,6 +3101,8 @@ MESSAGES = {
         "{pure_layer} no puede importar '{top_package}' (framework web, ORM o cliente externo); la regla está en domain_forbidden_imports de architecture.json",
     "{reason} Try another path.":
         "{reason} Prueba con otra ruta.",
+    "{service} does not run in Workers. Alternative: {alternative}":
+        "{service} no corre en Workers. Alternativa: {alternative}",
     "{shown} does not exist in the stories of {brief_file}; nothing changed":
         "{shown} no existe en las historias de {brief_file}; no cambió nada",
     "{shown} reopened in {file} (only that line changed)":
@@ -2547,10 +3111,20 @@ MESSAGES = {
         "{shown} ya estaba sin marcar en {file}; no cambió nada",
     "{shown} will be checked when the run passes":
         "{shown} se marcará cuando el run pase",
+    "{stack} + {option} does not run in Python Workers: Cloudflare only supports synchronous SQLAlchemy ORMs, for lack of greenlet. Use the synchronous variant (`rapid setup set data-access {sync}`) or host the API outside Workers.":
+        "{stack} + {option} no corre en Python Workers: Cloudflare solo admite ORMs síncronos de SQLAlchemy, por falta de greenlet. Usa la variante síncrona (`rapid setup set data-access {sync}`) o aloja la API fuera de Workers.",
     "{story_id} checked as done in {brief_file}":
         "{story_id} marcada como hecha en {brief_file}",
     "{story_id} was already checked in {brief_file}; nothing changed":
         "{story_id} ya estaba marcada en {brief_file}; no cambió nada",
+    "{target} does not carry its version in a comment (# vX.Y.Z)":
+        "{target} no lleva su versión en un comentario (# vX.Y.Z)",
+    "{target} is not pinned to a 40-character SHA":
+        "{target} no está fijada a un SHA de 40 caracteres",
+    "{time} left":
+        "{time} restantes",
+    "{tool} is not on the PATH.":
+        "{tool} no está en el PATH.",
     "{why} Run the project's test command: `{cmd_list}`.":
         "{why} Ejecuta el comando de test del proyecto: `{cmd_list}`.",
     "… ({value} more lines: git diff {value2} -- {cause_path})":

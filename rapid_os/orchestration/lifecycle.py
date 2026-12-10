@@ -89,10 +89,10 @@ from rapid_os.core.i18n import N_, tr
 
 
 NOT_A_GIT_REPOSITORY_MESSAGE = (
-    tr("RAPID1416 Rapid OS observes the run's changes with git and this folder is not a repository. Run: git init  (or rapid setup finish, which creates it)")
+    N_("RAPID1416 Rapid OS observes the run's changes with git and this folder is not a repository. Run: git init  (or rapid setup finish, which creates it)")
 )
 ISOLATION_WAIVED_NOTE = (
-    tr("No isolation: the repository has no commits yet; the work happens in the current workspace and the human gates still stand.")
+    N_("No isolation: the repository has no commits yet; the work happens in the current workspace and the human gates still stand.")
 )
 # The scaffold task is written into the run's spec, so its text never depends on the language.
 SCAFFOLD_TASK_TEXT = "Minimal scaffold with a passing test"
@@ -539,7 +539,7 @@ def execute_start(
                 tr("RAPID1416 git does not trust this folder (dubious ownership), so Rapid OS cannot observe the changes. Run: {value}").format(value=git_trust_command(project_root)),
             )
         if git_state != "inside":
-            return 1, NOT_A_GIT_REPOSITORY_MESSAGE
+            return 1, tr(NOT_A_GIT_REPOSITORY_MESSAGE)
 
     # A brand-new repository (no source code, no tests) has nothing to fix, refactor or harden,
     # and nothing to take a baseline of: only `feature` starts there, with a scaffold task.
@@ -971,7 +971,7 @@ def execute_start(
         workspace_ready=bool(sess.workspace_path),
     )
     if not resume and contract.isolation_waived is not None:
-        run_notes = (*run_notes, ISOLATION_WAIVED_NOTE)
+        run_notes = (*run_notes, tr(ISOLATION_WAIVED_NOTE))
     if run_notes:
         action = replace(action, notes=run_notes)
     return 0, _decorate_action(action, sess)
@@ -1389,7 +1389,7 @@ def accept_check_command(
 
 
 ACCEPT_REPRODUCTION_WHAT = "Accepting an unverified reproduction (rapid task done --accept-reproduction)"
-ACCEPT_REPRODUCTION_CLOSING = tr("The acceptance must be made by a person in their own terminal.")
+ACCEPT_REPRODUCTION_CLOSING = N_("The acceptance must be made by a person in their own terminal.")
 REPRODUCTION_ACCEPTED = "reproduction_inconclusive"
 
 
@@ -1399,7 +1399,7 @@ def reproduction_acceptance_refusal(environ=None, ancestry=None, is_tty=None) ->
 
     return human_terminal_refusal(
         dict(os.environ) if environ is None else environ, ancestry, is_tty,
-        ACCEPT_REPRODUCTION_WHAT, ACCEPT_REPRODUCTION_CLOSING,
+        ACCEPT_REPRODUCTION_WHAT, tr(ACCEPT_REPRODUCTION_CLOSING),
     )
 
 
@@ -1730,10 +1730,10 @@ def stdin_is_windows_nul() -> bool:
 
 
 UNDO_APPROVAL_HINT = (
-    tr("To undo it: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run (guide: docs/guides/undo-approval.md).")
+    N_("To undo it: `rapid abort` before `rapid finish`; after `rapid finish`, `git revert` and a new run (guide: docs/guides/undo-approval.md).")
 )
 AFTER_LAST_APPROVAL = (
-    tr("Next: `rapid finish` (or /rapid-next in your agent). After finish the run can no longer be canceled.")
+    N_("Next: `rapid finish` (or /rapid-next in your agent). After finish the run can no longer be canceled.")
 )
 
 
@@ -1744,7 +1744,7 @@ def after_last_approval(sess) -> str:
         return (
             tr("Next: `rapid finish --merge` (it commits on rapid/{active_run_id} and merges after your [y/N]). After finish the run can no longer be canceled.").format(active_run_id=sess.active_run_id)
         )
-    return AFTER_LAST_APPROVAL
+    return tr(AFTER_LAST_APPROVAL)
 
 
 def execute_approve(
@@ -1860,14 +1860,14 @@ def execute_approve(
     if gate_st.disposition != GateDisposition.PENDING and not reapproval:
         return (
             1,
-            f"RAPID1332 Gate '{gate_id}' is already {gate_st.disposition.value}; nothing to do. {UNDO_APPROVAL_HINT}",
+            f"RAPID1332 Gate '{gate_id}' is already {gate_st.disposition.value}; nothing to do. {tr(UNDO_APPROVAL_HINT)}",
         )
 
     if gate_id in _rejected_human_gate_ids(contract, evidence_reg.list(run_id)):
         return (
             1,
             f"RAPID1332 Gate '{gate_id}' was rejected (changes_requested) and stays FAIL for this run. "
-            f"Run 'rapid abort' and start a new run. {UNDO_APPROVAL_HINT}",
+            f"Run 'rapid abort' and start a new run. {tr(UNDO_APPROVAL_HINT)}",
         )
 
     if waive:
@@ -2202,6 +2202,6 @@ def execute_abort(
         message = tr("Run '{run_id}' canceled and session cleaned.").format(run_id=run_id)
     if sess.workspace_path:
         message += (
-            tr(" The worktree \"{workspace_path}\" (branch rapid/{run_id}) is kept; if you no longer need it: git worktree remove \"{workspace_path}\". {UNINTEGRATED_FORCE_WARNING}").format(workspace_path=sess.workspace_path, run_id=run_id, UNINTEGRATED_FORCE_WARNING=UNINTEGRATED_FORCE_WARNING)
+            tr(" The worktree \"{workspace_path}\" (branch rapid/{run_id}) is kept; if you no longer need it: git worktree remove \"{workspace_path}\". {UNINTEGRATED_FORCE_WARNING}").format(workspace_path=sess.workspace_path, run_id=run_id, UNINTEGRATED_FORCE_WARNING=tr(UNINTEGRATED_FORCE_WARNING))
         )
     return 0, message

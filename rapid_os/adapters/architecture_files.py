@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from rapid_os.core.i18n import tr
+
 from rapid_os.domain.architecture import (
     ARCHITECTURE_CODE,
     SOURCE_SUFFIXES,
@@ -35,7 +37,7 @@ def load_config(project_rapid_dir: Path | str) -> list[ArchitectureConfig] | Non
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ArchitectureConfigError(
-            f"{ARCHITECTURE_CODE} architecture.json inválido: no se puede leer como JSON ({exc})."
+            f"{ARCHITECTURE_CODE} " + tr("invalid architecture.json: it cannot be read as JSON ({exc}).").format(exc=exc)
         ) from exc
     return load_rules(data)
 

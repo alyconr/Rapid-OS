@@ -132,20 +132,20 @@ class EasScaffoldAndVerifyTests(unittest.TestCase):
         result = self.verify(plan())
         statuses = self.statuses(result)
         self.assertTrue(result["passed"], result["checks"])
-        for check in ("eas.json: builds y submit por pista", "subidas a las tiendas con aprobación manual",
-                      "material de firma fuera de git", ".gitignore cubre el material de firma"):
+        for check in ("eas.json: builds and submit per track", "store uploads with a manual approval",
+                      "signing material outside git", ".gitignore covers the signing material"):
             self.assertEqual(statuses[check], "PASS", check)
         self.assertEqual(statuses["expo config"], "SKIPPED")
         self.assertEqual(statuses["actionlint"], "SKIPPED")
         self.assertEqual(result["person_commands"], ["eas credentials", "eas build --profile preview"])
-        self.assertIn("no construye, no firma ni publica", result["note"])
+        self.assertIn("does not build, sign or publish", result["note"])
 
     def test_a_placeholder_left_fails(self):
         scaffold(self.run_of(plan()), TEMPLATES)
         result = self.verify(plan())
         self.assertFalse(result["passed"])
-        self.assertEqual(self.statuses(result)["sin marcadores <<…>>"], "FAIL")
-        self.assertIn("<<ASC_APP_ID>>", next(c for c in result["checks"] if c["check"] == "sin marcadores <<…>>")["detail"])
+        self.assertEqual(self.statuses(result)["no <<…>> placeholders"], "FAIL")
+        self.assertIn("<<ASC_APP_ID>>", next(c for c in result["checks"] if c["check"] == "no <<…>> placeholders")["detail"])
 
     def test_a_tracked_keystore_fails(self):
         scaffold(self.run_of(plan()), TEMPLATES)
@@ -154,7 +154,7 @@ class EasScaffoldAndVerifyTests(unittest.TestCase):
         git(self.root, "add", "-f", "mobile/upload.jks")
         result = self.verify(plan())
         self.assertFalse(result["passed"])
-        self.assertEqual(self.statuses(result)["material de firma fuera de git"], "FAIL")
+        self.assertEqual(self.statuses(result)["signing material outside git"], "FAIL")
 
     def test_a_submit_without_approval_fails(self):
         scaffold(self.run_of(plan()), TEMPLATES)
@@ -163,7 +163,7 @@ class EasScaffoldAndVerifyTests(unittest.TestCase):
         path.write_text(path.read_text(encoding="utf-8").replace("    environment: production\n", ""),
                         encoding="utf-8")
         result = self.verify(plan())
-        self.assertEqual(self.statuses(result)["subidas a las tiendas con aprobación manual"], "FAIL")
+        self.assertEqual(self.statuses(result)["store uploads with a manual approval"], "FAIL")
 
     def test_rapid_os_never_builds_signs_or_submits(self):
         scaffold(self.run_of(plan()), TEMPLATES)
@@ -224,9 +224,9 @@ class EasTemplateTests(unittest.TestCase):
                                                    ["app-store", "google-play"], ["internal", "production"])
         self.assertTrue(any("production" in p and "build" in p for p in problems))
         self.assertTrue(any("preview" in p for p in problems))
-        self.assertTrue(any("`internal` no tiene `android`" in p for p in problems))
-        self.assertTrue(any("submit `production`" in p for p in problems))
-        self.assertTrue(deploy_checks.eas_json_problems("{", [], [])[0].startswith("no es JSON"))
+        self.assertTrue(any("`internal` submit profile has no `android`" in p for p in problems))
+        self.assertTrue(any("`production` submit profile" in p for p in problems))
+        self.assertTrue(deploy_checks.eas_json_problems("{", [], [])[0].startswith("not valid JSON"))
 
     def test_signing_checks(self):
         self.assertEqual(len(deploy_checks.tracked_signing_material(
@@ -310,8 +310,8 @@ class FastlaneFlutterTests(unittest.TestCase):
         result = self.verify()
         statuses = {item["check"]: item["status"] for item in result["checks"]}
         self.assertTrue(result["passed"], result["checks"])
-        for check in ("Fastfile: lanes beta y release por plataforma", "subidas a las tiendas con aprobación manual",
-                      "iOS en macOS", "material de firma fuera de git", ".gitignore cubre el material de firma"):
+        for check in ("Fastfile: beta and release lanes per platform", "store uploads with a manual approval",
+                      "iOS on macOS", "signing material outside git", ".gitignore covers the signing material"):
             self.assertEqual(statuses[check], "PASS", check)
         self.assertEqual(statuses["fastlane lanes"], "SKIPPED")
         self.assertEqual(result["person_commands"],
@@ -330,8 +330,8 @@ class FastlaneFlutterTests(unittest.TestCase):
         result = self.verify()
         statuses = {item["check"]: item["status"] for item in result["checks"]}
         self.assertFalse(result["passed"])
-        self.assertEqual(statuses["Gradle: sin contraseñas de firma"], "FAIL")
-        self.assertEqual(statuses["iOS en macOS"], "FAIL")
+        self.assertEqual(statuses["Gradle: no signing passwords"], "FAIL")
+        self.assertEqual(statuses["iOS on macOS"], "FAIL")
 
     def test_rapid_os_only_lists_the_lanes(self):
         scaffold(self.run_, TEMPLATES)

@@ -114,12 +114,12 @@
     }
   },
   "service_alternatives": {
-    "rabbitmq": "Cloudflare Queues, con otra semántica: entrega al menos una vez, en lotes y con reintentos; el consumidor debe ser idempotente. Si necesitas RabbitMQ, usa un backend con proceso persistente (node-fastify).",
-    "kafka": "Cloudflare Queues, con otra semántica: entrega al menos una vez, en lotes y con reintentos; el consumidor debe ser idempotente. Si necesitas Kafka, usa un backend con proceso persistente (node-fastify).",
-    "redis": "Workers KV para clave-valor de lectura frecuente: consistencia eventual y sin operaciones atómicas; no es Redis. Si necesitas Redis, usa un backend con proceso persistente (node-fastify).",
-    "valkey": "Workers KV para clave-valor de lectura frecuente: consistencia eventual y sin operaciones atómicas; no es Redis. Si necesitas Valkey, usa un backend con proceso persistente (node-fastify).",
-    "mongodb": "Cloudflare no tiene servicio propio de MongoDB documentado y Hyperdrive solo conecta PostgreSQL y MySQL: fuera de Cloudflare. Usa uno de esos motores o un backend con proceso persistente (node-fastify).",
-    "mariadb": "Hyperdrive admite MariaDB, pero ninguna opción de acceso a datos de este catálogo la cita desde Workers: usa mysql o postgresql."
+    "rabbitmq": "Cloudflare Queues, with other semantics: at-least-once delivery, in batches and with retries; the consumer must be idempotent. If you need RabbitMQ, use a backend with a persistent process (node-fastify).",
+    "kafka": "Cloudflare Queues, with other semantics: at-least-once delivery, in batches and with retries; the consumer must be idempotent. If you need Kafka, use a backend with a persistent process (node-fastify).",
+    "redis": "Workers KV for frequently read key-value data: eventual consistency and no atomic operations; it is not Redis. If you need Redis, use a backend with a persistent process (node-fastify).",
+    "valkey": "Workers KV for frequently read key-value data: eventual consistency and no atomic operations; it is not Redis. If you need Valkey, use a backend with a persistent process (node-fastify).",
+    "mongodb": "Cloudflare has no documented MongoDB service of its own and Hyperdrive only connects PostgreSQL and MySQL: outside Cloudflare. Use one of those engines or a backend with a persistent process (node-fastify).",
+    "mariadb": "Hyperdrive supports MariaDB, but no data access option of this catalog cites it from Workers: use mysql or postgresql."
   },
   "data_access": {
     "default": {

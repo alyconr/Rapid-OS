@@ -17,11 +17,11 @@ JOURNAL_CHAIN_CODE = "RAPID1459"
 JOURNAL_INPUT_CODE = "RAPID1413"
 KINDS = ("decision", "learning", "dead-end", "debt", "question")
 KIND_TITLES = {
-    "decision": "Decisiones",
-    "learning": "Aprendizajes",
-    "dead-end": "Callejones sin salida",
-    "debt": "Deuda",
-    "question": "Preguntas abiertas",
+    "decision": "Decisions",
+    "learning": "Learnings",
+    "dead-end": "Dead ends",
+    "debt": "Debt",
+    "question": "Open questions",
 }
 MAX_TEXT = 2000
 MAX_FILES = 50
@@ -163,24 +163,25 @@ def chain_break(entries: list[JournalEntry]) -> tuple[JournalEntry, str] | None:
 
 
 def render_journal(entries: list[JournalEntry], project_name: str = "") -> str:
-    """`JOURNAL.md`: the entries by session (oldest first), then by kind. Deterministic."""
-    title = f"# Diario del proyecto{f' {project_name}' if project_name else ''}"
+    """`JOURNAL.md`: the entries by session (oldest first), then by kind. Deterministic, and in English
+    whatever the language of the CLI."""
+    title = f"# Project journal{f' {project_name}' if project_name else ''}"
     lines = [title, "", JOURNAL_MARKER, ""]
     if not entries:
-        lines += ["Todavía no hay notas. Añade una con `rapid note <decision|learning|dead-end|debt|question> \"...\"`.", ""]
+        lines += ["No notes yet. Add one with `rapid note <decision|learning|dead-end|debt|question> \"...\"`.", ""]
         return "\n".join(lines)
     sessions: dict[str, list[JournalEntry]] = {}
     for entry in entries:
         sessions.setdefault(entry.session_id, []).append(entry)
     for session_id, group in sessions.items():
-        lines += [f"## {f'Sesión {session_id}' if session_id else 'Fuera de una sesión'}", ""]
+        lines += [f"## {f'Session {session_id}' if session_id else 'Outside a session'}", ""]
         for kind in KINDS:
             items = [entry for entry in group if entry.kind == kind]
             if not items:
                 continue
             lines += [f"### {KIND_TITLES[kind]}", ""]
             for entry in items:
-                where = f" · archivos: {', '.join(f'`{f}`' for f in entry.files)}" if entry.files else ""
+                where = f" · files: {', '.join(f'`{f}`' for f in entry.files)}" if entry.files else ""
                 lines.append(f"- **{entry.id}** ({entry.created_at}, {entry.author}): {entry.text}{where}")
             lines.append("")
     return "\n".join(lines)

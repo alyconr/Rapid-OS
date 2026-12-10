@@ -18,23 +18,27 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 PERSON_ACTION_ID = "git-safe-directory"
 PERSON_ACTION_WHY = (
-    tr("The harness runs the commands as another Windows user and git requires the owner of the folder to be the same user that uses it.")
+    N_("The harness runs the commands as another Windows user and git requires the owner of the folder to be the same user that uses it.")
 )
 # Evidence is verified byte by byte: git must store and check out `.rapid-os/` exactly as Rapid OS wrote it.
 LINE_ENDINGS_RULE = ".rapid-os/** -text"
 LINE_ENDINGS_CAUSE_CODE = "RAPID1437"
-LINE_ENDINGS_REPAIR = (
-    tr("If .rapid-os/ is already in commits: in the copy where 'rapid evidence verify' passes (the bytes Rapid OS wrote), add the rule '{LINE_ENDINGS_RULE}', run 'git add --renormalize .rapid-os/' and commit. In a clone that already fails do not renormalize (it would store the converted bytes): bring .rapid-os/ from the good copy.").format(LINE_ENDINGS_RULE=LINE_ENDINGS_RULE)
-)
-LINE_ENDINGS_CAUSE = (
-    tr("{LINE_ENDINGS_CAUSE_CODE} Likely cause: git may have changed the line endings (core.autocrlf); add .gitattributes with '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}").format(LINE_ENDINGS_CAUSE_CODE=LINE_ENDINGS_CAUSE_CODE, LINE_ENDINGS_RULE=LINE_ENDINGS_RULE, LINE_ENDINGS_REPAIR=LINE_ENDINGS_REPAIR)
-)
-LOCAL_SERVICES_TEXT = tr("To start the local services (database, etc.), run in your terminal: {command}")
-PERSON_ACTION_TEXT = tr("To use git yourself in this folder, run in your terminal: {command}")
+
+
+def line_endings_repair() -> str:
+    return tr("If .rapid-os/ is already in commits: in the copy where 'rapid evidence verify' passes (the bytes Rapid OS wrote), add the rule '{LINE_ENDINGS_RULE}', run 'git add --renormalize .rapid-os/' and commit. In a clone that already fails do not renormalize (it would store the converted bytes): bring .rapid-os/ from the good copy.").format(LINE_ENDINGS_RULE=LINE_ENDINGS_RULE)
+
+
+def line_endings_cause() -> str:
+    return tr("{LINE_ENDINGS_CAUSE_CODE} Likely cause: git may have changed the line endings (core.autocrlf); add .gitattributes with '{LINE_ENDINGS_RULE}'. {LINE_ENDINGS_REPAIR}").format(LINE_ENDINGS_CAUSE_CODE=LINE_ENDINGS_CAUSE_CODE, LINE_ENDINGS_RULE=LINE_ENDINGS_RULE, LINE_ENDINGS_REPAIR=line_endings_repair())
+
+
+LOCAL_SERVICES_TEXT = N_("To start the local services (database, etc.), run in your terminal: {command}")
+PERSON_ACTION_TEXT = N_("To use git yourself in this folder, run in your terminal: {command}")
 
 
 def git_root(root: Path | str | None) -> Path:
@@ -153,7 +157,7 @@ def person_actions(root: Path | str | None) -> list[dict[str, str]]:
     actions: list[dict[str, str]] = []
     trust = person_git_trust(root)
     if trust.needs_exception:
-        actions.append({"id": PERSON_ACTION_ID, "why": PERSON_ACTION_WHY, "command": trust.command or ""})
+        actions.append({"id": PERSON_ACTION_ID, "why": tr(PERSON_ACTION_WHY), "command": trust.command or ""})
     actions.extend(local_services_actions(root))
     actions.extend(baas_actions(root))
     return actions
@@ -184,14 +188,14 @@ def local_services_actions(root: Path | str | None) -> list[dict[str, str]]:
     state, _ = read_setup_file(base / ".rapid-os")
     if state is None or not services_now(state.services):
         return []
-    return [dict(LOCAL_SERVICES_ACTION)]
+    return [{**LOCAL_SERVICES_ACTION, "why": tr(LOCAL_SERVICES_ACTION["why"])}]
 
 
 def person_action_lines(actions: list[dict[str, str]]) -> list[str]:
     """The text form of `person_actions`."""
     lines: list[str] = []
     for action in actions:
-        text = action.get("text") or (LOCAL_SERVICES_TEXT if action.get("id") == "local-services" else PERSON_ACTION_TEXT)
+        text = action.get("text") or (tr(LOCAL_SERVICES_TEXT) if action.get("id") == "local-services" else tr(PERSON_ACTION_TEXT))
         lines.append(text.format(command=action["command"]))
         lines.append(tr("  Why: {why}").format(why=action['why']))
     return lines

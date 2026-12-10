@@ -131,7 +131,7 @@ class DeployModeScenarioTests(LabScenarioBase):
         self.assertIn(".github/workflows/rapid-deploy.yml.new", again["beside"])
         self.assertIn("Dockerfile", again["reused"])
         pending = json.loads(self._deploy("verify", "--json").stdout)
-        self.assertIn("integra y borra", json.dumps(pending, ensure_ascii=False))
+        self.assertIn("merge and delete", json.dumps(pending, ensure_ascii=False))
         for path in work.rglob("*.new"):
             path.unlink()
 
@@ -175,8 +175,8 @@ class DeployModeScenarioTests(LabScenarioBase):
         payload = json.loads(self._rapid("next", "--json").stdout)
         deploy = payload["action"]["deploy"]
         self.assertEqual(deploy["plan"]["platform"], "gcp")
-        self.assertEqual(deploy["person_commands"][1], "terraform -chdir=infra/terraform plan -var-file=<entorno>.tfvars")
-        self.assertIn("Rapid OS no ejecuta terraform apply", deploy["never"])
+        self.assertEqual(deploy["person_commands"][1], "terraform -chdir=infra/terraform plan -var-file=<environment>.tfvars")
+        self.assertIn("Rapid OS does not run terraform apply", deploy["never"])
         text = self._rapid("next").stdout
-        self.assertIn("Plan de despliegue:", text)
-        self.assertIn("Del código: Escucha en PORT (app.py:3)", text)
+        self.assertIn("Deployment plan:", text)
+        self.assertIn("From the code: Escucha en PORT (app.py:3)", text)

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from rapid_os.domain.catalog import SetupDocBank
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 DOC_FRONTMATTER_KEY = "rapid-doc"
 DOC_SOURCES = ("provided", "drafted")
@@ -105,7 +105,7 @@ def validate_doc_body(
 _LOST_CHAR_RE = re.compile(r"[^\W\d_]\?[^\W\d_]|(?<![\w¿?])\?[^\W\d_]")
 _NOT_PROSE_RE = re.compile(r"```.*?```|`[^`\n]*`|\S+://\S+", re.DOTALL)
 LOST_CHARACTERS_MESSAGE = (
-    tr("The text lost characters (accents or ñ turned into '?'); send it with --file from a UTF-8 file")
+    N_("The text lost characters (accents or ñ turned into '?'); send it with --file from a UTF-8 file")
 )
 
 

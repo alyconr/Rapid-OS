@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
+from rapid_os.core.i18n import tr
 from rapid_os.domain.deploy_plan import PROFILES, STORE_PLATFORMS, STORES, TERRAFORM_PLATFORMS, DeployPlan
 
 RECOMMEND_SCHEMA_VERSION = 1
@@ -36,6 +37,9 @@ FASTLANE_PLATFORM = {"app-store": "ios", "google-play": "android"}
 TERRAFORM_DIR = "infra/terraform"
 DETECTED_CI = ("github-actions", "gitlab-ci", "jenkins")
 DETECTED_IAC = ("terraform",)
+# The texts of profiles.json and free-tiers.json shown to a person (in English, translated at load); the other
+# values are identifiers, names, dates and URLs.
+DEPLOY_TEXT_KEYS = frozenset({"summary", "effort", "lock_in", "needs_macos", "limits", "caveats", "fee", "note"})
 
 
 def ci_target(plan: DeployPlan) -> str | None:
@@ -56,7 +60,20 @@ def load_deploy_data(templates_dir: Path) -> tuple[dict, dict]:
     deploy_dir = Path(templates_dir) / "deploy"
     profiles = json.loads((deploy_dir / "profiles.json").read_text(encoding="utf-8"))
     free_tiers = json.loads((deploy_dir / "free-tiers.json").read_text(encoding="utf-8"))
-    return profiles, free_tiers
+    profiles = _translated_texts(profiles)
+    profiles["needs"] = {need: tr(label) for need, label in (profiles.get("needs") or {}).items()}
+    return profiles, _translated_texts(free_tiers)
+
+
+def _translated_texts(node, key: str = ""):
+    """The data with tr() applied to the strings under DEPLOY_TEXT_KEYS."""
+    if isinstance(node, dict):
+        return {k: _translated_texts(v, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_translated_texts(item, key) for item in node]
+    if isinstance(node, str) and key in DEPLOY_TEXT_KEYS:
+        return tr(node)
+    return node
 
 
 def default_profile(archetype: str | None) -> str:
@@ -117,8 +134,8 @@ def _supports(allowed: object, languages: Sequence[str]) -> bool:
 def _workload_gap(platform: Mapping, workloads: Mapping) -> str | None:
     supported = platform.get("workloads", {})
     if workloads.get("static") and supported.get("static") is None:
-        return "no aloja archivos estáticos"
-    for kind, label in (("ssr", "el frontend con renderizado en servidor"), ("server", "el backend")):
+        return tr("does not host static files")
+    for kind, label in (("ssr", tr("the server-rendered frontend")), ("server", tr("the backend"))):
         languages = list(workloads.get(kind) or [])
         if not languages:
             continue
@@ -126,7 +143,7 @@ def _workload_gap(platform: Mapping, workloads: Mapping) -> str | None:
         if allowed == "*":
             continue
         if not allowed or "*" in languages or not _supports(allowed, languages):
-            return f"no ejecuta {label} ({', '.join(languages)})"
+            return tr("does not run {label} ({languages})").format(label=label, languages=", ".join(languages))
     return None
 
 
@@ -203,11 +220,13 @@ def recommend(
     unknown = [need for need in needs if need not in known_needs]
     if unknown:
         raise DeployError(
-            "RAPID1449", f"Necesidad desconocida: {', '.join(unknown)}. Válidas: {', '.join(known_needs)}."
+            "RAPID1449", tr("Unknown need: {unknown}. Valid: {valid}.").format(
+                unknown=", ".join(unknown), valid=", ".join(known_needs))
         )
     chosen = profile or default_profile(archetype)
     if chosen not in PROFILES:
-        raise DeployError("RAPID1449", f"Perfil desconocido '{chosen}'. Válidos: {', '.join(PROFILES)}.")
+        raise DeployError("RAPID1449", tr("Unknown profile '{profile}'. Valid: {valid}.").format(
+            profile=chosen, valid=", ".join(PROFILES)))
     rules = profiles_data["profiles"][chosen]
     platforms = profiles_data["platforms"]
     detected_platforms = [d for d in detected if d in platforms]
@@ -225,7 +244,7 @@ def recommend(
         gap = _workload_gap(platform, workloads)
         blocked = [need for need in needs if need in platform.get("unsupported_needs", [])]
         if gap or blocked:
-            reason = gap or "no admite: " + ", ".join(known_needs[n] for n in blocked)
+            reason = gap or tr("does not support: {needs}").format(needs=", ".join(known_needs[n] for n in blocked))
             excluded.append({"platform": platform_id, "reason": reason})
             continue
         managed = {engine: ("platform" if engine in platform.get("managed", []) else "external") for _, engine in services}
@@ -245,12 +264,13 @@ def recommend(
         score = order * 10
         if platform_id in detected_platforms:
             score -= 1000
-            reasons.append("el repositorio ya tiene configuración para esta plataforma: se reutiliza")
+            reasons.append(tr("the repository already has configuration for this platform: it is reused"))
         external = [engine for engine, where in managed.items() if where == "external"]
         if external and chosen != "prototype":
             score += 5 * len(external)
         if not external and services:
-            reasons.append("gestiona todos los servicios del proyecto: " + ", ".join(engine for _, engine in services))
+            reasons.append(tr("manages every service of the project: {services}").format(
+                services=", ".join(engine for _, engine in services)))
         option: dict[str, object] = {
             "platform": platform_id,
             "iac": iac,
@@ -266,24 +286,23 @@ def recommend(
             option["free_tier"] = free
             if free["coverage"] == "full":
                 score -= 500 - 10 * len(free["providers"])
-                reasons.append("cabe entera en capas gratuitas (" + ", ".join(free["providers"]) + ")")
+                reasons.append(tr("fits entirely in free tiers ({providers})").format(providers=", ".join(free["providers"])))
             elif free["coverage"] == "partial":
                 score -= 200
-                reasons.append("capa gratuita parcial: falta " + ", ".join(free["uncovered"]))
+                reasons.append(tr("partial free tier: missing {uncovered}").format(uncovered=", ".join(free["uncovered"])))
         if docker and platform_id in ("render", "railway", "gcp", "aws", "azure", "dokploy"):
-            reasons.append("ejecuta el Dockerfile que ya tiene el repositorio")
+            reasons.append(tr("runs the Dockerfile the repository already has"))
         option["_score"] = score
         options.append(option)
     options.sort(key=lambda item: item["_score"])  # type: ignore[arg-type,return-value]
     for item in options:
         item.pop("_score")
     mobile_options = _mobile_options(mobile, chosen, rules, platforms, detected, detected_ci, free_data, excluded)
-    note = (
-        "Rapid OS genera y verifica el despliegue; nunca despliega. Las capas gratuitas cambian: confirma los "
-        "límites en la fuente de cada una."
-    )
+    note = tr("Rapid OS generates and verifies the deployment; it never deploys. Free tiers change: confirm the "
+              "limits at the source of each one.")
     if mobile:
-        note += " Nunca construye, firma ni publica la app en las tiendas: lo hacen el pipeline o la persona."
+        note += " " + tr("It never builds, signs or publishes the app to the stores: the pipeline or the person "
+                         "does.")
     result: dict[str, object] = {
         "schema_version": RECOMMEND_SCHEMA_VERSION,
         "profile": chosen,
@@ -323,13 +342,13 @@ def _mobile_options(
     for order, platform_id in enumerate(rules.get("mobile_prefer", [])):
         platform = platforms[platform_id]
         if stack not in platform.get("stacks", []):
-            excluded.append({"platform": platform_id, "reason": f"no construye una app {stack}"})
+            excluded.append({"platform": platform_id, "reason": tr("does not build a {stack} app").format(stack=stack)})
             continue
         reasons: list[str] = []
         score = order * 10
         if platform_id in detected:
             score -= 1000
-            reasons.append("el repositorio ya tiene configuración para esta plataforma: se reutiliza")
+            reasons.append(tr("the repository already has configuration for this platform: it is reused"))
         ci = detected_ci[0] if detected_ci else ("none" if chosen == "prototype" else "github-actions")
         option: dict[str, object] = {
             "platform": platform_id,
@@ -397,26 +416,29 @@ def recommend_for_project(
 def recommend_lines(result: Mapping) -> list[str]:
     """The recommendation for a person: the profile, what was detected, and each option with its reasons."""
     detected = result.get("detected", {}) or {}
-    lines = [f"Perfil: {result.get('profile')} ({result.get('profile_source')})"]
+    lines = [tr("Profile: {profile} ({source})").format(profile=result.get("profile"), source=result.get("profile_source"))]
     found = [*detected.get("platforms", []), *detected.get("ci", []), *detected.get("iac", [])]
     if detected.get("docker"):
         found.append("Dockerfile")
     if found:
-        lines.append("Detectado en el repositorio: " + ", ".join(found))
+        lines.append(tr("Detected in the repository: {found}").format(found=", ".join(found)))
     codegraph = result.get("codegraph") or {}
     if codegraph:
-        state = "indexado" if codegraph.get("indexed") else f"CLI {codegraph.get('cli')}, sin índice"
+        state = (tr("indexed") if codegraph.get("indexed")
+                 else tr("CLI {cli}, no index").format(cli=codegraph.get("cli")))
         lines.append(f"CodeGraph: {state}")
     for number, option in enumerate(result.get("options", []), start=1):
         lines.append(
-            f"{number}. {option['platform']} · IaC {option['iac']} · CI/CD {option['ci']} · "
-            f"entornos {', '.join(option['environments'])} · esfuerzo {option.get('effort')} · "
-            f"dependencia {option.get('lock_in')}"
+            tr("{number}. {platform} · IaC {iac} · CI/CD {ci} · environments {environments} · effort {effort} · "
+               "lock-in {lock_in}").format(
+                number=number, platform=option["platform"], iac=option["iac"], ci=option["ci"],
+                environments=", ".join(option["environments"]), effort=option.get("effort"),
+                lock_in=option.get("lock_in"))
         )
         lines.extend(f"   - {reason}" for reason in option.get("reasons", []))
         free = option.get("free_tier")
         if free:
-            lines.append(f"   capa gratuita: {free['coverage']}")
+            lines.append("   " + tr("free tier: {coverage}").format(coverage=free["coverage"]))
             for item in free.get("items", []):
                 caveats = "; ".join(item.get("caveats") or [])
                 lines.append(
@@ -426,12 +448,14 @@ def recommend_lines(result: Mapping) -> list[str]:
                 )
     mobile_options = result.get("mobile_options") or []
     if mobile_options:
-        lines.append("App móvil, a las tiendas:")
+        lines.append(tr("Mobile app, to the stores:"))
     for number, option in enumerate(mobile_options, start=1):
         lines.append(
-            f"{number}. {option['platform']} ({option.get('stack')}) · tiendas {', '.join(option['stores'])} · "
-            f"CI/CD {option['ci']} · pistas {', '.join(option['environments'])} · esfuerzo {option.get('effort')} · "
-            f"dependencia {option.get('lock_in')}"
+            tr("{number}. {platform} ({stack}) · stores {stores} · CI/CD {ci} · tracks {tracks} · effort {effort} · "
+               "lock-in {lock_in}").format(
+                number=number, platform=option["platform"], stack=option.get("stack"),
+                stores=", ".join(option["stores"]), ci=option["ci"], tracks=", ".join(option["environments"]),
+                effort=option.get("effort"), lock_in=option.get("lock_in"))
         )
         lines.extend(f"   - {reason}" for reason in option.get("reasons", []))
         if option.get("needs_macos"):
@@ -439,16 +463,17 @@ def recommend_lines(result: Mapping) -> list[str]:
         for item in (option.get("free_tier") or {}).get("items", []):
             caveats = "; ".join(item.get("caveats") or [])
             lines.append(
-                f"   capa gratuita: {item.get('service')}: {item.get('limits')}"
+                "   " + tr("free tier: {service}: {limits}").format(service=item.get("service"), limits=item.get("limits"))
                 + (f" — {caveats}" if caveats else "")
                 + f" [{item.get('checked')}: {item.get('source')}]"
             )
     for account in result.get("store_accounts") or []:
         lines.append(
-            f"Cuenta de {account.get('store')}: {account.get('fee')} [{account.get('checked')}: {account.get('source')}]"
+            tr("Account for {store}: {fee}").format(store=account.get("store"), fee=account.get("fee"))
+            + f" [{account.get('checked')}: {account.get('source')}]"
         )
     for item in result.get("excluded", []):
-        lines.append(f"Descartada {item['platform']}: {item['reason']}")
+        lines.append(tr("Ruled out {platform}: {reason}").format(platform=item["platform"], reason=item["reason"]))
     lines.append(str(result.get("note", "")))
     return lines
 
@@ -458,7 +483,7 @@ def terraform_plan_commands(plan: DeployPlan) -> list[str]:
         return []
     return [
         f"terraform -chdir={TERRAFORM_DIR} init",
-        f"terraform -chdir={TERRAFORM_DIR} plan -var-file=<entorno>.tfvars",
+        f"terraform -chdir={TERRAFORM_DIR} plan -var-file=" + tr("<environment>") + ".tfvars",
     ]
 
 
@@ -477,51 +502,54 @@ def deploy_handover(plan: DeployPlan) -> dict[str, object]:
     if plan.platform in STORE_PLATFORMS:
         stores = ", ".join(plan.stores)
         if target:
-            deploys = (
-                f"El pipeline ({plan.ci}, {target}) construye y sube la app a {stores} después del merge; "
-                "la subida a producción solo tras una aprobación manual."
-            )
+            deploys = tr("The pipeline ({ci}, {target}) builds and uploads the app to {stores} after the merge; "
+                         "the upload to production only after a manual approval.").format(
+                ci=plan.ci, target=target, stores=stores)
         else:
-            deploys = f"La persona construye y sube la app a {stores} con {plan.platform}, desde su máquina."
+            deploys = tr("The person builds and uploads the app to {stores} with {platform}, from their machine.").format(
+                stores=stores, platform=plan.platform)
         return {
             "plan": plan.to_dict(),
             "person_commands": store_person_commands(plan),
             "who_deploys": deploys,
-            "never": "Rapid OS no construye, no firma ni publica la app en las tiendas: lo hacen el pipeline o la persona.",
+            "never": tr("Rapid OS does not build, sign or publish the app to the stores: the pipeline or the person does."),
         }
     if target:
-        deploys = f"El pipeline ({plan.ci}, {target}) despliega después del merge, con aprobación manual para producción."
+        deploys = tr("The pipeline ({ci}, {target}) deploys after the merge, with a manual approval for production.").format(
+            ci=plan.ci, target=target)
     else:
-        deploys = f"La integración con git de {plan.platform} (o su CLI, a mano) despliega después del merge."
+        deploys = tr("The git integration of {platform} (or its CLI, by hand) deploys after the merge.").format(
+            platform=plan.platform)
     return {
         "plan": plan.to_dict(),
         "person_commands": terraform_plan_commands(plan),
         "who_deploys": deploys,
-        "never": "Rapid OS no ejecuta terraform apply ni el despliegue: los ejecuta el pipeline o la persona.",
+        "never": tr("Rapid OS does not run terraform apply or the deployment: the pipeline or the person runs them."),
     }
 
 
 def deploy_handover_lines(handover: Mapping) -> list[str]:
     plan = handover.get("plan", {})
     lines = [
-        "Plan de despliegue:",
-        f"  Perfil: {plan.get('profile')} · Plataforma: {plan.get('platform')} · IaC: {plan.get('iac')} · CI/CD: {plan.get('ci')}",
-        f"  Entornos: {', '.join(plan.get('environments', []))}",
+        tr("Deployment plan:"),
+        "  " + tr("Profile: {profile} · Platform: {platform} · IaC: {iac} · CI/CD: {ci}").format(
+            profile=plan.get("profile"), platform=plan.get("platform"), iac=plan.get("iac"), ci=plan.get("ci")),
+        "  " + tr("Environments: {environments}").format(environments=", ".join(plan.get("environments", []))),
     ]
     if plan.get("stores"):
-        lines.append(f"  Tiendas: {', '.join(plan.get('stores', []))}")
+        lines.append("  " + tr("Stores: {stores}").format(stores=", ".join(plan.get("stores", []))))
     lines += [
-        f"  Secretos: {plan.get('secrets_strategy')}",
-        f"  Reversión: {plan.get('rollback')}",
-        f"  Comprobación tras desplegar: {plan.get('smoke_check')}",
+        "  " + tr("Secrets: {value}").format(value=plan.get("secrets_strategy")),
+        "  " + tr("Rollback: {value}").format(value=plan.get("rollback")),
+        "  " + tr("Check after deploying: {value}").format(value=plan.get("smoke_check")),
     ]
     if plan.get("cost"):
-        lines.append(f"  Coste: {plan.get('cost')}")
+        lines.append("  " + tr("Cost: {value}").format(value=plan.get("cost")))
     for fact in plan.get("code_facts", []) or []:
-        lines.append(f"  Del código: {fact.get('fact')} ({fact.get('source')})")
+        lines.append("  " + tr("From the code: {fact} ({source})").format(fact=fact.get("fact"), source=fact.get("source")))
     commands = handover.get("person_commands") or []
     if commands:
-        lines.append("Antes del merge, con tus credenciales (Rapid OS no lo ejecuta):")
+        lines.append(tr("Before the merge, with your credentials (Rapid OS does not run it):"))
         lines.extend(f"  {command}" for command in commands)
     lines.append(str(handover.get("who_deploys", "")))
     lines.append(str(handover.get("never", "")))

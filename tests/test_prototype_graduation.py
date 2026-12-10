@@ -36,16 +36,16 @@ class RenderTests(unittest.TestCase):
         facts = PrototypeFacts("demo", (SESSION,), _entries(), commits=("abc1234 primera versión",))
         text = render_demo(facts)
         self.assertEqual(text, render_demo(facts))
-        for needle in ("# Demo: demo", "¿X con Y?", "validada", "Sí, con caché", "abc1234 primera versión",
+        for needle in ("# Demo: demo", "¿X con Y?", "validated", "Sí, con caché", "abc1234 primera versión",
                        "`app/x.py`", "SQLite (N001)", "API lenta", "WebSockets", "sin validación",
-                       "Resolver: ¿escala?", "Pagar la deuda: sin validación"):
+                       "Resolve: ¿escala?", "Pay the debt: sin validación"):
             self.assertIn(needle, text)
 
     def test_graduation_lists_the_open_problems_first_and_proposes_modular(self):
         facts = PrototypeFacts("demo", (SESSION,), _entries(), violations=("RAPID1427 app/domain/a.py:1 importa 'app.api'",),
                                reopened_docs=("business",), missing=("Un comando de test.",))
         text = render_graduation(facts)
-        self.assertLess(text.index("Violaciones de arquitectura"), text.index("Deuda del prototipo"))
+        self.assertLess(text.index("Open architecture violations"), text.index("Debt of the prototype"))
         for needle in ("app/domain/a.py", "sin validación", "¿escala?", "Un comando de test.", "`business`",
                        "rapid setup set architecture-style modular", "rapid start refactor"):
             self.assertIn(needle, text)
@@ -146,7 +146,7 @@ class GraduationProjectTests(Project):
         self.assertTrue(any("main" in c for c in summary["commits"]))
         demo = (self.root / "DEMO.md").read_text(encoding="utf-8")
         self.assertIn("usar SQLite", demo)
-        self.assertIn("en curso", demo)
+        self.assertIn("in progress", demo)
         unknown = self.rapid("prototype", "summary", "--session", "E009")
         self.assertEqual(unknown.returncode, 1)
         self.assertIn("RAPID1460", unknown.stderr)
@@ -208,7 +208,7 @@ class GraduationProjectTests(Project):
         self.assertIn("sin validación de entrada", graduation)
         self.assertIn("`business`", graduation)
         notes = json.loads(self.ok("note", "list", "--kind", "decision", "--json").stdout)["entries"]
-        self.assertIn("pasa a mvp", notes[-1]["text"])
+        self.assertIn("moves to mvp", notes[-1]["text"])
 
         # The onboarding asks for the documents again; skipped, `finish` keeps the layered rule.
         for doc in ("business", "data-model", "architecture", "deployment"):

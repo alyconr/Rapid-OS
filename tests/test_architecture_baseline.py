@@ -121,7 +121,7 @@ class NewOnlyTests(Project):
         self.assertEqual(plain.stdout.count("RAPID1420 app/modules/citas/api/"), 2)
         gate = self.check("--new-only")
         self.assertEqual(gate.returncode, 0, gate.stdout + gate.stderr)
-        self.assertIn("2 violaciones previas; no bloquean este run", gate.stdout)
+        self.assertIn("2 earlier violations; they do not block this run", gate.stdout)
         self.assertIn("/rapid-refactor", gate.stdout)
         self.assertIn("No new violations", gate.stdout)
 
@@ -133,7 +133,7 @@ class NewOnlyTests(Project):
         lines = [l for l in gate.stdout.splitlines() if l.startswith("RAPID1420")]
         self.assertEqual(len(lines), 1)
         self.assertIn("api/nuevo.py:1", lines[0])
-        self.assertIn("2 violaciones previas", gate.stdout)
+        self.assertIn("2 earlier violations", gate.stdout)
 
     def test_the_json_separates_new_and_previous(self):
         self.start()
@@ -178,7 +178,7 @@ class NoPhotoTests(Project):
     def test_without_an_active_run_every_violation_is_previous(self):
         result = self.check("--new-only")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("2 violaciones previas", result.stdout)
+        self.assertIn("2 earlier violations", result.stdout)
         data = json.loads(self.check("--new-only", "--json").stdout)
         self.assertEqual(data["counts"], {"new": 0, "previous": 2})
         self.assertIsNone(data["baseline"])
@@ -331,10 +331,10 @@ class ClassifyTests(unittest.TestCase):
 
     def test_the_debt_line_names_the_count_and_refactor(self):
         found = self.violations()
-        self.assertIn("2 violaciones previas; no bloquean este run", previous_debt_line(found, None))
-        self.assertIn("1 violación previa;", previous_debt_line(found[:1], None))
+        self.assertIn("2 earlier violations; they do not block this run", previous_debt_line(found, None))
+        self.assertIn("1 earlier violation;", previous_debt_line(found[:1], None))
         refactor = RunBaseline("run", "refactor", frozenset())
-        self.assertIn("no deja un archivo tocado violando", previous_debt_line(found, refactor))
+        self.assertIn("leaves no touched file in violation", previous_debt_line(found, refactor))
 
 
 class MovedFileAndRepeatedImportCliTests(Project):

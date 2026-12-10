@@ -14,7 +14,7 @@ import subprocess
 from rapid_os.orchestration.git import run_git
 
 from rapid_os.orchestration.session import load_session
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 # Directories a test run needs that git does not check out (dependencies, virtualenvs).
 DEPENDENCY_DIRS = ("node_modules", ".venv", "venv")
@@ -246,9 +246,9 @@ def foreign_worktree_message(cwd: Path) -> str | None:
 # sets it for that one command (https://git-scm.com/docs/git). `git branch -d` deletes the branch only when it is
 # fully merged (https://git-scm.com/docs/git-branch), so it cannot lose the run's commits.
 UNINTEGRATED_FORCE_WARNING = (
-    tr("Careful: --force when removing the worktree deletes the run's unintegrated work; integrate it first (rapid finish --merge or git merge).")
+    N_("Careful: --force when removing the worktree deletes the run's unintegrated work; integrate it first (rapid finish --merge or git merge).")
 )
-FORCE_BEFORE_MERGE_WARNING = tr("Do not use --force before the merge: it deletes the run's unintegrated work.")
+FORCE_BEFORE_MERGE_WARNING = N_("Do not use --force before the merge: it deletes the run's unintegrated work.")
 
 
 def integrated_worktree_removal(workspace: Path | str, run_id: str) -> list[str]:

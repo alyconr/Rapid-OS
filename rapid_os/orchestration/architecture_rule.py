@@ -13,12 +13,14 @@ from pathlib import Path
 
 from rapid_os.adapters.architecture_files import config_path, load_config
 from rapid_os.adapters.run_registry import RunRegistry
+from rapid_os.core.i18n import N_, tr
 from rapid_os.domain.architecture import ArchitectureConfig
 from rapid_os.domain.policy import ARCHITECTURE_GATE_ID
 from rapid_os.orchestration.git import run_git
 from rapid_os.orchestration.session import load_session
 
-RUN_DEMANDS_RULE_MESSAGE = "RAPID1420 el run exige gate.architecture y no hay architecture.json"
+# Shown through tr().
+RUN_DEMANDS_RULE_MESSAGE = N_("RAPID1420 the run demands gate.architecture and there is no architecture.json")
 FINAL_CHECK_CODE = "RAPID1422"
 
 
@@ -94,7 +96,7 @@ def final_architecture_failure(current_dir: Path, project_rapid_dir: Path) -> st
     except ArchitectureConfigError as exc:
         return f"{FINAL_CHECK_CODE} rapid finish no da PASS: {exc}"
     if not rule.configs:
-        return f"{FINAL_CHECK_CODE} rapid finish no da PASS: {RUN_DEMANDS_RULE_MESSAGE}"
+        return f"{FINAL_CHECK_CODE} " + tr("rapid finish does not give PASS: {reason}").format(reason=tr(RUN_DEMANDS_RULE_MESSAGE))
     # Late import: the baseline module imports this one.
     from rapid_os.orchestration.architecture_baseline import active_baseline, classify
 
@@ -104,7 +106,7 @@ def final_architecture_failure(current_dir: Path, project_rapid_dir: Path) -> st
         if config.delegate:
             result = run_delegate(config.delegate, current_dir)
             if not result.ok:
-                lines.append(result.output or f"{config.delegate} no pasó")
+                lines.append(result.output or tr("{delegate} did not pass").format(delegate=config.delegate))
             continue
         report = check_architecture(config, collect_sources(current_dir, config))
         # Only what the run added counts: the violations the project already had are debt, not a verdict.
@@ -115,8 +117,9 @@ def final_architecture_failure(current_dir: Path, project_rapid_dir: Path) -> st
     if not lines:
         return None
     return (
-        f"{FINAL_CHECK_CODE} rapid finish no da PASS: gate.architecture falla sobre el estado final del run "
-        f"({len(lines)} problema(s) nuevo(s)); el run sigue abierto.\n"
-        + "\n".join(lines)
-        + "\nCorrige las violaciones y vuelve a ejecutar `rapid finish`."
+        f"{FINAL_CHECK_CODE} "
+        + tr("rapid finish does not give PASS: gate.architecture fails on the final state of the run ({count} new "
+             "problem(s)); the run stays open.").format(count=len(lines))
+        + "\n" + "\n".join(lines)
+        + "\n" + tr("Fix the violations and run `rapid finish` again.")
     )

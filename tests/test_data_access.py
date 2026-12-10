@@ -37,6 +37,7 @@ from rapid_os.domain.setup import (
     SetupStateError,
     StackChoice,
 )
+from rapid_os.i18n.es import MESSAGES
 from rapid_os.orchestration.setup_apply import SetupApplyError, set_decision
 from rapid_os.orchestration.setup_conductor import next_setup_action
 from tests.test_infrastructure_services import Project
@@ -330,7 +331,7 @@ class HonoTests(unittest.TestCase):
 class CloudflareTests(Project):
     def test_compatibility_note_for_async_sqlalchemy(self):
         notes = platform_notes(state_for("python-fastapi", "postgresql", choice="sqlalchemy-async"), CATALOG)
-        self.assertIn("no corre en Python Workers", notes["cloudflare"]["note"])
+        self.assertIn("does not run in Python Workers", notes["cloudflare"]["note"])
         self.assertIn("sqlalchemy-sync", notes["cloudflare"]["note"])
         self.assertTrue(all(s.startswith("https://developers.cloudflare.com/") for s in notes["cloudflare"]["sources"]))
 
@@ -348,7 +349,7 @@ class CloudflareTests(Project):
         finished = replace(state_for("python-fastapi", "postgresql"), finished=True)
         note = platform_notes(finished, CATALOG)["cloudflare"]["note"]
         self.assertIn("SQLAlchemy 2 (async)", note)
-        self.assertIn("no corre en Python Workers", note)
+        self.assertIn("does not run in Python Workers", note)
         sync = replace(finished, data_access={"backend": DataAccessChoice("sqlalchemy-sync")})
         self.assertEqual(platform_notes(sync, CATALOG), {})
         # Without a database the stack is judged as a whole: FastAPI does run in Python Workers.
@@ -363,7 +364,7 @@ class CloudflareTests(Project):
         self.assertEqual(len(note["lines"]), 1)
         self.assertIn("queue:rabbitmq@now", note["note"])
         self.assertIn("Cloudflare Queues", note["note"])
-        self.assertIn("idempotente", note["note"])
+        self.assertIn("idempotent", note["note"])
 
     def test_a_later_service_counts_too_and_each_engine_has_its_line(self):
         state = replace(
@@ -374,7 +375,7 @@ class CloudflareTests(Project):
         note = platform_notes(state, CATALOG)["cloudflare"]
         self.assertEqual(len(note["lines"]), 3)  # the ORM, redis and kafka
         self.assertIn("cache:redis@later", note["note"])
-        self.assertIn("no es Redis", note["note"])
+        self.assertIn("it is not Redis", note["note"])
         self.assertIn("stream:kafka@later", note["note"])
 
     def test_hono_with_postgresql_has_no_note(self):
@@ -386,7 +387,8 @@ class CloudflareTests(Project):
         self.assertEqual(set(hono), set(CLOUDFLARE_SERVICE_ALTERNATIVES))
         for engine, alternative in CLOUDFLARE_SERVICE_ALTERNATIVES.items():
             self.assertTrue(hono[engine].startswith(alternative), engine)
-            self.assertIn(alternative.rstrip("."), template, engine)
+            # The deploy guides are still in Spanish: they hold the Spanish text of the note.
+            self.assertIn(MESSAGES[alternative].rstrip("."), template, engine)
         engines = [s for s in CATALOG.services if CATALOG.services[s].role != "database" or s in ("mongodb", "mariadb")]
         self.assertEqual(set(engines), set(CLOUDFLARE_SERVICE_ALTERNATIVES))
 

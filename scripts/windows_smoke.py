@@ -606,8 +606,9 @@ def main(argv: list[str]) -> int:
         if "RAPID1448" not in err:
             fail(f"deploy: verify did not warn RAPID1448:\n{err}")
         altered = [mark for mark in MOJIBAKE if mark in out]
-        if altered or "marcadores" not in out:
-            fail(f"deploy: the Spanish output of verify was altered ({altered}):\n{out}")
+        # "<<…>>" carries a non-ASCII character: the console encoding must not alter it.
+        if altered or "no <<…>> placeholders" not in out:
+            fail(f"deploy: the non-ASCII output of verify was altered ({altered}):\n{out}")
         print("ok  deploy: scaffold wrote the packaged templates in the worktree; verify -> RAPID1446, SKIPPED RAPID1448")
 
         # 15. Mobile: three components, each test command in its folder, from Windows PowerShell 5.1.

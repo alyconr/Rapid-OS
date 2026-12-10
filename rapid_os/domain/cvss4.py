@@ -10,6 +10,8 @@ metrics are not supported: the score is CVSS-B, which is what a finding records.
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from rapid_os.core.i18n import tr
+
 _EPSILON = 10**-6
 
 _SEVERITY_BANDS = ((9.0, "critical"), (7.0, "high"), (4.0, "medium"), (0.1, "low"))
@@ -155,15 +157,15 @@ def base_score(metrics: dict[str, str]) -> float:
 def parse_vector(vector: str) -> dict[str, str]:
     """Metrics of a complete CVSS:4.0 base vector; ValueError when it is not one."""
     if not isinstance(vector, str) or not vector.startswith("CVSS:4.0/"):
-        raise ValueError("cvss_v4_vector debe empezar por CVSS:4.0/")
+        raise ValueError(tr("cvss_v4_vector must start with CVSS:4.0/"))
     metrics: dict[str, str] = {}
     for part in vector[len("CVSS:4.0/"):].split("/"):
         key, sep, value = part.partition(":")
         if not sep or key not in _LEVELS or key in ("CR", "IR", "AR") or value not in _LEVELS[key] or key in metrics:
-            raise ValueError(f"vector CVSS v4.0 inválido cerca de {part!r}")
+            raise ValueError(tr("invalid CVSS v4.0 vector near {part}").format(part=repr(part)))
         metrics[key] = value
     if tuple(metrics) != _BASE_KEYS:
-        raise ValueError("el vector debe incluir, en orden, todas las métricas base CVSS v4.0")
+        raise ValueError(tr("the vector must include every CVSS v4.0 base metric, in order"))
     return metrics
 
 

@@ -18,7 +18,7 @@ import re
 from typing import Mapping
 
 from rapid_os.domain.security import BAAS_PROVIDERS
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 ENV_EXAMPLE_FILE = ".env.example"
 # The prefix a frontend framework requires for a variable that reaches the browser.
@@ -86,7 +86,7 @@ def merge_env(existing: str, provider: str, frontend: str | None) -> str:
 # person runs them with the provider up. Sources: https://supabase.com/docs/reference/cli/supabase-test-db ,
 # https://firebase.google.com/docs/emulator-suite/install_and_configure , https://firebase.google.com/docs/rules/unit-tests
 RULES_TEST_NOTE = (
-    tr((
+    N_((
         "It is not part of the test command (gate.tests passes without Docker or Java): it runs in the CI job and "
         "the person runs it with the provider up."
     ))
@@ -167,7 +167,7 @@ def local_actions(
                 if provider == "supabase"
                 else tr("Tests the Firestore and Storage rules in the emulators (needs Java).")
             )
-            + " " + RULES_TEST_NOTE,
+            + " " + tr(RULES_TEST_NOTE),
             "command": rules_test_command(provider, frontend_test),
             "text": tr("To test the provider's access rules, run in your terminal: {command}"),
         }

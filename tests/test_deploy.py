@@ -89,9 +89,9 @@ class DeployPlanTests(unittest.TestCase):
             plan(ci="jenkins", ci_auth="vault")
 
         for changes, needle in (
-            ({"ci": "github-actions", "ci_auth": "oidc"}, "solo se usa con ci 'jenkins'"),
-            ({"ci": "jenkins", "platform": "cloudflare", "iac": "native", "ci_auth": "oidc"}, "solo se usa con ci"),
-            ({"ci": "jenkins", "ci_auth": "oidc", "ci_auth_reason": "x"}, "ci_auth_reason solo se usa"),
+            ({"ci": "github-actions", "ci_auth": "oidc"}, "is only used with ci 'jenkins'"),
+            ({"ci": "jenkins", "platform": "cloudflare", "iac": "native", "ci_auth": "oidc"}, "is only used with ci"),
+            ({"ci": "jenkins", "ci_auth": "oidc", "ci_auth_reason": "x"}, "ci_auth_reason is only used"),
         ):
             with self.subTest(changes=changes):
                 self.assertIn(needle, deploy_plan_error(plan(**changes).to_dict(), TEMPLATES))
@@ -270,7 +270,7 @@ class RecommendTests(unittest.TestCase):
 class DeployChecksTests(unittest.TestCase):
     def test_placeholders_in_comments_are_hints(self):
         text = "# Comprobación: <<SMOKE_CHECK>>\n// <<X>>\nname = \"<<APP_NAME>>\"\nport = <<PORT_2>>\n"
-        self.assertEqual(deploy_checks.leftover_placeholders(text), ["línea 3: <<APP_NAME>>", "línea 4: <<PORT_2>>"])
+        self.assertEqual(deploy_checks.leftover_placeholders(text), ["line 3: <<APP_NAME>>", "line 4: <<PORT_2>>"])
 
     def test_actions_must_be_pinned_with_their_version(self):
         sha = "a" * 40
@@ -311,7 +311,7 @@ class DeployChecksTests(unittest.TestCase):
                    "- gcloud auth login --cred-file /tmp/gcp-credentials.json\n")
         self.assertEqual(deploy_checks.static_cloud_credentials(keyless), [])
         self.assertEqual(deploy_checks.static_cloud_credentials("x\nAWS_SECRET_ACCESS_KEY: y\n"),
-                         ["línea 2: una clave de acceso de AWS (AWS_SECRET_ACCESS_KEY)"])
+                         ["line 2: an AWS access key (AWS_SECRET_ACCESS_KEY)"])
 
 
 class TemplateContractTests(unittest.TestCase):
@@ -472,7 +472,7 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
                         self.assertNotIn("oidc-", pipeline)
                         self.assertTrue(deploy_checks.static_cloud_credentials(pipeline))
                         self.assertNotIn("jenkins_", tfvars)
-                        self.assertIn("claves de larga duración", notes)
+                        self.assertIn("long-lived keys", notes)
             with self.subTest(platform=platform, module="trust"):
                 main = (DEPLOY / "terraform" / platform / "main.tf").read_text(encoding="utf-8")
                 self.assertIn('variable "jenkins_subject"',
@@ -487,8 +487,8 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
                 scaffold(run, TEMPLATES)
                 checks[ci_auth] = {item["check"]: item["status"]
                                    for item in verify(run, TEMPLATES, which=lambda _name: None)["checks"]}
-        self.assertEqual(checks["oidc"]["CI sin claves de larga duración"], "PASS")
-        self.assertNotIn("CI sin claves de larga duración", checks["store"])
+        self.assertEqual(checks["oidc"]["CI without long-lived keys"], "PASS")
+        self.assertNotIn("CI without long-lived keys", checks["store"])
 
     def test_a_gitlab_pipeline_with_static_keys_fails_verify(self):
         run = self.run_for(plan(ci="gitlab-ci"))
@@ -501,7 +501,7 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         result = verify(run, TEMPLATES, which=lambda _name: None)
         self.assertTrue(result["passed"], json.dumps(result["checks"], ensure_ascii=False))
-        keyless = next(item for item in result["checks"] if item["check"] == "CI sin claves de larga duración")
+        keyless = next(item for item in result["checks"] if item["check"] == "CI without long-lived keys")
         self.assertEqual(keyless["status"], "PASS")
 
         pipeline = self.root / ".gitlab-ci.yml"
@@ -510,12 +510,12 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
             encoding="utf-8")
         result = verify(run, TEMPLATES, which=lambda _name: None)
         self.assertFalse(result["passed"])
-        keyless = next(item for item in result["checks"] if item["check"] == "CI sin claves de larga duración")
+        keyless = next(item for item in result["checks"] if item["check"] == "CI without long-lived keys")
         self.assertEqual(keyless["status"], "FAIL")
-        self.assertIn(".gitlab-ci.yml línea", keyless["detail"])
+        self.assertIn(".gitlab-ci.yml line", keyless["detail"])
 
         jenkins = verify(self.run_for(plan(ci="jenkins")), TEMPLATES, which=lambda _name: None)
-        self.assertNotIn("CI sin claves de larga duración", [item["check"] for item in jenkins["checks"]])
+        self.assertNotIn("CI without long-lived keys", [item["check"] for item in jenkins["checks"]])
 
     def test_scaffold_never_overwrites(self):
         (self.root / "Jenkinsfile").write_text("pipeline {}\n", encoding="utf-8")
@@ -570,7 +570,7 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
                         runner=runner)
         fmt = next(item for item in result["checks"] if item["check"] == "terraform fmt")
         self.assertEqual(fmt["status"], "FAIL")
-        self.assertIn("superó", fmt["detail"])
+        self.assertIn("took longer than", fmt["detail"])
 
     def test_without_tools_everything_is_skipped_and_named(self):
         scaffold(self.run_for(plan()), TEMPLATES)
@@ -584,7 +584,7 @@ class ScaffoldAndVerifyTests(unittest.TestCase):
         result = verify(self.run_for(plan(platform="vercel", iac="native", ci="none", artifacts=["vercel.json"])),
                         TEMPLATES, which=lambda _name: None)
         self.assertFalse(result["passed"])
-        self.assertIn("falta vercel.json", json.dumps(result, ensure_ascii=False))
+        self.assertIn("missing vercel.json", json.dumps(result, ensure_ascii=False))
 
 
 class ScannerDeployDetectionTests(unittest.TestCase):

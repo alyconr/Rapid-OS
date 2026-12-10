@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
 
+from rapid_os.core.i18n import N_, tr
+
 DEPLOY_PLAN_CODE = "RAPID1445"
 
 PROFILES = ("prototype", "mvp", "corporate")
@@ -46,13 +48,14 @@ DEPLOY_PLAN_KEYS = (
     "ci_auth",
     "ci_auth_reason",
 )
-DEPLOY_PLAN_SHAPE = (
+# Shown in RAPID1445 (through tr()).
+DEPLOY_PLAN_SHAPE = N_(
     '"deploy_plan": {"profile": "prototype|mvp|corporate", "platform": "<rapid deploy recommend>", '
     '"iac": "terraform|native|none", "ci": "github-actions|gitlab-ci|jenkins|none", '
     '"environments": ["production"], "secrets_strategy": "...", "rollback": "...", "smoke_check": "...", '
-    '"artifacts": ["<ruta relativa>"]}; con platform eas o fastlane añade "stores": ["app-store", "google-play"] '
-    '(y "environments" son pistas: internal, beta, production); con ci jenkins en aws, azure o gcp añade '
-    '"ci_auth": "oidc|store" (store en corporate necesita "ci_auth_reason")'
+    '"artifacts": ["<relative path>"]}; with platform eas or fastlane add "stores": ["app-store", "google-play"] '
+    '(and "environments" are tracks: internal, beta, production); with ci jenkins on aws, azure or gcp add '
+    '"ci_auth": "oidc|store" (store in corporate needs "ci_auth_reason")'
 )
 
 
@@ -245,8 +248,8 @@ def profile_rule_error(plan: DeployPlan) -> str | None:
         return _store_rule_error(plan)
     if plan.stores:
         return (
-            f"stores solo se usa con una plataforma de tiendas ({', '.join(STORE_PLATFORMS)}); "
-            f"'{plan.platform}' aloja servidores o archivos."
+            tr("stores is only used with a store platform ({platforms}); '{platform}' hosts servers or files.")
+            .format(platforms=", ".join(STORE_PLATFORMS), platform=plan.platform)
         )
     cloud = plan.platform in TERRAFORM_PLATFORMS
     auth = _ci_auth_rule_error(plan, cloud)
@@ -254,19 +257,19 @@ def profile_rule_error(plan: DeployPlan) -> str | None:
         return auth
     if plan.iac == "terraform" and not cloud:
         return (
-            f"iac 'terraform' solo está disponible para {', '.join(TERRAFORM_PLATFORMS)}; '{plan.platform}' se "
-            "despliega con su propio archivo (iac 'native')."
+            tr("iac 'terraform' is only available for {platforms}; '{platform}' deploys with its own file "
+               "(iac 'native').").format(platforms=", ".join(TERRAFORM_PLATFORMS), platform=plan.platform)
         )
     if plan.profile == "prototype" and plan.iac == "terraform":
         return (
-            "un prototipo no lleva Terraform: usa iac 'native' (el archivo de la plataforma) o 'none', o cambia el "
-            "perfil a 'mvp' o 'corporate'."
+            tr("a prototype has no Terraform: use iac 'native' (the platform's file) or 'none', or change the "
+               "profile to 'mvp' or 'corporate'.")
         )
     if plan.profile == "corporate":
         if cloud and plan.iac != "terraform":
-            return f"un despliegue corporate en {plan.platform} necesita iac 'terraform'."
+            return tr("a corporate deployment on {platform} needs iac 'terraform'.").format(platform=plan.platform)
         if plan.ci == "none":
-            return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
+            return tr("a corporate deployment needs a CI/CD pipeline (github-actions, gitlab-ci or jenkins).")
     return None
 
 
@@ -274,16 +277,17 @@ def _ci_auth_rule_error(plan: DeployPlan, cloud: bool) -> str | None:
     """ci_auth chooses how Jenkins reaches aws, azure or gcp; corporate asks for OIDC or a reason for the keys."""
     if plan.ci_auth and not (plan.ci == "jenkins" and cloud):
         return (
-            f"ci_auth solo se usa con ci 'jenkins' en {', '.join(TERRAFORM_PLATFORMS)}: GitHub Actions y GitLab CI/CD "
-            "despliegan siempre sin claves (OIDC)."
+            tr("ci_auth is only used with ci 'jenkins' on {platforms}: GitHub Actions and GitLab CI/CD always "
+               "deploy without keys (OIDC).").format(platforms=", ".join(TERRAFORM_PLATFORMS))
         )
     if plan.ci_auth_reason and plan.ci_auth != "store":
-        return "ci_auth_reason solo se usa con ci_auth 'store': explica por qué Jenkins guarda claves de la nube."
+        return tr("ci_auth_reason is only used with ci_auth 'store': it explains why Jenkins keeps cloud keys.")
     if plan.profile == "corporate" and plan.ci == "jenkins" and cloud and plan.ci_auth != "oidc" \
             and not plan.ci_auth_reason:
         return (
-            "un despliegue corporate con Jenkins usa ci_auth 'oidc' (tokens del plugin OpenID Connect Provider, sin "
-            "claves), o ci_auth 'store' con ci_auth_reason: por qué la nube no puede leer el emisor de Jenkins."
+            tr("a corporate deployment with Jenkins uses ci_auth 'oidc' (tokens from the OpenID Connect Provider "
+               "plugin, without keys), or ci_auth 'store' with ci_auth_reason: why the cloud cannot read the "
+               "Jenkins issuer.")
         )
     return None
 
@@ -292,29 +296,29 @@ def _store_rule_error(plan: DeployPlan) -> str | None:
     """The rules of a store release: stores, tracks as environments, a native file, a test track first."""
     if not plan.stores:
         return (
-            f"un despliegue a tiendas con {plan.platform} necesita stores "
-            f"({', '.join(STORES)}): a qué tiendas se sube la app."
+            tr("a store deployment with {platform} needs stores ({stores}): which stores the app goes to.")
+            .format(platform=plan.platform, stores=", ".join(STORES))
         )
     if plan.iac != "native":
         return (
-            f"un despliegue a tiendas usa iac 'native': la configuración es el archivo de {plan.platform} "
-            "(eas.json o el Fastfile), sin Terraform."
+            tr("a store deployment uses iac 'native': the configuration is the {platform} file (eas.json or "
+               "the Fastfile), without Terraform.").format(platform=plan.platform)
         )
     unknown = [env for env in plan.environments if env not in STORE_TRACKS]
     if unknown:
         return (
-            f"los entornos de un despliegue a tiendas son pistas ({', '.join(STORE_TRACKS)}); "
-            f"{', '.join(unknown)} no lo es."
+            tr("the environments of a store deployment are tracks ({tracks}); {unknown} is not one.")
+            .format(tracks=", ".join(STORE_TRACKS), unknown=", ".join(unknown))
         )
     if plan.profile == "prototype" and "production" in plan.environments:
         return (
-            "un prototipo no sale a producción en las tiendas: usa la pista internal o beta, o cambia el "
-            "perfil a 'mvp' o 'corporate'."
+            tr("a prototype does not go to production in the stores: use the internal or beta track, or change "
+               "the profile to 'mvp' or 'corporate'.")
         )
     if "production" in plan.environments and not {"internal", "beta"} & set(plan.environments):
-        return "producción en las tiendas necesita antes una pista de prueba: añade internal o beta."
+        return tr("production in the stores needs a test track first: add internal or beta.")
     if plan.profile == "corporate" and plan.ci == "none":
-        return "un despliegue corporate necesita un pipeline de CI/CD (github-actions, gitlab-ci o jenkins)."
+        return tr("a corporate deployment needs a CI/CD pipeline (github-actions, gitlab-ci or jenkins).")
     return None
 
 
@@ -322,8 +326,9 @@ def deploy_plan_error(raw: object, templates_dir: Path) -> str | None:
     """RAPID1445 when a deploy spec's `deploy_plan` is missing or invalid, naming what is wrong; else None."""
     if raw is None or raw == {} or raw == "":
         return (
-            f"{DEPLOY_PLAN_CODE} Una spec deploy requiere deploy_plan: ejecuta `rapid deploy recommend --json`, "
-            f"acuerda el perfil, la plataforma, el CI y los entornos con la persona y añádelo: {DEPLOY_PLAN_SHAPE}."
+            f"{DEPLOY_PLAN_CODE} " + tr("A deploy spec requires deploy_plan: run `rapid deploy recommend --json`, "
+                                        "agree on the profile, the platform, the CI and the environments with the "
+                                        "person and add it: {shape}.").format(shape=tr(DEPLOY_PLAN_SHAPE))
         )
     if isinstance(raw, DeployPlan):
         plan = raw
@@ -331,12 +336,14 @@ def deploy_plan_error(raw: object, templates_dir: Path) -> str | None:
         try:
             plan = DeployPlan.from_dict(raw)  # type: ignore[arg-type]
         except ValueError as exc:
-            return f"{DEPLOY_PLAN_CODE} deploy_plan no es válido: {exc}. Forma: {DEPLOY_PLAN_SHAPE}."
+            return f"{DEPLOY_PLAN_CODE} " + tr("deploy_plan is not valid: {exc}. Shape: {shape}.").format(
+                exc=exc, shape=tr(DEPLOY_PLAN_SHAPE))
     platforms = deploy_platforms(templates_dir)
     if plan.platform not in platforms:
         return (
-            f"{DEPLOY_PLAN_CODE} deploy_plan.platform '{plan.platform}' no es una plataforma de Rapid OS. "
-            f"Disponibles: {', '.join(platforms)}."
+            f"{DEPLOY_PLAN_CODE} " + tr("deploy_plan.platform '{platform}' is not a Rapid OS platform. "
+                                        "Available: {platforms}.").format(
+                platform=plan.platform, platforms=", ".join(platforms))
         )
     rule = profile_rule_error(plan)
     if rule:

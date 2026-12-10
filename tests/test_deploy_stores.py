@@ -78,12 +78,12 @@ class StorePlanTests(unittest.TestCase):
 
     def test_the_store_rules(self):
         cases = {
-            "necesita stores": {"stores": []},
+            "needs stores": {"stores": []},
             "iac 'native'": {"iac": "none"},
-            "son pistas": {"environments": ["staging", "production"]},
-            "un prototipo no sale a producción": {"profile": "prototype", "ci": "none"},
-            "una pista de prueba": {"environments": ["production"]},
-            "pipeline de CI/CD": {"profile": "corporate", "ci": "none",
+            "are tracks": {"environments": ["staging", "production"]},
+            "a prototype does not go to production": {"profile": "prototype", "ci": "none"},
+            "a test track": {"environments": ["production"]},
+            "CI/CD pipeline": {"profile": "corporate", "ci": "none",
                                   "environments": ["internal", "beta", "production"]},
         }
         for needle, changes in cases.items():
@@ -106,7 +106,7 @@ class StorePlanTests(unittest.TestCase):
 
     def test_a_hosting_plan_has_no_stores(self):
         error = profile_rule_error(DeployPlan.from_dict({**HOSTING_PLAN, "stores": ["google-play"]}))
-        self.assertIn("plataforma de tiendas", error)
+        self.assertIn("store platform", error)
 
     def test_store_platforms_have_guides_with_official_sources(self):
         guides = set(deploy_platforms(TEMPLATES))
@@ -137,7 +137,7 @@ class StoreCiTargetTests(unittest.TestCase):
     def test_scaffold_without_a_template_says_so(self):
         items, notes = scaffold_items(store_plan(platform="fastlane"), TEMPLATES, "TypeScript", "", "expo")
         self.assertEqual([item.target for item in items], [".github/workflows/rapid-release-mobile.yml"])
-        self.assertTrue(any("No hay plantilla de Fastfile para expo" in note for note in notes))
+        self.assertTrue(any("There is no Fastfile template for expo" in note for note in notes))
 
 
 class StoreRecommendTests(unittest.TestCase):
@@ -153,7 +153,7 @@ class StoreRecommendTests(unittest.TestCase):
         self.assertEqual({account["store"] for account in result["store_accounts"]}, {"app-store", "google-play"})
         for account in result["store_accounts"]:
             self.assertTrue(account["source"].startswith("https://"))
-        self.assertIn("tiendas", result["note"])
+        self.assertIn("stores", result["note"])
 
     def test_a_native_app_reaches_its_store_and_skips_eas(self):
         for stack, store in (("android-kotlin", "google-play"), ("ios-swift", "app-store")):
@@ -194,10 +194,10 @@ class StoreRecommendTests(unittest.TestCase):
 
     def test_the_lines_show_the_stores_and_the_accounts(self):
         lines = "\n".join(deploy.recommend_lines(recommend(workloads={"mobile": ["expo"]})))
-        self.assertIn("App móvil, a las tiendas:", lines)
+        self.assertIn("Mobile app, to the stores:", lines)
         self.assertIn("1. eas (expo)", lines)
-        self.assertIn("Cuenta de app-store", lines)
-        self.assertIn("Cuenta de google-play", lines)
+        self.assertIn("Account for app-store", lines)
+        self.assertIn("Account for google-play", lines)
 
     def test_profiles_data_for_the_stores(self):
         profiles, _free = deploy.load_deploy_data(TEMPLATES)
@@ -217,15 +217,15 @@ class StoreHandoverTests(unittest.TestCase):
         handover = deploy.deploy_handover(store_plan())
         self.assertEqual(handover["person_commands"], ["eas credentials", "eas build --profile preview"])
         self.assertIn(".github/workflows/rapid-release-mobile.yml", handover["who_deploys"])
-        self.assertIn("aprobación manual", handover["who_deploys"])
-        self.assertIn("no construye, no firma ni publica", handover["never"])
-        self.assertIn("  Tiendas: app-store, google-play", deploy.deploy_handover_lines(handover))
+        self.assertIn("manual approval", handover["who_deploys"])
+        self.assertIn("does not build, sign or publish", handover["never"])
+        self.assertIn("  Stores: app-store, google-play", deploy.deploy_handover_lines(handover))
 
     def test_fastlane_hands_over_a_beta_lane_per_store(self):
         handover = deploy.deploy_handover(store_plan(platform="fastlane", ci="none"))
         self.assertEqual(handover["person_commands"],
                          ["bundle exec fastlane ios beta", "bundle exec fastlane android beta"])
-        self.assertIn("desde su máquina", handover["who_deploys"])
+        self.assertIn("from their machine", handover["who_deploys"])
 
     def test_a_hosting_handover_is_unchanged(self):
         handover = deploy.deploy_handover(DeployPlan.from_dict(HOSTING_PLAN))

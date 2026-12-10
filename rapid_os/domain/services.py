@@ -15,7 +15,7 @@ from typing import Iterable, Mapping
 
 from rapid_os.domain.catalog import SERVICE_ROLES, Catalog, DataAccessOption, ServiceEntry, StackEntry
 from rapid_os.domain.setup import SERVICE_WHEN, ServiceChoice
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 NO_SERVICES = "none"
 COMPOSE_FILE_NAMES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
@@ -24,7 +24,7 @@ ENV_EXAMPLE_FILE = ".env.example"
 LOCAL_SERVICES_ACTION = {
     "id": "local-services",
     "why": (
-        tr((
+        N_((
             "The person starts the services (docker compose up -d); with them up, use them (DATABASE_URL from .env) "
             "for the migrations and the integration tests"
         ))

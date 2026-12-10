@@ -114,7 +114,7 @@ from rapid_os.domain.setup import (
     merge_research,
     research_problem,
 )
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 DECISION_KEYS = (
     "stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command", "architecture-style",
@@ -128,7 +128,7 @@ BASELINE_TITLE = "# SEGURIDAD: BASE OBLIGATORIA"
 MINIMAL_SECURITY_TITLE = "SECURITY STANDARD (MINIMAL)"
 GITATTRIBUTES_BEGIN = "# RAPID-OS:BEGIN"
 GITATTRIBUTES_END = "# RAPID-OS:END"
-GITATTRIBUTES_NOTE = tr("Line endings rule added by Rapid OS: commit it in the first commit")
+GITATTRIBUTES_NOTE = N_("Line endings rule added by Rapid OS: commit it in the first commit")
 GITIGNORE_ENTRIES = (
     ".rapid-os/session.json",
     ".rapid-os/scratch/",
@@ -444,7 +444,7 @@ def parse_research_tools(value: str) -> tuple[str, ...]:
     return tuple(tools)
 
 
-REVIEW_NOTHING_LEFT = tr("Every draft is confirmed; there is nothing else to review")
+REVIEW_NOTHING_LEFT = N_("Every draft is confirmed; there is nothing else to review")
 
 
 def has_unconfirmed_drafts(state: SetupState) -> bool:
@@ -666,7 +666,7 @@ def write_doc(
     if source == "drafted":
         # What a person provides is stored as is; what the agent drafts must fit the bank.
         if has_lost_characters(body):
-            raise _fail("RAPID1415", LOST_CHARACTERS_MESSAGE)
+            raise _fail("RAPID1415", tr(LOST_CHARACTERS_MESSAGE))
         issues = validate_doc_body(body, bank, active_conditions(state.services, state.stacks))
         if issues:
             raise SetupApplyError(
@@ -808,7 +808,7 @@ class GitSetup:
 
 
 DEFAULT_GIT_BRANCH = "main"
-GIT_MISSING_WARNING = tr("Install git: Rapid OS runs need it to observe the changes")
+GIT_MISSING_WARNING = N_("Install git: Rapid OS runs need it to observe the changes")
 
 
 def ensure_git_repository(project_root: Path) -> GitSetup:
@@ -824,7 +824,7 @@ def ensure_git_repository(project_root: Path) -> GitSetup:
     if state == "inside":
         return GitSetup()
     if state == "missing":
-        return GitSetup(warning=GIT_MISSING_WARNING)
+        return GitSetup(warning=tr(GIT_MISSING_WARNING))
     if state == "untrusted":
         # There is a repository git does not trust: `git init` would not fix it.
         return GitSetup(
@@ -841,7 +841,7 @@ def ensure_git_repository(project_root: Path) -> GitSetup:
             return GitSetup(warning=tr("The git repository could not be created ({detail})").format(detail=detail))
         head = run_git(root, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
     except OSError:
-        return GitSetup(warning=GIT_MISSING_WARNING)
+        return GitSetup(warning=tr(GIT_MISSING_WARNING))
     if head.returncode != 0:
         # The repository exists: say what was created and what failed, not "could not create".
         detail = head.stderr.strip() or tr("git symbolic-ref HEAD failed")
@@ -949,7 +949,7 @@ def _write_architecture_pair(template: Path, arch_md: Path, arch_json: Path, sta
     try:
         body = template.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
+        raise _fail("RAPID1413", tr("Could not read the architecture rule: {exc}").format(exc=exc)) from exc
     safe_write_text(arch_md, render_architecture_markdown(body, rules_for(stacks, style)),
                     encoding="utf-8", backup=True, create_parents=True)
     safe_write_text(arch_json, json.dumps(architecture_document(stacks, style), indent=2, ensure_ascii=False) + "\n",
@@ -967,7 +967,7 @@ def rewrite_architecture(rapid_dir: Path, templates_dir: Path, state: SetupState
     try:
         template = resolve_child_path(Path(templates_dir) / "architecture", name, single_segment=True)
     except ValueError as exc:
-        raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
+        raise _fail("RAPID1413", tr("Could not read the architecture rule: {exc}").format(exc=exc)) from exc
     if not template.is_file():
         raise _fail("RAPID1413", tr("templates/architecture/{name} was not found.").format(name=name))
     standards = Path(rapid_dir) / "standards"
@@ -1312,7 +1312,7 @@ def _write_security(
                 engines=engines,
             )
         except (OSError, UnicodeDecodeError) as exc:
-            raise _fail("RAPID1413", f"No se pudo leer la base de seguridad: {exc}") from exc
+            raise _fail("RAPID1413", tr("Could not read the security baseline: {exc}").format(exc=exc)) from exc
         body = stamp_standard(body, "security")
         if backup_dir is not None:
             safe_write_text(
@@ -1695,7 +1695,7 @@ def apply_setup(
                     source.read_text(encoding="utf-8"), topology, {c: choice.id for c, choice in state.stacks.items()}
                 )
             except (OSError, UnicodeDecodeError) as exc:
-                raise _fail("RAPID1413", f"No se pudo leer la topologia '{topology}': {exc}") from exc
+                raise _fail("RAPID1413", tr("Could not read the topology '{topology}': {exc}").format(topology=topology, exc=exc)) from exc
             safe_write_text(topology_target, guide, encoding="utf-8", backup=True, create_parents=True)
         else:
             _copy_template(source, topology_target, f"la topologia '{topology}'")
@@ -1744,7 +1744,7 @@ def apply_setup(
             try:
                 template = resolve_child_path(templates_dir / "architecture", template_name, single_segment=True)
             except ValueError as exc:
-                raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
+                raise _fail("RAPID1413", tr("Could not read the architecture rule: {exc}").format(exc=exc)) from exc
             if not template.is_file():
                 # A templates folder without the rule (a trimmed copy): the project goes without it.
                 architecture_warning = (

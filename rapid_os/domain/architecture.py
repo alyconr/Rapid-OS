@@ -289,10 +289,10 @@ class ArchitectureConfig:
             return ArchitectureConfigError(tr("{ARCHITECTURE_CODE} invalid architecture.json: {message}").format(ARCHITECTURE_CODE=ARCHITECTURE_CODE, message=message))
 
         if not isinstance(data, dict):
-            raise fail("debe ser un objeto JSON.")
+            raise fail(tr("must be a JSON object."))
         version = data.get("schema_version")
         if isinstance(version, bool) or version != ARCHITECTURE_SCHEMA_VERSION:
-            raise fail(f"schema_version debe ser {ARCHITECTURE_SCHEMA_VERSION}.")
+            raise fail(tr("schema_version must be {version}.").format(version=ARCHITECTURE_SCHEMA_VERSION))
         language = data.get("language")
         if language not in LANGUAGES:
             raise fail(tr("language must be one of {values}.").format(values=list(LANGUAGES)))
@@ -349,22 +349,22 @@ class ArchitectureConfig:
             raise fail(tr("public_dirs must be a list of folders."))
         namespace_root = data.get("namespace_root", "")
         if not isinstance(namespace_root, str):
-            raise fail("namespace_root debe ser un texto.")
+            raise fail(tr("{key} must be a string.").format(key="namespace_root"))
         aliases = data.get("aliases", {"@/": "src/"} if language == "typescript" else {})
         if not isinstance(aliases, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in aliases.items()):
             raise fail(tr("aliases must be an object that maps each prefix to a folder."))
         delegate = data.get("delegate", "")
         if not isinstance(delegate, str):
-            raise fail("delegate debe ser un texto.")
+            raise fail(tr("{key} must be a string.").format(key="delegate"))
         component = data.get("component", "backend")
         if not isinstance(component, str) or not component:
-            raise fail("component debe ser un texto.")
+            raise fail(tr("{key} must be a string.").format(key="component"))
         complementary = data.get("complementary", "")
         if not isinstance(complementary, str):
-            raise fail("complementary debe ser un texto.")
+            raise fail(tr("{key} must be a string.").format(key="complementary"))
         composition = data.get("composition", "")
         if not isinstance(composition, str):
-            raise fail("composition debe ser un texto.")
+            raise fail(tr("{key} must be a string.").format(key="composition"))
         layout = data.get("layout", "modular")
         if layout not in LAYOUTS:
             raise fail(tr("layout must be one of {values}.").format(values=list(LAYOUTS)))
@@ -385,7 +385,7 @@ class ArchitectureConfig:
                 )
                 or not item["libraries"]
             ):
-                raise fail("cada restricted_imports necesita provider, scope, libraries, allowed_layers y allowed_files.")
+                raise fail(tr("each restricted_imports needs provider, scope, libraries, allowed_layers and allowed_files."))
             unknown = [layer for layer in item["allowed_layers"] if layer not in layers]
             if unknown:
                 raise fail(tr("restricted_imports allows layers that do not exist: {unknown_list}.").format(unknown_list=', '.join(unknown)))
@@ -759,7 +759,7 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
         if config.language == "python":
             records, by_lines = _python_records(path, sources[path])
             if by_lines:
-                warnings.append(f"{path}: {_NO_AST_WARNING}")
+                warnings.append(f"{path}: {_no_ast_warning()}")
             refs = list(_python_imports(records, _python_package(path), frozenset(config.layers), config.root_segments))
         else:
             refs = list(_references(config, path, sources[path], own_modules))
@@ -846,9 +846,10 @@ class _PyImport:
     plain: bool = False
 
 
-_NO_AST_WARNING = (
-    tr("read without AST: syntax newer than the Python of Rapid OS (3.{minor})").format(minor=sys.version_info.minor)
-)
+def _no_ast_warning() -> str:
+    return tr("read without AST: syntax newer than the Python of Rapid OS (3.{minor})").format(minor=sys.version_info.minor)
+
+
 _TRIPLE_QUOTED = re.compile(r"(\"\"\"|\'\'\').*?\1", re.DOTALL)
 _PY_FROM = re.compile(
     r"^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]*\bimport\b[ \t]*(\([^)]*\)|(?:\\\n|[^\n])*)", re.MULTILINE

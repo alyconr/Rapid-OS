@@ -53,9 +53,9 @@ class TimeboxTests(unittest.TestCase):
             self.assertEqual(ctx.exception.code, EXPLORE_INPUT_CODE, value)
 
     def test_remaining_is_told_in_words(self):
-        self.assertEqual(describe_remaining(None), "sin timebox")
-        self.assertEqual(describe_remaining(timedelta(hours=26, minutes=5)), "1d 2h 5m restantes")
-        self.assertEqual(describe_remaining(timedelta(minutes=-1)), "timebox vencido")
+        self.assertEqual(describe_remaining(None), "no timebox")
+        self.assertEqual(describe_remaining(timedelta(hours=26, minutes=5)), "1d 2h 5m left")
+        self.assertEqual(describe_remaining(timedelta(minutes=-1)), "timebox expired")
 
 
 class SessionTests(unittest.TestCase):
@@ -253,7 +253,7 @@ class ExploreFilesTests(unittest.TestCase):
         self.assertFalse(ended.active)
         self.assertIsNone(explore.active_session(self.rapid))
         self.assertEqual((note.kind, note.session_id), ("learning", session.id))
-        self.assertIn("validada", note.text)
+        self.assertIn("validated", note.text)
         self.assertEqual(len(read_entries(self.rapid)), 1)
         with self.assertRaises(ExploreError) as ctx:
             explore.extend_exploration(self.rapid, "1h")
@@ -334,7 +334,7 @@ class ExploreCliTests(unittest.TestCase):
         self.assertIn(EXPLORE_INPUT_CODE, no_outcome.stderr)
         ended = self._rapid("explore", "end", "--outcome", "open", "--conclusion", "falta probar con datos")
         self.assertEqual(ended.returncode, 0, ended.stderr)
-        self.assertIn("Hipótesis sin resolver", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
+        self.assertIn("Hypothesis unresolved", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
 
     def _doctor(self):
         result = self._rapid("doctor", "--json")

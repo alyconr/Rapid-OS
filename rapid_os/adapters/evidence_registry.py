@@ -289,10 +289,10 @@ class EvidenceRegistry:
 
         It only explains the failure: the file stays rejected. With mixed line endings the original cannot be
         rebuilt, so the variants are not compared to guess."""
-        from rapid_os.orchestration.git import LINE_ENDINGS_CAUSE, line_endings_at_risk
+        from rapid_os.orchestration.git import line_endings_at_risk, line_endings_cause
 
         is_text = b"\n" in raw_bytes and b"\0" not in raw_bytes
-        return f" {LINE_ENDINGS_CAUSE}" if is_text and line_endings_at_risk(self.root) else ""
+        return f" {line_endings_cause()}" if is_text and line_endings_at_risk(self.root) else ""
 
     def _verify_artifacts_for_record(
         self,
