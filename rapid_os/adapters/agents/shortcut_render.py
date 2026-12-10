@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
+from rapid_os.core.i18n import tr
 from rapid_os.domain.shortcuts import GENERATED_MARKER, ShortcutTemplate
 
 
 def yaml_string(value: str) -> str:
-    """Quote a scalar so values such as `[objetivo]` stay plain strings in YAML."""
+    """Quote a scalar so values such as `[goal]` stay plain strings in YAML."""
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -17,17 +18,18 @@ def context_step(template: ShortcutTemplate, *, inline: bool) -> str:
     """Return the harness-specific "read the current state first" block.
 
     Only Claude Code runs `!`command`` before the prompt is sent; every other harness
-    gets the same instruction as plain text.
+    gets the same instruction as plain text. The text is in the template's language.
     """
     command = template.context_command
     if command is None:
         return ""
+    language = template.language
     if inline:
         return (
-            f"## Estado actual\n\n!`{command}`\n\n"
-            f"La salida anterior es el resultado de `{command}`."
+            tr("## Current state", language) + f"\n\n!`{command}`\n\n"
+            + tr("The output above is the result of `{command}`.", language).format(command=command)
         )
-    return f"Antes de nada, ejecuta `{command}` y lee su salida."
+    return tr("Before anything else, run `{command}` and read its output.", language).format(command=command)
 
 
 def document(frontmatter: Sequence[tuple[str, str]], body: str) -> str:

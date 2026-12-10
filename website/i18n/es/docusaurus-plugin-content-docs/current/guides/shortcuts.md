@@ -30,7 +30,7 @@ Los shortcuts y los hooks ejecutan `rapid` desde el shell del agente. Si no se r
 
 ## 1. Instalación
 
-Los archivos se generan desde una sola fuente (`templates/shortcuts/`), uno por harness y shortcut.
+Los archivos se generan desde una sola fuente (`templates/shortcuts/en/` en inglés, `templates/shortcuts/es/` en español), uno por harness y shortcut, en el idioma en vigor (ver [Idioma](#idioma)).
 
 ```bash
 rapid init --shortcuts                                  # al inicializar, para los agentes elegidos
@@ -76,6 +76,10 @@ rapid shortcuts install     # los actualiza (con .bak) y no toca los que ya est�
 ```
 
 Conviene versionar los archivos generados junto al código, para que todo el equipo use el mismo flujo.
+
+### Idioma
+
+Los shortcuts se escriben en el idioma en vigor al instalarlos: inglés por defecto, español con `rapid config language es` o `RAPID_LANG=es` (ver [Idioma](../cli.md#idioma)). Conservan ese idioma: después de cambiarlo, vuelve a instalarlos (`rapid shortcuts install`, y `rapid shortcuts install --global --harness <id>` para los de tu carpeta de usuario). `rapid doctor` avisa con `RAPID1344` cuando los shortcuts instalados son los del otro idioma. Para todo un equipo, `rapid config language es --project` guarda el idioma en `.rapid-os/config.json`.
 
 ---
 

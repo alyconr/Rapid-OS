@@ -265,12 +265,12 @@ class InitShortcutTests(unittest.TestCase):
     """H-43: the decisions of a project are not taken from what the agent remembers of other projects."""
 
     def test_the_decisions_are_the_persons_in_each_project(self):
-        text = (ROOT / "templates" / "shortcuts" / "rapid-init.md").read_text(encoding="utf-8")
-        self.assertIn("Agentes, arquetipo, topología, IA y comando de test son decisiones de la persona", text)
-        self.assertIn("memorias u otros proyectos solo puedes ofrecerlo como opción recomendada", text)
-        self.assertIn("diciendo de dónde sale", text)
-        self.assertIn("distinto de lo que recomienda el catálogo", text)
-        self.assertIn("ofrece primero `rapid setup set test-command --recommended`", text)
+        text = (ROOT / "templates" / "shortcuts" / "en" / "rapid-init.md").read_text(encoding="utf-8")
+        self.assertIn("Agents, archetype, topology, AI and test command are the person's decisions", text)
+        self.assertIn("memories or other projects you can only offer as the recommended option", text)
+        self.assertIn("saying where it comes from", text)
+        self.assertIn("different from what the catalog recommends", text)
+        self.assertIn("offer first `rapid setup set test-command --recommended`", text)
 
 
 class UnconfirmedDocsDuringRunsTests(Sandbox):
@@ -325,11 +325,11 @@ class UnconfirmedDocsDuringRunsTests(Sandbox):
 
     def test_the_work_shortcuts_ask_and_never_confirm(self):
         for mode in ("feature", "bugfix", "refactor", "hardening", "research", "next"):
-            text = (ROOT / "templates" / "shortcuts" / f"rapid-{mode}.md").read_text(encoding="utf-8")
+            text = (ROOT / "templates" / "shortcuts" / "en" / f"rapid-{mode}.md").read_text(encoding="utf-8")
             with self.subTest(mode=mode):
                 self.assertIn("`action.unconfirmed_docs`", text)
-                self.assertIn("una vez al empezar el run", text)
-                self.assertIn("No los trates como reglas ni los confirmes por tu cuenta", text)
+                self.assertIn("once when the run starts", text)
+                self.assertIn("Do not treat them as rules or confirm them on your own", text)
 
 
 class DefaultRunTests(Sandbox):

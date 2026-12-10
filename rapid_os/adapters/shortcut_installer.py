@@ -11,7 +11,9 @@ from typing import Iterable, Mapping, Sequence
 
 from rapid_os.adapters.agents import DEFAULT_AGENT_REGISTRY, AgentRegistry
 from rapid_os.core.filesystem import resolve_child_path, safe_write_text
+from rapid_os.core.i18n import current_language, tr
 from rapid_os.domain.shortcuts import (
+    SHORTCUT_LANGUAGES,
     SHORTCUT_NAMES,
     ShortcutTemplate,
     ShortcutTemplateError,
@@ -72,10 +74,12 @@ class ListEntry:
     state: str  # installed | outdated | missing | unmanaged
 
 
-def load_templates(templates_dir: Path) -> tuple[ShortcutTemplate, ...]:
+def load_templates(templates_dir: Path, language: str | None = None) -> tuple[ShortcutTemplate, ...]:
+    """The shortcut templates in `language`, or in the language in effect."""
+    language = language if language in SHORTCUT_LANGUAGES else current_language()
     templates = []
     for name in SHORTCUT_NAMES:
-        path = Path(templates_dir) / "shortcuts" / f"{name}.md"
+        path = Path(templates_dir) / "shortcuts" / language / f"{name}.md"
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
@@ -83,7 +87,7 @@ def load_templates(templates_dir: Path) -> tuple[ShortcutTemplate, ...]:
                 "RAPID1313", f"Shortcut template '{name}' not readable at {path}: {exc}"
             ) from exc
         try:
-            templates.append(parse_template(name, text))
+            templates.append(parse_template(name, text, language))
         except ShortcutTemplateError as exc:
             raise ShortcutError("RAPID1313", str(exc).removeprefix("RAPID1313 ")) from exc
     return tuple(templates)
@@ -266,11 +270,17 @@ class ScopeDuplicate:
 
     @property
     def message(self) -> str:
-        return (
-            f"RAPID1321 {self.harness}: {len(self.shortcuts)} shortcut(s) /rapid-* están a la vez en tu usuario "
-            f"(~/{self.user_folder}) y en este proyecto ({self.project_folder}) y se verán duplicados "
-            f"({', '.join(self.shortcuts)}). Deja uno solo: `rapid shortcuts remove --harness {self.harness}` "
-            f"quita los del proyecto; `rapid shortcuts remove --global --harness {self.harness}` quita los del usuario."
+        return "RAPID1321 " + tr(
+            "{harness}: {count} /rapid-* shortcut(s) are both in your user folder (~/{user_folder}) and in this "
+            "project ({project_folder}) and will show up twice ({shortcuts}). Keep only one: "
+            "`rapid shortcuts remove --harness {harness}` removes the project's; "
+            "`rapid shortcuts remove --global --harness {harness}` removes the user's."
+        ).format(
+            harness=self.harness,
+            count=len(self.shortcuts),
+            user_folder=self.user_folder,
+            project_folder=self.project_folder,
+            shortcuts=", ".join(self.shortcuts),
         )
 
     def to_dict(self) -> dict:
@@ -332,11 +342,12 @@ def build_plan(
     *,
     scope: str = "project",
     only: Iterable[str] | None = None,
+    language: str | None = None,
 ) -> InstallPlan:
-    """With `scope="global"`, `project_root` is the home directory."""
+    """With `scope="global"`, `project_root` is the home directory. `language` defaults to the one in effect."""
     if scope == "global":
         ensure_global_supported(harness_ids, registry)
-    templates = select_templates(load_templates(templates_dir), only)
+    templates = select_templates(load_templates(templates_dir, language), only)
     available, skipped = split_available(templates, templates_dir)
     merged = _outputs_by_path(harness_ids, available, registry, scope)
 
@@ -384,6 +395,36 @@ def apply_plan(project_root: Path, plan: InstallPlan) -> tuple[Path, ...]:
             raise ShortcutError("RAPID1314", f"Cannot write {planned.path.as_posix()}: {exc}") from exc
         written.append(planned.path)
     return tuple(written)
+
+
+def detect_other_language(
+    root: Path,
+    harness_ids: Sequence[str],
+    templates_dir: Path,
+    registry: AgentRegistry = DEFAULT_AGENT_REGISTRY,
+    *,
+    scope: str = "project",
+    language: str | None = None,
+) -> list[tuple[str, str]]:
+    """(harness, language) for each harness whose installed /rapid-* are those of another language (read-only).
+
+    A file counts when it is exactly the rendering of the other language's template: a shortcut edited by
+    hand, or one from an older Rapid OS, is not attributed to a language.
+    """
+    current = language if language in SHORTCUT_LANGUAGES else current_language()
+    found: list[tuple[str, str]] = []
+    for other in SHORTCUT_LANGUAGES:
+        if other == current:
+            continue
+        templates = load_templates(templates_dir, other)
+        for harness_id in dict.fromkeys(harness_ids):
+            try:
+                outputs = _adapter_outputs(registry, harness_id, templates, scope)
+                if any(_read_existing(_target(root, rel)) == content for rel, content in outputs.items()):
+                    found.append((harness_id, other))
+            except (ShortcutError, NotImplementedError, AttributeError):
+                continue  # no shortcuts at this scope, or a file that cannot be read
+    return found
 
 
 def list_entries(

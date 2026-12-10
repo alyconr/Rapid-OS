@@ -320,12 +320,12 @@ class EndToEndTests(CliCase):
 
 class ShortcutTemplateTests(unittest.TestCase):
     def test_init_shortcut_explains_the_review(self):
-        text = (TEMPLATES / "shortcuts" / "rapid-init.md").read_text("utf-8")
+        text = (TEMPLATES / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
         for expected in (
             "review_drafts",
             "consequences",
-            "SOLO para los documentos que la persona confirme de forma explícita",
-            "nunca infieras una confirmación",
+            "ONLY for the documents the person confirms explicitly",
+            "never infer a confirmation",
             "rapid setup review --done",
             "--source drafted --replace",
         ):

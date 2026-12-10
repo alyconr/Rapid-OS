@@ -1,6 +1,7 @@
 """Tests for generated `/rapid-<modo>` harness shortcuts.
 
-Golden files live in tests/golden/shortcuts/<harness>/<relative path>. Regenerate them after
+Golden files live in tests/golden/shortcuts/<harness>/<relative path> (English) and
+tests/golden/shortcuts-es/claude/<relative path> (Spanish, one harness). Regenerate them after
 an intentional template change with:  RAPID_UPDATE_GOLDEN=1 python -m unittest tests.test_shortcuts
 """
 
@@ -8,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,6 +25,7 @@ from rapid_os.domain.shortcuts import GENERATED_MARKER, SHORTCUT_NAMES
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 GOLDEN = ROOT / "tests" / "golden" / "shortcuts"
+GOLDEN_ES = ROOT / "tests" / "golden" / "shortcuts-es"
 HARNESSES = ("claude", "codex", "antigravity", "cursor", "vscode", "opencode", "pi")
 MODE_SHORTCUTS = ("rapid-feature", "rapid-bugfix", "rapid-refactor", "rapid-hardening", "rapid-research")
 
@@ -44,12 +47,18 @@ class ShortcutRenderingTests(unittest.TestCase):
         self.assertEqual(len(SHORTCUT_NAMES), 11)
 
     def test_golden_files_per_harness_and_shortcut(self):
+        self.assert_golden(GOLDEN, HARNESSES, self.templates)
+
+    def test_spanish_golden_files_for_claude(self):
+        self.assert_golden(GOLDEN_ES, ("claude",), installer.load_templates(TEMPLATES, "es"))
+
+    def assert_golden(self, folder, harnesses, templates):
         update = os.environ.get("RAPID_UPDATE_GOLDEN") == "1"
-        for harness in HARNESSES:
-            outputs = DEFAULT_AGENT_REGISTRY.get(harness).shortcut_outputs(self.templates)
+        for harness in harnesses:
+            outputs = DEFAULT_AGENT_REGISTRY.get(harness).shortcut_outputs(templates)
             self.assertEqual(len(outputs), 11, harness)
             for relative, content in outputs.items():
-                golden = GOLDEN / harness / relative
+                golden = folder / harness / relative
                 with self.subTest(harness=harness, path=relative.as_posix()):
                     if update:
                         golden.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +83,7 @@ class ShortcutRenderingTests(unittest.TestCase):
                     self.assertIn("!`rapid next --json`", feature)
                 else:
                     self.assertNotIn("!`", feature)
-                    self.assertIn("ejecuta `rapid next --json`", feature)
+                    self.assertIn("run `rapid next --json`", feature)
 
     def test_mode_bodies_teach_only_the_loop(self):
         for template in self.templates:
@@ -87,7 +96,7 @@ class ShortcutRenderingTests(unittest.TestCase):
                         template.body.replace("`rapid run gate`", "").replace("`rapid evidence add`", ""),
                     )
                 self.assertIn(f"rapid start {template.mode} --spec-file -", template.body)
-                self.assertIn("rapid check -- <comando>", template.body)
+                self.assertIn("rapid check -- <command>", template.body)
 
     def test_agents_never_pre_approve_human_gate_commands(self):
         outputs = DEFAULT_AGENT_REGISTRY.get("claude").shortcut_outputs(self.templates)
@@ -134,12 +143,68 @@ class ResearchShortcutTests(unittest.TestCase):
 
     def test_body_saves_findings_with_sources_before_attaching(self):
         body = self.template.body
-        self.assertIn("Rapid OS no busca por ti", body)
-        saved = body.index("experiments/<id-de-la-spec>/T00N.md")
-        self.assertLess(saved, body.index("rapid attach <ruta> --label TEXT --task T00N"))
-        self.assertLess(body.index("las fuentes (URL o ruta y fecha de consulta)"), body.index("rapid attach <ruta>"))
-        self.assertIn("No inventes fuentes", body)
+        self.assertIn("Rapid OS does not search for you", body)
+        saved = body.index("experiments/<spec-id>/T00N.md")
+        self.assertLess(saved, body.index("rapid attach <path> --label TEXT --task T00N"))
+        self.assertLess(body.index("the sources (URL or path and date consulted)"), body.index("rapid attach <path>"))
+        self.assertIn("Do not make up sources", body)
         self.assertIn("--no-check", body)
+
+
+class ShortcutLanguageTests(unittest.TestCase):
+    """The shortcuts exist in English and in Spanish, and say the same thing."""
+
+    def test_english_and_spanish_templates_carry_the_same_contract(self):
+        english = {t.name: t for t in installer.load_templates(TEMPLATES, "en")}
+        spanish = {t.name: t for t in installer.load_templates(TEMPLATES, "es")}
+        for name in SHORTCUT_NAMES:
+            en, es = english[name], spanish[name]
+            with self.subTest(shortcut=name):
+                self.assertEqual((en.language, es.language), ("en", "es"))
+                self.assertEqual(
+                    (en.mode, en.context_command, en.disable_model_invocation, en.allowed_commands, bool(en.argument_hint)),
+                    (es.mode, es.context_command, es.disable_model_invocation, es.allowed_commands, bool(es.argument_hint)),
+                )
+                for pattern in (r"RAPID\d{4}", r"`(rapid [a-z][a-z-]*(?: [a-z][a-z-]*)?)", r"`(action\.[a-z_.]+)`"):
+                    self.assertEqual(sorted(set(re.findall(pattern, en.body))), sorted(set(re.findall(pattern, es.body))))
+                self.assertEqual(en.body.count("\n"), es.body.count("\n"))
+
+    def test_the_text_the_renderers_add_follows_the_template_language(self):
+        spanish = installer.load_templates(TEMPLATES, "es")
+        claude = DEFAULT_AGENT_REGISTRY.get("claude").shortcut_outputs(spanish)
+        pi = DEFAULT_AGENT_REGISTRY.get("pi").shortcut_outputs(spanish)
+        self.assertIn("## Estado actual", claude[Path(".claude/skills/rapid-next/SKILL.md")])
+        self.assertIn("Antes de nada, ejecuta `rapid next --json`", pi[Path(".pi/prompts/rapid-next.md")])
+        self.assertTrue(pi[Path(".pi/prompts/rapid-next.md")].endswith(
+            "Lo que escribió la persona al invocar este comando: $ARGUMENTS\n"))
+        english = DEFAULT_AGENT_REGISTRY.get("claude").shortcut_outputs(installer.load_templates(TEMPLATES, "en"))
+        self.assertIn("## Current state", english[Path(".claude/skills/rapid-next/SKILL.md")])
+
+    def test_the_language_in_effect_picks_the_templates(self):
+        with mock.patch.object(installer, "current_language", return_value="es"):
+            self.assertEqual({t.language for t in installer.load_templates(TEMPLATES)}, {"es"})
+        with mock.patch.object(installer, "current_language", return_value="en"):
+            self.assertEqual({t.language for t in installer.load_templates(TEMPLATES)}, {"en"})
+
+    def test_shortcuts_installed_in_another_language_are_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(installer.detect_other_language(root, ("claude",), TEMPLATES, language="en"), [])
+            plan = installer.build_plan(root, ("claude", "codex"), TEMPLATES, language="es")
+            installer.apply_plan(root, plan)
+            self.assertEqual(
+                installer.detect_other_language(root, ("claude", "codex", "cursor"), TEMPLATES, language="en"),
+                [("claude", "es"), ("codex", "es")],
+            )
+            self.assertEqual(installer.detect_other_language(root, ("claude", "codex"), TEMPLATES, language="es"), [])
+            # A shortcut edited by hand is not attributed to a language.
+            skill = root / ".claude" / "skills" / "rapid-next" / "SKILL.md"
+            for path in (root / ".claude" / "skills").rglob("SKILL.md"):
+                path.write_text(path.read_text(encoding="utf-8") + "\nedited\n", encoding="utf-8")
+            self.assertTrue(skill.is_file())
+            self.assertEqual(
+                installer.detect_other_language(root, ("claude", "codex"), TEMPLATES, language="en"), [("codex", "es")]
+            )
 
 
 class ModeTemplateTests(unittest.TestCase):
@@ -322,7 +387,7 @@ class ShortcutInstallerTests(unittest.TestCase):
     def test_corrupt_template_is_reported_with_code(self):
         templates = self.root / "tpl"
         shutil.copytree(TEMPLATES / "shortcuts", templates / "shortcuts")
-        (templates / "shortcuts" / "rapid-next.md").write_text("no frontmatter", encoding="utf-8")
+        (templates / "shortcuts" / "en" / "rapid-next.md").write_text("no frontmatter", encoding="utf-8")
         with self.assertRaises(installer.ShortcutError) as ctx:
             installer.load_templates(templates)
         self.assertEqual(ctx.exception.code, "RAPID1313")

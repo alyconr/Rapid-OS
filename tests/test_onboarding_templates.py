@@ -137,7 +137,7 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         self.assertEqual(detect_scope_duplicates(self.home, self.root, ["claude"], TEMPLATES), [])
         code, _out, err = self.run_text("shortcuts", "install", "--harness", "claude")
         self.assertEqual(code, 0)
-        self.assertIn("RAPID1321 claude: 11 shortcut(s)", err)
+        self.assertIn("RAPID1321 claude: 11 /rapid-* shortcut(s)", err)
         self.assertIn("rapid shortcuts remove --global --harness claude", err)
         found = detect_scope_duplicates(self.home, self.root, ["claude"], TEMPLATES)
         self.assertEqual([d.harness for d in found], ["claude"])
@@ -260,9 +260,9 @@ class BackendOnlyTopologyTests(Project):
         self.assertIn("Frontend:** NONE", topology)
 
     def test_the_shortcut_offers_it_when_the_brief_describes_an_api(self):
-        text = (TEMPLATES / "shortcuts" / "rapid-init.md").read_text("utf-8")
+        text = (TEMPLATES / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
         self.assertIn("`backend-only`", text)
-        self.assertIn("sin interfaz", text)
+        self.assertIn("without an interface", text)
 
 
 class StackTemplateTests(Project):
@@ -399,9 +399,9 @@ class ServicesMessageTests(unittest.TestCase):
         self.assertNotIn("sandbox", why)
         self.assertIn("The person starts the services", why)
         self.assertIn("DATABASE_URL", why)
-        shortcut = (TEMPLATES / "shortcuts" / "rapid-init.md").read_text("utf-8")
-        self.assertNotIn("el sandbox no ejecuta Docker", shortcut)
-        self.assertIn("no concluyas que no puedes probar contra la base de datos", shortcut)
+        shortcut = (TEMPLATES / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
+        self.assertNotIn("sandbox", shortcut)
+        self.assertIn("do not conclude that you cannot test against the database", shortcut)
 
 
 class HookInputTests(Project):

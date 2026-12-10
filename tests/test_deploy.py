@@ -381,10 +381,10 @@ class TemplateContractTests(unittest.TestCase):
         self.assertIsNone(deploy_plan_error(playbook["spec_template"]["deploy_plan"], TEMPLATES))
 
     def test_the_shortcut_never_deploys(self):
-        text = (TEMPLATES / "shortcuts" / "rapid-deploy.md").read_text(encoding="utf-8")
+        text = (TEMPLATES / "shortcuts" / "en" / "rapid-deploy.md").read_text(encoding="utf-8")
         self.assertIn("mode: deploy", text)
         self.assertIn("allowed-commands: next start check task finish status scan deploy", text)
-        self.assertIn("nunca despliega", text)
+        self.assertIn("it never deploys", text)
         self.assertIn("rapid deploy verify", text)
 
 

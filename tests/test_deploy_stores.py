@@ -250,8 +250,8 @@ class StoreDetectionAndPlaybookTests(unittest.TestCase):
         for needle in ("mobile_options", "twice", "store_accounts", "Info.plist", "pause the phased release",
                        "Never run `eas build`"):
             self.assertIn(needle, author)
-        shortcut = (TEMPLATES / "shortcuts" / "rapid-deploy.md").read_text(encoding="utf-8")
-        self.assertIn("nunca publica en las tiendas", shortcut)
+        shortcut = (TEMPLATES / "shortcuts" / "en" / "rapid-deploy.md").read_text(encoding="utf-8")
+        self.assertIn("it never publishes to the stores", shortcut)
 
 
 if __name__ == "__main__":

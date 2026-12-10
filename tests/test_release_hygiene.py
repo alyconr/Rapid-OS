@@ -144,9 +144,9 @@ class ModeTemplatesTests(unittest.TestCase):
                     self.assertNotIn(word, text)
 
     def test_the_research_shortcut_only_asks_for_rapid_check_when_code_runs(self):
-        text = (ROOT / "templates" / "shortcuts" / "rapid-research.md").read_text(encoding="utf-8")
-        self.assertIn("Si el experimento ejecuta código, hazlo con `rapid check -- <comando>`", text)
-        self.assertNotIn("Corre los tests siempre", text)
+        text = (ROOT / "templates" / "shortcuts" / "en" / "rapid-research.md").read_text(encoding="utf-8")
+        self.assertIn("If the experiment runs code, do it with `rapid check -- <command>`", text)
+        self.assertNotIn("Always run the tests", text)
 
 
 if __name__ == "__main__":

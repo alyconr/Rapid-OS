@@ -145,6 +145,8 @@ MESSAGES = {
         "\"deploy_plan\": {\"profile\": \"prototype|mvp|corporate\", \"platform\": \"<rapid deploy recommend>\", \"iac\": \"terraform|native|none\", \"ci\": \"github-actions|gitlab-ci|jenkins|none\", \"environments\": [\"production\"], \"secrets_strategy\": \"...\", \"rollback\": \"...\", \"smoke_check\": \"...\", \"artifacts\": [\"<ruta relativa>\"]}; con platform eas o fastlane añade \"stores\": [\"app-store\", \"google-play\"] (y \"environments\" son pistas: internal, beta, production); con ci jenkins en aws, azure o gcp añade \"ci_auth\": \"oidc|store\" (store en corporate necesita \"ci_auth_reason\")",
     "\"root_cause\": {\"file\": \"<file path>\", \"symbol\": \"<function or class>\" or \"line\": <n>, \"how_found\": \"git blame | git log -S | test trace | code reading\", \"explanation\": \"<why it fails>\"}":
         "\"root_cause\": {\"file\": \"<ruta del archivo>\", \"symbol\": \"<función o clase>\" o \"line\": <n>, \"how_found\": \"git blame | git log -S | traza del test | lectura del código\", \"explanation\": \"<por qué falla>\"}",
+    "## Current state":
+        "## Estado actual",
     "## PROJECT CONTEXT\n":
         "## CONTEXTO DEL PROYECTO\n",
     "'extras' in .rapid-os/config.json has values Rapid OS does not know ({value}); they are ignored.":
@@ -367,6 +369,8 @@ MESSAGES = {
         "AsyncSession sobre asyncpg o asyncmy; Alembic trae la plantilla `alembic init -t async`. No corre en Python Workers: SQLAlchemy async necesita greenlet, que ese entorno no tiene.",
     "Azure Container Apps with Terraform, a registry and Key Vault.":
         "Azure Container Apps con Terraform, registro y Key Vault.",
+    "Before anything else, run `{command}` and read its output.":
+        "Antes de nada, ejecuta `{command}` y lee su salida.",
     "Before the merge, with your credentials (Rapid OS does not run it):":
         "Antes del merge, con tus credenciales (Rapid OS no lo ejecuta):",
     "Before the next story: commit the changes (Rapid OS does not) and clear the context window with {value}. The state lives in .rapid-os/ and in Git; in the new session, `/rapid-next` continues from there.":
@@ -1387,6 +1391,8 @@ MESSAGES = {
         "Prueba las reglas de Firestore y Storage en los emuladores (necesita Java).",
     "Tests the RLS policies with pgTAP against the local Supabase.":
         "Prueba las políticas RLS con pgTAP contra el Supabase local.",
+    "The /rapid-* shortcuts already installed keep their language: run `rapid shortcuts install` again (with --global for the user's).":
+        "Los shortcuts /rapid-* ya instalados conservan su idioma: vuelve a ejecutar `rapid shortcuts install` (con --global para los del usuario).",
     "The BaaS provider already gives the database, authentication and storage: do not propose the database role (if the person asks for it, warn them that they would have two data sources and that the provider is the app's). Propose cache, queues or streaming only if the brief justifies them, with a one-line reason for each, and mark them @later if the first story does not need them; if nothing justifies them, `none`. The person decides.":
         "El proveedor BaaS ya da la base de datos, la autenticación y el almacenamiento: no propongas el rol database (si la persona lo pide, adviértele que tendría dos fuentes de datos y que el proveedor es la de la app). Propón caché, colas o streaming solo si el brief lo justifica, con una línea de porqué por cada uno, y márcalos @later si no hacen falta para la primera historia; si nada lo justifica, `none`. La persona decide.",
     "The Jenkinsfile reads long-lived keys from the Jenkins credential store (ci_auth store): give them permissions on that environment only, rotate them and say so in the handoff. With the OpenID Connect Provider plugin and an issuer the cloud can read, use ci_auth oidc.":
@@ -1463,6 +1469,8 @@ MESSAGES = {
         "El número de tests pasados no disminuye",
     "The observable behaviour does not change":
         "El comportamiento observable no cambia",
+    "The output above is the result of `{command}`.":
+        "La salida anterior es el resultado de `{command}`.",
     "The path is empty.":
         "La ruta está vacía.",
     "The person builds and uploads the app to {stores} with {platform}, from their machine.":
@@ -1703,6 +1711,8 @@ MESSAGES = {
         "¿Qué problema resuelve?",
     "What security or robustness risk is reduced, and why does it matter?":
         "¿Qué riesgo de seguridad o robustez se reduce y por qué importa?",
+    "What the person wrote when invoking this command:":
+        "Lo que escribió la persona al invocar este comando:",
     "Which languages does the team master?":
         "¿Qué lenguajes domina el equipo?",
     "Why is this being built and what value does it bring?":
@@ -3047,6 +3057,8 @@ MESSAGES = {
         "{file}.new sigue al lado de {file}: compáralo y renómbralo, o bórralo. Mientras tanto el agente lee el anterior.",
     "{gate} PASS ({ids}), recorded at finish":
         "{gate} PASS ({ids}), se registra en finish",
+    "{harness}: {count} /rapid-* shortcut(s) are both in your user folder (~/{user_folder}) and in this project ({project_folder}) and will show up twice ({shortcuts}). Keep only one: `rapid shortcuts remove --harness {harness}` removes the project's; `rapid shortcuts remove --global --harness {harness}` removes the user's.":
+        "{harness}: {count} shortcut(s) /rapid-* están a la vez en tu usuario (~/{user_folder}) y en este proyecto ({project_folder}) y se verán duplicados ({shortcuts}). Deja uno solo: `rapid shortcuts remove --harness {harness}` quita los del proyecto; `rapid shortcuts remove --global --harness {harness}` quita los del usuario.",
     "{key} is required":
         "{key} es obligatorio",
     "{key} must be a non-empty relative path.":

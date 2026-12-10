@@ -130,10 +130,6 @@ SPANISH_ALLOWED = {
     "rapid_os/domain/project_docs.py": ("> Supuestos redactados", "¿", "ñ turned into"),
     "rapid_os/adapters/extras.py": ("HERRAMIENTAS DEL AGENTE",),
     "rapid_os/cli/main.py": ("sí", "## Verificación"),
-    # The shortcuts: they get an English version of their own.
-    "rapid_os/adapters/shortcut_installer.py": ("",),
-    "rapid_os/adapters/agents/shortcut_render.py": ("",),
-    "rapid_os/adapters/agents/implementations.py": ("Lo que escribió la persona",),
     # Answers and texts written before the output was in English, still accepted when read back.
     "rapid_os/orchestration/lifecycle.py": ("sí", "Scaffold mínimo con un test que pase", "¡?¿"),
     "rapid_os/domain/evals.py": ("La fuerza de los tests no se comprobó",),

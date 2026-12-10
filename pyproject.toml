@@ -87,6 +87,8 @@ packages = [
     "rapid_os.templates.security",
     "rapid_os.templates.services",
     "rapid_os.templates.shortcuts",
+    "rapid_os.templates.shortcuts.en",
+    "rapid_os.templates.shortcuts.es",
     "rapid_os.templates.stacks",
     "rapid_os.templates.stacks.baas",
     "rapid_os.templates.stacks.mobile",
@@ -127,6 +129,8 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.security" = "templates/security"
 "rapid_os.templates.services" = "templates/services"
 "rapid_os.templates.shortcuts" = "templates/shortcuts"
+"rapid_os.templates.shortcuts.en" = "templates/shortcuts/en"
+"rapid_os.templates.shortcuts.es" = "templates/shortcuts/es"
 "rapid_os.templates.stacks" = "templates/stacks"
 "rapid_os.templates.stacks.baas" = "templates/stacks/baas"
 "rapid_os.templates.stacks.mobile" = "templates/stacks/mobile"
@@ -158,7 +162,8 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.setup.docs" = ["*.md", "*.json"]
 "rapid_os.templates.security" = ["*.md", "*.json"]
 "rapid_os.templates.services" = ["*.md", "*.json"]
-"rapid_os.templates.shortcuts" = ["*.md", "*.json"]
+"rapid_os.templates.shortcuts.en" = ["*.md"]
+"rapid_os.templates.shortcuts.es" = ["*.md"]
 "rapid_os.templates.stacks" = ["*.md", "*.json"]
 "rapid_os.templates.stacks.baas" = ["*.md", "*.json"]
 "rapid_os.templates.stacks.mobile" = ["*.md", "*.json"]

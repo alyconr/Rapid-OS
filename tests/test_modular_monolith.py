@@ -306,10 +306,10 @@ class WorktreeTests(Project):
 
 class ShortcutTemplateTests(unittest.TestCase):
     def test_init_shortcut_starts_from_the_modular_monolith(self):
-        text = (ROOT / "templates" / "shortcuts" / "rapid-init.md").read_text("utf-8")
+        text = (ROOT / "templates" / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
         for expected in (
-            "monolito modular", ".rapid-os/standards/architecture.md", "responsabilidad", "tablas",
-            "hexagonal", "## Módulos", "## Reglas de dependencia",
+            "modular monolith", ".rapid-os/standards/architecture.md", "responsibility", "tables",
+            "hexagonal", "## Modules", "## Dependency rules",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)

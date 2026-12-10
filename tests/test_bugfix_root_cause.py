@@ -80,16 +80,16 @@ class RootCauseUnitTests(unittest.TestCase):
 
 class BugfixShortcutNamesTheCauseTests(unittest.TestCase):
     def test_the_shortcut_asks_for_the_cause_first_and_names_it_when_handing_over(self):
-        text = (Path(__file__).resolve().parents[1] / "templates" / "shortcuts" / "rapid-bugfix.md").read_text("utf-8")
-        self.assertIn("localiza la causa raíz sin editar archivos", text)
+        text = (Path(__file__).resolve().parents[1] / "templates" / "shortcuts" / "en" / "rapid-bugfix.md").read_text("utf-8")
+        self.assertIn("find the root cause without editing files", text)
         self.assertIn("`RAPID1438`", text)
-        self.assertIn("El test de reproducción ejecuta el código de `root_cause`", text)
-        self.assertIn("no uno con dobles del componente defectuoso", text)
-        self.assertIn("Al entregar, nombra la causa raíz (`action.bugfix.root_cause`", text)
-        self.assertIn("las defensas adicionales", text)
-        self.assertIn("no toca la causa declarada, no entregues", text)
+        self.assertIn("The reproduction test runs the code of `root_cause`", text)
+        self.assertIn("not one with doubles of the faulty component", text)
+        self.assertIn("When handing over, name the root cause (`action.bugfix.root_cause`", text)
+        self.assertIn("the additional defenses", text)
+        self.assertIn("does not touch the declared cause, do not hand over", text)
         self.assertIn("--accept-reproduction --reason", text)
-        self.assertIn("nunca lo ejecutes tú", text)
+        self.assertIn("never run it yourself", text)
 
 
 class BugfixRootCauseScenarioTests(LabScenarioBase):

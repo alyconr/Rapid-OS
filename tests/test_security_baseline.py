@@ -548,7 +548,7 @@ class TemplatesTests(unittest.TestCase):
             self.assertEqual(record.id, "endurecer-entradas")
 
     def test_the_init_shortcut_covers_the_new_steps(self):
-        text = (TEMPLATES / "shortcuts" / "rapid-init.md").read_text("utf-8")
+        text = (TEMPLATES / "shortcuts" / "en" / "rapid-init.md").read_text("utf-8")
         for expected in ("choose_ai", "action.question", "planned_files", "added_files", "rapid-security"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)

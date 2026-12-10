@@ -36,6 +36,9 @@ MODE_SHORTCUTS: Mapping[str, str] = {
 
 CONTEXT_PLACEHOLDER = "{{context_step}}"
 
+# The languages of the shortcuts: templates/shortcuts/<language>/<name>.md.
+SHORTCUT_LANGUAGES: tuple[str, ...] = ("en", "es")
+
 
 class ShortcutTemplateError(ValueError):
     """Invalid shortcut template (RAPID1313)."""
@@ -55,6 +58,7 @@ class ShortcutTemplate:
     context_command: str | None = None
     disable_model_invocation: bool = False
     allowed_commands: tuple[str, ...] = ()
+    language: str = "en"  # the language of the template: the text the renderers add follows it
 
     def render_body(self, context_step: str) -> str:
         return self.body.replace(CONTEXT_PLACEHOLDER, context_step)
@@ -69,8 +73,8 @@ def _parse_scalar(raw: str):
     return raw
 
 
-def parse_template(name: str, text: str) -> ShortcutTemplate:
-    """Parse `templates/shortcuts/<name>.md` (flat `key: value` frontmatter)."""
+def parse_template(name: str, text: str, language: str = "en") -> ShortcutTemplate:
+    """Parse `templates/shortcuts/<language>/<name>.md` (flat `key: value` frontmatter)."""
     normalized = text.replace("\r\n", "\n")
     if not normalized.startswith("---\n"):
         raise ShortcutTemplateError(
@@ -117,6 +121,7 @@ def parse_template(name: str, text: str) -> ShortcutTemplate:
         context_command=fields.get("context-command") or None,
         disable_model_invocation=fields.get("disable-model-invocation") is True,
         allowed_commands=tuple(part for part in str(allowed).split() if part),
+        language=language,
     )
 
 

@@ -101,9 +101,9 @@ def _catalog(language: str) -> dict:
     return {}
 
 
-def tr(message: str) -> str:
-    """`message` (English) in the language in effect; English when there is no translation."""
-    return _catalog(current_language()).get(message, message)
+def tr(message: str, language: str | None = None) -> str:
+    """`message` (English) in `language`, or in the language in effect; English when there is no translation."""
+    return _catalog(language or current_language()).get(message, message)
 
 
 def N_(message: str) -> str:
