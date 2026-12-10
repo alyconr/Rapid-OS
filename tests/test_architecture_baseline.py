@@ -397,14 +397,14 @@ class CompositionMessageTests(unittest.TestCase):
     def test_every_stack_says_where_the_composition_goes_when_the_entry_layer_reaches_infrastructure(self):
         cases = {
             "python-fastapi": ("app/modules/citas/api/router.py", "from app.modules.citas.infrastructure.repo import R\n",
-                               "app/main.py o en el public.py del módulo"),
+                               "app/main.py or in the module's public.py"),
         }
         for stack, (path, source, expected) in cases.items():
             with self.subTest(stack=stack):
                 config = ArchitectureConfig.from_dict(default_config(stack))
                 (violation,) = check_architecture(config, {path: source}).violations
                 self.assertIn("the layer 'api' cannot import the layer 'infrastructure'", violation.message)
-                self.assertIn(f"Where the composition goes: ensambla las dependencias en {expected}", violation.message)
+                self.assertIn(f"Where the composition goes: assemble the dependencies in {expected}", violation.message)
 
     def test_every_backend_and_frontend_stack_with_a_rule_carries_a_composition_note(self):
         from rapid_os.domain.architecture_profiles import BACKEND_RULES, FRONTEND_RULES
@@ -419,7 +419,7 @@ class CompositionMessageTests(unittest.TestCase):
         (violation,) = check_architecture(config, {
             "src/features/citas/ui/Lista.tsx": "import { api } from '../data-access/api';\n",
         }).violations
-        self.assertIn("conecta el acceso a datos desde state/", violation.message)
+        self.assertIn("wire the data access from state/", violation.message)
 
     def test_a_rule_written_before_the_note_still_loads(self):
         data = default_config("python-fastapi")

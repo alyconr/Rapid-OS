@@ -1,6 +1,6 @@
 locals {
   name = "${var.app_name}-${var.environment}"
-  # Nombres que Azure exige sin guiones y únicos: se completan con un sufijo aleatorio.
+  # Names Azure requires without hyphens and unique: they are completed with a random suffix.
   compact = substr(replace("${var.app_name}${var.environment}", "-", ""), 0, 16)
   providers = [
     "Microsoft.App",
@@ -47,7 +47,7 @@ resource "azurerm_container_registry" "app" {
   depends_on          = [azurerm_resource_provider_registration.used]
 }
 
-# La identidad con la que corre la app: descarga la imagen y lee sus secretos, nada más.
+# The identity the app runs as: it pulls the image and reads its secrets, nothing more.
 resource "azurerm_user_assigned_identity" "runtime" {
   name                = "id-${local.name}"
   location            = azurerm_resource_group.app.location
@@ -101,7 +101,7 @@ resource "azurerm_container_app" "app" {
     identity = azurerm_user_assigned_identity.runtime.id
   }
 
-  # Cada secreto apunta a Key Vault (sin versión): su valor nunca pasa por Terraform.
+  # Each secret points to Key Vault (without a version): its value never goes through Terraform.
   dynamic "secret" {
     for_each = toset(var.secret_names)
     content {
@@ -156,8 +156,8 @@ resource "azurerm_container_app" "app" {
   depends_on = [azurerm_role_assignment.runtime_pull, azurerm_role_assignment.runtime_secrets]
 }
 
-# Base de datos (PostgreSQL flexible server), solo si postgres_version no está vacío. Para empezar admite
-# conexiones desde servicios de Azure; en un despliegue corporate usa una subred delegada y DNS privado.
+# Database (PostgreSQL flexible server), only if postgres_version is not empty. To start with it accepts
+# connections from Azure services; in a corporate deployment use a delegated subnet and private DNS.
 resource "random_password" "db" {
   count   = var.postgres_version == "" ? 0 : 1
   length  = 32
@@ -186,10 +186,10 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
   end_ip_address   = "0.0.0.0"
 }
 
-# Despliegue sin claves desde el CI del plan: una identidad con una credencial federada para ese repositorio
-# (GitHub Actions, por entorno) o para ese proyecto y su rama protegida (GitLab CI/CD: GitLab no pone el entorno en
-# el sub; staging y producción se separan con la rama protegida, las variables con alcance por entorno y el entorno
-# protegido production).
+# Deployment without keys from the plan's CI: an identity with a federated credential for that repository
+# (GitHub Actions, per environment) or for that project and its protected branch (GitLab CI/CD: GitLab does not put the environment in
+# the sub; staging and production are kept apart by the protected branch, the environment-scoped variables and the protected
+# production environment).
 locals {
   ci_enabled = var.github_repository != "" || var.gitlab_project_path != "" || var.jenkins_subject != ""
 }
@@ -219,7 +219,7 @@ resource "azurerm_federated_identity_credential" "gitlab" {
   subject                   = "project_path:${var.gitlab_project_path}:ref_type:branch:ref:${var.gitlab_ref}"
 }
 
-# Jenkins (plugin OpenID Connect Provider): Azure exige que el sub coincida exactamente y lee las claves del emisor.
+# Jenkins (OpenID Connect Provider plugin): Azure requires the sub to match exactly and reads the issuer's keys.
 resource "azurerm_federated_identity_credential" "jenkins" {
   count                     = var.jenkins_subject == "" ? 0 : 1
   name                      = "jenkins-${var.environment}"

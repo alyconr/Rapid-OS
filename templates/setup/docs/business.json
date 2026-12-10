@@ -2,70 +2,70 @@
   "schema_version": 1,
   "id": "business",
   "file": "docs/BUSINESS_RULES.md",
-  "title": "Reglas de negocio",
+  "title": "Business rules",
   "context_priority": "HIGH",
   "max_chars": 6000,
   "required_sections": [
     {
       "id": "goal",
       "titles": [
-        "Objetivo",
-        "Goal"
+        "Goal",
+        "Objetivo"
       ]
     },
     {
       "id": "rules",
       "titles": [
-        "Reglas no negociables",
-        "Non-negotiable rules"
+        "Non-negotiable rules",
+        "Reglas no negociables"
       ]
     },
     {
       "id": "constraints",
       "titles": [
-        "Restricciones",
-        "Constraints"
+        "Constraints",
+        "Restricciones"
       ]
     },
     {
       "id": "assumptions",
       "titles": [
-        "Supuestos",
-        "Assumptions"
+        "Assumptions",
+        "Supuestos"
       ]
     },
     {
       "id": "glossary",
       "titles": [
-        "Glosario",
-        "Glossary"
+        "Glossary",
+        "Glosario"
       ]
     }
   ],
   "questions": [
     {
       "id": "goal",
-      "text": "¿Qué objetivo de negocio persigue el producto?",
+      "text": "What business goal does the product pursue?",
       "required": true
     },
     {
       "id": "rules",
-      "text": "¿Qué reglas de negocio no se pueden romper?",
+      "text": "Which business rules must never be broken?",
       "required": true
     },
     {
       "id": "constraints",
-      "text": "¿Hay restricciones legales, de costo o de plazo?",
+      "text": "Are there legal, cost or time constraints?",
       "required": true
     },
     {
       "id": "assumptions",
-      "text": "¿Qué supuestos das por ciertos y aún no has validado?",
+      "text": "Which assumptions do you take as true without having validated them yet?",
       "required": true
     },
     {
       "id": "glossary",
-      "text": "¿Qué términos del negocio necesita conocer el agente?",
+      "text": "Which business terms does the agent need to know?",
       "required": true
     }
   ]

@@ -76,10 +76,10 @@ class StandardIsWrittenTests(Project):
         self.assertEqual(rule["domain_forbidden_imports"], ["fastapi", "sqlalchemy", "starlette", "httpx"])
         # The text of the rule, with only the Python tree.
         for expected in (
-            "módulos por capacidad de negocio", "nunca en capas globales", "`api/`", "`application/`",
-            "`domain/`", "`infrastructure/`", "único punto público", "Entre módulos",
-            "dueño de sus tablas", "`shared/` no importa ningún módulo", "Cuándo un módulo es hexagonal",
-            "Nunca desactives ni edites `.rapid-os/standards/architecture.json` para que un check pase",
+            "modules by business capability", "never in global layers", "`api/`", "`application/`",
+            "`domain/`", "`infrastructure/`", "single public entry", "Between modules",
+            "owns its tables", "`shared/` imports no module", "When a module is hexagonal",
+            "Never disable or edit `.rapid-os/standards/architecture.json` to make a check pass",
             "app/modules/", "public.py",
         ):
             with self.subTest(expected=expected):
@@ -96,14 +96,14 @@ class StandardIsWrittenTests(Project):
         self.assertEqual((rule["modules_root"], rule["public_entry"]), ("src/modules", "index.ts"))
         self.assertEqual(rule["domain_forbidden_imports"], ["next", "react", "express", "@prisma/client"])
         self.assertIn("src/app/", md)
-        self.assertIn("solo importa el `index.ts`", md)
+        self.assertIn("imports only the `index.ts`", md)
         self.assertNotIn("app/main.py", md)  # the Python tree is left out
 
     def test_it_reaches_the_agent_as_a_standard_without_the_assumption_banner(self):
         self.finish_onboarding("python-api", "fullstack-separated")
         claude = (self.root / "CLAUDE.md").read_text("utf-8")
-        self.assertIn("ARQUITECTURA: MONOLITO MODULAR", claude)
-        self.assertNotIn("Supuestos redactados por el agente", claude)
+        self.assertIn("ARCHITECTURE: MODULAR MONOLITH", claude)
+        self.assertNotIn("Assumptions drafted by the agent", claude)
         context = self.rapid("context")
         self.assertEqual(context.returncode, 0, context.stderr)
 
@@ -229,8 +229,8 @@ class ArchitectureBankTests(Project):
         action = json.loads(self.rapid("setup", "next", "--json").stdout)
         self.assertEqual(action["doc"], "architecture")
         texts = [q["text"] for q in action["questions"]]
-        self.assertIn("¿Qué capacidades de negocio tiene el producto? Cada una será un módulo", texts)
-        self.assertIn("¿Qué módulos integran sistemas externos o tienen reglas complejas (serán hexagonales)?", texts)
+        self.assertIn("What business capabilities does the product have? Each one will be a module", texts)
+        self.assertIn("Which modules integrate external systems or have complex rules (they will be hexagonal)?", texts)
         self.assertEqual(action["max_chars"], 6000)
 
 

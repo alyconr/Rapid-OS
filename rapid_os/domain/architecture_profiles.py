@@ -25,29 +25,29 @@ FRONTEND_LAYERS: Mapping[str, list[str]] = {
     "model": [],
 }
 CANONICAL = {
-    "api": "Entrada (HTTP, eventos)",
-    "application": "Aplicación (casos de uso y puertos)",
-    "domain": "Dominio (reglas sin framework)",
-    "infrastructure": "Infraestructura (persistencia y adaptadores)",
-    "contract": "Contrato público del módulo",
-    "ui": "Interfaz (componentes)",
-    "state": "Estado de la funcionalidad",
-    "data-access": "Acceso a datos (llamadas a la API)",
-    "model": "Modelo (tipos y reglas de presentación)",
+    "api": "Entry (HTTP, events)",
+    "application": "Application (use cases and ports)",
+    "domain": "Domain (rules without a framework)",
+    "infrastructure": "Infrastructure (persistence and adapters)",
+    "contract": "Public contract of the module",
+    "ui": "Interface (components)",
+    "state": "State of the feature",
+    "data-access": "Data access (API calls)",
+    "model": "Model (types and presentation rules)",
 }
 ROLE_TEXT = {
-    "api": "entrada: HTTP, eventos y esquemas de entrada y salida",
-    "application": "casos de uso; aquí viven los puertos si el módulo es hexagonal",
-    "domain": "entidades, reglas e invariantes, sin framework web ni ORM",
-    "infrastructure": "repositorios, ORM y adaptadores de sistemas externos",
-    "ui": "componentes de la funcionalidad",
-    "state": "estado de la funcionalidad",
-    "data-access": "llamadas a la API",
-    "model": "tipos y reglas de presentación, sin framework de interfaz",
+    "api": "entry: HTTP, events and input and output schemas",
+    "application": "use cases; the ports live here if the module is hexagonal",
+    "domain": "entities, rules and invariants, with no web framework or ORM",
+    "infrastructure": "repositories, ORM and adapters of external systems",
+    "ui": "components of the feature",
+    "state": "state of the feature",
+    "data-access": "API calls",
+    "model": "types and presentation rules, with no UI framework",
 }
 PYTHON_INIT_NOTE = (
-    "El `__init__.py` de un módulo está vacío o solo reexporta desde su `public.py`; nunca importa de `api`, "
-    "`application`, `domain` ni `infrastructure`. Si no, importar el paquete del módulo sería una puerta trasera a sus capas."
+    "The `__init__.py` of a module is empty or only re-exports from its `public.py`; it never imports from `api`, "
+    "`application`, `domain` or `infrastructure`. Otherwise, importing the module's package would be a back door to its layers."
 )
 BACKEND_ROLES = ("api", "application", "domain", "infrastructure")
 FRONTEND_ROLES = ("ui", "state", "data-access", "model")
@@ -179,14 +179,14 @@ def _feature_rule(
     base = features.rsplit("/", 1)[0]
     tree = (
         f"{base}/\n"
-        f"  shared/                      # componentes y utilidades mínimas, sin importar funcionalidades\n"
+        f"  shared/                      # minimal components and utilities, importing no feature\n"
         f"  features/\n"
         f"    <f>/\n"
-        f"      index.ts                 # único punto público de la funcionalidad\n"
-        f"      ui/                      # componentes\n"
-        f"      state/                   # estado\n"
-        f"      data-access/             # llamadas a la API\n"
-        f"      model/                   # tipos y reglas de presentación\n"
+        f"      index.ts                 # the feature's single public entry\n"
+        f"      ui/                      # components\n"
+        f"      state/                   # state\n"
+        f"      data-access/             # API calls\n"
+        f"      model/                   # types and presentation rules\n"
     ) + extra_tree
     return RuleSpec(
         component=component, language="typescript", modules_root=features, shared_root=shared,
@@ -199,14 +199,14 @@ def _feature_rule(
 def _ts_modules(root: str, shared: str, forbidden, api_dir="api", tree_extra="", public="index.ts", language="typescript") -> RuleSpec:
     tree = (
         f"{root.rsplit('/', 1)[0]}/\n"
-        f"  shared/                      # configuración, cliente de BD, errores base\n"
+        f"  shared/                      # configuration, DB client, base errors\n"
         f"  modules/\n"
         f"    <m>/\n"
-        f"      {public.replace('{m}', '<m>'):<24} # único punto público del módulo\n"
+        f"      {public.replace('{m}', '<m>'):<24} # the module's single public entry\n"
         f"      {api_dir}/\n"
-        f"      application/             # casos de uso (y puertos si es hexagonal)\n"
-        f"      domain/                  # entidades, reglas, invariantes\n"
-        f"      infrastructure/          # repositorios, ORM, adaptadores\n"
+        f"      application/             # use cases (and ports if hexagonal)\n"
+        f"      domain/                  # entities, rules, invariants\n"
+        f"      infrastructure/          # repositories, ORM, adapters\n"
     ) + tree_extra
     return RuleSpec(
         component="backend", language=language, modules_root=root, shared_root=shared, public_entry=public,
@@ -217,95 +217,95 @@ def _ts_modules(root: str, shared: str, forbidden, api_dir="api", tree_extra="",
 
 
 PYTHON_TREE = """app/
-  main.py                      # composición: crea la app y conecta los módulos
-  shared/                      # configuración, sesión de BD, errores base
+  main.py                      # composition: creates the app and wires the modules
+  shared/                      # configuration, DB session, base errors
   modules/
     <m>/
-      public.py                # único punto público del módulo
-      api/                     # rutas y esquemas
-      application/             # casos de uso (y puertos si es hexagonal)
-      domain/                  # entidades, reglas, invariantes
-      infrastructure/          # repositorios, ORM, adaptadores
+      public.py                # the module's single public entry
+      api/                     # routes and schemas
+      application/             # use cases (and ports if hexagonal)
+      domain/                  # entities, rules, invariants
+      infrastructure/          # repositories, ORM, adapters
 """
 
 DJANGO_TREE = """manage.py
-config/                        # settings y urls: la composición
+config/                        # settings and urls: the composition
 apps/
-  shared/                      # utilidades mínimas, sin importar apps de negocio
-  <m>/                         # una app de Django por módulo
-    public.py                  # único punto público de la app
-    api/                       # vistas y serializers
-    services/                  # casos de uso
-    domain/                    # reglas puras, sin Django
-    models.py                  # ORM: infraestructura
+  shared/                      # minimal utilities, importing no business app
+  <m>/                         # one Django app per module
+    public.py                  # the app's single public entry
+    api/                       # views and serializers
+    services/                  # use cases
+    domain/                    # pure rules, without Django
+    models.py                  # ORM: infrastructure
 """
 
-GO_TREE = """cmd/<app>/main.go             # composición
-internal/                      # el compilador impide importar internal/ desde fuera del módulo de Go
-  shared/                      # configuración y utilidades mínimas
+GO_TREE = """cmd/<app>/main.go             # composition
+internal/                      # the compiler forbids importing internal/ from outside the Go module
+  shared/                      # configuration and minimal utilities
   <m>/
-    <m>.go                     # paquete raíz del módulo = contrato público (identificadores exportados)
-    http/                      # entrada: handlers y rutas
-    app/                       # casos de uso (y puertos)
-    domain/                    # entidades y reglas, sin net/http ni database/sql
-    store/                     # persistencia y adaptadores (también puede llamarse adapters/)
+    <m>.go                     # root package of the module = public contract (exported identifiers)
+    http/                      # entry: handlers and routes
+    app/                       # use cases (and ports)
+    domain/                    # entities and rules, without net/http or database/sql
+    store/                     # persistence and adapters (it can also be called adapters/)
 """
 
 RUST_TREE = """src/
-  main.rs                      # composición: crea el router y conecta los módulos
-  shared/                      # configuración y errores base
+  main.rs                      # composition: creates the router and wires the modules
+  shared/                      # configuration and base errors
   modules/
     mod.rs
     <m>/
-      mod.rs                   # `pub use` = contrato público; el resto es pub(crate)
-      routes.rs                # entrada
-      application.rs           # casos de uso (y puertos)
-      domain.rs                # entidades y reglas
-      infra.rs                 # persistencia y adaptadores
+      mod.rs                   # `pub use` = public contract; the rest is pub(crate)
+      routes.rs                # entry
+      application.rs           # use cases (and ports)
+      domain.rs                # entities and rules
+      infra.rs                 # persistence and adapters
 """
 
 RAILS_TREE = """packs/
-  <m>/                         # un pack de packwerk por módulo
+  <m>/                         # one packwerk pack per module
     package.yml                # enforce_dependencies: true
     app/
-      controllers/             # entrada
-      use_cases/               # casos de uso
-      domain/                  # POROs: reglas sin Rails
-      models/                  # Active Record: infraestructura
-      public/                  # contrato público del pack
+      controllers/             # entry
+      use_cases/               # use cases
+      domain/                  # POROs: rules without Rails
+      models/                  # Active Record: infrastructure
+      public/                  # public contract of the pack
 """
 
 DOTNET_TREE = """src/
-  Host/                        # composición: Program.cs
-  Shared/                      # utilidades mínimas
+  Host/                        # composition: Program.cs
+  Shared/                      # minimal utilities
   Modules/
     <M>/
-      <M>.Api/                 # entrada
-      <M>.Application/         # casos de uso (y puertos)
-      <M>.Domain/              # entidades y reglas
-      <M>.Infrastructure/      # EF Core y adaptadores
-      <M>.Contracts/           # contrato público del módulo
+      <M>.Api/                 # entry
+      <M>.Application/         # use cases (and ports)
+      <M>.Domain/              # entities and rules
+      <M>.Infrastructure/      # EF Core and adapters
+      <M>.Contracts/           # public contract of the module
 """
 
-JAVA_TREE = """src/main/{lang}/com/example/app/    # sustituye com.example.app por tu organización y aplicación
-  shared/                      # configuración y utilidades mínimas
-  <m>/                         # paquete del módulo: sus tipos públicos son el contrato (Spring Modulith)
-    web/                       # entrada: controladores
-    application/               # casos de uso (y puertos)
-    domain/                    # entidades y reglas
-    infrastructure/            # persistencia y adaptadores
+JAVA_TREE = """src/main/{lang}/com/example/app/    # replace com.example.app with your organization and app
+  shared/                      # configuration and minimal utilities
+  <m>/                         # package of the module: its public types are the contract (Spring Modulith)
+    web/                       # entry: controllers
+    application/               # use cases (and ports)
+    domain/                    # entities and rules
+    infrastructure/            # persistence and adapters
 """
 
 LARAVEL_TREE = """app/
-  Shared/                      # utilidades mínimas
+  Shared/                      # minimal utilities
   Modules/
     <M>/
-      <M>ServiceProvider.php   # un ServiceProvider por módulo
-      Http/                    # entrada: controladores y requests
-      Application/             # casos de uso (y puertos)
-      Domain/                  # entidades y reglas
-      Infrastructure/          # Eloquent y adaptadores
-      Contracts/               # contrato público del módulo
+      <M>ServiceProvider.php   # one ServiceProvider per module
+      Http/                    # entry: controllers and requests
+      Application/             # use cases (and ports)
+      Domain/                  # entities and rules
+      Infrastructure/          # Eloquent and adapters
+      Contracts/               # public contract of the module
 """
 
 
@@ -313,13 +313,13 @@ def _spring(lang: str) -> RuleSpec:
     root = f"src/main/{lang}/com/example/app"
     return RuleSpec(
         component="backend", language="java" if lang == "java" else "kotlin", modules_root=root,
-        shared_root=f"{root}/shared", public_entry="(paquete raíz del módulo)",
+        shared_root=f"{root}/shared", public_entry="(root package of the module)",
         roles=_roles("web", "application", "domain", "infrastructure"), forbidden=tuple(JAVA_FORBIDDEN),
         tree=JAVA_TREE.replace("{lang}", lang), module_pattern=f"{root}/<m>/",
-        public_contract="los tipos del paquete raíz del módulo (Spring Modulith)",
+        public_contract="the types of the root package of the module (Spring Modulith)",
         public_policy="root", namespace_root="com.example.app",
-        complementary="Spring Modulith: `ApplicationModules.of(Application.class).verify()` como test complementario",
-        notes="Cambia `com.example.app` por tu paquete real en `architecture.json` (`namespace_root`, `modules_root`, `shared_root`).",
+        complementary="Spring Modulith: `ApplicationModules.of(Application.class).verify()` as a complementary test",
+        notes="Replace `com.example.app` with your real package in `architecture.json` (`namespace_root`, `modules_root`, `shared_root`).",
     )
 
 
@@ -335,7 +335,7 @@ BACKEND_RULES: Mapping[str, RuleSpec] = {
         public_entry="public.py", roles=_roles("api", "services", "domain", ("models", "infrastructure")),
         forbidden=tuple(DJANGO_FORBIDDEN), tree=DJANGO_TREE, module_pattern="apps/<m>/",
         public_contract="public.py",
-        notes="Cada módulo es una app de Django dentro de `apps/`; `models.py` (o el paquete `models/`) es la infraestructura. "
+        notes="Each module is a Django app inside `apps/`; `models.py` (or the `models/` package) is the infrastructure. "
         + PYTHON_INIT_NOTE,
     ),
     "node-nestjs": RuleSpec(
@@ -344,15 +344,15 @@ BACKEND_RULES: Mapping[str, RuleSpec] = {
         forbidden=tuple(NEST_FORBIDDEN),
         tree="""src/
   main.ts
-  app.module.ts                # composición
-  shared/                      # configuración y errores base
+  app.module.ts                # composition
+  shared/                      # configuration and base errors
   modules/
     <m>/
-      <m>.module.ts            # exports = contrato público del módulo
-      controllers/             # entrada
-      application/             # casos de uso (providers) y puertos
-      domain/                  # entidades y reglas, sin decoradores de Nest
-      infrastructure/          # repositorios, ORM y adaptadores
+      <m>.module.ts            # exports = public contract of the module
+      controllers/             # entry
+      application/             # use cases (providers) and ports
+      domain/                  # entities and rules, without Nest decorators
+      infrastructure/          # repositories, ORM and adapters
 """,
         module_pattern="src/modules/<m>/", public_contract="<m>.module.ts (exports)", aliases={"@/": "src/"},
     ),
@@ -364,35 +364,35 @@ BACKEND_RULES: Mapping[str, RuleSpec] = {
     ),
     "go": RuleSpec(
         component="backend", language="go", modules_root="internal", shared_root="internal/shared",
-        public_entry="(paquete raíz del módulo)",
+        public_entry="(root package of the module)",
         roles=_roles("http", "app", "domain", ("store", "adapters")), forbidden=tuple(GO_FORBIDDEN),
-        tree=GO_TREE, module_pattern="internal/<m>/", public_contract="paquete raíz del módulo (identificadores exportados)",
+        tree=GO_TREE, module_pattern="internal/<m>/", public_contract="root package of the module (exported identifiers)",
         public_policy="root",
-        notes="`internal/` es una regla del compilador de Go: nada fuera del módulo de Go puede importarlo.",
+        notes="`internal/` is a rule of the Go compiler: nothing outside the Go module can import it.",
     ),
     "rust-axum": RuleSpec(
         component="backend", language="rust", modules_root="src/modules", shared_root="src/shared",
         public_entry="mod.rs", roles=_roles("routes", "application", "domain", "infra"),
         forbidden=tuple(RUST_FORBIDDEN), tree=RUST_TREE, module_pattern="src/modules/<m>/",
         public_contract="mod.rs (pub use)", public_policy="root",
-        notes="Usa `pub(crate)` para todo lo que no sea contrato. Si el sistema crece, cada módulo puede ser un crate del workspace.",
+        notes="Use `pub(crate)` for everything that is not contract. If the system grows, each module can be a crate of the workspace.",
     ),
     "ruby-rails": RuleSpec(
         component="backend", language="ruby", modules_root="packs", shared_root="packs/shared",
         public_entry="app/public/", roles=_roles("controllers", "use_cases", "domain", "models"),
-        forbidden=(), tree=RAILS_TREE, module_pattern="packs/<m>/", public_contract="app/public/ del pack",
+        forbidden=(), tree=RAILS_TREE, module_pattern="packs/<m>/", public_contract="app/public/ of the pack",
         public_policy="root", delegate="packwerk",
-        complementary="packwerk: `bin/packwerk check` (el gate delega en él)",
-        notes="Rails carga el código por convención y no tiene imports que leer: `rapid arch check` ejecuta `bin/packwerk check`.",
+        complementary="packwerk: `bin/packwerk check` (the gate delegates to it)",
+        notes="Rails loads the code by convention and has no imports to read: `rapid arch check` runs `bin/packwerk check`.",
     ),
     "dotnet-aspnetcore": RuleSpec(
         component="backend", language="csharp", modules_root="src/Modules", shared_root="src/Shared",
         public_entry="{m}.Contracts", roles=_roles("{m}.Api", "{m}.Application", "{m}.Domain", "{m}.Infrastructure"),
         forbidden=tuple(CSHARP_FORBIDDEN), tree=DOTNET_TREE, module_pattern="src/Modules/<M>/",
-        public_contract="el proyecto <M>.Contracts", public_policy="root", public_dirs=("{m}.Contracts",),
+        public_contract="the <M>.Contracts project", public_policy="root", public_dirs=("{m}.Contracts",),
         namespace_root="App",
-        complementary="NetArchTest: pruebas arquitectónicas con `NetArchTest.Rules` como test complementario",
-        notes="Las referencias entre proyectos (`.csproj`) imponen las capas; cambia `namespace_root` si tu espacio de nombres raíz no es `App`.",
+        complementary="NetArchTest: architecture tests with `NetArchTest.Rules` as a complementary test",
+        notes="The references between projects (`.csproj`) enforce the layers; change `namespace_root` if your root namespace is not `App`.",
     ),
     "java-spring-boot": _spring("java"),
     "kotlin-spring-boot": _spring("kotlin"),
@@ -400,44 +400,44 @@ BACKEND_RULES: Mapping[str, RuleSpec] = {
         component="backend", language="php", modules_root="app/Modules", shared_root="app/Shared",
         public_entry="Contracts", roles=_roles("Http", "Application", "Domain", "Infrastructure"),
         forbidden=tuple(PHP_FORBIDDEN), tree=LARAVEL_TREE, module_pattern="app/Modules/<M>/",
-        public_contract="Contracts/ del módulo", public_policy="root", public_dirs=("Contracts",),
+        public_contract="Contracts/ of the module", public_policy="root", public_dirs=("Contracts",),
         namespace_root="App",
-        complementary="Deptrac: `vendor/bin/deptrac` como test complementario",
-        notes="Cada módulo registra sus bindings en su propio ServiceProvider (`bootstrap/providers.php`).",
+        complementary="Deptrac: `vendor/bin/deptrac` as a complementary test",
+        notes="Each module registers its bindings in its own ServiceProvider (`bootstrap/providers.php`).",
     ),
     # Frameworks that also host the backend: their server code is a TypeScript modular monolith.
-    "nextjs": _ts_modules("src/modules", "src/shared", TS_FORBIDDEN, tree_extra="  app/                         # rutas de Next.js: Route Handlers y páginas, solo importan el punto público\n"),
+    "nextjs": _ts_modules("src/modules", "src/shared", TS_FORBIDDEN, tree_extra="  app/                         # Next.js routes: Route Handlers and pages, they import only the public entry\n"),
     "nuxt": _ts_modules("server/modules", "server/shared", ["h3", "nitropack", "@prisma/client", "pg"]),
     "sveltekit": _ts_modules("src/lib/server/modules", "src/lib/server/shared", ["@sveltejs/kit", "@prisma/client", "pg"]),
 }
 
 # The server functions of a BaaS provider follow the module rule too: one folder per function.
 SUPABASE_TREE = """supabase/
-  config.toml                  # lo crea `supabase init`
-  migrations/                  # el esquema y las políticas RLS, versionados
-  tests/                       # pruebas pgTAP: `supabase test db`
+  config.toml                  # created by `supabase init`
+  migrations/                  # the schema and the RLS policies, versioned
+  tests/                       # pgTAP tests: `supabase test db`
   functions/
-    _shared/                   # código compartido, sin importar funciones
+    _shared/                   # shared code, importing no function
     <m>/
-      index.ts                 # único punto público de la función (Deno.serve)
-      api/                     # entrada: validación de la petición y respuesta
-      application/             # casos de uso (y puertos)
-      domain/                  # entidades y reglas, sin SDK del proveedor
-      infrastructure/          # acceso a datos con la clave secreta, adaptadores
+      index.ts                 # the function's single public entry (Deno.serve)
+      api/                     # entry: request validation and response
+      application/             # use cases (and ports)
+      domain/                  # entities and rules, without the provider's SDK
+      infrastructure/          # data access with the secret key, adapters
 """
-FIREBASE_TREE = """firebase.json                  # reglas, emuladores y hosting
-firestore.rules                # deny por defecto, probadas en el emulador
-storage.rules                  # deny por defecto
+FIREBASE_TREE = """firebase.json                  # rules, emulators and hosting
+firestore.rules                # deny by default, tested in the emulator
+storage.rules                  # deny by default
 functions/
   src/
-    index.ts                   # exporta las funciones (composición)
-    shared/                    # código compartido, sin importar funciones
+    index.ts                   # exports the functions (composition)
+    shared/                    # shared code, importing no function
     <m>/
-      index.ts                 # único punto público de la función
-      api/                     # entrada: validación de la petición y respuesta
-      application/             # casos de uso (y puertos)
-      domain/                  # entidades y reglas, sin firebase-admin ni firebase-functions
-      infrastructure/          # Admin SDK y adaptadores
+      index.ts                 # the function's single public entry
+      api/                     # entry: request validation and response
+      application/             # use cases (and ports)
+      domain/                  # entities and rules, without firebase-admin or firebase-functions
+      infrastructure/          # Admin SDK and adapters
 """
 BAAS_RULES: Mapping[str, RuleSpec] = {
     "supabase": RuleSpec(
@@ -446,8 +446,8 @@ BAAS_RULES: Mapping[str, RuleSpec] = {
         roles=_roles("api", "application", "domain", "infrastructure"), forbidden=("@supabase",),
         tree=SUPABASE_TREE, module_pattern="supabase/functions/<m>/", public_contract="index.ts",
         notes=(
-            "Cada Edge Function es un módulo de `supabase/functions/`. Lo privilegiado (la clave secreta, `service_role`) "
-            "solo existe aquí, nunca en el cliente. Los imports de Deno (`npm:`, `jsr:`) se leen sin el esquema."
+            "Each Edge Function is a module of `supabase/functions/`. What is privileged (the secret key, `service_role`) "
+            "exists only here, never in the client. The Deno imports (`npm:`, `jsr:`) are read without the scheme."
         ),
     ),
     "firebase": RuleSpec(
@@ -456,8 +456,8 @@ BAAS_RULES: Mapping[str, RuleSpec] = {
         forbidden=("firebase-admin", "firebase-functions", "firebase"),
         tree=FIREBASE_TREE, module_pattern="functions/src/<m>/", public_contract="index.ts",
         notes=(
-            "Cada Cloud Function vive en un módulo de `functions/src/`; `functions/src/index.ts` las exporta. "
-            "El Admin SDK y las credenciales de cuenta de servicio solo existen aquí."
+            "Each Cloud Function lives in a module of `functions/src/`; `functions/src/index.ts` exports them. "
+            "The Admin SDK and the service account credentials exist only here."
         ),
     ),
 }
@@ -530,8 +530,8 @@ def with_baas_sdk(spec: RuleSpec, provider: str, *, server_rendered: bool) -> Ru
 
 FRONTEND_RULES: Mapping[str, RuleSpec] = {
     "react-vite": _feature_rule("src/features", "src/shared", {"@/": "src/"}),
-    "nextjs": _feature_rule("src/features", "src/shared", {"@/": "src/"}, notes="`src/app/` contiene las rutas de Next.js y solo importa el `index.ts` de cada funcionalidad."),
-    "angular": _feature_rule("src/app/features", "src/app/shared", {}, notes="Los imports son relativos o por ruta absoluta desde `src/`."),
+    "nextjs": _feature_rule("src/features", "src/shared", {"@/": "src/"}, notes="`src/app/` holds the Next.js routes and imports only the `index.ts` of each feature."),
+    "angular": _feature_rule("src/app/features", "src/app/shared", {}, notes="The imports are relative or by absolute path from `src/`."),
     "vue-vite": _feature_rule("src/features", "src/shared", {"@/": "src/"}),
     "nuxt": _feature_rule("app/features", "app/shared", {"~/": "app/", "@/": "app/"}),
     "svelte-vite": _feature_rule("src/features", "src/shared", {"@/": "src/"}),
@@ -543,51 +543,51 @@ FRONTEND_RULES: Mapping[str, RuleSpec] = {
 # receives what was built; it does not import `infrastructure/` to build it.
 BACKEND_COMPOSITION = {
     "python-fastapi": (
-        "ensambla las dependencias en app/main.py o en el public.py del módulo, y deja que api/ las reciba "
-        "(por ejemplo con Depends) en lugar de construir infrastructure/ él mismo"
+        "assemble the dependencies in app/main.py or in the module's public.py, and let api/ receive them "
+        "(for example with Depends) instead of building infrastructure/ itself"
     ),
     "python-django": (
-        "ensambla en config/urls.py (o en el public.py de la app) y pasa a las vistas servicios ya construidos; "
-        "api/ no importa models ni infrastructure"
+        "assemble in config/urls.py (or in the app's public.py) and pass already built services to the views; "
+        "api/ does not import models or infrastructure"
     ),
     "node-nestjs": (
-        "declara los providers en <m>.module.ts (la composición) y deja que los controllers reciban la dependencia "
-        "por inyección, sin importar infrastructure/"
+        "declare the providers in <m>.module.ts (the composition) and let the controllers receive the dependency "
+        "by injection, without importing infrastructure/"
     ),
     "node-fastify": (
-        "arma las dependencias en el index.ts del módulo o en la composición de la app (app.ts) y pásalas a routes/ "
-        "como argumentos"
+        "build the dependencies in the module's index.ts or in the app's composition (app.ts) and pass them to routes/ "
+        "as arguments"
     ),
     "hono": (
-        "arma las dependencias en el index.ts del módulo o en la composición de la app (app.ts), con los bindings de "
-        "c.env, y pásalas a routes/ como argumentos"
+        "build the dependencies in the module's index.ts or in the app's composition (app.ts), with the bindings of "
+        "c.env, and pass them to routes/ as arguments"
     ),
     "go": (
-        "construye los adaptadores en cmd/<app>/main.go (o en el paquete raíz del módulo) y pásalos a http/ como "
+        "build the adapters in cmd/<app>/main.go (or in the module's root package) and pass them to http/ as "
         "interfaces"
     ),
-    "rust-axum": "construye el estado (AppState) con los adaptadores en main.rs y pásalo a api/ con State",
-    "ruby-rails": "inyecta las dependencias desde un initializer o desde el servicio de app/, no desde el controlador",
+    "rust-axum": "build the state (AppState) with the adapters in main.rs and pass it to api/ with State",
+    "ruby-rails": "inject the dependencies from an initializer or from the service of app/, not from the controller",
     "dotnet-aspnetcore": (
-        "registra la infraestructura en una extensión AddInfrastructure del proyecto Infrastructure y llámala desde "
-        "Program.cs; <M>.Api solo conoce las interfaces de Application"
+        "register the infrastructure in an AddInfrastructure extension of the Infrastructure project and call it from "
+        "Program.cs; <M>.Api only knows the interfaces of Application"
     ),
     "java-spring-boot": (
-        "declara los beans en una clase @Configuration del paquete raíz del módulo; web/ recibe las dependencias por "
-        "inyección"
+        "declare the beans in a @Configuration class of the module's root package; web/ receives the dependencies by "
+        "injection"
     ),
     "kotlin-spring-boot": (
-        "declara los beans en una clase @Configuration del paquete raíz del módulo; web/ recibe las dependencias por "
-        "inyección"
+        "declare the beans in a @Configuration class of the module's root package; web/ receives the dependencies by "
+        "injection"
     ),
-    "php-laravel": "enlaza las implementaciones en el ServiceProvider del módulo; Http/ recibe las interfaces",
-    "nextjs": "arma las dependencias en el index.ts del módulo (o en el cableado de app/) y pásalas a api/",
-    "nuxt": "arma las dependencias en el index.ts del módulo (o en un plugin de Nitro) y pásalas a api/",
-    "sveltekit": "arma las dependencias en el index.ts del módulo (o en hooks.server.ts) y pásalas a api/",
+    "php-laravel": "bind the implementations in the module's ServiceProvider; Http/ receives the interfaces",
+    "nextjs": "build the dependencies in the module's index.ts (or in the wiring of app/) and pass them to api/",
+    "nuxt": "build the dependencies in the module's index.ts (or in a Nitro plugin) and pass them to api/",
+    "sveltekit": "build the dependencies in the module's index.ts (or in hooks.server.ts) and pass them to api/",
 }
 FRONTEND_COMPOSITION = (
-    "ui/ no importa data-access/: conecta el acceso a datos desde state/ (hooks, stores o servicios de la "
-    "funcionalidad) y deja que ui/ consuma ese estado"
+    "ui/ does not import data-access/: wire the data access from state/ (hooks, stores or services of the "
+    "feature) and let ui/ consume that state"
 )
 BACKEND_RULES = {k: replace(v, composition=BACKEND_COMPOSITION.get(k, "")) for k, v in BACKEND_RULES.items()}
 FRONTEND_RULES = {k: replace(v, composition=FRONTEND_COMPOSITION) for k, v in FRONTEND_RULES.items()}
@@ -597,10 +597,10 @@ MOBILE_RULES: Mapping[str, RuleSpec] = {
     "expo": replace(
         _feature_rule(
             "src/features", "src/shared", {"@/": "src/"},
-            extra_tree="  app/                         # rutas de Expo Router: solo importan el index.ts de cada funcionalidad\n",
+            extra_tree="  app/                         # Expo Router routes: they import only the index.ts of each feature\n",
             notes=(
-                "`src/app/` contiene las rutas de Expo Router y solo importa el `index.ts` de cada funcionalidad. "
-                "model/ no importa React Native ni los módulos de Expo: lo que toca el dispositivo vive en data-access/."
+                "`src/app/` holds the Expo Router routes and imports only the `index.ts` of each feature. "
+                "model/ does not import React Native or the Expo modules: what touches the device lives in data-access/."
             ),
             component="mobile",
             forbidden=EXPO_FORBIDDEN,
@@ -612,77 +612,77 @@ MOBILE_RULES: Mapping[str, RuleSpec] = {
         public_entry="{m}.dart", roles=FLUTTER_ROLE_DIRS, forbidden=tuple(FLUTTER_FORBIDDEN),
         tree=(
             "lib/\n"
-            "  main.dart                    # arranque: monta la app y sus dependencias\n"
-            "  shared/                      # widgets y utilidades mínimas, sin importar funcionalidades\n"
+            "  main.dart                    # startup: mounts the app and its dependencies\n"
+            "  shared/                      # minimal widgets and utilities, importing no feature\n"
             "  features/\n"
             "    <f>/\n"
-            "      <f>.dart                 # único punto público de la funcionalidad (exports)\n"
-            "      ui/                      # pantallas y widgets\n"
-            "      state/                   # estado (notifiers, blocs, controllers)\n"
-            "      data/                    # repositorios y llamadas a la API o al dispositivo\n"
-            "      model/                   # tipos y reglas en Dart puro\n"
+            "      <f>.dart                 # the feature's single public entry (exports)\n"
+            "      ui/                      # screens and widgets\n"
+            "      state/                   # state (notifiers, blocs, controllers)\n"
+            "      data/                    # repositories and calls to the API or the device\n"
+            "      model/                   # types and rules in plain Dart\n"
         ),
         module_pattern="lib/features/<f>/", public_contract="<f>.dart",
         layers=FRONTEND_LAYERS, pure_layer="model",
         notes=(
-            "Otra funcionalidad importa solo `lib/features/<f>/<f>.dart`, que exporta lo público. "
-            "model/ es Dart puro: no importa Flutter, `dart:ui`, `dart:io` ni el cliente HTTP. "
-            "Pon en `namespace_root` el `name` de pubspec.yaml para que los imports `package:` se resuelvan exactos."
+            "Another feature imports only `lib/features/<f>/<f>.dart`, which exports what is public. "
+            "model/ is plain Dart: it does not import Flutter, `dart:ui`, `dart:io` or the HTTP client. "
+            "Put the `name` of pubspec.yaml in `namespace_root` so the `package:` imports resolve exactly."
         ),
         composition=(
-            "ui/ no importa data/: conecta el acceso a datos desde state/ (notifiers, blocs o controllers de la "
-            "funcionalidad) y deja que ui/ consuma ese estado"
+            "ui/ does not import data/: wire the data access from state/ (notifiers, blocs or controllers of the "
+            "feature) and let ui/ consume that state"
         ),
     ),
 }
 
 MOBILE_RULES["android-kotlin"] = RuleSpec(
     component="mobile", language="kotlin", modules_root="app/src/main/java/com/example/app/feature",
-    shared_root="app/src/main/java/com/example/app/core", public_entry="(paquete raíz de la funcionalidad)",
+    shared_root="app/src/main/java/com/example/app/core", public_entry="(root package of the feature)",
     roles=ANDROID_ROLE_DIRS, forbidden=tuple(ANDROID_FORBIDDEN),
     tree=(
         "app/src/main/java/com/example/app/\n"
-        "  MainActivity.kt               # arranque: la actividad y la navegación\n"
-        "  core/                         # diseño, red y utilidades mínimas, sin importar funcionalidades\n"
+        "  MainActivity.kt               # startup: the activity and the navigation\n"
+        "  core/                         # design, network and minimal utilities, importing no feature\n"
         "  feature/\n"
         "    <f>/\n"
-        "      <F>Navigation.kt          # contrato público: lo que está en el paquete raíz de la funcionalidad\n"
-        "      ui/                       # pantallas de Compose y su ViewModel\n"
-        "      domain/                   # casos de uso en Kotlin puro (capa opcional)\n"
-        "      data/                     # repositorios y fuentes de datos (Room, Retrofit, DataStore)\n"
+        "      <F>Navigation.kt          # public contract: what is in the feature's root package\n"
+        "      ui/                       # Compose screens and their ViewModel\n"
+        "      domain/                   # use cases in plain Kotlin (optional layer)\n"
+        "      data/                     # repositories and data sources (Room, Retrofit, DataStore)\n"
     ),
     module_pattern="app/src/main/java/com/example/app/feature/<f>/",
-    public_contract="los tipos del paquete raíz de la funcionalidad",
+    public_contract="the types of the root package of the feature",
     layers=ANDROID_LAYERS, pure_layer="domain", public_policy="root", namespace_root="com.example.app.feature",
     notes=(
-        "Cambia `com.example.app` por el `namespace` de tu app en `architecture.json` (`namespace_root`, `modules_root`, "
-        "`shared_root`); si el código vive en `src/main/kotlin/`, cambia también esa parte de las rutas. "
-        "domain/ no importa Android, Compose, ViewModel, Room, Retrofit ni OkHttp."
+        "Replace `com.example.app` with the `namespace` of your app in `architecture.json` (`namespace_root`, "
+        "`modules_root`, `shared_root`); if the code lives in `src/main/kotlin/`, change that part of the paths too. "
+        "domain/ does not import Android, Compose, ViewModel, Room, Retrofit or OkHttp."
     ),
 )
 
 MOBILE_RULES["ios-swift"] = RuleSpec(
     component="mobile", language="swift", modules_root="Modules/Sources", shared_root="Modules/Sources/Shared",
-    public_entry="(ninguno: una funcionalidad no importa otra)", roles=SWIFT_ROLE_DIRS, forbidden=tuple(SWIFT_FORBIDDEN),
+    public_entry="(none: a feature does not import another)", roles=SWIFT_ROLE_DIRS, forbidden=tuple(SWIFT_FORBIDDEN),
     tree=(
-        "App/                           # el target de la app en Xcode: arranque y navegación, importa las funcionalidades\n"
-        "Modules/                       # paquete local de Swift (Package.swift)\n"
+        "App/                           # the app's Xcode target: startup and navigation, imports the features\n"
+        "Modules/                       # local Swift package (Package.swift)\n"
         "  Sources/\n"
-        "    Shared/                    # target compartido: diseño, red y utilidades, sin importar funcionalidades\n"
-        "    <F>/                       # un target por funcionalidad; lo público lleva `public`\n"
-        "      Views/                   # vistas de SwiftUI\n"
-        "      State/                   # modelos observables (@Observable)\n"
-        "      Data/                    # repositorios y llamadas a la API o al dispositivo\n"
-        "      Model/                   # tipos y reglas sin SwiftUI ni UIKit\n"
+        "    Shared/                    # shared target: design, network and utilities, importing no feature\n"
+        "    <F>/                       # one target per feature; what is public carries `public`\n"
+        "      Views/                   # SwiftUI views\n"
+        "      State/                   # observable models (@Observable)\n"
+        "      Data/                    # repositories and calls to the API or the device\n"
+        "      Model/                   # types and rules without SwiftUI or UIKit\n"
         "  Tests/\n"
         "    <F>Tests/\n"
     ),
-    module_pattern="Modules/Sources/<F>/", public_contract="las declaraciones `public` del target (las impone el compilador)",
+    module_pattern="Modules/Sources/<F>/", public_contract="the `public` declarations of the target (the compiler enforces them)",
     layers=FRONTEND_LAYERS, pure_layer="model", public_policy="none",
     notes=(
-        "Cada funcionalidad es un target del paquete `Modules/`: no importa otra funcionalidad (lo común va en Shared) "
-        "y la app las une. Un import de Swift nombra el módulo entero, así que las capas dentro de un target no se "
-        "comprueban; Model/ no importa SwiftUI, UIKit ni AppKit."
+        "Each feature is a target of the `Modules/` package: it does not import another feature (what is common goes in "
+        "Shared) and the app joins them. A Swift import names the whole module, so the layers inside a target are not "
+        "checked; Model/ does not import SwiftUI, UIKit or AppKit."
     ),
 )
 
@@ -718,13 +718,13 @@ def layered_variant(stack_id: str, spec: RuleSpec) -> RuleSpec | None:
     for role in layers:
         for name in spec.roles.get(role) or (role,):
             lines.append(f"  {(name + '/'):<29}# {ROLE_TEXT.get(role, role)}")
-    lines.append(f"  {(shared + '/'):<29}# configuración, sesión y errores base; no importa ninguna capa")
+    lines.append(f"  {(shared + '/'):<29}# configuration, session and base errors; imports no layer")
     return replace(
         spec,
         modules_root=root,
         tree="\n".join(lines) + "\n",
         module_pattern=f"{root}/",
-        public_contract="(no hay módulos: las capas se importan según su dirección)",
+        public_contract="(there are no modules: the layers import each other by their direction)",
         public_policy="root",
         public_dirs=(),
         notes="",

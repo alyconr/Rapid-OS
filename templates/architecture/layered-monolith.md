@@ -1,40 +1,40 @@
-# ARQUITECTURA: MONOLITO POR CAPAS
+# ARCHITECTURE: LAYERED MONOLITH
 
-Este proyecto es un prototipo y arranca con un monolito por capas: las capas del stack aparecen una sola vez, sin módulos. Rapid OS lo comprueba con `rapid arch check`, pero durante el prototipo solo avisa y nunca bloquea.
+This project is a prototype and starts as a layered monolith: the stack's layers appear once, without modules. Rapid OS checks it with `rapid arch check`, but during the prototype it only warns and never blocks.
 
-Las responsabilidades son las mismas en todos los lenguajes: **entrada** (HTTP, eventos), **aplicación** (casos de uso), **dominio** (reglas sin framework) e **infraestructura** (persistencia y adaptadores). Lo que cambia es el nombre de la carpeta o del paquete; está en «Estructura por stack», más abajo.
+The responsibilities are the same in every language: **entry** (HTTP, events), **application** (use cases), **domain** (rules without a framework) and **infrastructure** (persistence and adapters). What changes is the name of the folder or package; it is in «Structure per stack», below.
 
-## Capas
+## Layers
 
-- entrada: HTTP, eventos y esquemas de entrada y salida;
-- aplicación: casos de uso;
-- dominio: entidades, reglas e invariantes. Sin framework web ni ORM;
-- infraestructura: repositorios, ORM y adaptadores de sistemas externos.
+- entry: HTTP, events and input and output schemas;
+- application: use cases;
+- domain: entities, rules and invariants. No web framework or ORM;
+- infrastructure: repositories, ORM and adapters of external systems.
 
-## Dirección de dependencias
+## Direction of dependencies
 
-- entrada -> aplicación -> dominio.
-- infraestructura -> aplicación y dominio.
-- El dominio no importa nada de las otras capas ni librerías de framework web, ORM o clientes externos.
+- entry -> application -> domain.
+- infrastructure -> application and domain.
+- The domain imports nothing from the other layers, and no web framework, ORM or external client library.
 
 ## shared/
 
-- `shared/` es un núcleo mínimo: configuración, sesión de base de datos y errores base.
-- `shared/` no importa ninguna capa.
+- `shared/` is a minimal core: configuration, database session and base errors.
+- `shared/` imports no layer.
 
-## En un prototipo
+## In a prototype
 
-- La lógica va en el dominio y el framework en la entrada y la infraestructura: así el prototipo se puede graduar sin reescribirlo.
-- Si una capa estorba para probar la hipótesis, sáltala y anótalo con `rapid note debt "..."`. Si rompes una dirección de dependencias, anota por qué con `rapid note decision "..."`.
+- The logic goes in the domain and the framework in the entry and the infrastructure: that way the prototype can graduate without being rewritten.
+- If a layer gets in the way of testing the hypothesis, skip it and note it with `rapid note debt "..."`. If you break a direction of dependencies, note why with `rapid note decision "..."`.
 
-## Por qué esta forma
+## Why this shape
 
-- Un prototipo necesita avanzar rápido: separar por capas cuesta poco y evita mezclar el framework con las reglas.
-- Los módulos por capacidad de negocio llegan después: cuando el prototipo se gradúa a `mvp`, Rapid OS propone migrar a un monolito modular con `rapid setup set architecture-style modular` y un run de `/rapid-refactor`.
+- A prototype needs to move fast: separating by layers costs little and avoids mixing the framework with the rules.
+- The modules by business capability come later: when the prototype graduates to `mvp`, Rapid OS proposes migrating to a modular monolith with `rapid setup set architecture-style modular` and a `/rapid-refactor` run.
 
-## Estructura por stack
+## Structure per stack
 
-## Verificación
+## Verification
 
-- Ejecuta `rapid arch check` antes de dar un paso por terminado y anota lo que no cumpla.
-- La regla en forma de máquina está en `.rapid-os/standards/architecture.json`. Nunca la edites para que un check pase: cambia el código o pide a la persona que cambie la regla.
+- Run `rapid arch check` before you consider a step done, and note what does not comply.
+- The machine-readable rule is in `.rapid-os/standards/architecture.json`. Never edit it to make a check pass: change the code or ask the person to change the rule.

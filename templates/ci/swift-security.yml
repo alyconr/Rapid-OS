@@ -1,6 +1,6 @@
-# Escaneos de seguridad de Rapid OS (base de seguridad: docs en .rapid-os/standards/security.md).
-# Lo escribió Rapid OS al cerrar el onboarding de un repositorio vacío: revísalo antes del primer commit.
-# Las acciones están fijadas por SHA completo del commit, con su versión en un comentario.
+# Rapid OS security scans (security baseline: docs in .rapid-os/standards/security.md).
+# Rapid OS wrote it when closing the onboarding of an empty repository: review it before the first commit.
+# The actions are pinned by full commit SHA, with their version in a comment.
 name: rapid-security
 
 on:
@@ -14,28 +14,28 @@ permissions:
 jobs:
 # if primary
   secrets:
-    name: Secretos (gitleaks)
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks 8.30.1 (suma de verificación fijada)
+      - name: Install gitleaks 8.30.1 (pinned checksum)
         run: |
           curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-      - name: Buscar secretos en el historial
+      - name: Search the history for secrets
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
 # if not prototype
 
-  # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
-  # todos los hallazgos de una vez.
-  # Fuentes: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
+  # Each scanner runs in its own job: a semgrep finding does not stop the others from running, and the person sees
+  # all the findings at once.
+  # Sources: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
   semgrep:
-    name: Análisis estático (semgrep OWASP Top 10)
+    name: Static analysis (semgrep OWASP Top 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,20 +44,20 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar semgrep
+      - name: Install semgrep
         run: python -m pip install semgrep==1.182.1
-      - name: semgrep con las reglas OWASP Top 10
+      - name: semgrep with the OWASP Top 10 rules
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 # endif
 
-  # Comprueba que las versiones están fijadas (Package.resolved, y Podfile.lock si hay Podfile) y audita cada
-  # Package.resolved con OSV-Scanner: sus paquetes de Swift Package Manager están en el ecosistema SwiftURL de OSV.
-  # OSV-Scanner 2.7.1 lee Package.resolved sin opciones extra (comprobado el 2026-12-07 con un Package.resolved de
-  # prueba; su tabla de lockfiles aún no lo lista). OSV no tiene ecosistema de CocoaPods: lee Podfile.lock pero
-  # descarta sus pods, así que los avisos de los pods se revisan a mano.
-  # OSV-Scanner sale con 1 si hay vulnerabilidades y con 128 si no encontró paquetes.
-  # Una vez por carpeta de componente (mobile/, o la raíz en un proyecto de una carpeta).
-  # Fuentes: https://google.github.io/osv-scanner/usage/ , https://google.github.io/osv-scanner/output/ ,
+  # Checks that the versions are pinned (Package.resolved, and Podfile.lock if there is a Podfile) and audits each
+  # Package.resolved with OSV-Scanner: its Swift Package Manager packages are in OSV's SwiftURL ecosystem.
+  # OSV-Scanner 2.7.1 reads Package.resolved without extra options (checked on 2026-12-07 with a test
+  # Package.resolved; its lockfile table does not list it yet). OSV has no CocoaPods ecosystem: it reads Podfile.lock but
+  # discards its pods, so the advisories of the pods are reviewed by hand.
+  # OSV-Scanner exits with 1 when there are vulnerabilities and with 128 when it found no packages.
+  # Once per component folder (mobile/, or the root in a single-folder project).
+  # Sources: https://google.github.io/osv-scanner/usage/ , https://google.github.io/osv-scanner/output/ ,
   # https://github.com/google/osv-scalibr/tree/main/extractor/filesystem/language/swift ,
   # https://ossf.github.io/osv-schema/#defined-ecosystems ,
   # https://github.com/google/osv-scanner/releases/tag/v2.7.1 ,
@@ -66,7 +66,7 @@ jobs:
 # if prototype
     continue-on-error: true
 # endif
-    name: Dependencias (OSV-Scanner) · ${{ matrix.dir }}
+    name: Dependencies (OSV-Scanner) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar que la carpeta del componente tiene código
+      - name: Check that the component folder has code
         id: folder
         env:
           DIR: ${{ matrix.dir }}
@@ -84,11 +84,11 @@ jobs:
           if [ -d "$DIR" ] && [ -n "$(find "$DIR" -type f \( -name '*.swift' -o -name Package.swift -o -name Podfile \) -not -path '*/.build/*' -not -path '*/Pods/*' -not -path '*/.git/*' -print -quit)" ]; then
             echo "audit=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=Nada que auditar::$DIR no existe o no tiene código Swift todavía: no se revisó ninguna dependencia."
-            echo "Nada que auditar: $DIR no existe o no tiene código Swift todavía." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Nothing to audit::$DIR does not exist or has no Swift code yet: no dependency was reviewed."
+            echo "Nothing to audit: $DIR does not exist or has no Swift code yet." >> "$GITHUB_STEP_SUMMARY"
             echo "audit=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Comprobar que las dependencias están fijadas
+      - name: Check that the dependencies are pinned
         if: steps.folder.outputs.audit == 'true'
         working-directory: ${{ matrix.dir }}
         env:
@@ -101,33 +101,33 @@ jobs:
               continue  # a package without dependencies has nothing to pin
             fi
             if [ ! -f "$folder/Package.resolved" ] && [ -z "$(find . -path '*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved' -print -quit)" ]; then
-              echo "::error title=Faltan las dependencias fijadas::$DIR/${folder#./} tiene dependencias pero no Package.resolved: resuélvelas (swift package resolve) y haz commit del archivo."
+              echo "::error title=Missing pinned dependencies::$DIR/${folder#./} has dependencies but no Package.resolved: resolve them (swift package resolve) and commit the file."
               status=1
             fi
           done
           if [ -f Podfile ] && [ ! -f Podfile.lock ]; then
-            echo "::error title=Falta Podfile.lock::$DIR tiene Podfile pero no Podfile.lock: ejecuta pod install y haz commit del lockfile."
+            echo "::error title=Missing Podfile.lock::$DIR has a Podfile but no Podfile.lock: run pod install and commit the lockfile."
             status=1
           fi
           exit $status
-      - name: Instalar OSV-Scanner 2.7.1 (suma de verificación fijada)
+      - name: Install OSV-Scanner 2.7.1 (pinned checksum)
         if: steps.folder.outputs.audit == 'true'
         run: |
           curl -sSfL -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
-      - name: Auditar las dependencias con OSV-Scanner
+      - name: Audit the dependencies with OSV-Scanner
         if: steps.folder.outputs.audit == 'true'
         working-directory: ${{ matrix.dir }}
         env:
           DIR: ${{ matrix.dir }}
         run: |
           if [ -f Podfile.lock ]; then
-            echo "OSV no tiene ecosistema de CocoaPods: revisa a mano los avisos de los pods de $DIR/Podfile.lock." >> "$GITHUB_STEP_SUMMARY"
+            echo "OSV has no CocoaPods ecosystem: review by hand the advisories of the pods in $DIR/Podfile.lock." >> "$GITHUB_STEP_SUMMARY"
           fi
           mapfile -t resolved < <(find . -name Package.resolved -not -path '*/.build/*' -not -path '*/checkouts/*' -not -path '*/Pods/*')
           if [ ${#resolved[@]} -eq 0 ]; then
-            echo "Nada que auditar con OSV-Scanner: $DIR no tiene Package.resolved (sin dependencias de Swift Package Manager)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing to audit with OSV-Scanner: $DIR has no Package.resolved (no Swift Package Manager dependencies)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           args=()
@@ -137,7 +137,7 @@ jobs:
           status=0
           "$RUNNER_TEMP/osv-scanner" scan source "${args[@]}" || status=$?
           if [ "$status" -eq 128 ]; then
-            echo "Nada que auditar con OSV-Scanner: los Package.resolved de $DIR no tienen paquetes." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing to audit with OSV-Scanner: the Package.resolved files of $DIR have no packages." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           exit $status
@@ -156,7 +156,7 @@ jobs:
           output-file: sbom.spdx.json
 
   provenance:
-    name: Procedencia firmada (SLSA Build L2)
+    name: Signed provenance (SLSA Build L2)
     if: github.event_name == 'push'
     needs: sbom
     runs-on: ubuntu-latest
@@ -172,8 +172,8 @@ jobs:
         with:
           format: spdx-json
           output-file: sbom.spdx.json
-      # Cuando el proyecto tenga un artefacto desplegable (el .ipa que se publica), cambia
-      # subject-path por ese artefacto: la procedencia debe describir lo que se publica.
+      # When the project has a deployable artifact (the .ipa that is published), change
+      # subject-path to that artifact: the provenance must describe what is published.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: sbom.spdx.json

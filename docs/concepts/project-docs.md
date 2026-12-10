@@ -37,7 +37,7 @@ sha256: <hash of the body>
 | :--- | :--- | :--- |
 | Confirmed | `source: provided`, or `source: drafted` with `status: confirmed` | The body, without a banner: it is a rule. |
 | Assumed | `source: drafted` with `status: draft` | The body under the line `> Assumptions drafted by the agent, not confirmed by the person.` |
-| Skipped | `docs.<id>.status` is `skipped` in `.rapid-os/setup.json` | A single line: `<title>: undefined. Ask, do not invent.` |
+| Skipped | `docs.<id>.status` is `skipped` in `.rapid-os/setup.json` | A single line: `<title>: not defined. Ask, do not invent.` |
 
 The same rule applies in `rapid context` and in the agent files (`CLAUDE.md`, `.cursorrules`, ...). A draft stops being an assumption only when a person explicitly confirms it.
 

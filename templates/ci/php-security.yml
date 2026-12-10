@@ -1,6 +1,6 @@
-# Escaneos de seguridad de Rapid OS (base de seguridad: docs en .rapid-os/standards/security.md).
-# Lo escribió Rapid OS al cerrar el onboarding de un repositorio vacío: revísalo antes del primer commit.
-# Las acciones están fijadas por SHA completo del commit, con su versión en un comentario.
+# Rapid OS security scans (security baseline: docs in .rapid-os/standards/security.md).
+# Rapid OS wrote it when closing the onboarding of an empty repository: review it before the first commit.
+# The actions are pinned by full commit SHA, with their version in a comment.
 name: rapid-security
 
 on:
@@ -14,28 +14,28 @@ permissions:
 jobs:
 # if primary
   secrets:
-    name: Secretos (gitleaks)
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks 8.30.1 (suma de verificación fijada)
+      - name: Install gitleaks 8.30.1 (pinned checksum)
         run: |
           curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-      - name: Buscar secretos en el historial
+      - name: Search the history for secrets
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
 # if not prototype
 
-  # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
-  # todos los hallazgos de una vez.
-  # Fuentes: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
+  # Each scanner runs in its own job: a semgrep finding does not stop the others from running, and the person sees
+  # all the findings at once.
+  # Sources: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
   semgrep:
-    name: Análisis estático (semgrep OWASP Top 10)
+    name: Static analysis (semgrep OWASP Top 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,21 +44,21 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar semgrep
+      - name: Install semgrep
         run: python -m pip install semgrep==1.182.1
-      - name: semgrep con las reglas OWASP Top 10
+      - name: semgrep with the OWASP Top 10 rules
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 # endif
 
-  # Una vez por carpeta de componente (backend/, o la raíz en un proyecto de una carpeta): el manifiesto y
-  # el lockfile están ahí.
-  # Fuentes: https://getcomposer.org/doc/03-cli.md#audit ,
+  # Once per component folder (backend/, or the root in a single-folder project): the manifest and
+  # the lockfile are there.
+  # Sources: https://getcomposer.org/doc/03-cli.md#audit ,
   # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
   dependencies:
 # if prototype
     continue-on-error: true
 # endif
-    name: Dependencias (composer audit) · ${{ matrix.dir }}
+    name: Dependencies (composer audit) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar que la carpeta del componente tiene código
+      - name: Check that the component folder has code
         id: folder
         env:
           DIR: ${{ matrix.dir }}
@@ -76,8 +76,8 @@ jobs:
           if [ -d "$DIR" ] && [ -n "$(find "$DIR" -type f \( -name '*.php' -o -name composer.json -o -name composer.lock \) -not -path '*/node_modules/*' -not -path '*/.git/*' -print -quit)" ]; then
             echo "audit=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=Nada que auditar::$DIR no existe o no tiene código PHP todavía: no se auditó ninguna dependencia."
-            echo "Nada que auditar: $DIR no existe o no tiene código PHP todavía." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Nothing to audit::$DIR does not exist or has no PHP code yet: no dependency was audited."
+            echo "Nothing to audit: $DIR does not exist or has no PHP code yet." >> "$GITHUB_STEP_SUMMARY"
             echo "audit=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -85,7 +85,7 @@ jobs:
         with:
           php-version: "8.4"
           tools: composer
-      - name: Auditar las dependencias con composer audit
+      - name: Audit the dependencies with composer audit
         if: steps.folder.outputs.audit == 'true'
         working-directory: ${{ matrix.dir }}
         env:
@@ -94,7 +94,7 @@ jobs:
           if [ -f composer.lock ]; then
             composer audit
           else
-            echo "::error title=Faltan las dependencias::$DIR tiene código PHP pero no tiene composer.lock: genéralo y haz commit para que se audite."
+            echo "::error title=Missing dependencies::$DIR has PHP code but no composer.lock: generate it and commit it so it is audited."
             exit 1
           fi
 
@@ -112,7 +112,7 @@ jobs:
           output-file: sbom.spdx.json
 
   provenance:
-    name: Procedencia firmada (SLSA Build L2)
+    name: Signed provenance (SLSA Build L2)
     if: github.event_name == 'push'
     needs: sbom
     runs-on: ubuntu-latest
@@ -128,8 +128,8 @@ jobs:
         with:
           format: spdx-json
           output-file: sbom.spdx.json
-      # Cuando el proyecto tenga un artefacto desplegable (imagen, paquete, wheel), cambia
-      # subject-path por ese artefacto: la procedencia debe describir lo que se publica.
+      # When the project has a deployable artifact (image, package, wheel), change
+      # subject-path to that artifact: the provenance must describe what is published.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: sbom.spdx.json

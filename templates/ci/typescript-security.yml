@@ -1,6 +1,6 @@
-# Escaneos de seguridad de Rapid OS (base de seguridad: docs en .rapid-os/standards/security.md).
-# Lo escribió Rapid OS al cerrar el onboarding de un repositorio vacío: revísalo antes del primer commit.
-# Las acciones están fijadas por SHA completo del commit, con su versión en un comentario.
+# Rapid OS security scans (security baseline: docs in .rapid-os/standards/security.md).
+# Rapid OS wrote it when closing the onboarding of an empty repository: review it before the first commit.
+# The actions are pinned by full commit SHA, with their version in a comment.
 name: rapid-security
 
 on:
@@ -14,28 +14,28 @@ permissions:
 jobs:
 # if primary
   secrets:
-    name: Secretos (gitleaks)
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks 8.30.1 (suma de verificación fijada)
+      - name: Install gitleaks 8.30.1 (pinned checksum)
         run: |
           curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-      - name: Buscar secretos en el historial
+      - name: Search the history for secrets
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
 # if not prototype
 
-  # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
-  # todos los hallazgos de una vez.
-  # Fuentes: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
+  # Each scanner runs in its own job: a semgrep finding does not stop the others from running, and the person sees
+  # all the findings at once.
+  # Sources: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
   semgrep:
-    name: Análisis estático (semgrep OWASP Top 10)
+    name: Static analysis (semgrep OWASP Top 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,16 +44,16 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar semgrep
+      - name: Install semgrep
         run: python -m pip install semgrep==1.182.1
-      - name: semgrep con las reglas OWASP Top 10
+      - name: semgrep with the OWASP Top 10 rules
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 # endif
 
-  # Una vez por carpeta de componente (frontend/, backend/, o la raíz en un proyecto de una carpeta): el gestor
-  # de paquetes sale del lockfile de esa carpeta (pnpm-lock.yaml, package-lock.json o yarn.lock) y la versión de
-  # pnpm del package.json de esa misma carpeta.
-  # Fuentes: https://github.com/pnpm/action-setup , https://pnpm.io/cli/install#--frozen-lockfile ,
+  # Once per component folder (frontend/, backend/, or the root in a single-folder project): the package
+  # manager comes from that folder's lockfile (pnpm-lock.yaml, package-lock.json or yarn.lock) and the pnpm
+  # version from the package.json of that same folder.
+  # Sources: https://github.com/pnpm/action-setup , https://pnpm.io/cli/install#--frozen-lockfile ,
   # https://pnpm.io/cli/audit , https://docs.npmjs.com/cli/commands/npm-ci ,
   # https://docs.npmjs.com/cli/commands/npm-audit , https://yarnpkg.com/cli/install ,
   # https://yarnpkg.com/cli/npm/audit ,
@@ -62,7 +62,7 @@ jobs:
 # if prototype
     continue-on-error: true
 # endif
-    name: Dependencias (auditoría del gestor de paquetes) · ${{ matrix.dir }}
+    name: Dependencies (package manager audit) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -72,15 +72,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detectar el gestor de paquetes por el lockfile de la carpeta
+      - name: Detect the package manager from the folder's lockfile
         id: pm
         env:
           DIR: ${{ matrix.dir }}
         run: |
           code="$(find "$DIR" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.vue' -o -name '*.svelte' -o -name '*.astro' -o -name package.json \) -not -path '*/node_modules/*' -not -path '*/.git/*' -print -quit 2>/dev/null || true)"
           if [ ! -d "$DIR" ] || [ -z "$code" ]; then
-            echo "::warning title=Nada que auditar::$DIR no existe o no tiene código JavaScript/TypeScript todavía: no se auditó ninguna dependencia."
-            echo "Nada que auditar: $DIR no existe o no tiene código JavaScript/TypeScript todavía." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Nothing to audit::$DIR does not exist or has no JavaScript/TypeScript code yet: no dependency was audited."
+            echo "Nothing to audit: $DIR does not exist or has no JavaScript/TypeScript code yet." >> "$GITHUB_STEP_SUMMARY"
             echo "manager=none" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -88,14 +88,14 @@ jobs:
           elif [ -f "$DIR/package-lock.json" ]; then manager=npm
           elif [ -f "$DIR/yarn.lock" ]; then manager=yarn
           elif [ -f "$DIR/package.json" ]; then
-            echo "::error title=Falta el lockfile::$DIR tiene package.json pero ningún lockfile (pnpm-lock.yaml, package-lock.json o yarn.lock): instala las dependencias en $DIR y haz commit del lockfile."
+            echo "::error title=Missing lockfile::$DIR has package.json but no lockfile (pnpm-lock.yaml, package-lock.json or yarn.lock): install the dependencies in $DIR and commit the lockfile."
             exit 1
           else
-            echo "::error title=Faltan las dependencias::$DIR tiene código JavaScript/TypeScript pero no tiene package.json ni lockfile: declara las dependencias en $DIR."
+            echo "::error title=Missing dependencies::$DIR has JavaScript/TypeScript code but no package.json or lockfile: declare the dependencies in $DIR."
             exit 1
           fi
           echo "manager=$manager" >> "$GITHUB_OUTPUT"
-          # pnpm/action-setup lee la versión de "packageManager" del package.json de la carpeta; sin ese campo, instala pnpm 10.
+          # pnpm/action-setup reads the version from "packageManager" in the folder's package.json; without that field, it installs pnpm 10.
           if [ -f "$DIR/package.json" ] && grep -q '"packageManager"' "$DIR/package.json"; then
             echo "pnpm_version=" >> "$GITHUB_OUTPUT"
           else
@@ -110,7 +110,7 @@ jobs:
         if: steps.pm.outputs.manager != 'none'
         with:
           node-version: "lts/*"
-      - name: Instalar las dependencias con el lockfile
+      - name: Install the dependencies from the lockfile
         if: steps.pm.outputs.manager != 'none'
         working-directory: ${{ matrix.dir }}
         env:
@@ -121,7 +121,7 @@ jobs:
             npm) npm ci ;;
             yarn) corepack enable && yarn install --immutable ;;
           esac
-      - name: Auditar las dependencias (severidad alta o superior)
+      - name: Audit the dependencies (high severity or above)
         if: steps.pm.outputs.manager != 'none'
         working-directory: ${{ matrix.dir }}
         env:
@@ -135,13 +135,13 @@ jobs:
 
 # if supabase
   rls-tests:
-    name: Políticas RLS (supabase test db)
+    name: RLS policies (supabase test db)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detectar el gestor de paquetes por el lockfile
+      - name: Detect the package manager from the lockfile
         id: pm
         run: |
           if [ -f pnpm-lock.yaml ]; then manager=pnpm
@@ -149,7 +149,7 @@ jobs:
           elif [ -f yarn.lock ]; then manager=yarn
           else manager=none; fi
           echo "manager=$manager" >> "$GITHUB_OUTPUT"
-          # pnpm/action-setup lee la versión de "packageManager"; sin ese campo, instala pnpm 10.
+          # pnpm/action-setup reads the version from "packageManager"; without that field, it installs pnpm 10.
           if [ -f package.json ] && grep -q '"packageManager"' package.json; then
             echo "pnpm_version=" >> "$GITHUB_OUTPUT"
           else
@@ -162,7 +162,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "lts/*"
-      - name: Instalar las dependencias con el lockfile
+      - name: Install the dependencies from the lockfile
         if: steps.pm.outputs.manager != 'none'
         run: |
           case "${{ steps.pm.outputs.manager }}" in
@@ -170,7 +170,7 @@ jobs:
             npm) npm ci ;;
             yarn) corepack enable && yarn install --immutable ;;
           esac
-      - name: Probar las políticas (la CLI de Supabase es una dependencia del proyecto)
+      - name: Test the policies (the Supabase CLI is a project dependency)
         run: |
           case "${{ steps.pm.outputs.manager }}" in
             pnpm) run="pnpm exec" ;;
@@ -182,19 +182,19 @@ jobs:
             $run supabase start
             $run supabase test db
           else
-            echo "Sin lockfile o sin supabase/ todavía: nada que probar."
+            echo "No lockfile or no supabase/ yet: nothing to test."
           fi
 # endif
 
 # if firebase
   rules-tests:
-    name: Reglas de seguridad (emuladores de Firebase)
+    name: Security rules (Firebase emulators)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detectar el gestor de paquetes por el lockfile
+      - name: Detect the package manager from the lockfile
         id: pm
         run: |
           if [ -f pnpm-lock.yaml ]; then manager=pnpm
@@ -202,7 +202,7 @@ jobs:
           elif [ -f yarn.lock ]; then manager=yarn
           else manager=none; fi
           echo "manager=$manager" >> "$GITHUB_OUTPUT"
-          # pnpm/action-setup lee la versión de "packageManager"; sin ese campo, instala pnpm 10.
+          # pnpm/action-setup reads the version from "packageManager"; without that field, it installs pnpm 10.
           if [ -f package.json ] && grep -q '"packageManager"' package.json; then
             echo "pnpm_version=" >> "$GITHUB_OUTPUT"
           else
@@ -215,7 +215,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "lts/*"
-      - name: Instalar las dependencias con el lockfile
+      - name: Install the dependencies from the lockfile
         if: steps.pm.outputs.manager != 'none'
         run: |
           case "${{ steps.pm.outputs.manager }}" in
@@ -223,7 +223,7 @@ jobs:
             npm) npm ci ;;
             yarn) corepack enable && yarn install --immutable ;;
           esac
-      - name: Probar las reglas (firebase-tools es una dependencia del proyecto)
+      - name: Test the rules (firebase-tools is a project dependency)
         run: |
           case "${{ steps.pm.outputs.manager }}" in
             pnpm) run="pnpm exec"; script="pnpm run test:rules" ;;
@@ -234,7 +234,7 @@ jobs:
           if [ -n "$run" ] && [ -f firebase.json ]; then
             $run firebase emulators:exec "$script"
           else
-            echo "Sin lockfile o sin firebase.json todavía: nada que probar."
+            echo "No lockfile or no firebase.json yet: nothing to test."
           fi
 # endif
 
@@ -252,7 +252,7 @@ jobs:
           output-file: sbom.spdx.json
 
   provenance:
-    name: Procedencia firmada (SLSA Build L2)
+    name: Signed provenance (SLSA Build L2)
     if: github.event_name == 'push'
     needs: sbom
     runs-on: ubuntu-latest
@@ -268,8 +268,8 @@ jobs:
         with:
           format: spdx-json
           output-file: sbom.spdx.json
-      # Cuando el proyecto tenga un artefacto desplegable (imagen, paquete), cambia
-      # subject-path por ese artefacto: la procedencia debe describir lo que se publica.
+      # When the project has a deployable artifact (image, package), change
+      # subject-path to that artifact: the provenance must describe what is published.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: sbom.spdx.json

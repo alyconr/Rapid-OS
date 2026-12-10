@@ -1,4 +1,4 @@
-# Valores del entorno <<ENVIRONMENT>>. Sin secretos: los valores de los secretos se cargan en Key Vault.
+# Values of the <<ENVIRONMENT>> environment. No secrets: the secret values are loaded into Key Vault.
 subscription_id  = "<<SUBSCRIPTION_ID>>"
 location         = "<<REGION>>"
 app_name         = "<<APP_NAME>>"

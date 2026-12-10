@@ -8,4 +8,4 @@
 1. **Testing:** Only write tests for critical paths (e.g., Payments, Auth). Skip unit tests for UI components.
 2. **Comments:** Only comment complex logic. Self-documenting code is preferred.
 3. **Refactoring:** Postpone refactoring until after the feature is validated by users.
-4. **Base:** La velocidad nunca rebaja la base de seguridad ni la arquitectura modular.
+4. **Base:** Speed never lowers the security baseline or the modular architecture.

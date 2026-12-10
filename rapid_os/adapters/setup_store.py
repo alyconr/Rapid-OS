@@ -232,13 +232,24 @@ def _derive_topology(content: str | None) -> str | None:
     return infer_topology(content) or "custom"
 
 
+# Lines of the coding rules written before they were all in English, with the line that replaced them:
+# a project that still has the old line is still on its archetype.
+_LEGACY_RULE_LINES = {
+    "4. **Base:** La velocidad nunca rebaja la base de seguridad ni la arquitectura modular.":
+        "4. **Base:** Speed never lowers the security baseline or the modular architecture.",
+}
+
+
 def _derive_archetype(content: str | None, templates_dir: Path) -> str | None:
     """`rapid init` copies the archetype's coding rules; match them to name the archetype."""
     if content is None:
         return None
+    current = strip_standard_stamp(content).replace("\r\n", "\n")
+    for old, new in _LEGACY_RULE_LINES.items():
+        current = current.replace(old, new)
     for archetype in ARCHETYPES:
         template = _read_text(templates_dir / "archetypes" / archetype / "coding-rules.md")
-        if template is not None and template.replace("\r\n", "\n") == strip_standard_stamp(content).replace("\r\n", "\n"):
+        if template is not None and template.replace("\r\n", "\n") == current:
             return archetype
     return "custom"
 

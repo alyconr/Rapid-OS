@@ -43,8 +43,9 @@ def catalog_msgids():
 
 def template_msgids():
     """The catalog texts that are shown through tr(): the stack questions, the descriptions of the stacks and
-    the texts of the mode playbooks (except the values under UNTRANSLATED_SPEC_KEYS) and the texts of the deploy
-    data (the values under DEPLOY_TEXT_KEYS and the labels of the needs).
+    the texts of the mode playbooks (except the values under UNTRANSLATED_SPEC_KEYS), the texts of the deploy
+    data (the values under DEPLOY_TEXT_KEYS and the labels of the needs) and the title and questions of each
+    onboarding document.
 
     Of a stack: `summary`, `fits`, `avoid_if`, every factor except `hosting_fit` (values the code reads) and
     the `notes` and `schema_validation` of its data access options. Names are not translated."""
@@ -89,6 +90,11 @@ def template_msgids():
                 pending.extend((key, item) for item in node)
             elif isinstance(node, dict):
                 pending.extend(node.items())
+    for path in sorted((templates / "setup" / "docs").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        where = str(path.relative_to(ROOT))
+        for text in [data["title"], *(question["text"] for question in data["questions"])]:
+            found.setdefault(text, where)
     return found
 
 
@@ -108,32 +114,15 @@ WEAK_SPANISH_WORDS = frozenset({
 # Spanish that stays in the package on purpose, by file: a substring of each literal allowed. An entry that no
 # longer matches anything fails the test, so the list only shrinks.
 SPANISH_ALLOWED = {
-    # Texts of the generated documents (architecture.md, tech-stack.md, the .env and compose comments, the draft
-    # notice, the agent rules): they move to English with the document templates.
-    "rapid_os/domain/architecture_profiles.py": ("",),
-    "rapid_os/domain/architecture.py": (
-        "Las capas viven", "No hay módulos", "puede importar", "ninguna otra capa", "no importa ninguna capa",
-        "Cada módulo vive", "con las capas", "Un módulo solo importa", "nunca una de sus capas",
-        "no importa ningún módulo", "Nombre en este stack", "Un único punto público", "lo único que otros módulos",
-        "Módulos en `", "contrato público", "una sola vez y sin módulos", "Cada módulo tiene", "## Verificación",
-    ),
-    "rapid_os/orchestration/setup_apply.py": (
-        "## Verificación", "Decisiones sin verificar", "catálogo revisado", "**Decisión:**", "porque la persona delegó",
-        "sí",
-    ),
-    "rapid_os/domain/baas.py": (
-        "# Variables del entorno local", "Clave publicable", "Clave secreta", "Base de datos local",
-        "Configuración web de Firebase", "Un proyecto `demo-`", "Conectar la app", "Credenciales de cuenta",
-    ),
-    "rapid_os/domain/services.py": ("# Entorno local escrito", "# Variables del entorno local", " (más adelante)"),
-    "rapid_os/domain/catalog.py": ("(la del proyecto)",),
-    "rapid_os/domain/project_docs.py": ("> Supuestos redactados", "¿", "ñ turned into"),
-    "rapid_os/adapters/extras.py": ("HERRAMIENTAS DEL AGENTE",),
-    "rapid_os/cli/main.py": ("sí", "## Verificación"),
     # Answers and texts written before the output was in English, still accepted when read back.
+    "rapid_os/adapters/setup_store.py": ("La velocidad nunca rebaja",),
+    "rapid_os/orchestration/setup_apply.py": ("## Verificación", "sí"),
+    "rapid_os/cli/main.py": ("sí",),
     "rapid_os/orchestration/lifecycle.py": ("sí", "Scaffold mínimo con un test que pase", "¡?¿"),
     "rapid_os/domain/evals.py": ("La fuerza de los tests no se comprobó",),
     "rapid_os/domain/specs.py": ("El estado de cada tarea vive en el run", "ñ turned into"),
+    # The detector of text that lost its accents: it names the Spanish characters it looks for.
+    "rapid_os/domain/project_docs.py": ("¿", "ñ turned into"),
 }
 
 
@@ -345,6 +334,40 @@ class ConfigLanguageCommandTests(unittest.TestCase):
         spanish = run_rapid(["config", "language", "fr"], self.root, {**self.env, "RAPID_LANG": "es"})
         self.assertIn("Unsupported language 'fr'", english.stderr)
         self.assertIn("Idioma no admitido 'fr'", spanish.stderr)
+
+
+class OlderSpanishFilesTests(unittest.TestCase):
+    """What Rapid OS wrote in a project before its files were in English is still read as its own."""
+
+    def test_the_spanish_security_baseline_is_still_rapid_os_s(self):
+        from rapid_os.orchestration.setup_apply import is_rapid_security
+
+        with tempfile.TemporaryDirectory() as tmp:
+            security = Path(tmp) / "security.md"
+            security.write_text("# SEGURIDAD: BASE OBLIGATORIA\n\nReglas.\n", encoding="utf-8")
+            self.assertTrue(is_rapid_security(security))
+            security.write_text("# Our own security rules\n", encoding="utf-8")
+            self.assertFalse(is_rapid_security(security))
+
+    def test_the_spanish_ai_section_still_counts(self):
+        from rapid_os.domain.security import security_has_ai_section
+
+        self.assertTrue(security_has_ai_section("# X\n\n## Seguridad de IA (LLM y agentes)\n\n- Regla.\n"))
+        self.assertTrue(security_has_ai_section("# X\n\n## AI security (LLMs and agents)\n\n- Rule.\n"))
+        self.assertFalse(security_has_ai_section("# X\n\n## Supply chain (SLSA 1.2)\n"))
+
+    def test_the_spanish_mvp_coding_rules_still_name_the_archetype(self):
+        from rapid_os.adapters.setup_store import _derive_archetype
+
+        templates = ROOT / "templates"
+        current = (templates / "archetypes" / "mvp" / "coding-rules.md").read_text(encoding="utf-8")
+        older = current.replace(
+            "4. **Base:** Speed never lowers the security baseline or the modular architecture.",
+            "4. **Base:** La velocidad nunca rebaja la base de seguridad ni la arquitectura modular.",
+        )
+        self.assertNotEqual(older, current)
+        self.assertEqual(_derive_archetype(current, templates), "mvp")
+        self.assertEqual(_derive_archetype(older, templates), "mvp")
 
 
 if __name__ == "__main__":

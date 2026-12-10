@@ -408,7 +408,7 @@ def _ask_init_doc(bank):
             return None
 
     while True:
-        print(f"\n📄 {bank.title} ({bank.file})")
+        print(f"\n📄 {tr(bank.title)} ({bank.file})")
         print(tr(" 1) Paste or import a file (.md, .txt)"))
         print(tr(" 2) Write it here (finish with two empty lines)"))
         print(tr(" 3) Leave it to your agent (/rapid-init)"))
@@ -430,7 +430,7 @@ def _ask_init_doc(bank):
                     return "provided", text
                 print_warning(tr("{reason} Try another path.").format(reason=reason))
         elif choice == "2":
-            text = _read_multiline(tr("Write {value} (two empty lines to finish):").format(value=bank.title.lower()))
+            text = _read_multiline(tr("Write {value} (two empty lines to finish):").format(value=tr(bank.title).lower()))
             if text.strip():
                 return "provided", text
             print_warning(tr("You did not write anything."))
@@ -5350,7 +5350,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
         )
         write_setup(PROJECT_RAPID_DIR, new_state)
         if new_state.finished and apply.refresh_research_section(PROJECT_RAPID_DIR, new_state, catalog):
-            print("Updated: .rapid-os/standards/tech-stack.md (## Verificación; previous copy in .rapid-os/backups/)")
+            print(tr("Updated: .rapid-os/standards/tech-stack.md (## Verification; previous copy in .rapid-os/backups/)"))
         record = apply.research_for(new_state, subject, option_id, getattr(args, "component", None) or "")
         summary = f"Setup: research {subject} {option_id} = {record.result} ({record.checked}, {record.source})"
         notes = ()
@@ -5837,7 +5837,7 @@ def setup_command(args):
                 listed = ", ".join(
                     item["id"] + (f" ({item['component']})" if item.get("component") else "") for item in unverified
                 )
-                print(f"NOTE {apply.UNVERIFIED_NOTE}: {listed}", file=sys.stderr)
+                print(f"NOTE {tr(apply.UNVERIFIED_NOTE)}: {listed}", file=sys.stderr)
             return state, "Setup finished.", ()
         state, summary, notes, touched_docs = _setup_write(
             args, action_name, snapshot.state, catalog, doc_banks
@@ -8486,7 +8486,7 @@ def create_parser():
             "official source: the https URL, the date (YYYY-MM-DD, not in the future) and whether the catalog "
             "matches it. A difference needs --note and is shown to the person; nothing is decided or reopened. "
             "A second record of the same option replaces the first. Once the onboarding is finished, the "
-            "'## Verificación' section of .rapid-os/standards/tech-stack.md is rewritten (the rest of the file is kept)."
+            "'## Verification' section of .rapid-os/standards/tech-stack.md is rewritten (the rest of the file is kept)."
         ),
     )
     _sp.add_argument("option_id", help="Catalog id of the option, e.g. python-fastapi, postgres or sqlalchemy.")

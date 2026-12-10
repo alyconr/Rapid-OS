@@ -308,31 +308,31 @@ class CatalogSidecarTests(unittest.TestCase):
     def test_setup_banks_have_the_agreed_values(self):
         expected = {
             "brief": ("docs/PRODUCT_BRIEF.md", "HIGH", 5000, {
-                "problem": ("Problema", "Problem"), "users": ("Usuarios", "Users"),
-                "stories": ("Historias", "Stories")}),
+                "problem": ("Problem", "Problema"), "users": ("Users", "Usuarios"),
+                "stories": ("Stories", "Historias")}),
             "business": ("docs/BUSINESS_RULES.md", "HIGH", 6000, {
-                "goal": ("Objetivo", "Goal"),
-                "rules": ("Reglas no negociables", "Non-negotiable rules"),
-                "constraints": ("Restricciones", "Constraints"),
-                "assumptions": ("Supuestos", "Assumptions"),
-                "glossary": ("Glosario", "Glossary")}),
+                "goal": ("Goal", "Objetivo"),
+                "rules": ("Non-negotiable rules", "Reglas no negociables"),
+                "constraints": ("Constraints", "Restricciones"),
+                "assumptions": ("Assumptions", "Supuestos"),
+                "glossary": ("Glossary", "Glosario")}),
             "data-model": ("docs/DATA_MODEL.md", "MEDIUM", 5000, {
-                "entities": ("Entidades", "Entities"),
-                "relationships": ("Relaciones", "Relationships"),
-                "invariants": ("Invariantes", "Invariants"),
-                "states": ("Estados", "States")}),
+                "entities": ("Entities", "Entidades"),
+                "relationships": ("Relationships", "Relaciones"),
+                "invariants": ("Invariants", "Invariantes"),
+                "states": ("States", "Estados")}),
             "architecture": ("docs/ARCHITECTURE.md", "HIGH", 6000, {
-                "decision": ("Decisión", "Decision"), "rationale": ("Por qué", "Rationale"),
-                "alternatives": ("Alternativas descartadas", "Rejected alternatives"),
-                "consequences": ("Consecuencias", "Consequences"),
-                "modules": ("Módulos", "Modules"),
-                "dependency_rules": ("Reglas de dependencia", "Dependency rules"),
-                "services": ("Servicios de infraestructura", "Infrastructure services")}),
+                "decision": ("Decision", "Decisión"), "rationale": ("Rationale", "Por qué"),
+                "alternatives": ("Rejected alternatives", "Alternativas descartadas"),
+                "consequences": ("Consequences", "Consecuencias"),
+                "modules": ("Modules", "Módulos"),
+                "dependency_rules": ("Dependency rules", "Reglas de dependencia"),
+                "services": ("Infrastructure services", "Servicios de infraestructura")}),
             "deployment": ("docs/DEPLOYMENT.md", "LOW", 5000, {
-                "target": ("Destino", "Target"),
-                "config": ("Configuración y secretos", "Configuration and secrets"),
-                "managed": ("Servicios gestionados", "Managed services"),
-                "verification": ("Verificación y reversión", "Verification and rollback")}),
+                "target": ("Target", "Destino"),
+                "config": ("Configuration and secrets", "Configuración y secretos"),
+                "managed": ("Managed services", "Servicios gestionados"),
+                "verification": ("Verification and rollback", "Verificación y reversión")}),
         }
         banks = load_setup_doc_banks(TEMPLATES)
         for doc_id, (file, priority, max_chars, sections) in expected.items():

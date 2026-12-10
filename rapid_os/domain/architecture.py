@@ -163,15 +163,15 @@ def architecture_standard(stacks: Mapping[str, str], style: str = "modular") -> 
         shared_root = prefix + spec.shared_root
         if spec.layout == "layered":
             rules = [
-                f"Las capas viven una sola vez en {modules_root}/: {', '.join(layers)}. No hay módulos.",
+                f"The layers live once in {modules_root}/: {', '.join(layers)}. There are no modules.",
                 *(
-                    f"{layer} puede importar: {', '.join(allowed) if allowed else 'ninguna otra capa'}."
+                    f"{layer} may import: {', '.join(allowed) if allowed else 'no other layer'}."
                     for layer, allowed in layers.items()
                 ),
-                f"{shared_root} no importa ninguna capa.",
+                f"{shared_root} imports no layer.",
             ]
             if spec.forbidden:
-                rules.append(f"{spec.pure_layer} no importa: {', '.join(spec.forbidden)}.")
+                rules.append(f"{spec.pure_layer} does not import: {', '.join(spec.forbidden)}.")
             standard.append(
                 {
                     "component": component,
@@ -189,16 +189,16 @@ def architecture_standard(stacks: Mapping[str, str], style: str = "modular") -> 
             )
             continue
         rules = [
-            f"Cada módulo vive en {modules_root}/<módulo>/ con las capas: {', '.join(layers)}.",
+            f"Each module lives in {modules_root}/<module>/ with the layers: {', '.join(layers)}.",
             *(
-                f"{layer} puede importar: {', '.join(allowed) if allowed else 'ninguna otra capa'}."
+                f"{layer} may import: {', '.join(allowed) if allowed else 'no other layer'}."
                 for layer, allowed in layers.items()
             ),
-            f"Un módulo solo importa de otro su punto público ({spec.public_contract}), nunca una de sus capas.",
-            f"{shared_root} no importa ningún módulo.",
+            f"A module imports from another only its public entry ({spec.public_contract}), never one of its layers.",
+            f"{shared_root} imports no module.",
         ]
         if spec.forbidden:
-            rules.append(f"{spec.pure_layer} no importa: {', '.join(spec.forbidden)}.")
+            rules.append(f"{spec.pure_layer} does not import: {', '.join(spec.forbidden)}.")
         standard.append(
             {
                 "component": component,
@@ -1245,10 +1245,10 @@ def _php_uses(config: ArchitectureConfig, path: str, text: str) -> Iterable[_Ref
 
 def canonical_table(spec: RuleSpec, root: str = "") -> str:
     """A table that maps the names of the stack's language to the canonical responsibilities."""
-    rows = ["| Nombre en este stack | Responsabilidad canónica |", "|---|---|"]
+    rows = ["| Name in this stack | Canonical responsibility |", "|---|---|"]
     for role in spec.layers or BACKEND_LAYERS:
         names = spec.roles.get(role) or (role,)
-        shown = " o ".join(f"`{n}`" for n in names)
+        shown = " or ".join(f"`{n}`" for n in names)
         rows.append(f"| {shown} | {CANONICAL.get(role, role)} |")
     contract = spec.public_contract
     rows.append(f"| {_code(contract)} | {CANONICAL['contract']} |")
@@ -1264,33 +1264,33 @@ def _layer_bullets(spec: RuleSpec) -> list[str]:
     bullets = []
     for role in spec.layers or BACKEND_LAYERS:
         names = spec.roles.get(role) or (role,)
-        shown = " o ".join(f"`{n}`" if _stem(n) != n else f"`{n}/`" for n in names)
+        shown = " or ".join(f"`{n}`" if _stem(n) != n else f"`{n}/`" for n in names)
         bullets.append(f"- {shown}: {ROLE_TEXT.get(role, role)}.")
-    bullets.append(f"- **Un único punto público** ({_code(spec.public_contract)}): lo único que otros módulos pueden usar.")
+    bullets.append(f"- **A single public entry** ({_code(spec.public_contract)}): the only thing other modules may use.")
     return bullets
 
 
 def render_architecture_markdown(template: str, items: list[tuple[str, str, RuleSpec, str]]) -> str:
     """`architecture.md`: the language-neutral rule of the template, then the structure of each
     stack with its own names and a table that maps them to the canonical responsibilities."""
-    heading = "## Estructura por stack"
+    heading = "## Structure per stack"
     head = template.split(heading)[0].rstrip("\n")
     blocks = [head, "", heading, ""]
     for component, stack_id, spec, root in items:
-        where = f" (en `{root}/`)" if root else ""
+        where = f" (in `{root}/`)" if root else ""
         blocks += [f"### {stack_id} — {component}{where}", "", "```text", spec.tree.rstrip("\n"), "```", ""]
         if spec.layout == "layered":
             blocks += [
-                f"Capas en `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`, una sola vez y sin módulos:",
+                f"Layers in `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`, once and without modules:",
                 "",
                 *_layer_bullets(spec)[:-1],
                 "",
             ]
             continue
         blocks += [
-            f"Módulos en `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`; contrato público: {spec.public_contract}.",
+            f"Modules in `{(root + '/' if root else '') + spec.module_pattern.lstrip('/')}`; public contract: {spec.public_contract}.",
             "",
-            "Cada módulo tiene:",
+            "Each module has:",
             "",
             *_layer_bullets(spec),
             "",
@@ -1300,7 +1300,7 @@ def render_architecture_markdown(template: str, items: list[tuple[str, str, Rule
         if spec.notes:
             blocks += [spec.notes, ""]
         if spec.complementary:
-            blocks += [f"Test complementario (el gate sigue siendo `rapid arch check`): {spec.complementary}.", ""]
+            blocks += [f"Complementary test (the gate is still `rapid arch check`): {spec.complementary}.", ""]
     tail = template.split(heading, 1)[1] if heading in template else ""
-    verification = tail[tail.find("\n## Verificación"):] if "\n## Verificación" in tail else ""
+    verification = tail[tail.find("\n## Verification"):] if "\n## Verification" in tail else ""
     return "\n".join(blocks).rstrip("\n") + "\n" + verification

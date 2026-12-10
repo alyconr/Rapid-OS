@@ -412,4 +412,4 @@ def extras_context(project_rapid_dir: Path, templates_dir: Path) -> str:
             continue
     if not rules:
         return ""
-    return "\n### 🧰 HERRAMIENTAS DEL AGENTE\n" + "\n".join(rules) + "\n"
+    return "\n### 🧰 AGENT TOOLS\n" + "\n".join(rules) + "\n"

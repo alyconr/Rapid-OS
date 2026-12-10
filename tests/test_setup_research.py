@@ -179,14 +179,14 @@ class VerificationSectionTests(unittest.TestCase):
             checked="2026-12-02", result="differs", note="React 19.3 es la actual.", today=TODAY,
         )
         section = apply.render_research_section(researched, CATALOG)
-        self.assertTrue(section.startswith("## Verificación\n"))
-        self.assertIn(f"- `python-fastapi` (backend), stack: coincide con su fuente oficial (2026-12-01, {SOURCE}).",
+        self.assertTrue(section.startswith("## Verification\n"))
+        self.assertIn(f"- `python-fastapi` (backend), stack: matches its official source (2026-12-01, {SOURCE}).",
                       section)
-        self.assertIn("- `react-vite` (frontend), stack: difiere de su fuente oficial (2026-12-02, "
+        self.assertIn("- `react-vite` (frontend), stack: differs from its official source (2026-12-02, "
                       "https://react.dev/versions): React 19.3 es la actual.", section)
-        self.assertIn("- `postgresql`, servicio: sin verificar.", section)
+        self.assertIn("- `postgresql`, service: not verified.", section)
         checked = CATALOG.entry("python-fastapi").checked
-        self.assertIn(f"stack: sin verificar (catálogo revisado el {checked}).", apply.render_research_section(state(), CATALOG))
+        self.assertIn(f"stack: not verified (catalog reviewed on {checked}).", apply.render_research_section(state(), CATALOG))
 
     def test_refresh_rewrites_only_the_section(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -201,16 +201,30 @@ class VerificationSectionTests(unittest.TestCase):
             self.assertTrue(apply.refresh_research_section(rapid_dir, record(), CATALOG))
             first = target.read_text(encoding="utf-8")
             self.assertTrue(first.startswith(mine))
-            self.assertEqual(first.count("## Verificación"), 1)
+            self.assertEqual(first.count("## Verification"), 1)
             target.write_text(first + "\n## Notas\nmías\n", encoding="utf-8")
             later = record(result="differs", note="Cambió.", checked="2026-12-06")
             self.assertTrue(apply.refresh_research_section(rapid_dir, later, CATALOG))
             text = target.read_text(encoding="utf-8")
-            self.assertEqual(text.count("## Verificación"), 1)
-            self.assertIn("difiere de su fuente oficial (2026-12-06", text)
+            self.assertEqual(text.count("## Verification"), 1)
+            self.assertIn("differs from its official source (2026-12-06", text)
             self.assertIn("## Notas\nmías", text)
             self.assertTrue(text.startswith(mine))
             self.assertFalse(apply.refresh_research_section(rapid_dir, later, CATALOG))  # idempotent
+
+    def test_refresh_replaces_the_spanish_section_of_an_older_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rapid_dir = Path(tmp)
+            target = rapid_dir / "standards" / "tech-stack.md"
+            target.parent.mkdir()
+            mine = "# MY STACK\n- **Runtime:** mine.\n"
+            target.write_text(mine + "\n## Verificación\n\n- stack: sin verificar.\n", encoding="utf-8")
+            self.assertTrue(apply.refresh_research_section(rapid_dir, record(), CATALOG))
+            text = target.read_text(encoding="utf-8")
+            self.assertNotIn("## Verificación", text)
+            self.assertNotIn("sin verificar", text)
+            self.assertEqual(text.count("## Verification"), 1)
+            self.assertTrue(text.startswith(mine))
 
 
 class ResearchCliTests(SetupWriteBase):
@@ -235,7 +249,7 @@ class ResearchCliTests(SetupWriteBase):
                          [{"subject": "stack", "id": "react-vite", "component": "frontend"}])
         self.assertIn("rapid setup research", finished.stderr)
         tech_stack = self.root / ".rapid-os" / "standards" / "tech-stack.md"
-        self.assertIn("`python-fastapi` (backend), stack: coincide", tech_stack.read_text(encoding="utf-8"))
+        self.assertIn("`python-fastapi` (backend), stack: matches", tech_stack.read_text(encoding="utf-8"))
 
         # After the onboarding a record rewrites the section and reopens nothing.
         later = self.research("react-vite", "--source", "https://react.dev/versions", "--date", today,
@@ -246,8 +260,8 @@ class ResearchCliTests(SetupWriteBase):
         self.assertIn("React 19.3 es la actual.", payload["notes"][0])
         self.assertTrue(self.setup_state().finished)
         text = tech_stack.read_text(encoding="utf-8")
-        self.assertEqual(text.count("## Verificación"), 1)
-        self.assertIn("`react-vite` (frontend), stack: difiere", text)
+        self.assertEqual(text.count("## Verification"), 1)
+        self.assertIn("`react-vite` (frontend), stack: differs", text)
         again = rapid(self.root, "setup", "finish", "--json")
         self.assertNotIn("unverified", json.loads(again.stdout))
 

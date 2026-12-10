@@ -80,9 +80,9 @@ codegraph init
 `rapid extras use` escribe `"extras": ["ponytail", "codegraph"]` en `.rapid-os/config.json` y regenera los archivos del agente (`CLAUDE.md` para Claude Code, `AGENTS.md` para Codex, `.cursorrules` para Cursor, y los de Antigravity y VS Code). Reciben esta sección:
 
 ```markdown
-### 🧰 HERRAMIENTAS DEL AGENTE
-- **ponytail** (skill `ponytail`): en cada tarea de código aplica la skill `ponytail`: el cambio más pequeño que resuelva la tarea completa. Nunca recortes validación ..., ni las specs, gates, tests y evidencia que exige Rapid OS: si chocan, mandan las reglas de Rapid OS.
-- **CodeGraph** (MCP `codegraph`): ... usa primero la herramienta MCP `codegraph_explore` ...
+### 🧰 AGENT TOOLS
+- **ponytail** (skill `ponytail`): on every coding task apply the `ponytail` skill: the smallest change that fully solves the task. Never cut validation at trust boundaries ..., nor the specs, gates, tests and evidence Rapid OS requires: when they clash, Rapid OS's rules win.
+- **CodeGraph** (MCP `codegraph`): ... use the MCP tool `codegraph_explore` first ...
 ```
 
 Las reglas dicen que las specs, gates, tests y evidencia de Rapid OS mandan sobre ponytail cuando chocan. La sección se genera desde la configuración del proyecto, como los estándares, así que todo el equipo recibe las mismas reglas. Sin `extras`, los archivos del agente quedan como estaban. Para dejar de usar uno: `rapid extras use codegraph --off`.

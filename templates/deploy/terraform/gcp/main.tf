@@ -23,7 +23,7 @@ resource "google_artifact_registry_repository" "app" {
   depends_on    = [google_project_service.apis]
 }
 
-# La identidad con la que corre el servicio: solo lo que necesita.
+# The identity the service runs as: only what it needs.
 resource "google_service_account" "runtime" {
   account_id   = substr("run-${local.name}", 0, 30)
   display_name = "Cloud Run ${local.name}"
@@ -122,7 +122,7 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   member   = "allUsers"
 }
 
-# Base de datos (Cloud SQL), solo si database_version no está vacío.
+# Database (Cloud SQL), only if database_version is not empty.
 resource "random_password" "db" {
   count   = var.database_version == "" ? 0 : 1
   length  = 32
@@ -166,8 +166,8 @@ resource "google_project_iam_member" "runtime_sql" {
   member  = "serviceAccount:${google_service_account.runtime.email}"
 }
 
-# Caché (Memorystore for Redis), solo si cache_memory_gb > 0. Cloud Run llega a ella con Direct VPC egress:
-# añade vpc_access al template del servicio con tu red.
+# Cache (Memorystore for Redis), only if cache_memory_gb > 0. Cloud Run reaches it with Direct VPC egress:
+# add vpc_access to the service template with your network.
 resource "google_redis_instance" "cache" {
   count          = var.cache_memory_gb > 0 ? 1 : 0
   name           = "${local.name}-cache"
@@ -177,8 +177,8 @@ resource "google_redis_instance" "cache" {
   depends_on     = [google_project_service.apis]
 }
 
-# Despliegue sin claves desde el CI del plan (Workload Identity Federation): solo ese repositorio de GitHub o ese
-# proyecto de GitLab, su rama protegida y el entorno de este módulo.
+# Deployment without keys from the plan's CI (Workload Identity Federation): only that GitHub repository or that
+# GitLab project, its protected branch and the environment of this module.
 locals {
   ci_enabled = var.github_repository != "" || var.gitlab_project_path != "" || var.jenkins_subject != ""
   gitlab_url = trimsuffix(var.gitlab_url, "/")
@@ -204,7 +204,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   }
 }
 
-# GitLab: el emisor lleva barra final y la audiencia no (los valores que pide la guía de GitLab para Google Cloud).
+# GitLab: the issuer has a trailing slash and the audience does not (the values GitLab's guide for Google Cloud asks for).
 resource "google_iam_workload_identity_pool_provider" "gitlab" {
   count                              = var.gitlab_project_path == "" ? 0 : 1
   workload_identity_pool_id          = google_iam_workload_identity_pool.github[0].workload_identity_pool_id
@@ -223,8 +223,8 @@ resource "google_iam_workload_identity_pool_provider" "gitlab" {
   }
 }
 
-# Jenkins (plugin OpenID Connect Provider): solo el job de jenkins_subject. La credencial de Jenkins pide la audiencia
-# por defecto del proveedor (el output jenkins_token_audience).
+# Jenkins (OpenID Connect Provider plugin): only the jenkins_subject job. The Jenkins credential asks for the provider's
+# default audience (the jenkins_token_audience output).
 resource "google_iam_workload_identity_pool_provider" "jenkins" {
   count                              = var.jenkins_subject == "" ? 0 : 1
   workload_identity_pool_id          = google_iam_workload_identity_pool.github[0].workload_identity_pool_id
@@ -241,7 +241,7 @@ resource "google_iam_workload_identity_pool_provider" "jenkins" {
 resource "google_service_account" "deployer" {
   count        = local.ci_enabled ? 1 : 0
   account_id   = substr("deploy-${local.name}", 0, 30)
-  display_name = "Despliegue de ${local.name} desde el CI"
+  display_name = "Deployment of ${local.name} from the CI"
 }
 
 resource "google_service_account_iam_member" "deployer_wif" {

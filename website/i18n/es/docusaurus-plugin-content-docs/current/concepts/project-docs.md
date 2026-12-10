@@ -36,8 +36,8 @@ sha256: <hash del cuerpo>
 | Estado | Cómo se reconoce | Qué ve el agente |
 | :--- | :--- | :--- |
 | Confirmado | `source: provided`, o `source: drafted` con `status: confirmed` | El cuerpo, sin banner: es una regla. |
-| Supuesto | `source: drafted` con `status: draft` | El cuerpo bajo la línea `> Supuestos redactados por el agente, no confirmados por la persona.` |
-| Omitido | `docs.<id>.status` es `skipped` en `.rapid-os/setup.json` | Una sola línea: `<título>: sin definir. Pregunta, no inventes.` |
+| Supuesto | `source: drafted` con `status: draft` | El cuerpo bajo la línea `> Assumptions drafted by the agent, not confirmed by the person.` |
+| Omitido | `docs.<id>.status` es `skipped` en `.rapid-os/setup.json` | Una sola línea: `<título>: not defined. Ask, do not invent.` |
 
 La misma regla aplica en `rapid context` y en los archivos de agente (`CLAUDE.md`, `.cursorrules`, ...). Un borrador solo deja de ser supuesto cuando una persona lo confirma de forma explícita.
 
@@ -67,7 +67,7 @@ Antes de cerrar el onboarding, Rapid OS no da por buenos los borradores del agen
 | Decisión | Qué pasa |
 | :--- | :--- |
 | **Confirmar** (`rapid setup doc <id> --confirm`) | Pasa a ser una regla del proyecto: el agente la cumple en cada run sin cuestionarla. Puedes devolverla a borrador con `rapid setup doc <id> --reopen`. |
-| **Dejar como supuesto** (no confirmar) | El agente la recibe bajo el aviso «Supuestos redactados por el agente, no confirmados por la persona», puede cuestionarla, te avisa al empezar cada run y te pregunta antes de implementar algo que dependa de ella. `rapid start` y `rapid next` la listan como sin confirmar (`action.unconfirmed_docs`), y `rapid validate` y `rapid doctor` avisan con `RAPID1408`. La confirmas cuando quieras con `rapid setup doc <id> --confirm`. |
+| **Dejar como supuesto** (no confirmar) | El agente la recibe bajo el aviso «Assumptions drafted by the agent, not confirmed by the person», puede cuestionarla, te avisa al empezar cada run y te pregunta antes de implementar algo que dependa de ella. `rapid start` y `rapid next` la listan como sin confirmar (`action.unconfirmed_docs`), y `rapid validate` y `rapid doctor` avisan con `RAPID1408`. La confirmas cuando quieras con `rapid setup doc <id> --confirm`. |
 
 El agente te resume cada borrador en pocas líneas y te pregunta por cada uno; ejecuta `--confirm` solo para los que confirmas de forma explícita, nunca a partir de un «ok» o un «continúa» genéricos. Si quieres cambiar algo antes, reescribe el borrador (`rapid setup doc <id> --source drafted --replace`) y vuelve a preguntar. Cuando terminas, `rapid setup review --done` cierra la revisión: lo que no confirmaste queda como borrador. Confirmar un documento no cierra la revisión (puedes confirmar varios y luego cerrarla; si los confirmas todos, `rapid setup review --done` termina con éxito sin cambiar nada y el siguiente paso es `finish`), y `rapid setup finish` con la revisión pendiente falla con `RAPID1407` y te dice el siguiente comando.
 

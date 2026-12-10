@@ -1,7 +1,7 @@
-# rapid-os-ci: python sha256=1576e7a453975f53421928f018863ac313b3dc2d91159ee1de2dfbffac98381a
-# Escaneos de seguridad de Rapid OS (base de seguridad: docs en .rapid-os/standards/security.md).
-# Lo escribió Rapid OS al cerrar el onboarding de un repositorio vacío: revísalo antes del primer commit.
-# Las acciones están fijadas por SHA completo del commit, con su versión en un comentario.
+# rapid-os-ci: python sha256=e906291e08d53786afa0fc1e4c93d48ad79d915a6a930d9e5aafbf1bf7f8c467
+# Rapid OS security scans (security baseline: docs in .rapid-os/standards/security.md).
+# Rapid OS wrote it when closing the onboarding of an empty repository: review it before the first commit.
+# The actions are pinned by full commit SHA, with their version in a comment.
 name: rapid-security-python
 
 on:
@@ -14,26 +14,26 @@ permissions:
 
 jobs:
   secrets:
-    name: Secretos (gitleaks)
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks 8.30.1 (suma de verificación fijada)
+      - name: Install gitleaks 8.30.1 (pinned checksum)
         run: |
           curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-      - name: Buscar secretos en el historial
+      - name: Search the history for secrets
         run: ./gitleaks git --redact --verbose --exit-code 1
 
-  # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
-  # todos los hallazgos de una vez.
-  # Fuentes: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
+  # Each scanner runs in its own job: a semgrep finding does not stop the others from running, and the person sees
+  # all the findings at once.
+  # Sources: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
   semgrep:
-    name: Análisis estático (semgrep OWASP Top 10)
+    name: Static analysis (semgrep OWASP Top 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,14 +42,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar semgrep
+      - name: Install semgrep
         run: python -m pip install semgrep==1.182.1
-      - name: semgrep con las reglas OWASP Top 10
+      - name: semgrep with the OWASP Top 10 rules
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 
-  # Fuentes: https://bandit.readthedocs.io/en/latest/man/bandit.html
+  # Sources: https://bandit.readthedocs.io/en/latest/man/bandit.html
   bandit:
-    name: Análisis estático (bandit)
+    name: Static analysis (bandit)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,22 +58,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar bandit
+      - name: Install bandit
         run: python -m pip install bandit==1.9.4
-      - name: bandit (severidad media o superior)
+      - name: bandit (medium severity or above)
         run: bandit -r . -ll --exclude '*/tests/*,*/.venv/*,*/venv/*,*/node_modules/*'
 
-  # Una vez por carpeta de componente (backend/, o la raíz en un proyecto de una carpeta): el manifiesto y el
-  # lockfile están ahí. Con uv.lock se exportan los requisitos fijados con sus hashes y pip-audit los audita
-  # sin resolver de nuevo (`uv audit` existe pero uv lo marca como experimental). `uv export -o` también vuelca
-  # el archivo entero a la salida estándar (observado: cientos de líneas de hashes en el log), así que esa salida
-  # va a /dev/null. pip-audit 2.10.1 con su servicio por defecto (PyPI) devuelve el mismo aviso repetido: con
-  # starlette 0.50.0 el JSON trae PYSEC-2026-161 dos veces, con los mismos alias ("Found 10 known
-  # vulnerabilities", 5 distintos); pip-audit escribe JSON y el paso siguiente muestra cada aviso una vez.
-  # Fuentes: https://github.com/pypa/pip-audit , https://docs.astral.sh/uv/reference/cli/#uv-export ,
+  # Once per component folder (backend/, or the root in a single-folder project): the manifest and the
+  # lockfile are there. With uv.lock the pinned requirements are exported with their hashes and pip-audit audits them
+  # without resolving again (`uv audit` exists but uv marks it as experimental). `uv export -o` also dumps
+  # the whole file to standard output (observed: hundreds of lines of hashes in the log), so that output
+  # goes to /dev/null. pip-audit 2.10.1 with its default service (PyPI) returns the same advisory repeated: with
+  # starlette 0.50.0 the JSON carries PYSEC-2026-161 twice, with the same aliases ("Found 10 known
+  # vulnerabilities", 5 distinct); pip-audit writes JSON and the next step shows each advisory once.
+  # Sources: https://github.com/pypa/pip-audit , https://docs.astral.sh/uv/reference/cli/#uv-export ,
   # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
   dependencies:
-    name: Dependencias (pip-audit) · ${{ matrix.dir }}
+    name: Dependencies (pip-audit) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar que la carpeta del componente tiene código
+      - name: Check that the component folder has code
         id: folder
         env:
           DIR: ${{ matrix.dir }}
@@ -91,22 +91,22 @@ jobs:
           if [ -d "$DIR" ] && [ -n "$(find "$DIR" -type f \( -name '*.py' -o -name pyproject.toml -o -name requirements.txt -o -name uv.lock \) -not -path '*/.venv/*' -not -path '*/venv/*' -not -path '*/node_modules/*' -not -path '*/.git/*' -print -quit)" ]; then
             echo "audit=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=Nada que auditar::$DIR no existe o no tiene código Python todavía: no se auditó ninguna dependencia."
-            echo "Nada que auditar: $DIR no existe o no tiene código Python todavía." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Nothing to audit::$DIR does not exist or has no Python code yet: no dependency was audited."
+            echo "Nothing to audit: $DIR does not exist or has no Python code yet." >> "$GITHUB_STEP_SUMMARY"
             echo "audit=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: steps.folder.outputs.audit == 'true'
         with:
           python-version: "3.12"
-      - name: Auditar las dependencias declaradas
+      - name: Audit the declared dependencies
         if: steps.folder.outputs.audit == 'true'
         working-directory: ${{ matrix.dir }}
         env:
           DIR: ${{ matrix.dir }}
         run: |
           if [ ! -f uv.lock ] && [ ! -f requirements.txt ] && [ ! -f pyproject.toml ]; then
-            echo "::error title=Faltan las dependencias::$DIR tiene código Python pero no tiene uv.lock, requirements.txt ni pyproject.toml: declara las dependencias para auditarlas."
+            echo "::error title=Missing dependencies::$DIR has Python code but no uv.lock, requirements.txt or pyproject.toml: declare the dependencies to audit them."
             exit 1
           fi
           python -m pip install pip-audit==2.10.1 uv==0.13.8
@@ -120,7 +120,7 @@ jobs:
             python -m pip install .
             pip-audit --skip-editable -f json -o "$report"
           fi
-      - name: Avisos de pip-audit (cada uno una vez)
+      - name: pip-audit advisories (each one once)
         if: ${{ always() && steps.folder.outputs.audit == 'true' }}
         env:
           DIR: ${{ matrix.dir }}
@@ -130,7 +130,7 @@ jobs:
           path = os.path.join(os.environ["RUNNER_TEMP"], "pip-audit.json")
           folder = os.environ.get("DIR", ".")
           if not os.path.isfile(path):
-              lines = [f"pip-audit · {folder}: no dejó resultados (falló antes de auditar; mira el paso anterior)."]
+              lines = [f"pip-audit · {folder}: left no results (it failed before auditing; see the previous step)."]
           else:
               with open(path, encoding="utf-8") as handle:
                   data = json.load(handle)
@@ -148,13 +148,13 @@ jobs:
                           groups.append({"key": key, "id": vuln.get("id", ""), "names": names,
                                          "fix": ", ".join(vuln.get("fix_versions") or []) or "-"})
               if not groups:
-                  lines = [f"pip-audit · {folder}: ningún aviso conocido."]
+                  lines = [f"pip-audit · {folder}: no known advisory."]
               else:
-                  lines = [f"### pip-audit · {folder}: {len(groups)} avisos distintos", ""]
+                  lines = [f"### pip-audit · {folder}: {len(groups)} distinct advisories", ""]
                   if reported != len(groups):
-                      lines += [f"pip-audit contó {reported}: el servicio de vulnerabilidades devolvió avisos "
-                                "repetidos; aquí aparece cada uno una vez.", ""]
-                  lines += ["| Paquete | Versión | Aviso | Alias | Corregido en |", "| --- | --- | --- | --- | --- |"]
+                      lines += [f"pip-audit counted {reported}: the vulnerability service returned repeated "
+                                "advisories; each one appears here once.", ""]
+                  lines += ["| Package | Version | Advisory | Aliases | Fixed in |", "| --- | --- | --- | --- | --- |"]
                   for group in groups:
                       aliases = ", ".join(sorted(group["names"] - {group["id"]})) or "-"
                       lines.append(f"| {group['key'][0]} | {group['key'][1]} | {group['id']} | {aliases} | {group['fix']} |")

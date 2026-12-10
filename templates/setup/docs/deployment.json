@@ -2,43 +2,43 @@
   "schema_version": 1,
   "id": "deployment",
   "file": "docs/DEPLOYMENT.md",
-  "title": "Despliegue",
+  "title": "Deployment",
   "context_priority": "LOW",
   "max_chars": 5000,
   "required_sections": [
     {
       "id": "target",
       "titles": [
-        "Destino",
-        "Target"
+        "Target",
+        "Destino"
       ]
     },
     {
       "id": "config",
       "titles": [
-        "Configuración y secretos",
-        "Configuration and secrets"
+        "Configuration and secrets",
+        "Configuración y secretos"
       ]
     },
     {
       "id": "managed",
       "titles": [
-        "Servicios gestionados",
-        "Managed services"
+        "Managed services",
+        "Servicios gestionados"
       ]
     },
     {
       "id": "verification",
       "titles": [
-        "Verificación y reversión",
-        "Verification and rollback"
+        "Verification and rollback",
+        "Verificación y reversión"
       ]
     }
   ],
   "questions": [
     {
       "id": "platform",
-      "text": "¿En qué plataforma se despliega el proyecto?",
+      "text": "Which platform is the project deployed to?",
       "required": true,
       "options": [
         "aws",
@@ -55,27 +55,27 @@
     },
     {
       "id": "target",
-      "text": "¿Qué plataforma aloja cada componente: el frontend, la API y cada servicio de infraestructura?",
+      "text": "Which platform hosts each component: the frontend, the API and each infrastructure service?",
       "required": true
     },
     {
       "id": "config",
-      "text": "¿Cómo se configura cada entorno y dónde viven los secretos (nunca en el repositorio)?",
+      "text": "How is each environment configured, and where do the secrets live (never in the repository)?",
       "required": true
     },
     {
       "id": "managed",
-      "text": "¿Qué servicio gestionado de la plataforma reemplaza a cada servicio del compose local?",
+      "text": "Which managed service of the platform replaces each service of the local compose?",
       "required": true
     },
     {
       "id": "verification",
-      "text": "¿Cómo se verifica un despliegue y cómo se revierte si falla?",
+      "text": "How is a deployment verified, and how is it rolled back if it fails?",
       "required": true
     },
     {
       "id": "provider",
-      "text": "Con un BaaS: ¿qué proveedor es (Supabase o Firebase), qué parte del producto le delega y qué queda en funciones de servidor?",
+      "text": "With a BaaS: which provider is it (Supabase or Firebase), what part of the product does it delegate to it, and what stays in server functions?",
       "required": false
     }
   ],
@@ -83,8 +83,8 @@
     {
       "id": "provider",
       "titles": [
-        "Proveedor BaaS",
-        "BaaS provider"
+        "BaaS provider",
+        "Proveedor BaaS"
       ],
       "when": "stack:baas"
     }

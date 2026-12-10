@@ -187,7 +187,7 @@ class ContextProvenanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_project(Path(tmp))
             write_setup(root, **{"data-model": "skipped"})
-            line = "Modelo de datos: sin definir. Pregunta, no inventes."
+            line = "Data model: not defined. Ask, do not invent."
             self.assertIn(line, compiled_content(root).content)
             self.assertIn(line, compose_project_context(root / ".rapid-os", root))
 

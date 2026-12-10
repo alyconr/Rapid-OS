@@ -249,18 +249,18 @@ class NamesTests(unittest.TestCase):
         text = self.markdown(backend="go")
         for expected in ("internal/<m>/", "http/", "app/", "domain/", "store/"):
             self.assertIn(expected, text)
-        self.assertIn("| `http` | Entrada (HTTP, eventos) |", text)
-        self.assertIn("| `app` | Aplicación (casos de uso y puertos) |", text)
-        self.assertIn("| `domain` | Dominio (reglas sin framework) |", text)
-        self.assertIn("| `store` o `adapters` | Infraestructura (persistencia y adaptadores) |", text)
-        self.assertNotIn("api/", text.split("## Estructura por stack")[1])
+        self.assertIn("| `http` | Entry (HTTP, events) |", text)
+        self.assertIn("| `app` | Application (use cases and ports) |", text)
+        self.assertIn("| `domain` | Domain (rules without a framework) |", text)
+        self.assertIn("| `store` or `adapters` | Infrastructure (persistence and adapters) |", text)
+        self.assertNotIn("api/", text.split("## Structure per stack")[1])
 
     def test_java_uses_packages(self):
         text = self.markdown(backend="java-spring-boot")
         self.assertIn("src/main/java/com/example/app", text)
         for expected in ("web/", "application/", "domain/", "infrastructure/"):
             self.assertIn(expected, text)
-        self.assertIn("| `web` | Entrada (HTTP, eventos) |", text)
+        self.assertIn("| `web` | Entry (HTTP, events) |", text)
         self.assertIn("Spring Modulith", text)
         self.assertIn("src/main/kotlin/com/example/app", self.markdown(backend="kotlin-spring-boot"))
 
@@ -268,10 +268,10 @@ class NamesTests(unittest.TestCase):
         for stack_id in BACKENDS:
             text = self.markdown(backend=stack_id)
             with self.subTest(stack=stack_id):
-                table = text.split("| Nombre en este stack | Responsabilidad canónica |")[1]
-                for responsibility in ("Entrada (HTTP, eventos)", "Aplicación (casos de uso y puertos)",
-                                       "Dominio (reglas sin framework)", "Infraestructura (persistencia y adaptadores)",
-                                       "Contrato público del módulo"):
+                table = text.split("| Name in this stack | Canonical responsibility |")[1]
+                for responsibility in ("Entry (HTTP, events)", "Application (use cases and ports)",
+                                       "Domain (rules without a framework)", "Infrastructure (persistence and adapters)",
+                                       "Public contract of the module"):
                     self.assertIn(responsibility, table)
         for stack_id in FRONTENDS:
             text = self.markdown(frontend=stack_id)
@@ -282,7 +282,7 @@ class NamesTests(unittest.TestCase):
     def test_the_idiomatic_trees(self):
         self.assertIn("<M>.Contracts", self.markdown(backend="dotnet-aspnetcore"))
         self.assertIn("packs/", self.markdown(backend="ruby-rails"))
-        self.assertIn("Test complementario", self.markdown(backend="ruby-rails"))
+        self.assertIn("Complementary test", self.markdown(backend="ruby-rails"))
         self.assertIn("mod.rs", self.markdown(backend="rust-axum"))
         self.assertIn("ServiceProvider", self.markdown(backend="php-laravel"))
         self.assertIn("<m>.module.ts", self.markdown(backend="node-nestjs"))
@@ -305,8 +305,8 @@ class NamesTests(unittest.TestCase):
 
     def test_a_backend_and_a_frontend_have_their_own_folders(self):
         text = self.markdown(backend="go", frontend="vue-vite")
-        self.assertIn("(en `backend/`)", text)
-        self.assertIn("(en `frontend/`)", text)
+        self.assertIn("(in `backend/`)", text)
+        self.assertIn("(in `frontend/`)", text)
 
 
 def config(stack_id, component=None, **overrides):

@@ -305,12 +305,12 @@ class ProjectRulesTests(TempDirs):
 
     def test_no_extras_means_no_section(self):
         rapid_dir = self.write_config()
-        self.assertNotIn("HERRAMIENTAS DEL AGENTE", compose_project_context(rapid_dir, self.cwd))
+        self.assertNotIn("AGENT TOOLS", compose_project_context(rapid_dir, self.cwd))
 
     def test_listed_extras_add_their_rules_in_a_fixed_order(self):
         rapid_dir = self.write_config(extras=["codegraph", "ponytail", "unknown"])
         context = compose_project_context(rapid_dir, self.cwd)
-        self.assertIn("### 🧰 HERRAMIENTAS DEL AGENTE", context)
+        self.assertIn("### 🧰 AGENT TOOLS", context)
         self.assertLess(context.index("**ponytail**"), context.index("**CodeGraph**"))
         self.assertIn("codegraph_explore", context)
         self.assertNotIn("unknown", context)
@@ -339,7 +339,7 @@ class ProjectRulesTests(TempDirs):
         result = rapid(self.cwd, "extras", "use", "codegraph", "ponytail", "--off", home=self.home)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("extras", json.loads(config_path.read_text(encoding="utf-8")))
-        self.assertNotIn("HERRAMIENTAS DEL AGENTE", (self.cwd / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertNotIn("AGENT TOOLS", (self.cwd / "CLAUDE.md").read_text(encoding="utf-8"))
 
     def test_use_outside_a_project_is_refused(self):
         result = rapid(self.cwd, "extras", "use", "ponytail", home=self.home)

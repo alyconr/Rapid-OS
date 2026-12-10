@@ -357,12 +357,16 @@ MESSAGES = {
         "Apple Developer Program: 99 USD al año (o su equivalente en moneda local)",
     "Approve":
         "Aprobar",
+    "Architecture":
+        "Arquitectura",
     "Architecture OK according to {delegate}.":
         "Arquitectura OK según {delegate}.",
     "Architecture OK: {checked} file(s) in {modules_count} module(s).":
         "Arquitectura OK: {checked} archivo(s) en {modules_count} módulo(s).",
     "Architecture warning: {line}":
         "Aviso de arquitectura: {line}",
+    "Are there legal, cost or time constraints?":
+        "¿Hay restricciones legales, de costo o de plazo?",
     "Ask the questions the brief does not answer. Recommend one option and one alternative, and explain the difference with the catalog's factors applied to this product (e.g. memory use and concurrency against development speed). ":
         "Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y concurrencia frente a velocidad de desarrollo). ",
     "AsyncSession on asyncpg or asyncmy; Alembic ships the `alembic init -t async` template. It does not run on Python Workers: async SQLAlchemy needs greenlet, which that environment does not have.":
@@ -393,6 +397,8 @@ MESSAGES = {
         "Regla de negocio 1",
     "Business rule the bug breaks":
         "Regla de negocio que el bug viola",
+    "Business rules":
+        "Reglas de negocio",
     "Business rules: ":
         "Reglas de negocio: ",
     "C# API with ASP.NET Core: Minimal APIs or controllers, Entity Framework Core and Microsoft tooling.":
@@ -465,6 +471,8 @@ MESSAGES = {
         "Sitio orientado a contenido en Astro con TypeScript: cero JavaScript por defecto e islas de interactividad.",
     "Cost: {value}":
         "Coste: {value}",
+    "Could not copy {label}: {exc}":
+        "No se pudo copiar {label}: {exc}",
     "Could not read '{local_path}': {exc}":
         "No se pudo leer '{local_path}': {exc}",
     "Could not read the architecture rule: {exc}":
@@ -493,8 +501,14 @@ MESSAGES = {
         "Acceso a datos: {name} es la única opción de '{id}' para {engine}; queda fijada.",
     "Data impact: ":
         "Impacto en datos: ",
+    "Data model":
+        "Modelo de datos",
+    "Decisions not verified online (they rest only on the catalog; record them with 'rapid setup research')":
+        "Decisiones sin verificar en línea (se apoyan solo en el catálogo; regístralas con 'rapid setup research')",
     "Define comparison criteria":
         "Definir criterios de comparación",
+    "Deployment":
+        "Despliegue",
     "Deployment artifacts generated with rapid deploy scaffold and adapted to the project":
         "Artefactos de despliegue generados con rapid deploy scaffold y adaptados al proyecto",
     "Deployment of <project> on <platform>":
@@ -531,6 +545,12 @@ MESSAGES = {
         "¿Apruebas {gate_id}? [s/N] ",
     "Dockerfile: USER and HEALTHCHECK":
         "Dockerfile: USER y HEALTHCHECK",
+    "Document model: there are no schema migrations; how is the shape of each document validated when it is written (the engine's schema validation, the provider's rules or validation on the server), and how are documents with an older shape handled?":
+        "Modelo de documentos: no hay migraciones de esquema; ¿cómo se valida la forma de cada documento al escribirlo (validación de esquema del motor, reglas del proveedor o validación en el servidor) y cómo se tratan los documentos con una forma anterior?",
+    "Document model: which collections are there, what shape does each document have (fields, types, nested data or references), and which queries drive that model?":
+        "Modelo de documentos: ¿qué colecciones hay, qué forma tiene cada documento (campos, tipos, datos anidados o referencias) y qué consultas dictan ese modelo?",
+    "Document model: which indexes does each query need, and where are they declared in the repository?":
+        "Modelo de documentos: ¿qué índices necesita cada consulta y dónde se declaran en el repositorio?",
     "Document the conclusion":
         "Documentar la conclusión",
     "Documentation site built with Docusaurus.":
@@ -675,8 +695,18 @@ MESSAGES = {
         "Alto: Firestore y Firebase Auth son propios de Google.",
     "High: the Workers runtime, D1, KV and R2 are specific to Cloudflare.":
         "Alto: runtime de Workers, D1, KV y R2 son propios de Cloudflare.",
+    "How do they relate to each other?":
+        "¿Cómo se relacionan entre sí?",
+    "How is a deployment verified, and how is it rolled back if it fails?":
+        "¿Cómo se verifica un despliegue y cómo se revierte si falla?",
+    "How is each environment configured, and where do the secrets live (never in the repository)?":
+        "¿Cómo se configura cada entorno y dónde viven los secretos (nunca en el repositorio)?",
+    "How is the local database started? The chosen engine and version, how to start it, the connection variable and the test data (and, in a relational database, the migrations command)":
+        "¿Cómo se levanta la base de datos local? Motor y versión elegidos, cómo levantarla, la variable de conexión y los datos de prueba (y, en una base relacional, el comando de migraciones)",
     "How it is deployed today (not at all, by hand, another platform) and what is missing for a clean deployment.":
         "Cómo se despliega hoy (nada, a mano, otra plataforma) y qué falta para un despliegue limpio.",
+    "How will you know the product works (a metric or a signal)?":
+        "¿Cómo sabrás que el producto funciona (métrica o señal)?",
     "Human review gates pending. Hand over naming the root cause (root_cause), the diff lines that fix it and, separately, the additional defenses; wait for the reviewer's approval.":
         "Compuertas de revisión humana pendientes. Entrega nombrando la causa raíz (root_cause), las líneas del diff que la corrigen y, aparte, las defensas adicionales; espera la aprobación del revisor.",
     "Human review gates pending. Hand over with the deployment plan (action.deploy): profile, platform, IaC, CI/CD, environments, secrets, rollback, post-deploy check and the facts from the code. List each SKIPPED check of rapid deploy verify (the tool that was missing) and what the person must review because of it. Give the commands of action.deploy.person_commands (terraform plan with their credentials) and who deploys after the merge. Rapid OS does not run terraform apply or the deployment. In a store plan, person_commands are `eas credentials` and `eas build --profile preview`, or `bundle exec fastlane <platform> beta`: the person runs them; Rapid OS never builds, signs or publishes the app.":
@@ -983,6 +1013,8 @@ MESSAGES = {
         "Atacante potencial",
     "Problem to solve: ":
         "Problema a resolver: ",
+    "Product brief":
+        "Brief del producto",
     "Production only with manual approval":
         "Producción solo con aprobación manual",
     "Production requires a manual approval in the pipeline":
@@ -1165,6 +1197,10 @@ MESSAGES = {
         "Rechazar",
     "Rejecting leaves {gate_id} in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.":
         "Rechazar deja {gate_id} en FAIL para este run; después toca `rapid abort` y un run nuevo que atienda el motivo.",
+    "Relational model: how is the schema versioned (migration tool and folder), and how is it applied locally and in each environment?":
+        "Modelo relacional: ¿cómo se versiona el esquema (herramienta y carpeta de migraciones) y cómo se aplica en local y en cada entorno?",
+    "Relational model: which tables are there, with which primary and foreign keys?":
+        "Modelo relacional: ¿qué tablas hay, con qué claves primarias y foráneas?",
     "Repositories on JDBC, without the JPA layer. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.":
         "Repositorios sobre JDBC, sin la capa de JPA. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
     "Reproduction accepted without checking; {target_task_id} is closed.":
@@ -1645,6 +1681,8 @@ MESSAGES = {
         "Arquetipo no soportado: '{archetype}'. Usa 'prototype', 'mvp' o 'corporate'.",
     "Up-to-date documentation of libraries, frameworks and SDKs (needs CONTEXT7_API_KEY)":
         "Documentación actualizada de librerías, frameworks y SDK (necesita CONTEXT7_API_KEY)",
+    "Updated: .rapid-os/standards/tech-stack.md (## Verification; previous copy in .rapid-os/backups/)":
+        "Actualizado: .rapid-os/standards/tech-stack.md (## Verification; copia anterior en .rapid-os/backups/)",
     "Use a Mac with Xcode, or a macOS runner in CI, for 'swift test' and to build the app.":
         "Usa un Mac con Xcode, o un runner de macOS en el CI, para 'swift test' y para compilar la app.",
     "Use a list with {EXTRAS_list} ('rapid extras use <extra>').":
@@ -1689,12 +1727,28 @@ MESSAGES = {
         "Aplicación web o API en Python con Django: ORM, migraciones y administración incluidos.",
     "Web crawling and data extraction from pages (needs FIRECRAWL_API_KEY)":
         "Rastreo web y extracción de datos de páginas (necesita FIRECRAWL_API_KEY)",
+    "What architecture decision was made?":
+        "¿Qué decisión de arquitectura se tomó?",
+    "What are the main entities and their key fields?":
+        "¿Cuáles son las entidades principales y sus campos clave?",
+    "What business capabilities does the product have? Each one will be a module":
+        "¿Qué capacidades de negocio tiene el producto? Cada una será un módulo",
+    "What business goal does the product pursue?":
+        "¿Qué objetivo de negocio persigue el producto?",
+    "What conditions must always hold for the data?":
+        "¿Qué condiciones deben cumplirse siempre sobre los datos?",
+    "What consequences does the decision have (costs, limits, risks)?":
+        "¿Qué consecuencias tiene la decisión (costos, límites, riesgos)?",
     "What constraints does the organization impose (approved languages, cloud, licenses, compliance)?":
         "¿Qué restricciones impone la organización (lenguajes aprobados, nube, licencias, cumplimiento)?",
     "What correct behaviour is restored, and what is the impact of the bug?":
         "¿Qué comportamiento correcto se restablece y qué impacto tiene el bug?",
     "What decision will this spike inform?":
         "¿Qué decisión informará este spike?",
+    "What dependency rules do the layers and the modules follow (quote the ones in this action's `standard` as they are and add your own; do not invent another public entry or other layers)?":
+        "¿Qué reglas de dependencia siguen las capas y los módulos (cita tal cual las de `standard` de esta acción y añade las propias; no inventes otro punto público ni otras capas)?",
+    "What infrastructure services does the project use? For each one in the services decision: role, engine, version, whether it is for now or for later, why (cite the brief or the rules) and which module uses it":
+        "¿Qué servicios de infraestructura usa el proyecto? Por cada uno de la decisión de servicios: rol, motor, versión, si es para ahora o para después, por qué (cita el brief o las reglas) y qué módulo lo usa",
     "What is improved (readability, coupling, maintainability) without changing the behaviour?":
         "¿Qué se mejora (legibilidad, acoplamiento, mantenibilidad) sin cambiar el comportamiento?",
     "What is published, for whom and with what guarantees (environments, approval, rollback)?":
@@ -1709,16 +1763,46 @@ MESSAGES = {
         "¿Qué carga y qué latencia se esperan (usuarios simultáneos, peticiones por segundo, tiempo de respuesta aceptable)?",
     "What problem does it solve?":
         "¿Qué problema resuelve?",
+    "What problem does the product solve, and for whom?":
+        "¿Qué problema resuelve el producto y para quién?",
     "What security or robustness risk is reduced, and why does it matter?":
         "¿Qué riesgo de seguridad o robustez se reduce y por qué importa?",
+    "What states do the entities have, and how do they move between them?":
+        "¿Qué estados tienen las entidades y cómo transitan?",
     "What the person wrote when invoking this command:":
         "Lo que escribió la persona al invocar este comando:",
+    "Which alternatives were rejected, and why?":
+        "¿Qué alternativas se descartaron y por qué?",
+    "Which assumptions do you take as true without having validated them yet?":
+        "¿Qué supuestos das por ciertos y aún no has validado?",
+    "Which business rules must never be broken?":
+        "¿Qué reglas de negocio no se pueden romper?",
+    "Which business terms does the agent need to know?":
+        "¿Qué términos del negocio necesita conocer el agente?",
+    "Which data is personal or sensitive?":
+        "¿Qué datos son personales o sensibles?",
+    "Which external services does it integrate with?":
+        "¿Con qué servicios externos se integra?",
     "Which languages does the team master?":
         "¿Qué lenguajes domina el equipo?",
+    "Which managed service of the platform replaces each service of the local compose?":
+        "¿Qué servicio gestionado de la plataforma reemplaza a cada servicio del compose local?",
+    "Which modules integrate external systems or have complex rules (they will be hexagonal)?":
+        "¿Qué módulos integran sistemas externos o tienen reglas complejas (serán hexagonales)?",
+    "Which platform hosts each component: the frontend, the API and each infrastructure service?":
+        "¿Qué plataforma aloja cada componente: el frontend, la API y cada servicio de infraestructura?",
+    "Which platform is the project deployed to?":
+        "¿En qué plataforma se despliega el proyecto?",
+    "Which stories must the first version cover? One per line in the format '- [ ] H001: <story>'.":
+        "¿Qué historias debe cubrir la primera versión? Una por línea con el formato '- [ ] H001: <historia>'.",
+    "Who are the main users?":
+        "¿Quiénes son los usuarios principales?",
     "Why is this being built and what value does it bring?":
         "¿Por qué se construye esto y qué valor aporta?",
     "Why that code produces the symptom":
         "Por qué ese código produce el síntoma",
+    "Why was that decision made?":
+        "¿Por qué se tomó esa decisión?",
     "Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?":
         "¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?",
     "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. Before fixing, check who else calls the root_cause code: the fix must not break other callers. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes.":
@@ -1739,6 +1823,12 @@ MESSAGES = {
         "Con CodeGraph: usa codegraph_explore con los símbolos del síntoma para seguir el camino de llamadas hasta la causa, y cita su archivo:línea en root_cause.",
     "With CodeGraph: use codegraph_explore with the symbols to refactor to see who calls them (each caller is a behaviour the refactor must keep) and whether tests cover them; if the blast radius has no tests, add a task to cover it before changing it.":
         "Con CodeGraph: usa codegraph_explore con los símbolos a refactorizar para ver quién los llama (cada llamador es un comportamiento que el refactor debe conservar) y si hay tests que los cubran; si el radio de impacto no tiene tests, añade una tarea para cubrirlo antes de cambiarlo.",
+    "With Firebase: which Firestore and Storage rule protects each collection, and how is it tested in the emulator?":
+        "Con Firebase: ¿qué regla de Firestore y de Storage protege cada colección y cómo se prueba en el emulador?",
+    "With Supabase: which RLS policy protects each table (who reads, who writes), and how is it tested?":
+        "Con Supabase: ¿qué política RLS protege cada tabla (quién lee, quién escribe) y cómo se prueba?",
+    "With a BaaS: which provider is it (Supabase or Firebase), what part of the product does it delegate to it, and what stays in server functions?":
+        "Con un BaaS: ¿qué proveedor es (Supabase o Firebase), qué parte del producto le delega y qué queda en funciones de servidor?",
     "With ponytail: generate only the artifacts and resources the plan asks for; do not add services, environments or pipeline steps the plan does not name.":
         "Con ponytail: genera solo los artefactos y recursos que pide el plan; no añadas servicios, entornos ni pasos de pipeline que el plan no nombra.",
     "With ponytail: if the scope asks for it, use the ponytail-audit skill to find what is not needed (dead code, duplicates or unused layers) and carry it into scope.":

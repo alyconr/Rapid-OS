@@ -1,6 +1,6 @@
-# Escaneos de seguridad de Rapid OS (base de seguridad: docs en .rapid-os/standards/security.md).
-# Lo escribió Rapid OS al cerrar el onboarding de un repositorio vacío: revísalo antes del primer commit.
-# Las acciones están fijadas por SHA completo del commit, con su versión en un comentario.
+# Rapid OS security scans (security baseline: docs in .rapid-os/standards/security.md).
+# Rapid OS wrote it when closing the onboarding of an empty repository: review it before the first commit.
+# The actions are pinned by full commit SHA, with their version in a comment.
 name: rapid-security
 
 on:
@@ -14,28 +14,28 @@ permissions:
 jobs:
 # if primary
   secrets:
-    name: Secretos (gitleaks)
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Instalar gitleaks 8.30.1 (suma de verificación fijada)
+      - name: Install gitleaks 8.30.1 (pinned checksum)
         run: |
           curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
-      - name: Buscar secretos en el historial
+      - name: Search the history for secrets
         run: ./gitleaks git --redact --verbose --exit-code 1
 # endif
 # if not prototype
 
-  # Cada escáner va en su propio job: un hallazgo de semgrep no impide que corran los demás y la persona ve
-  # todos los hallazgos de una vez.
-  # Fuentes: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
+  # Each scanner runs in its own job: a semgrep finding does not stop the others from running, and the person sees
+  # all the findings at once.
+  # Sources: https://docs.semgrep.dev/cli-reference , https://semgrep.dev/p/owasp-top-ten
   semgrep:
-    name: Análisis estático (semgrep OWASP Top 10)
+    name: Static analysis (semgrep OWASP Top 10)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,23 +44,23 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Instalar semgrep
+      - name: Install semgrep
         run: python -m pip install semgrep==1.182.1
-      - name: semgrep con las reglas OWASP Top 10
+      - name: semgrep with the OWASP Top 10 rules
         run: semgrep scan --config p/owasp-top-ten --error --metrics=off
 # endif
 
-  # El grafo de dependencias de GitHub no cubre pub, así que las dependencias se auditan con OSV-Scanner sobre
-  # pubspec.lock, una vez por carpeta de componente (mobile/, o la raíz en un proyecto de una carpeta).
-  # OSV-Scanner sale con 1 si hay vulnerabilidades y con 128 si no encontró paquetes.
-  # Fuentes: https://google.github.io/osv-scanner/supported-languages-and-lockfiles/ ,
+  # GitHub's dependency graph does not cover pub, so the dependencies are audited with OSV-Scanner on
+  # pubspec.lock, once per component folder (mobile/, or the root in a single-folder project).
+  # OSV-Scanner exits with 1 when there are vulnerabilities and with 128 when it found no packages.
+  # Sources: https://google.github.io/osv-scanner/supported-languages-and-lockfiles/ ,
   # https://google.github.io/osv-scanner/usage/ , https://google.github.io/osv-scanner/output/ ,
   # https://github.com/google/osv-scanner/releases/tag/v2.7.1
   dependencies:
 # if prototype
     continue-on-error: true
 # endif
-    name: Dependencias (OSV-Scanner) · ${{ matrix.dir }}
+    name: Dependencies (OSV-Scanner) · ${{ matrix.dir }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Comprobar que la carpeta del componente tiene código
+      - name: Check that the component folder has code
         id: folder
         env:
           DIR: ${{ matrix.dir }}
@@ -78,17 +78,17 @@ jobs:
           if [ -d "$DIR" ] && [ -n "$(find "$DIR" -type f \( -name '*.dart' -o -name pubspec.yaml -o -name pubspec.lock \) -not -path '*/.dart_tool/*' -not -path '*/build/*' -not -path '*/.git/*' -print -quit)" ]; then
             echo "audit=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=Nada que auditar::$DIR no existe o no tiene código Dart todavía: no se auditó ninguna dependencia."
-            echo "Nada que auditar: $DIR no existe o no tiene código Dart todavía." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Nothing to audit::$DIR does not exist or has no Dart code yet: no dependency was audited."
+            echo "Nothing to audit: $DIR does not exist or has no Dart code yet." >> "$GITHUB_STEP_SUMMARY"
             echo "audit=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Instalar OSV-Scanner 2.7.1 (suma de verificación fijada)
+      - name: Install OSV-Scanner 2.7.1 (pinned checksum)
         if: steps.folder.outputs.audit == 'true'
         run: |
           curl -sSfL -o "$RUNNER_TEMP/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
           echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
-      - name: Auditar las dependencias con OSV-Scanner
+      - name: Audit the dependencies with OSV-Scanner
         if: steps.folder.outputs.audit == 'true'
         working-directory: ${{ matrix.dir }}
         env:
@@ -97,7 +97,7 @@ jobs:
           if [ -f pubspec.lock ]; then
             "$RUNNER_TEMP/osv-scanner" scan -L pubspec.lock
           else
-            echo "::error title=Faltan las dependencias::$DIR tiene código Dart pero no tiene pubspec.lock: ejecuta flutter pub get y haz commit del lockfile para que se audite."
+            echo "::error title=Missing dependencies::$DIR has Dart code but no pubspec.lock: run flutter pub get and commit the lockfile so it is audited."
             exit 1
           fi
 
@@ -115,7 +115,7 @@ jobs:
           output-file: sbom.spdx.json
 
   provenance:
-    name: Procedencia firmada (SLSA Build L2)
+    name: Signed provenance (SLSA Build L2)
     if: github.event_name == 'push'
     needs: sbom
     runs-on: ubuntu-latest
@@ -131,8 +131,8 @@ jobs:
         with:
           format: spdx-json
           output-file: sbom.spdx.json
-      # Cuando el proyecto tenga un artefacto desplegable (el .aab o el .ipa que se publica), cambia
-      # subject-path por ese artefacto: la procedencia debe describir lo que se publica.
+      # When the project has a deployable artifact (the .aab or the .ipa that is published), change
+      # subject-path to that artifact: the provenance must describe what is published.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: sbom.spdx.json

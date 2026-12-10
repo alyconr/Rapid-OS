@@ -15,7 +15,7 @@ output "ecs_service" {
 }
 
 output "deployer_role_arn" {
-  description = "GitHub Actions: secreto AWS_DEPLOY_ROLE_ARN. GitLab CI/CD: variable AWS_ROLE_ARN del entorno. Jenkins: credencial aws-role-arn-<entorno>."
+  description = "GitHub Actions: secret AWS_DEPLOY_ROLE_ARN. GitLab CI/CD: environment variable AWS_ROLE_ARN. Jenkins: credential aws-role-arn-<environment>."
   value       = local.ci_enabled ? aws_iam_role.deployer[0].arn : null
 }
 

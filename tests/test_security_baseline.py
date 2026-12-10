@@ -71,8 +71,8 @@ def next_action(state):
 class RenderTests(unittest.TestCase):
     def test_mvp_verifies_asvs_l1_and_the_ten_categories(self):
         text = render("mvp")
-        self.assertIn("OWASP ASVS 5.0.0 nivel L1", text)
-        self.assertNotIn("nivel L2", text)
+        self.assertIn("OWASP ASVS 5.0.0 level L1", text)
+        self.assertNotIn("level L2", text)
         for category in TOP10_2025:
             with self.subTest(category=category):
                 self.assertIn(category, text)
@@ -81,10 +81,10 @@ class RenderTests(unittest.TestCase):
 
     def test_corporate_verifies_l2_and_slsa_build_l2(self):
         text = render("corporate")
-        self.assertIn("OWASP ASVS 5.0.0 nivel L2", text)
-        self.assertNotIn("nivel L1", text)
+        self.assertIn("OWASP ASVS 5.0.0 level L2", text)
+        self.assertNotIn("level L1", text)
         self.assertIn("SLSA 1.2 Build L2", text)
-        self.assertIn("procedencia firmada", text)
+        self.assertIn("signed provenance", text)
         self.assertIn("Source L2", text)
         for category in TOP10_2025:
             self.assertIn(category, text)  # the base is shared
@@ -108,11 +108,11 @@ class RenderTests(unittest.TestCase):
     def test_the_explicit_api_rules_are_there(self):
         text = render("mvp", "python-api")
         for expected in (
-            "autoriza por objeto en cada endpoint que recibe un id",
-            "esquemas de salida explícitos sin campos sensibles",
-            "rechaza la asignación masiva",
-            "límites de tamaño de petición, paginación con tope y límites de tasa",
-            "valida la firma y el contenido de los webhooks y de las respuestas de terceros",
+            "authorize per object in every endpoint that receives an id",
+            "explicit output schemas without sensitive fields",
+            "reject mass assignment",
+            "request size limits, capped pagination and rate limits",
+            "validate the signature and content of webhooks and third-party responses",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
@@ -121,9 +121,9 @@ class RenderTests(unittest.TestCase):
         text = render("mvp")
         for expected in (
             "PO (Prepare the Organization)", "PS (Protect Software)", "PW (Produce Well-Secured Software)",
-            "RV (Respond to Vulnerabilities)", "modelo de amenazas breve", "autenticación, pagos o datos personales",
-            "revisión humana del gate final", "severidad CVSS",
-            "lockfile", "SHA completo", "CWE", "CVSS v4.0", "CVSS:4.0/",
+            "RV (Respond to Vulnerabilities)", "short threat model", "authentication, payments or personal data",
+            "human review of Rapid OS's final gate", "CVSS severity",
+            "lockfile", "full commit SHA", "CWE", "CVSS v4.0", "CVSS:4.0/",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
@@ -131,7 +131,7 @@ class RenderTests(unittest.TestCase):
     def test_every_rule_names_its_reference_in_brackets(self):
         for archetype, stack, ai in (("corporate", "python-ai", True), ("mvp", "web-modern", False)):
             text = render(archetype, stack, ai)
-            body = text.split("<!-- Fuentes verificadas:")[0]
+            body = text.split("<!-- Verified sources:")[0]
             rules = [line for line in body.splitlines() if line.startswith("- ")]
             self.assertGreater(len(rules), 25)
             for line in rules:
@@ -139,7 +139,7 @@ class RenderTests(unittest.TestCase):
                     self.assertRegex(line, r"\[[^\]]+\]")
 
     def test_official_sources_are_listed_in_an_html_comment(self):
-        tail = BASELINE.split("<!-- Fuentes verificadas:")[1]
+        tail = BASELINE.split("<!-- Verified sources:")[1]
         for url in (
             "https://github.com/OWASP/ASVS", "https://top10.owasp.org/2025",
             "https://owasp.org/API-Security/editions/2023/en/0x11-t10/", "https://genai.owasp.org/llm-top-10/",
@@ -155,19 +155,19 @@ class RenderTests(unittest.TestCase):
 class AiSectionTests(unittest.TestCase):
     def test_ai_stacks_get_the_section_without_an_answer(self):
         for stack in ("python-ai", "nodejs-ai"):
-            self.assertIn("## Seguridad de IA", render("mvp", stack, ai=None), stack)
+            self.assertIn("## AI security", render("mvp", stack, ai=None), stack)
             self.assertTrue(effective_ai(stack, None))
             self.assertTrue(effective_ai(stack, False))
 
     def test_the_answer_decides_for_the_other_stacks(self):
-        self.assertNotIn("## Seguridad de IA", render("mvp", "python-api", ai=False))
-        self.assertNotIn("## Seguridad de IA", render("mvp", "python-api", ai=None))
+        self.assertNotIn("## AI security", render("mvp", "python-api", ai=False))
+        self.assertNotIn("## AI security", render("mvp", "python-api", ai=None))
         with_ai = render("mvp", "python-api", ai=True)
-        self.assertIn("## Seguridad de IA", with_ai)
+        self.assertIn("## AI security", with_ai)
         for expected in (
-            "salida del modelo es entrada no confiable", "inyección de instrucciones", "lista permitida y con el mínimo privilegio",
-            "aprobación humana explícita", "pagos, borrados, mensajes a clientes", "Ningún secreto en los prompts ni en la memoria",
-            "límites de costo y de iteraciones", "LLM01:2025 Prompt Injection", "LLM05:2025 Improper Output Handling",
+            "Model output is untrusted input", "prompt injection", "allowlist with least privilege",
+            "explicit human approval", "payments, deletions, messages to customers", "No secret in prompts or in the agent's memory",
+            "cost and iteration limits", "LLM01:2025 Prompt Injection", "LLM05:2025 Improper Output Handling",
             "LLM06:2025 Excessive Agency", "LLM10:2025 Unbounded Consumption",
         ):
             with self.subTest(expected=expected):
@@ -283,15 +283,15 @@ class SecurityStandardInTheProjectTests(Project):
     def test_mvp_python_api(self):
         self.finish("python-api", archetype="mvp", ai="no")
         text = self.security()
-        self.assertIn("ASVS 5.0.0 nivel L1", text)
+        self.assertIn("ASVS 5.0.0 level L1", text)
         for category in TOP10_2025 + API_TOP10_2023:
             self.assertIn(category, text)
-        self.assertNotIn("## Seguridad de IA", text)
+        self.assertNotIn("## AI security", text)
 
     def test_corporate_is_l2_with_slsa(self):
         self.finish("python-api", archetype="corporate", ai="no")
         text = self.security()
-        self.assertIn("ASVS 5.0.0 nivel L2", text)
+        self.assertIn("ASVS 5.0.0 level L2", text)
         self.assertIn("SLSA 1.2 Build L2", text)
 
     def test_docs_modern_has_no_api_section(self):
@@ -312,15 +312,15 @@ class SecurityStandardInTheProjectTests(Project):
         for doc in ("brief", "business", "data-model", "architecture", "deployment"):
             self.rapid("setup", "doc", doc, "--skip")
         self.assertEqual(self.rapid("setup", "finish").returncode, 0)
-        self.assertIn("## Seguridad de IA (LLM y agentes)", self.security())
+        self.assertIn("## AI security (LLMs and agents)", self.security())
 
     def test_python_api_follows_the_answer(self):
         self.finish("python-api", ai="no")
-        self.assertNotIn("## Seguridad de IA", self.security())
+        self.assertNotIn("## AI security", self.security())
         # Answering yes afterwards applies at once (the setup is finished) and keeps a backup.
         changed = self.rapid("setup", "set", "ai", "yes")
         self.assertEqual(changed.returncode, 0, changed.stderr)
-        self.assertIn("## Seguridad de IA", self.security())
+        self.assertIn("## AI security", self.security())
         self.assertTrue((self.standards / "security.md.bak").exists() or list(self.standards.glob("security*.bak")))
         shown = json.loads(self.rapid("setup", "show", "--json").stdout)["state"]
         self.assertIs(shown["ai"], True)
@@ -333,7 +333,7 @@ class SecurityStandardInTheProjectTests(Project):
 
     def test_the_agent_files_carry_the_baseline(self):
         self.finish("python-api", ai="no")
-        self.assertIn("SEGURIDAD: BASE OBLIGATORIA", (self.root / "AGENTS.md").read_text("utf-8"))
+        self.assertIn("SECURITY: MANDATORY BASELINE", (self.root / "AGENTS.md").read_text("utf-8"))
 
 
 class CiWorkflowTests(Project):
@@ -484,8 +484,8 @@ class RefreshAndDoctorTests(Project):
         (self.standards / "coding-rules.md").write_text("old rules\n", encoding="utf-8")
         refreshed = self.rapid("setup", "set", "archetype", "mvp", "--refresh")
         self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
-        self.assertIn("ASVS 5.0.0 nivel L1", self.security())
-        self.assertIn("La velocidad nunca rebaja la base", (self.standards / "coding-rules.md").read_text("utf-8"))
+        self.assertIn("ASVS 5.0.0 level L1", self.security())
+        self.assertIn("Speed never lowers the security baseline", (self.standards / "coding-rules.md").read_text("utf-8"))
         # The previous copies go to .rapid-os/backups/, not next to the standards the agent reads.
         self.assertEqual(list(self.standards.glob("*.bak")), [])
         backups_dir = self.root / ".rapid-os" / "backups"
@@ -495,7 +495,7 @@ class RefreshAndDoctorTests(Project):
         self.assertTrue(any(p.name.startswith("security.md.") for p in backups_dir.glob("*.bak")))
         self.assertTrue(any(p.name.startswith("coding-rules.md.") for p in backups_dir.glob("*.bak")))
         self.assertNotIn("RAPID1421", self.doctor_codes())
-        self.assertIn("SEGURIDAD: BASE OBLIGATORIA", (self.root / "AGENTS.md").read_text("utf-8"))
+        self.assertIn("SECURITY: MANDATORY BASELINE", (self.root / "AGENTS.md").read_text("utf-8"))
 
     def test_refresh_only_goes_with_the_archetype(self):
         self.finish("python-api", ai="no")
@@ -512,7 +512,7 @@ class TemplatesTests(unittest.TestCase):
         text = (TEMPLATES / "archetypes" / "mvp" / "coding-rules.md").read_text("utf-8")
         self.assertNotIn("any", text.replace("Anything", "").replace("many", ""))
         self.assertNotIn("loose typing", text)
-        self.assertIn("La velocidad nunca rebaja la base de seguridad ni la arquitectura modular", text)
+        self.assertIn("Speed never lowers the security baseline or the modular architecture", text)
 
     def test_corporate_security_is_gone_and_the_minimal_one_stays_for_hardening(self):
         self.assertFalse((TEMPLATES / "archetypes" / "corporate" / "security.md").exists())

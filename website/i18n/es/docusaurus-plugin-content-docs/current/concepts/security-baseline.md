@@ -51,7 +51,7 @@ Un proyecto con un stack `mobile` recibe una sección basada en [OWASP MASVS 2.1
 
 ## ¿Usa IA?
 
-El onboarding hace una pregunta después del arquetipo, `rapid setup set ai yes|no`: *¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?* Con `yes`, `security.md` incluye la sección **Seguridad de IA**: la salida del modelo es entrada no confiable, defensa contra la inyección de instrucciones, herramientas en lista permitida con mínimo privilegio, aprobación humana para las acciones irreversibles (pagos, borrados, mensajes a clientes), sin secretos en prompts ni en memoria y límites de costo y de iteraciones. Cada regla cita su ítem de OWASP LLM 2025 y de OWASP Agentic 2026.
+El onboarding hace una pregunta después del arquetipo, `rapid setup set ai yes|no`: *¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?* Con `yes`, `security.md` incluye la sección **AI security**: la salida del modelo es entrada no confiable, defensa contra la inyección de instrucciones, herramientas en lista permitida con mínimo privilegio, aprobación humana para las acciones irreversibles (pagos, borrados, mensajes a clientes), sin secretos en prompts ni en memoria y límites de costo y de iteraciones. Cada regla cita su ítem de OWASP LLM 2025 y de OWASP Agentic 2026.
 
 Los ids `python-ai` y `nodejs-ai` (de antes del catálogo por componentes) responden `ai: yes` solos: son productos de IA y la sección se incluye. Un `setup.json` sin el campo `ai` se lee como sin decidir mientras el onboarding no haya terminado, y como `no` en un proyecto ya terminado.
 
@@ -87,8 +87,8 @@ En Python, pip-audit escribe su resultado en JSON y el paso siguiente, `Avisos d
 Qué pasa en cada carpeta:
 
 - **La carpeta tiene código y su manifiesto o lockfile:** la auditoría corre y falla ante una vulnerabilidad.
-- **La carpeta tiene código pero no tiene manifiesto o lockfile:** el job falla y dice qué falta y dónde, por ejemplo `frontend tiene package.json pero ningún lockfile (pnpm-lock.yaml, package-lock.json o yarn.lock)`.
-- **La carpeta no existe o todavía no tiene código de ese lenguaje** (un repositorio recién creado): el job pasa y escribe un aviso (`::warning::`) que también sale en el resumen del job: `Nada que auditar: backend no existe o no tiene código Python todavía`. Un job en verde con ese aviso no auditó nada.
+- **La carpeta tiene código pero no tiene manifiesto o lockfile:** el job falla y dice qué falta y dónde, por ejemplo `frontend has package.json but no lockfile (pnpm-lock.yaml, package-lock.json or yarn.lock)`.
+- **La carpeta no existe o todavía no tiene código de ese lenguaje** (un repositorio recién creado): el job pasa y escribe un aviso (`::warning::`) que también sale en el resumen del job: `Nothing to audit: backend does not exist or has no Python code yet`. Un job en verde con ese aviso no auditó nada.
 
 Cada workflow empieza con una línea `# rapid-os-ci: <lenguaje> sha256=<digest>`: el SHA-256 del resto del archivo tal como lo escribió Rapid OS. Así una versión posterior sabe si el workflow se editó.
 

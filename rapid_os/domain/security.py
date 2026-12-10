@@ -97,7 +97,9 @@ CI_WORKFLOW_PATH = f"{CI_WORKFLOW_PREFIX}.yml"
 CI_ADDED_NOTE = N_("Rapid OS added this workflow; review it before the first commit")
 CI_PLANNED_NOTE = N_("Rapid OS will add this workflow when the onboarding closes; review it before the first commit")
 
-AI_SECTION_HEADING = "## Seguridad de IA"
+AI_SECTION_HEADING = "## AI security"
+# The heading of a security.md written before the baseline was in English: still read as the AI section.
+LEGACY_AI_SECTION_HEADING = "## Seguridad de IA"
 ASVS_LEVEL_TOKEN = "{ASVS_LEVEL}"
 
 _MARKER = re.compile(
@@ -319,4 +321,4 @@ def security_mentions_asvs(text: str | None) -> bool:
 
 
 def security_has_ai_section(text: str | None) -> bool:
-    return bool(text) and AI_SECTION_HEADING in text
+    return bool(text) and (AI_SECTION_HEADING in text or LEGACY_AI_SECTION_HEADING in text)
