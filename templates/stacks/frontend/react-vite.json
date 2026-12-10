@@ -5,18 +5,18 @@
   "covers": [
     "frontend"
   ],
-  "summary": "Aplicación de una sola página en React con Vite y TypeScript.",
+  "summary": "Single-page application in React with Vite and TypeScript.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "paneles y aplicaciones interactivas tras un inicio de sesión",
-    "interfaces que se sirven como archivos estáticos",
-    "equipos que ya dominan React"
+    "dashboards and interactive applications behind a sign-in",
+    "interfaces served as static files",
+    "teams that already master React"
   ],
   "avoid_if": [
-    "el SEO o el renderizado en servidor son requisitos desde el inicio",
-    "se quiere un backend en la misma aplicación",
-    "un sitio de documentación es el objetivo"
+    "SEO or server rendering are requirements from the start",
+    "a backend in the same application is wanted",
+    "a documentation site is the goal"
   ],
   "suggested_services": [],
   "package_manager": "pnpm",
@@ -50,16 +50,16 @@
   ],
   "architecture": "react-vite",
   "factors": {
-    "performance": "medio a alto: aplicación de una sola página; Vite genera un bundle estático y divide el código en chunks",
-    "memory_footprint": "medio: todo el árbol de componentes y su estado viven en el navegador",
-    "cold_start": "bajo en el servidor (archivos estáticos); la carga inicial depende del tamaño del bundle",
-    "concurrency_model": "hilo principal del navegador con trabajo asíncrono mediante promesas",
-    "typing": "TypeScript con la plantilla react-ts de Vite",
-    "productivity": "alto: ecosistema amplio; el equipo elige router y capa de datos (React Router, TanStack Router, TanStack Query, SWR)",
-    "learning_curve": "media: React más las decisiones de arquitectura que el equipo debe tomar",
-    "maintainability": "media: no hay estructura oficial; la regla de features de Rapid OS aporta los límites",
-    "ecosystem_maturity": "muy alto: React 19.3; Create React App está deprecado a favor de frameworks y herramientas como Vite",
-    "hiring_pool": "muy alto: React lo usa el 46,9 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "medium to high: a single-page application; Vite generates a static bundle and splits the code into chunks",
+    "memory_footprint": "medium: the whole component tree and its state live in the browser",
+    "cold_start": "low on the server (static files); the initial load depends on the bundle size",
+    "concurrency_model": "browser main thread with asynchronous work through promises",
+    "typing": "TypeScript with Vite's react-ts template",
+    "productivity": "high: a broad ecosystem; the team chooses router and data layer (React Router, TanStack Router, TanStack Query, SWR)",
+    "learning_curve": "medium: React plus the architecture decisions the team has to make",
+    "maintainability": "medium: there is no official structure; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "very high: React 19.3; Create React App is deprecated in favor of frameworks and tools such as Vite",
+    "hiring_pool": "very high: React is used by 46.9% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "serverless, PaaS"
   },
   "sources": {

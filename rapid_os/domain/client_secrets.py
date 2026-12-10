@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Iterable
+from rapid_os.core.i18n import tr
 
 CLIENT_SECRET_CODE = "RAPID1463"
 PUBLIC_PREFIXES = ("NEXT_PUBLIC_", "VITE_", "EXPO_PUBLIC_", "NUXT_PUBLIC_", "PUBLIC_", "REACT_APP_")
@@ -54,8 +55,8 @@ class ClientSecret:
 
     def message(self) -> str:
         if self.what.startswith(PUBLIC_PREFIXES):
-            return f"{self.path}:{self.line}: {self.what} es una variable pública y su nombre dice que es un secreto"
-        return f"{self.path}:{self.line}: parece una clave secreta de {self.what} en código del cliente"
+            return tr("{path}:{line}: {what} is a public variable and its name says it is a secret").format(path=self.path, line=self.line, what=self.what)
+        return tr("{path}:{line}: it looks like a secret key of {what} in client code").format(path=self.path, line=self.line, what=self.what)
 
 
 def is_env_file(name: str) -> bool:

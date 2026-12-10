@@ -109,7 +109,7 @@ The violations are:
 
 Imports are written from the component's root. When a component lives in a subfolder (`backend/` and `frontend/` in a separated fullstack, rule field `root`), the checker puts that folder in front of absolute Python imports (`app.modules...`), of the `aliases` (`@/` is `src/` inside the component) and of bare `src/...` paths, so `backend/app/modules/talleres/...` importing `app.modules.pagos.infrastructure...` is a `cross_module` violation exactly as it is in a project at the root.
 
-A Python file that does not parse is never treated as invalid code: the project may use a newer Python (for example `except A, B:` from PEP 758 on 3.14) than the one running Rapid OS. It is read by lines, `rapid arch check` prints `WARNING <file>: leído sin AST: sintaxis más nueva que el Python de Rapid OS (3.x)` (`warnings[]` in `--json`), and its imports are judged like any other.
+A Python file that does not parse is never treated as invalid code: the project may use a newer Python (for example `except A, B:` from PEP 758 on 3.14) than the one running Rapid OS. It is read by lines, `rapid arch check` prints `WARNING <file>: read without AST: syntax newer than the Python of Rapid OS (3.x)` (`warnings[]` in `--json`), and its imports are judged like any other.
 
 Only the directories under `modules_root` count as modules. It exits with 1 if there are violations, and with 0 if there are none, if there are no modules yet, or (with a warning) if the project has no `architecture.json`.
 

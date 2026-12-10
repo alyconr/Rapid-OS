@@ -4,7 +4,7 @@
   "questions": [
     {
       "id": "product_type",
-      "text": "¿Qué tipo de producto es?",
+      "text": "What kind of product is it?",
       "options": [
         "web-app",
         "mobile-app",
@@ -17,7 +17,7 @@
     },
     {
       "id": "team_languages",
-      "text": "¿Qué lenguajes domina el equipo?",
+      "text": "Which languages does the team master?",
       "options": [
         "python",
         "typescript",
@@ -35,7 +35,7 @@
     },
     {
       "id": "load_latency",
-      "text": "¿Qué carga y qué latencia se esperan (usuarios simultáneos, peticiones por segundo, tiempo de respuesta aceptable)?",
+      "text": "What load and latency are expected (concurrent users, requests per second, acceptable response time)?",
       "options": [
         "low",
         "moderate",
@@ -44,7 +44,7 @@
     },
     {
       "id": "infra_budget",
-      "text": "¿Cuál es el presupuesto de infraestructura?",
+      "text": "What is the infrastructure budget?",
       "options": [
         "minimal",
         "moderate",
@@ -53,7 +53,7 @@
     },
     {
       "id": "realtime",
-      "text": "¿Necesita tiempo real (chat, colaboración, notificaciones en vivo)?",
+      "text": "Does it need real time (chat, collaboration, live notifications)?",
       "options": [
         "yes",
         "no"
@@ -61,7 +61,7 @@
     },
     {
       "id": "compute_ai",
-      "text": "¿Hay cómputo intensivo o funcionalidades de IA/ML?",
+      "text": "Is there intensive compute or AI/ML features?",
       "options": [
         "yes",
         "no"
@@ -69,7 +69,7 @@
     },
     {
       "id": "maintenance_horizon",
-      "text": "¿Cuál es el horizonte de mantenimiento?",
+      "text": "What is the maintenance horizon?",
       "options": [
         "prototype",
         "one-to-two-years",
@@ -78,7 +78,7 @@
     },
     {
       "id": "org_constraints",
-      "text": "¿Qué restricciones impone la organización (lenguajes aprobados, nube, licencias, cumplimiento)?",
+      "text": "What constraints does the organization impose (approved languages, cloud, licenses, compliance)?",
       "required": false
     }
   ]

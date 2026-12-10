@@ -99,7 +99,7 @@ class PythonTests(unittest.TestCase):
         })
         (violation,) = report.violations
         self.assertEqual(violation.rule, "cross_module")
-        self.assertIn("punto público (public.py)", violation.message)
+        self.assertIn("public entry point (public.py)", violation.message)
         self.assertEqual(violation.line, 1)
 
     def test_importing_the_other_modules_public_entry_is_fine(self):
@@ -175,7 +175,7 @@ class PythonTests(unittest.TestCase):
         report = self.check({"app/modules/citas/domain/broken.py": "def (:\n"})
         self.assertEqual(report.violations, ())
         self.assertEqual(report.skipped, ())
-        self.assertIn("broken.py: leído sin AST: sintaxis más nueva que el Python de Rapid OS (3.", report.warnings[0])
+        self.assertIn("broken.py: read without AST: syntax newer than the Python of Rapid OS (3.", report.warnings[0])
 
     def test_newer_syntax_does_not_hide_a_foreign_layer_import(self):
         # `except A, B:` (PEP 758) is a SyntaxError before Python 3.14; the project may use 3.14.
@@ -221,7 +221,7 @@ class PythonTests(unittest.TestCase):
         self.assertEqual((violation.rule, violation.file, violation.line), ("init_reexport", "app/modules/pagos/__init__.py", 1))
         self.assertEqual(
             violation.message,
-            "el __init__.py del módulo 'pagos' solo puede reexportar su public.py",
+            "the __init__.py of the module 'pagos' can only re-export its public.py",
         )
         self.assertIn("RAPID1420 app/modules/pagos/__init__.py:1", violation.to_line())
 
@@ -509,8 +509,8 @@ class ArchCheckCliTests(CliCase):
         result = self.arch()
         self.assertEqual(result.returncode, 1)
         self.assertIn(
-            "RAPID1420 app/modules/pagos/__init__.py:1 importa 'app.modules.pagos.infrastructure.repo': "
-            "el __init__.py del módulo 'pagos' solo puede reexportar su public.py",
+            "RAPID1420 app/modules/pagos/__init__.py:1 imports 'app.modules.pagos.infrastructure.repo': "
+            "the __init__.py of the module 'pagos' can only re-export its public.py",
             result.stdout,
         )
 
@@ -530,7 +530,7 @@ class ArchCheckCliTests(CliCase):
         self.assertEqual(result.returncode, 1)
         lines = [l for l in result.stdout.splitlines() if l.startswith("RAPID1420")]
         self.assertEqual(len(lines), 2)
-        self.assertIn("app/modules/citas/domain/cita.py:1 importa 'sqlalchemy'", lines[0])
+        self.assertIn("app/modules/citas/domain/cita.py:1 imports 'sqlalchemy'", lines[0])
         self.assertNotIn("Traceback", result.stderr)
         report = json.loads(self.arch("--json").stdout)
         self.assertFalse(report["ok"])

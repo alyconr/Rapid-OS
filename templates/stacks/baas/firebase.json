@@ -5,18 +5,18 @@
   "covers": [
     "baas"
   ],
-  "summary": "Firebase: Firestore (documentos), Authentication, Storage y Cloud Functions de Google; la seguridad vive en las reglas de seguridad y App Check.",
+  "summary": "Firebase: Google's Firestore (documents), Authentication, Storage and Cloud Functions; security lives in the security rules and App Check.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "apps móviles y web con datos en forma de documentos y sincronización en tiempo real",
-    "equipos que ya usan Google Cloud o quieren auth y hosting integrados sin administrar servidores",
-    "prototipos donde el esquema aún cambia con frecuencia"
+    "mobile and web apps with document-shaped data and real-time sync",
+    "teams that already use Google Cloud or want integrated auth and hosting without managing servers",
+    "prototypes where the schema still changes often"
   ],
   "avoid_if": [
-    "el modelo es muy relacional y necesita joins, transacciones entre muchas tablas o SQL ad hoc",
-    "salir del proveedor o autoalojar es un requisito",
-    "se necesita un control fino del costo con muchas lecturas"
+    "the model is highly relational and needs joins, transactions across many tables or ad hoc SQL",
+    "leaving the provider or self-hosting is a requirement",
+    "fine-grained cost control with many reads is needed"
   ],
   "service_roles": [],
   "package_manager": "npm",
@@ -28,23 +28,23 @@
   ],
   "architecture": "firebase",
   "factors": {
-    "performance": "alto para lecturas por documento y consultas con índice; el rendimiento depende de modelar los datos según las consultas",
-    "memory_footprint": "no aplica al servidor, lo gestiona el proveedor; en local corre el Emulator Suite",
-    "cold_start": "Cloud Functions puede tener arranque en frío en funciones sin instancias activas",
-    "concurrency_model": "Firestore con escuchas en tiempo real; Cloud Functions son funciones sin estado",
-    "typing": "SDK web en TypeScript; las funciones pueden escribirse en TypeScript (código en functions/src, salida compilada en functions/lib)",
-    "productivity": "alto: auth, base de datos, almacenamiento y hosting integrados, con emuladores locales",
-    "learning_curve": "media: modelar documentos para las consultas y escribir reglas de seguridad y App Check",
-    "maintainability": "media: las reglas y los índices viven en archivos del repositorio y se prueban en el emulador",
-    "ecosystem_maturity": "muy alto: producto de Google con SDK para web, móvil y servidor; las Cloud Functions soportan Node.js 20 y 22",
-    "hiring_pool": "muy extendido en desarrollo móvil y web; el modelo de documentos es específico de Firestore",
+    "performance": "high for per-document reads and indexed queries; performance depends on modeling the data around the queries",
+    "memory_footprint": "does not apply to the server, the provider manages it; locally the Emulator Suite runs",
+    "cold_start": "Cloud Functions can have cold starts on functions without active instances",
+    "concurrency_model": "Firestore with real-time listeners; Cloud Functions are stateless functions",
+    "typing": "web SDK in TypeScript; the functions can be written in TypeScript (code in functions/src, compiled output in functions/lib)",
+    "productivity": "high: integrated auth, database, storage and hosting, with local emulators",
+    "learning_curve": "medium: modeling documents for the queries and writing security rules and App Check",
+    "maintainability": "medium: the rules and the indexes live in repository files and are tested in the emulator",
+    "ecosystem_maturity": "very high: a Google product with SDKs for web, mobile and server; Cloud Functions support Node.js 20 and 22",
+    "hiring_pool": "very widespread in mobile and web development; the document model is specific to Firestore",
     "hosting_fit": "serverless, PaaS",
-    "data_model": "documentos y colecciones en Firestore (no tablas); sin joins, así que los datos se modelan según las consultas",
-    "auth": "Firebase Authentication; las reglas de seguridad autorizan con request.auth y App Check verifica que el cliente sea tu app",
-    "realtime": "Firestore sincroniza cambios en tiempo real hacia los clientes suscritos",
-    "server_functions": "Cloud Functions for Firebase (Node.js 20 y 22); lo privilegiado, con el Admin SDK, va en funciones o servidores",
-    "local_development": "Emulator Suite: `firebase emulators:start` y `firebase emulators:exec`; los emuladores no son para producción",
-    "exit_strategy": "propietario y sin autoalojamiento: salir implica reescribir el acceso a datos y exportar los documentos"
+    "data_model": "documents and collections in Firestore (not tables); no joins, so the data is modeled around the queries",
+    "auth": "Firebase Authentication; the security rules authorize with request.auth and App Check verifies that the client is your app",
+    "realtime": "Firestore syncs changes in real time to the subscribed clients",
+    "server_functions": "Cloud Functions for Firebase (Node.js 20 and 22); privileged work, with the Admin SDK, goes in functions or servers",
+    "local_development": "Emulator Suite: `firebase emulators:start` and `firebase emulators:exec`; the emulators are not for production",
+    "exit_strategy": "proprietary and not self-hostable: leaving means rewriting the data access and exporting the documents"
   },
   "sources": {
     "performance": [

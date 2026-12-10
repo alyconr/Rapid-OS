@@ -65,7 +65,7 @@ class ArchetypeTests(unittest.TestCase):
         self.assertIn("none", action.payload["note"])
         brief = next_action(replace(state, test_command=()))
         self.assertEqual(brief.payload["doc"], "brief")
-        self.assertIn("hipótesis", brief.payload["focus"])
+        self.assertIn("hypothesis", brief.payload["focus"])
         mvp = next_action(decided(archetype="mvp", ai=False, agents=("codex",), test_command=()))
         self.assertNotIn("focus", mvp.payload)
 

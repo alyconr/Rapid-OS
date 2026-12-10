@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "API en TypeScript con Hono sobre Cloudflare Workers: Web Standards, pocas dependencias y despliegue en el edge.",
+  "summary": "TypeScript API with Hono on Cloudflare Workers: Web Standards, few dependencies and deployment at the edge.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "APIs en el edge sobre Cloudflare Workers",
-    "servicios de agentes de IA en TypeScript (con ai=yes)",
-    "código que quiere poder moverse a Node.js, Bun o Deno"
+    "edge APIs on Cloudflare Workers",
+    "AI agent services in TypeScript (with ai=yes)",
+    "code that wants to be able to move to Node.js, Bun or Deno"
   ],
   "avoid_if": [
-    "la API necesita un proceso persistente, RabbitMQ o Kafka",
-    "los datos viven en MongoDB o Redis",
-    "el equipo no usa TypeScript"
+    "the API needs a persistent process, RabbitMQ or Kafka",
+    "the data lives in MongoDB or Redis",
+    "the team does not use TypeScript"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -47,16 +47,16 @@
   ],
   "architecture": "hono",
   "factors": {
-    "performance": "alto en enrutado: RegExpRouter evita los bucles lineales; la documentación publica sus benchmarks de routers y frameworks",
-    "memory_footprint": "bajo: el preset hono/tiny pesa menos de 14 kB, sin dependencias; un Worker tiene un límite de 128 MB",
-    "cold_start": "bajo: isolates de V8, sin contenedor por función; el arranque de un Worker tiene un límite de 1 segundo",
-    "concurrency_model": "isolates de V8 con cómputo por petición y E/S asíncrona; no hay un proceso persistente",
-    "typing": "TypeScript de primera clase; el RPC comparte los tipos de la API con el cliente",
-    "productivity": "medio a alto: middleware integrado y helpers; la validación se compone con una librería de terceros",
-    "learning_curve": "baja a media: se apoya en Web Standards (Request, Response); los bindings de Workers son lo propio de la plataforma",
-    "maintainability": "alta si la app se divide con app.route(); con muchas rutas, los tipos del RPC ralentizan el IDE",
-    "ecosystem_maturity": "medio: middleware propio y de terceros, y el mismo código corre en varios runtimes",
-    "hiring_pool": "medio: TypeScript lo usa el 48,8 % de los desarrolladores profesionales; Hono no figura entre los frameworks listados en Stack Overflow 2025",
+    "performance": "high in routing: RegExpRouter avoids linear loops; the documentation publishes its router and framework benchmarks",
+    "memory_footprint": "low: the hono/tiny preset weighs under 14 kB, with no dependencies; a Worker has a 128 MB limit",
+    "cold_start": "low: V8 isolates, no container per function; a Worker's startup has a 1-second limit",
+    "concurrency_model": "V8 isolates with per-request compute and asynchronous I/O; there is no persistent process",
+    "typing": "first-class TypeScript; the RPC shares the API types with the client",
+    "productivity": "medium to high: built-in middleware and helpers; validation is composed with a third-party library",
+    "learning_curve": "low to medium: it builds on Web Standards (Request, Response); the Workers bindings are what is specific to the platform",
+    "maintainability": "high if the app is split with app.route(); with many routes, the RPC types slow down the IDE",
+    "ecosystem_maturity": "medium: its own and third-party middleware, and the same code runs on several runtimes",
+    "hiring_pool": "medium: TypeScript is used by 48.8% of professional developers; Hono is not among the frameworks listed in Stack Overflow 2025",
     "hosting_fit": "edge, serverless"
   },
   "sources": {
@@ -155,7 +155,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM de TypeScript sin motor propio: el esquema es código y drizzle-kit genera migraciones SQL. En Workers conecta por Hyperdrive con `pg` ≥ 8.16.3 o `mysql2` ≥ 3.13.0 (Drizzle ≥ 0.26.2 en PostgreSQL). Las migraciones corren desde CI o local contra la cadena directa (`DATABASE_URL`), no desde el Worker.",
+        "notes": "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations. In Workers it connects through Hyperdrive with `pg` ≥ 8.16.3 or `mysql2` ≥ 3.13.0 (Drizzle ≥ 0.26.2 on PostgreSQL). The migrations run from CI or locally against the direct connection string (`DATABASE_URL`), not from the Worker.",
         "sources": [
           "https://orm.drizzle.team/docs/overview",
           "https://orm.drizzle.team/docs/drizzle-kit-generate",
@@ -196,7 +196,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Fija Prisma ORM 7: el tag `latest` de npm apunta a la prerelease 8 (8.0.0-rc), que cambia estos comandos por `prisma migration plan` y `prisma db migrate` y aún no da soporte estable a MySQL ni a MariaDB. Prisma 7 tampoco admite MongoDB (usa `mongodb` o Mongoose). `migrate dev` nunca se ejecuta en producción. En Workers conecta por Hyperdrive con `pg` ≥ 8.16.3 y `@prisma/adapter-pg`; la guía de Cloudflare solo cubre PostgreSQL.",
+        "notes": "Pin Prisma ORM 7: the npm `latest` tag points to the 8 prerelease (8.0.0-rc), which replaces these commands with `prisma migration plan` and `prisma db migrate` and does not yet give stable support for MySQL or MariaDB. Prisma 7 does not support MongoDB either (use `mongodb` or Mongoose). `migrate dev` never runs in production. In Workers it connects through Hyperdrive with `pg` ≥ 8.16.3 and `@prisma/adapter-pg`; the Cloudflare guide only covers PostgreSQL.",
         "sources": [
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/getting-started",
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production",
@@ -237,7 +237,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Query builder de SQL con tipos, no un ORM: las migraciones se escriben a mano y corren con su `Migrator` o con la CLI opcional kysely-ctl (`kysely init` crea su configuración). MariaDB solo tiene dialecto de terceros: fuera. En Workers conecta por Hyperdrive con `pg` ≥ 8.16.3 o `mysql2` ≥ 3.13.0 (Kysely ≥ 0.26.3 en PostgreSQL).",
+        "notes": "A typed SQL query builder, not an ORM: the migrations are written by hand and run with its `Migrator` or with the optional kysely-ctl CLI (`kysely init` creates its configuration). MariaDB only has a third-party dialect: out. In Workers it connects through Hyperdrive with `pg` ≥ 8.16.3 or `mysql2` ≥ 3.13.0 (Kysely ≥ 0.26.3 on PostgreSQL).",
         "sources": [
           "https://kysely.dev/docs/intro",
           "https://kysely.dev/docs/migrations",

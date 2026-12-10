@@ -192,7 +192,7 @@ class ConductorTests(unittest.TestCase):
         payload = action.to_dict()
         self.assertEqual(
             payload["question"],
-            "¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?",
+            "Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?",
         )
         self.assertEqual(payload["command"], ["rapid", "setup", "set", "ai", "<yes|no>"])
         self.assertEqual([o["id"] for o in payload["options"]], ["yes", "no"])
@@ -343,7 +343,7 @@ class CiWorkflowTests(Project):
     def test_setup_finish_in_an_empty_repository_writes_the_workflow(self):
         result = self.finish("python-api", archetype="mvp", ai="no")
         self.assertTrue(self.workflow().is_file())
-        self.assertIn("Rapid OS añadió este workflow; revísalo antes del primer commit", result.stdout)
+        self.assertIn("Rapid OS added this workflow; review it before the first commit", result.stdout)
         self.assertIn(ci_workflow_path("python"), result.stdout)
 
     def test_the_json_output_names_the_added_file(self):
@@ -352,8 +352,8 @@ class CiWorkflowTests(Project):
         self.assertEqual(done.returncode, 0, done.stderr)
         payload = json.loads(done.stdout)
         added = {item["file"]: item["note"] for item in payload["added_files"]}
-        self.assertEqual(added.pop(ci_workflow_path("python")), "Rapid OS añadió este workflow; revísalo antes del primer commit")
-        self.assertIn("finales de línea", added.pop(".gitattributes"))
+        self.assertEqual(added.pop(ci_workflow_path("python")), "Rapid OS added this workflow; review it before the first commit")
+        self.assertIn("Line endings", added.pop(".gitattributes"))
         # The project's agent (codex) gets its Rapid OS hooks.
         self.assertIn("Codex hooks", added.pop(".codex/hooks.json"))
         self.assertEqual(added, {})
@@ -368,7 +368,7 @@ class CiWorkflowTests(Project):
         review = json.loads(self.rapid("setup", "next", "--json").stdout)
         self.assertEqual(review["kind"], "review_drafts")
         self.assertEqual(review["planned_files"][0]["file"], ci_workflow_path("python"))
-        self.assertIn("revísalo antes del primer commit", review["planned_files"][0]["note"])
+        self.assertIn("review it before the first commit", review["planned_files"][0]["note"])
         self.assertFalse(self.workflow().exists())  # nothing is written until the onboarding closes
 
     def test_an_existing_workflow_is_never_overwritten(self):
@@ -376,7 +376,7 @@ class CiWorkflowTests(Project):
         self.workflow().write_text("name: mine\n", encoding="utf-8")
         result = self.finish("python-api", ai="no")
         self.assertEqual(self.workflow().read_text("utf-8"), "name: mine\n")
-        self.assertNotIn("Rapid OS añadió este workflow", result.stdout)
+        self.assertNotIn("Rapid OS added this workflow", result.stdout)
 
     def test_a_project_with_the_workflow_of_before_is_left_as_it_is(self):
         legacy = self.root / CI_WORKFLOW_PATH
@@ -385,7 +385,7 @@ class CiWorkflowTests(Project):
         result = self.finish("python-api", ai="no")
         self.assertEqual(legacy.read_text("utf-8"), "name: rapid-security\n")
         self.assertFalse(self.workflow().exists())  # no second workflow next to the one it already has
-        self.assertNotIn("Rapid OS añadió este workflow", result.stdout)
+        self.assertNotIn("Rapid OS added this workflow", result.stdout)
 
     def test_the_workflow_is_named_after_its_language_also_with_one_component(self):
         self.finish("python-api", ai="no")

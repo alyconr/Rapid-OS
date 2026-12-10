@@ -380,7 +380,7 @@ class CompositionMessageTests(unittest.TestCase):
                 config = ArchitectureConfig.from_dict(default_config(stack))
                 violations = check_architecture(config, {path: source}).violations
                 self.assertEqual(len(violations), 1, (stack, violations))
-                self.assertIn(f"Dónde va la composición: {BACKEND_RULES[stack].composition}", violations[0].message)
+                self.assertIn(f"Where the composition goes: {BACKEND_RULES[stack].composition}", violations[0].message)
 
     def test_the_other_languages_carry_the_note_in_their_rule_but_are_not_exercised_here(self):
         # Go, Rust, Java/Kotlin, C#, PHP, Django and Rails notes are conventions of each framework, written by hand
@@ -403,8 +403,8 @@ class CompositionMessageTests(unittest.TestCase):
             with self.subTest(stack=stack):
                 config = ArchitectureConfig.from_dict(default_config(stack))
                 (violation,) = check_architecture(config, {path: source}).violations
-                self.assertIn("la capa 'api' no puede importar la capa 'infrastructure'", violation.message)
-                self.assertIn(f"Dónde va la composición: ensambla las dependencias en {expected}", violation.message)
+                self.assertIn("the layer 'api' cannot import the layer 'infrastructure'", violation.message)
+                self.assertIn(f"Where the composition goes: ensambla las dependencias en {expected}", violation.message)
 
     def test_every_backend_and_frontend_stack_with_a_rule_carries_a_composition_note(self):
         from rapid_os.domain.architecture_profiles import BACKEND_RULES, FRONTEND_RULES

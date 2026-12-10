@@ -18,6 +18,7 @@ import re
 from typing import Mapping
 
 from rapid_os.domain.security import BAAS_PROVIDERS
+from rapid_os.core.i18n import tr
 
 ENV_EXAMPLE_FILE = ".env.example"
 # The prefix a frontend framework requires for a variable that reaches the browser.
@@ -85,8 +86,10 @@ def merge_env(existing: str, provider: str, frontend: str | None) -> str:
 # person runs them with the provider up. Sources: https://supabase.com/docs/reference/cli/supabase-test-db ,
 # https://firebase.google.com/docs/emulator-suite/install_and_configure , https://firebase.google.com/docs/rules/unit-tests
 RULES_TEST_NOTE = (
-    "No va en el comando de test (gate.tests pasa sin Docker ni Java): corre en el job de CI y la persona lo "
-    "ejecuta con el proveedor levantado."
+    tr((
+        "It is not part of the test command (gate.tests passes without Docker or Java): it runs in the CI job and "
+        "the person runs it with the provider up."
+    ))
 )
 RUNNERS = ("pnpm", "npm", "yarn")
 
@@ -113,17 +116,23 @@ def local_actions(
             actions.append(
                 {
                     "id": "baas-init",
-                    "why": "Crea supabase/ (config.toml, migraciones, funciones y pruebas). Requiere la CLI de Supabase instalada.",
+                    "why": tr((
+                        "Creates supabase/ (config.toml, migrations, functions and tests). Requires the Supabase CLI "
+                        "installed."
+                    )),
                     "command": "supabase init",
-                    "text": "Para crear el proyecto local de Supabase, ejecuta en tu terminal: {command}",
+                    "text": tr("To create the local Supabase project, run in your terminal: {command}"),
                 }
             )
         actions.append(
             {
                 "id": "baas-local",
-                "why": "Levanta Postgres, Auth, Storage y Edge Functions en local (necesita Docker u otro runtime de contenedores); las claves salen de `supabase status`.",
+                "why": tr((
+                    "Starts Postgres, Auth, Storage and Edge Functions locally (needs Docker or another container "
+                    "runtime); the keys come from `supabase status`."
+                )),
                 "command": "supabase start",
-                "text": "Para levantar Supabase en local, ejecuta en tu terminal: {command}",
+                "text": tr("To start Supabase locally, run in your terminal: {command}"),
             }
         )
     else:
@@ -131,30 +140,36 @@ def local_actions(
             actions.append(
                 {
                     "id": "baas-init",
-                    "why": "Crea firebase.json, las reglas y la carpeta de funciones, y configura los emuladores. Requiere la CLI de Firebase instalada.",
+                    "why": tr((
+                        "Creates firebase.json, the rules and the functions folder, and configures the emulators. "
+                        "Requires the Firebase CLI installed."
+                    )),
                     "command": "firebase init",
-                    "text": "Para crear el proyecto local de Firebase, ejecuta en tu terminal: {command}",
+                    "text": tr("To create the local Firebase project, run in your terminal: {command}"),
                 }
             )
         actions.append(
             {
                 "id": "baas-local",
-                "why": "Levanta los emuladores (Authentication, Firestore, Functions, Storage) en local; no son para producción.",
+                "why": tr((
+                    "Starts the emulators (Authentication, Firestore, Functions, Storage) locally; they are not for "
+                    "production."
+                )),
                 "command": "firebase emulators:start",
-                "text": "Para levantar los emuladores de Firebase, ejecuta en tu terminal: {command}",
+                "text": tr("To start the Firebase emulators, run in your terminal: {command}"),
             }
         )
     actions.append(
         {
             "id": "baas-rules-test",
             "why": (
-                "Prueba las políticas RLS con pgTAP contra el Supabase local."
+                tr("Tests the RLS policies with pgTAP against the local Supabase.")
                 if provider == "supabase"
-                else "Prueba las reglas de Firestore y Storage en los emuladores (necesita Java)."
+                else tr("Tests the Firestore and Storage rules in the emulators (needs Java).")
             )
             + " " + RULES_TEST_NOTE,
             "command": rules_test_command(provider, frontend_test),
-            "text": "Para probar las reglas de acceso del proveedor, ejecuta en tu terminal: {command}",
+            "text": tr("To test the provider's access rules, run in your terminal: {command}"),
         }
     )
     return actions

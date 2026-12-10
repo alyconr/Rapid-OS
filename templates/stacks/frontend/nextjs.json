@@ -6,18 +6,18 @@
     "frontend",
     "backend"
   ],
-  "summary": "Aplicación web full-stack en Next.js con TypeScript: interfaz y Route Handlers en el mismo proyecto.",
+  "summary": "Full-stack web application in Next.js with TypeScript: interface and Route Handlers in the same project.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "aplicaciones web y SaaS con renderizado en servidor",
-    "sitios con contenido dinámico y SEO",
-    "equipos pequeños que quieren interfaz y API en un solo proyecto"
+    "web applications and SaaS with server rendering",
+    "sites with dynamic content and SEO",
+    "small teams that want interface and API in a single project"
   ],
   "avoid_if": [
-    "el equipo estandariza otro lenguaje para el backend",
-    "se necesitan conexiones persistentes de larga duración",
-    "un sitio de documentación es el objetivo"
+    "the team standardizes on another language for the backend",
+    "long-lived persistent connections are needed",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -55,16 +55,16 @@
   ],
   "architecture": "nextjs",
   "factors": {
-    "performance": "alto: Turbopack es el bundler por defecto; renderizado en servidor, estático o híbrido",
-    "memory_footprint": "medio a alto: servidor Node.js para el renderizado dinámico; la caché es por instancia en cómputo efímero",
-    "cold_start": "medio: servidor Node.js; la exportación estática no necesita servidor",
-    "concurrency_model": "servidor Node.js con E/S asíncrona; Route Handlers sobre las APIs Web Request y Response",
-    "typing": "TypeScript por defecto en create-next-app (mínimo 5.1)",
-    "productivity": "alto: enrutado por archivos, Route Handlers, linting y bundler integrados",
-    "learning_curve": "media a alta: App Router, componentes de servidor y modelo de caché",
-    "maintainability": "media: no impone la organización de carpetas; permite colocación junto a las rutas",
-    "ecosystem_maturity": "muy alto: política de soporte con LTS activo (16.x) y de mantenimiento (15.x)",
-    "hiring_pool": "alto: Next.js lo usa el 21,5 % y React el 46,9 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high: Turbopack is the default bundler; server, static or hybrid rendering",
+    "memory_footprint": "medium to high: a Node.js server for dynamic rendering; the cache is per instance on ephemeral compute",
+    "cold_start": "medium: a Node.js server; the static export needs no server",
+    "concurrency_model": "a Node.js server with asynchronous I/O; Route Handlers on the Web Request and Response APIs",
+    "typing": "TypeScript by default in create-next-app (minimum 5.1)",
+    "productivity": "high: file-based routing, Route Handlers, linting and bundler built in",
+    "learning_curve": "medium to high: App Router, server components and the caching model",
+    "maintainability": "medium: it does not impose the folder organization; it allows colocation next to the routes",
+    "ecosystem_maturity": "very high: a support policy with active LTS (16.x) and maintenance (15.x)",
+    "hiring_pool": "high: Next.js is used by 21.5% and React by 46.9% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS, serverless"
   },
   "sources": {

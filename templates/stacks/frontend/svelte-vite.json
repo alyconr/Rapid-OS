@@ -5,18 +5,18 @@
   "covers": [
     "frontend"
   ],
-  "summary": "Aplicación de una sola página en Svelte 5 con Vite y TypeScript.",
+  "summary": "Single-page application in Svelte 5 with Vite and TypeScript.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "interfaces ligeras y rápidas de cargar",
-    "equipos que prefieren menos código repetitivo en los componentes",
-    "aplicaciones servidas como archivos estáticos"
+    "lightweight interfaces that load fast",
+    "teams that prefer less boilerplate in the components",
+    "applications served as static files"
   ],
   "avoid_if": [
-    "el SEO o el renderizado en servidor son requisitos desde el inicio (usa SvelteKit)",
-    "se quiere un backend en la misma aplicación",
-    "un sitio de documentación es el objetivo"
+    "SEO or server rendering are requirements from the start (use SvelteKit)",
+    "a backend in the same application is wanted",
+    "a documentation site is the goal"
   ],
   "suggested_services": [],
   "package_manager": "pnpm",
@@ -50,16 +50,16 @@
   ],
   "architecture": "svelte-vite",
   "factors": {
-    "performance": "alto: el compilador convierte los componentes en JavaScript ajustado y reduce el código del framework en el navegador",
-    "memory_footprint": "bajo a medio: sin DOM virtual; el compilador genera actualizaciones directas",
-    "cold_start": "bajo en el servidor (archivos estáticos); bundle pequeño",
-    "concurrency_model": "hilo principal del navegador con trabajo asíncrono mediante promesas",
-    "typing": "TypeScript con <script lang=\"ts\">",
-    "productivity": "alto: sintaxis concisa con runes y Vitest recomendado",
-    "learning_curve": "baja a media: sintaxis cercana a HTML y runes de Svelte 5",
-    "maintainability": "media: no hay estructura oficial para un proyecto Vite; la regla de features de Rapid OS aporta los límites",
-    "ecosystem_maturity": "medio: Svelte 5 con documentación y pruebas oficiales; ecosistema menor que React o Vue",
-    "hiring_pool": "bajo a medio: Svelte lo usa el 6,9 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high: the compiler turns the components into lean JavaScript and reduces the framework code in the browser",
+    "memory_footprint": "low to medium: no virtual DOM; the compiler generates direct updates",
+    "cold_start": "low on the server (static files); a small bundle",
+    "concurrency_model": "browser main thread with asynchronous work through promises",
+    "typing": "TypeScript with <script lang=\"ts\">",
+    "productivity": "high: concise syntax with runes and Vitest recommended",
+    "learning_curve": "low to medium: syntax close to HTML and Svelte 5 runes",
+    "maintainability": "medium: there is no official structure for a Vite project; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "medium: Svelte 5 with official documentation and testing; a smaller ecosystem than React or Vue",
+    "hiring_pool": "low to medium: Svelte is used by 6.9% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "serverless, PaaS"
   },
   "sources": {

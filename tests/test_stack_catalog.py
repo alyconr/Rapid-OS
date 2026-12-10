@@ -512,7 +512,7 @@ class SingleFileComponentTests(unittest.TestCase):
             "src/features/pay/model/price.ts": 'import { useState } from "react";\n',
         })
         self.assertEqual([v.rule for v in report.violations], ["domain_forbidden_import"])
-        self.assertIn("model no puede importar", report.violations[0].message)
+        self.assertIn("model cannot import", report.violations[0].message)
 
     def test_nuxt_and_sveltekit_aliases(self):
         nuxt = config("nuxt", "frontend")

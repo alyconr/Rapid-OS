@@ -41,6 +41,7 @@ from rapid_os.domain.setup import (
     SetupActionKind,
     SetupState,
 )
+from rapid_os.core.i18n import tr
 
 LANGUAGE_MATCH_SCORE = 10
 FRAMEWORK_MATCH_SCORE = 20
@@ -48,29 +49,38 @@ DOC_CHOICES = ("provided", "drafted", "skip")
 DOC_COMMAND = ("rapid", "setup", "doc", "<id>", "--source", "<provided|drafted>", "--file", "-")
 STACK_COMMAND = ("rapid", "setup", "set", "stack", "<id>")
 VERIFY_INSTRUCTION = (
-    "Antes de que la persona decida, comprueba en línea las versiones y afirmaciones de la opción recomendada y de "
-    "la alternativa en sus fuentes oficiales (herramientas web de tu harness o Context7), cita URL y fecha y "
-    "regístralo con `rapid setup research`; si algo difiere del catálogo, díselo a la persona y no cambies la "
-    "recomendación por tu cuenta. Sin acceso web, dilo y sigue."
+    tr((
+        "Before the person decides, check online the versions and claims of the recommended option and of the "
+        "alternative in their official sources (your harness's web tools or Context7), cite the URL and the date and "
+        "record it with `rapid setup research`; if something differs from the catalog, tell the person and do not "
+        "change the recommendation on your own. Without web access, say so and go on."
+    ))
 )
 STACK_INSTRUCTION = (
-    "Haz las preguntas que el brief no responda. Recomienda una opción y una alternativa, y explica la "
-    "diferencia con los factors del catálogo aplicados a este producto (p. ej. consumo de memoria y "
-    "concurrencia frente a velocidad de desarrollo). " + VERIFY_INSTRUCTION + " La persona decide."
+    tr((
+        "Ask the questions the brief does not answer. Recommend one option and one alternative, and explain the "
+        "difference with the catalog's factors applied to this product (e.g. memory use and concurrency against "
+        "development speed). "
+    )) + VERIFY_INSTRUCTION + " " + tr("The person decides.")
 )
 RESEARCH_COMMAND = (
     "rapid", "setup", "research", "<id>", "--source", "<https-url>", "--date", "<YYYY-MM-DD>",
     "--result", "<matches|differs>",
 )
 VERIFY_DETAIL = (
-    "Comprueba las `claims` de cada opción (o, sin ellas, lo que el catálogo afirma de su versión) en las fuentes "
-    "oficiales; `checked` es la fecha en que se revisó el catálogo. Registra cada opción comprobada con `command`; "
-    "con `differs`, añade `--note` con lo que dice la fuente. Registrar no decide nada."
+    tr((
+        "Check the `claims` of each option (or, without them, what the catalog says about its version) in the "
+        "official sources; `checked` is the date the catalog was reviewed. Record each checked option with "
+        "`command`; with `differs`, add `--note` with what the source says. Recording decides nothing."
+    ))
 )
 DELEGATION_INSTRUCTION = (
-    "Si la persona delega la decisión («decide tú»), elige tú con las razones del catálogo, dile cuál elegiste y "
-    "por qué, y registra la decisión como tomada por el agente con `--decided-by agent` (se añade al comando). "
-    "Una decisión de la persona va sin esa bandera. Nunca marques como decidida por la persona una que ella no tomó."
+    tr((
+        "If the person delegates the decision (\"you decide\"), choose with the catalog's reasons, tell them which "
+        "one you chose and why, and record the decision as taken by the agent with `--decided-by agent` (it is added "
+        "to the command). A decision of the person goes without that flag. Never mark as decided by the person one "
+        "they did not take."
+    ))
 )
 DECIDED_BY_AGENT_FLAGS = ("--decided-by", "agent")
 STACK_CUSTOM_COMMAND = ("rapid", "setup", "stack", "--custom", "--file", "-")
@@ -79,13 +89,16 @@ ARCHETYPE_COMMAND = ("rapid", "setup", "set", "archetype", "<id>")
 AGENTS_COMMAND = ("rapid", "setup", "set", "agents", "<id,id>")
 RESEARCH_TOOLS_COMMAND = ("rapid", "setup", "set", "research-tools", "<id,id|none>")
 RESEARCH_TOOL_SUMMARIES = {
-    "context7": "Documentación actualizada de librerías, frameworks y SDK (necesita CONTEXT7_API_KEY)",
-    "firecrawl": "Rastreo web y extracción de datos de páginas (necesita FIRECRAWL_API_KEY)",
+    "context7": tr("Up-to-date documentation of libraries, frameworks and SDKs (needs CONTEXT7_API_KEY)"),
+    "firecrawl": tr("Web crawling and data extraction from pages (needs FIRECRAWL_API_KEY)"),
 }
 RESEARCH_TOOLS_NOTE = (
-    "Opcional: no bloquea rapid setup finish. Pregúntalo junto con los agentes; sin herramientas, el valor es none. "
-    "Después la persona ejecuta rapid mcp --ide all en su terminal: escribe estos servidores, y los de la base de datos, "
-    "en el formato de cada agente del proyecto, con las claves de API como marcadores que completa a mano."
+    tr((
+        "Optional: it does not block rapid setup finish. Ask it together with the agents; without tools, the value "
+        "is none. Then the person runs rapid mcp --ide all in their terminal: it writes these servers, and the "
+        "database ones, in the format of each agent of the project, with the API keys as placeholders they fill in "
+        "by hand."
+    ))
 )
 TEST_COMMAND_COMMAND = ("rapid", "setup", "set", "test-command", "<cmd>")
 FINISH_COMMAND = ("rapid", "setup", "finish")
@@ -93,14 +106,19 @@ REVIEW_DONE_COMMAND = ("rapid", "setup", "review", "--done")
 CONFIRM_DOC_COMMAND = ("rapid", "setup", "doc", "<id>", "--confirm")
 REVIEW_CONSEQUENCES = {
     "confirm": (
-        "Pasa a ser una regla del proyecto: el agente la cumple en cada run sin cuestionarla. "
-        "Puedes devolverla a borrador con rapid setup doc <id> --reopen."
+        tr((
+            "It becomes a project rule: the agent follows it in every run without questioning it. You can turn it "
+            "back into a draft with rapid setup doc <id> --reopen."
+        ))
     ),
     "keep_draft": (
-        "Queda como supuesto: el agente la recibe bajo el aviso 'Supuestos redactados por el agente, "
-        "no confirmados por la persona', puede cuestionarla, te avisa al empezar cada run y te pregunta antes de "
-        "implementar algo que dependa de ella. rapid start y rapid next la listan como sin confirmar, y rapid "
-        "validate y rapid doctor avisan con RAPID1408. La confirmas cuando quieras con rapid setup doc <id> --confirm."
+        tr((
+            "It stays as an assumption: the agent receives it under the notice 'Assumptions drafted by the agent, "
+            "not confirmed by the person', may question it, warns you at the start of each run and asks you before "
+            "implementing something that depends on it. rapid start and rapid next list it as unconfirmed, and rapid "
+            "validate and rapid doctor warn with RAPID1408. Confirm it whenever you want with rapid setup doc <id> "
+            "--confirm."
+        ))
     ),
 }
 ARCHETYPE_SUMMARIES = {
@@ -113,39 +131,51 @@ ARCHETYPE_SUMMARIES = {
 }
 # A `prototype` asks for less: the brief is the hypothesis and the test command is optional.
 PROTOTYPE_BRIEF_FOCUS = (
-    "Es un prototipo: el brief es la hipótesis. Pregunta solo qué quiere probar la persona, cómo sabrá si funcionó "
-    "y qué queda fuera; unas pocas líneas bastan."
+    tr((
+        "This is a prototype: the brief is the hypothesis. Ask only what the person wants to test, how they will "
+        "know it worked and what is left out; a few lines are enough."
+    ))
 )
 PROTOTYPE_TEST_NOTE = (
-    "En un prototipo el comando de test es opcional: propón el del stack, y si la persona no quiere tests todavía, "
-    "fíjalo como none."
+    tr((
+        "In a prototype the test command is optional: propose the stack's, and if the person does not want tests "
+        "yet, set it to none."
+    ))
 )
 AI_COMMAND = ("rapid", "setup", "set", "ai", "<yes|no>")
 SERVICES_COMMAND = ("rapid", "setup", "set", "services", "<role>:<engine>[@now|@later],...")
 # The documents that come after the services decision (the agent needs the product first).
 AFTER_SERVICES_DOCS = ("data-model", "architecture", "deployment")
 SERVICES_INSTRUCTION = (
-    "Propón los servicios a partir del brief y las reglas de negocio, con una línea de porqué por cada uno. "
-    "Comprueba en línea la versión de cada motor que propongas (`image` y `sources` del catálogo) y regístralo con "
-    "`verify.command`. "
-    "Empieza por lo mínimo: una base de datos. Propón caché, colas o streaming solo si el brief lo justifica "
-    "(p. ej. webhooks de pago con reintentos -> cola; notificaciones masivas por WhatsApp -> cola), y márcalos "
-    "@later si no hacen falta para la primera historia. La persona decide; no fijes nada sin su respuesta."
+    tr((
+        "Propose the services from the brief and the business rules, with a one-line reason for each. Check online "
+        "the version of each engine you propose (`image` and `sources` in the catalog) and record it with "
+        "`verify.command`. Start with the minimum: a database. Propose cache, queues or streaming only if the brief "
+        "justifies them (e.g. payment webhooks with retries -> queue; bulk WhatsApp notifications -> queue), and "
+        "mark them @later if the first story does not need them. The person decides; do not set anything without "
+        "their answer."
+    ))
 )
 # With a BaaS provider: it already brings the database, the auth and the storage.
 BAAS_SERVICES_INSTRUCTION = (
-    "El proveedor BaaS ya da la base de datos, la autenticación y el almacenamiento: no propongas el rol database "
-    "(si la persona lo pide, adviértele que tendría dos fuentes de datos y que el proveedor es la de la app). "
-    "Propón caché, colas o streaming solo si el brief lo justifica, con una línea de porqué por cada uno, y "
-    "márcalos @later si no hacen falta para la primera historia; si nada lo justifica, `none`. La persona decide."
+    tr((
+        "The BaaS provider already gives the database, authentication and storage: do not propose the database role "
+        "(if the person asks for it, warn them that they would have two data sources and that the provider is the "
+        "app's). Propose cache, queues or streaming only if the brief justifies them, with a one-line reason for "
+        "each, and mark them @later if the first story does not need them; if nothing justifies them, `none`. The "
+        "person decides."
+    ))
 )
 STANDARD_INSTRUCTION = (
-    "`standard` es la estructura que fijará .rapid-os/standards/architecture.md al terminar (aún no existe). "
-    "Cita sus carpetas, su punto público (`public_entry`), sus capas y sus reglas de dependencia tal cual; "
-    "no inventes otro punto público ni otras capas. Las reglas propias del producto se añaden, no sustituyen."
+    tr((
+        "`standard` is the structure .rapid-os/standards/architecture.md will set when the onboarding finishes (it "
+        "does not exist yet). Quote its folders, its public entry point (`public_entry`), its layers and its "
+        "dependency rules as they are; do not invent another public entry point or other layers. The product's own "
+        "rules are added, they do not replace these."
+    ))
 )
 AI_QUESTION = (
-    "¿El producto usará modelos de IA o agentes (por ejemplo, un asistente que responda por WhatsApp)?"
+    tr("Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?")
 )
 
 
@@ -323,11 +353,11 @@ def _stack_option(entry: StackEntry, model: ProjectModel) -> dict:
     option = {
         "id": entry.id,
         "source": "generic" if entry.id == "generic" else "catalog",
-        "summary": entry.summary,
+        "summary": tr(entry.summary),
         "language": entry.language,
         "score": _stack_score(entry, model),
-        "fits": list(entry.fits),
-        "avoid_if": list(entry.avoid_if),
+        "fits": [tr(text) for text in entry.fits],
+        "avoid_if": [tr(text) for text in entry.avoid_if],
         "compatible_topologies": list(entry.compatible_topologies),
     }
     if entry.component:
@@ -335,7 +365,7 @@ def _stack_option(entry: StackEntry, model: ProjectModel) -> dict:
             component=entry.component,
             covers=list(entry.covers),
             monolith=entry.monolith or len(entry.covers) > 1,
-            factors=dict(entry.factors),
+            factors={key: (tr(text) if key != "hosting_fit" else text) for key, text in entry.factors.items()},
             factor_sources={k: list(v) for k, v in entry.factor_sources.items()},
             package_manager=entry.package_manager,
             default_test_command=list(entry.default_test_command),
@@ -428,7 +458,7 @@ def verify_payload(subject: str, component: str | None = None) -> dict:
 
 
 def _question(question: SetupQuestion) -> dict:
-    data = {"id": question.id, "text": question.text, "required": question.required}
+    data = {"id": question.id, "text": tr(question.text), "required": question.required}
     if question.options:
         data["options"] = list(question.options)
     return data
@@ -473,15 +503,17 @@ def _choose_services(state: SetupState, catalog: Catalog) -> SetupAction:
     suggests a minimum."""
     entry = catalog.entry(state.stack.id) if state.stack else None
     provider = state.stacks.get("baas")
-    note = "Una sugerencia mínima del stack, no una decisión: la persona decide."
+    note = tr("A minimal suggestion of the stack, not a decision: the person decides.")
     suggested = list(entry.suggested_services) if entry else []
     if provider is not None:
         # The provider already brings the database, the auth and the storage, and runs them locally with its own
         # tooling (`supabase start`, the Firebase emulators): Rapid OS does not add a second database.
         suggested = []
         note = (
-            f"El proveedor {provider.id} ya aporta base de datos, auth y almacenamiento, y se levanta en local con su "
-            "propia CLI. Propón servicios adicionales (caché, cola) solo si el brief los justifica; si no, `none`."
+            tr((
+                "The provider {id} already brings the database, auth and storage, and runs locally with its own CLI. "
+                "Propose additional services (cache, queue) only if the brief justifies them; otherwise, `none`."
+            )).format(id=provider.id)
         )
     roles = [r for r in SERVICE_ROLES if provider is None or r != "database"]
     return _action(

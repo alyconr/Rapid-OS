@@ -5,18 +5,18 @@
   "covers": [
     "baas"
   ],
-  "summary": "Supabase: Postgres administrado con Auth, Storage, Realtime y Edge Functions; la seguridad vive en la base de datos (RLS).",
+  "summary": "Supabase: managed Postgres with Auth, Storage, Realtime and Edge Functions; security lives in the database (RLS).",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "productos con datos relacionales (usuarios, pedidos, inventario) que necesitan SQL y transacciones",
-    "MVPs y equipos pequeños que quieren auth, base de datos, almacenamiento y realtime sin escribir un backend",
-    "proyectos que quieren poder salir a un Postgres estándar o autoalojarse"
+    "products with relational data (users, orders, inventory) that need SQL and transactions",
+    "MVPs and small teams that want auth, database, storage and realtime without writing a backend",
+    "projects that want to be able to move to a standard Postgres or self-host"
   ],
   "avoid_if": [
-    "el equipo no quiere escribir SQL ni políticas de seguridad por fila",
-    "se necesita un backend con lógica de larga duración o conexiones persistentes propias",
-    "el modelo de datos es de documentos anidados sin relaciones y se prefiere Firestore"
+    "the team does not want to write SQL or row-level security policies",
+    "a backend with long-running logic or its own persistent connections is needed",
+    "the data model is nested documents without relations and Firestore is preferred"
   ],
   "service_roles": [],
   "package_manager": "npm",
@@ -27,23 +27,23 @@
   ],
   "architecture": "supabase",
   "factors": {
-    "performance": "alto para datos relacionales: es Postgres con índices y SQL; las Edge Functions son sin estado y pueden tener arranques en frío",
-    "memory_footprint": "no aplica al servidor, lo gestiona el proveedor; en local `supabase start` recomienda al menos 7 GB de RAM para todos los servicios",
-    "cold_start": "las Edge Functions pueden tener arranque en frío; la base de datos y la API de datos no dependen de él",
-    "concurrency_model": "Postgres gestionado por el proveedor; las Edge Functions son funciones sin estado sobre el runtime de Deno",
-    "typing": "TypeScript en el cliente y en las Edge Functions (solo TypeScript); `supabase gen types` genera los tipos desde el esquema",
-    "productivity": "alto: auth, base de datos, almacenamiento y realtime listos, con migraciones versionadas desde la CLI",
-    "learning_curve": "media: exige entender SQL y las políticas RLS, porque la autorización vive en la base de datos",
-    "maintainability": "alta si el esquema y las políticas viven en supabase/migrations y se prueban con `supabase test db`",
-    "ecosystem_maturity": "alto en la base (Postgres); el paquete `@supabase/ssr` figura como beta en su documentación",
-    "hiring_pool": "SQL y Postgres son habilidades muy extendidas; Supabase como plataforma es más reciente que Firebase",
+    "performance": "high for relational data: it is Postgres with indexes and SQL; the Edge Functions are stateless and can have cold starts",
+    "memory_footprint": "does not apply to the server, the provider manages it; locally `supabase start` recommends at least 7 GB of RAM for all the services",
+    "cold_start": "the Edge Functions can have cold starts; the database and the data API do not depend on them",
+    "concurrency_model": "Postgres managed by the provider; the Edge Functions are stateless functions on the Deno runtime",
+    "typing": "TypeScript in the client and in the Edge Functions (TypeScript only); `supabase gen types` generates the types from the schema",
+    "productivity": "high: auth, database, storage and realtime ready, with versioned migrations from the CLI",
+    "learning_curve": "medium: it requires understanding SQL and RLS policies, because authorization lives in the database",
+    "maintainability": "high if the schema and the policies live in supabase/migrations and are tested with `supabase test db`",
+    "ecosystem_maturity": "high at the base (Postgres); the `@supabase/ssr` package is listed as beta in its documentation",
+    "hiring_pool": "SQL and Postgres are very widespread skills; Supabase as a platform is newer than Firebase",
     "hosting_fit": "containers, PaaS",
-    "data_model": "relacional: tablas, claves foráneas, transacciones y SQL sobre Postgres; el esquema evoluciona por migraciones",
-    "auth": "Supabase Auth; las políticas RLS autorizan por fila con `auth.uid()` y sin sesión devuelve null",
-    "realtime": "Realtime ofrece Broadcast, Presence y Postgres Changes; las conexiones públicas duran como máximo 24 horas salvo autenticación de usuario",
-    "server_functions": "Edge Functions en TypeScript sobre Deno (`supabase functions new`, `supabase functions serve`); lo privilegiado va ahí, no en el cliente",
-    "local_development": "CLI: `supabase init`, `supabase start` (necesita un runtime de contenedores como Docker), `supabase db reset`, `supabase test db`",
-    "exit_strategy": "la salida es Postgres estándar; el autoalojamiento con Docker no incluye ramas, copias gestionadas ni PITR y el soporte es de la comunidad"
+    "data_model": "relational: tables, foreign keys, transactions and SQL on Postgres; the schema evolves through migrations",
+    "auth": "Supabase Auth; RLS policies authorize per row with `auth.uid()`, which returns null without a session",
+    "realtime": "Realtime offers Broadcast, Presence and Postgres Changes; public connections last at most 24 hours unless the user is authenticated",
+    "server_functions": "Edge Functions in TypeScript on Deno (`supabase functions new`, `supabase functions serve`); privileged work goes there, not in the client",
+    "local_development": "CLI: `supabase init`, `supabase start` (needs a container runtime such as Docker), `supabase db reset`, `supabase test db`",
+    "exit_strategy": "the way out is standard Postgres; self-hosting with Docker does not include branches, managed backups or PITR and support comes from the community"
   },
   "sources": {
     "performance": [

@@ -269,7 +269,7 @@ class WorktreeTests(Project):
         self.write_in_worktree("app/modules/citas/domain/cita.py", "import sqlalchemy\n")
         dirty = self.arch()
         self.assertEqual(dirty.returncode, 1)
-        self.assertIn("RAPID1420 app/modules/citas/domain/cita.py:1 importa 'sqlalchemy'", dirty.stdout)
+        self.assertIn("RAPID1420 app/modules/citas/domain/cita.py:1 imports 'sqlalchemy'", dirty.stdout)
         # The code of the main project was never looked at: it has no violation.
         self.assertEqual(self.arch(cwd=self.root).returncode, 0)
 

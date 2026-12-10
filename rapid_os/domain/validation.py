@@ -71,6 +71,7 @@ from rapid_os.domain.specs import (
     is_canonical_revision_dir_name,
     validate_spec_id,
 )
+from rapid_os.core.i18n import tr
 
 
 INFO = "info"
@@ -348,7 +349,7 @@ def validate_project_docs(
             Diagnostic(ERROR, "RAPID1406", docs.setup_error.removeprefix("RAPID1406 "), setup_file)
         )
     elif docs.setup_state is not None:
-        diagnostics.append(Diagnostic(INFO, "RAPID1400", "Setup válido", setup_file))
+        diagnostics.append(Diagnostic(INFO, "RAPID1400", tr("Setup is valid"), setup_file))
 
     for doc_id, doc in docs.managed.items():
         if doc.unconfirmed_draft:

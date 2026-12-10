@@ -173,7 +173,7 @@ class MacosTests(Project):
     def test_the_note_is_only_for_an_ios_stack_off_macos(self):
         self.assertIsNone(macos_note(["ios-swift"], "darwin"))
         self.assertIsNone(macos_note(["expo", "go"], "win32"))
-        self.assertTrue(macos_note(["ios-swift", "go"], "linux").startswith("RAPID1451 ios-swift necesita macOS"))
+        self.assertTrue(macos_note(["ios-swift", "go"], "linux").startswith("RAPID1451 ios-swift needs macOS"))
 
     def test_choosing_the_stack_off_macos_says_so(self):
         with mock.patch("rapid_os.orchestration.setup_apply.sys.platform", "win32"):

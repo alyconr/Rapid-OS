@@ -114,6 +114,7 @@ from rapid_os.domain.setup import (
     merge_research,
     research_problem,
 )
+from rapid_os.core.i18n import tr
 
 DECISION_KEYS = (
     "stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command", "architecture-style",
@@ -127,7 +128,7 @@ BASELINE_TITLE = "# SEGURIDAD: BASE OBLIGATORIA"
 MINIMAL_SECURITY_TITLE = "SECURITY STANDARD (MINIMAL)"
 GITATTRIBUTES_BEGIN = "# RAPID-OS:BEGIN"
 GITATTRIBUTES_END = "# RAPID-OS:END"
-GITATTRIBUTES_NOTE = "Regla de finales de línea añadida por Rapid OS: súbela en el primer commit"
+GITATTRIBUTES_NOTE = tr("Line endings rule added by Rapid OS: commit it in the first commit")
 GITIGNORE_ENTRIES = (
     ".rapid-os/session.json",
     ".rapid-os/scratch/",
@@ -330,8 +331,10 @@ def set_decision(
                 # Leaving a prototype keeps its layers: migrating to modules is a decision of its own.
                 updated = replace(updated, architecture_style="layered")
                 return updated, (
-                    "La arquitectura sigue como monolito por capas. Para migrar a modular, la persona ejecuta "
-                    "rapid setup set architecture-style modular en su terminal.",
+                    tr((
+                        "The architecture stays a layered monolith. To move to modular, the person runs rapid setup "
+                        "set architecture-style modular in their terminal."
+                    )),
                 )
             return updated, ()
         # A prototype is discovered as it goes: only the brief (the hypothesis) is asked for.
@@ -340,8 +343,10 @@ def set_decision(
             updated = _with_doc(updated, doc_id, DocState("skipped", False, ""))
         if skipped:
             notes.append(
-                f"prototype: {', '.join(skipped)} quedan omitidos; el brief es la hipótesis. "
-                "Puedes escribirlos cuando quieras con rapid setup doc <id> --reopen."
+                tr((
+                    "prototype: {skipped_list} are left skipped; the brief is the hypothesis. You can write them "
+                    "whenever you want with rapid setup doc <id> --reopen."
+                )).format(skipped_list=', '.join(skipped))
             )
         return updated, tuple(notes)
 
@@ -367,8 +372,10 @@ def set_decision(
         if provider is not None and any(choice.role == "database" for choice in choices):
             # Allowed (the person decides), but the app's data lives in the provider: say so.
             notes.append(
-                f"El proveedor {provider.id} ya da la base de datos de la app: un servicio database aparte es una "
-                "segunda fuente de datos. Mantenlo solo si algo fuera del proveedor lo necesita."
+                tr((
+                    "The provider {id} already gives the app's database: a separate database service is a second "
+                    "data source. Keep it only if something outside the provider needs it."
+                )).format(id=provider.id)
             )
         reconciled, access_notes = reconcile_data_access(replace(state, services=choices, finished=False), catalog)
         return reconciled, (*notes, *access_notes)
@@ -380,7 +387,10 @@ def set_decision(
         uses_ai = AI_ANSWERS[answer]
         if not uses_ai and is_ai_stack(state.stack_ids):
             notes.append(
-                f"El stack '{', '.join(state.stack_ids)}' es de IA: el estándar de seguridad incluye siempre la sección de IA."
+                tr((
+                    "The stack '{stack_ids_list}' is an AI stack: the security standard always includes the AI "
+                    "section."
+                )).format(stack_ids_list=', '.join(state.stack_ids))
             )
         return replace(state, ai=uses_ai, finished=False), tuple(notes)
 
@@ -434,7 +444,7 @@ def parse_research_tools(value: str) -> tuple[str, ...]:
     return tuple(tools)
 
 
-REVIEW_NOTHING_LEFT = "Todos los borradores quedaron confirmados; no hay nada más que revisar"
+REVIEW_NOTHING_LEFT = tr("Every draft is confirmed; there is nothing else to review")
 
 
 def has_unconfirmed_drafts(state: SetupState) -> bool:
@@ -782,7 +792,7 @@ def regenerate_agent_context(project_root: Path, rapid_dir: Path, config_file: P
     result = inspect_project_config_file(config_file)
     warnings = ()
     if not result.is_valid:
-        warnings = (f"Configuracion invalida en {config_file} ({result.status}): {result.error}",)
+        warnings = (tr("Invalid configuration in {config_file} ({status}): {error}").format(config_file=config_file, status=result.status, error=result.error),)
     full_context = compose_project_context(rapid_dir, project_root)
     generate_agent_contexts(full_context, result.config.get("tools", []), project_root)
     return warnings
@@ -798,7 +808,7 @@ class GitSetup:
 
 
 DEFAULT_GIT_BRANCH = "main"
-GIT_MISSING_WARNING = "Instala git: los runs de Rapid OS lo necesitan para observar los cambios"
+GIT_MISSING_WARNING = tr("Install git: Rapid OS runs need it to observe the changes")
 
 
 def ensure_git_repository(project_root: Path) -> GitSetup:
@@ -818,7 +828,7 @@ def ensure_git_repository(project_root: Path) -> GitSetup:
     if state == "untrusted":
         # There is a repository git does not trust: `git init` would not fix it.
         return GitSetup(
-            warning=f"git no confía en esta carpeta (dubious ownership). Ejecuta: {git_trust_command(root)}"
+            warning=tr("git does not trust this folder (dubious ownership). Run: {value}").format(value=git_trust_command(root))
         )
     # Always `main`, whatever `init.defaultBranch` says: Git for Windows and the harness sandbox user
     # may carry `master` in a config the person never chose, and the runs' branches start from `main`.
@@ -827,22 +837,24 @@ def ensure_git_repository(project_root: Path) -> GitSetup:
         # `-c` keeps `git init` from reading any `init.defaultBranch` of the machine.
         init = run_git(root, "-c", f"init.defaultBranch={branch}", "init", "-q")
         if init.returncode != 0:
-            detail = init.stderr.strip() or "git init falló"
-            return GitSetup(warning=f"No se pudo crear el repositorio git ({detail})")
+            detail = init.stderr.strip() or tr("git init failed")
+            return GitSetup(warning=tr("The git repository could not be created ({detail})").format(detail=detail))
         head = run_git(root, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
     except OSError:
         return GitSetup(warning=GIT_MISSING_WARNING)
     if head.returncode != 0:
         # The repository exists: say what was created and what failed, not "could not create".
-        detail = head.stderr.strip() or "git symbolic-ref HEAD falló"
+        detail = head.stderr.strip() or tr("git symbolic-ref HEAD failed")
         return GitSetup(
             warning=(
-                f"Se creó el repositorio git (git init), pero no se pudo fijar la rama {branch} ({detail}); "
-                "HEAD quedó en la rama que eligió git"
+                tr((
+                    "The git repository was created (git init), but the branch {branch} could not be set ({detail}); "
+                    "HEAD stayed on the branch git chose"
+                )).format(branch=branch, detail=detail)
             )
         )
     return GitSetup(
-        note=f"Repositorio git creado en la rama {branch} (Rapid OS observa los cambios con git)"
+        note=tr("Git repository created on the branch {branch} (Rapid OS observes the changes with git)").format(branch=branch)
     )
 
 
@@ -957,7 +969,7 @@ def rewrite_architecture(rapid_dir: Path, templates_dir: Path, state: SetupState
     except ValueError as exc:
         raise _fail("RAPID1413", f"No se pudo leer la regla de arquitectura: {exc}") from exc
     if not template.is_file():
-        raise _fail("RAPID1413", f"No se encontró templates/architecture/{name}.")
+        raise _fail("RAPID1413", tr("templates/architecture/{name} was not found.").format(name=name))
     standards = Path(rapid_dir) / "standards"
     _write_architecture_pair(template, standards / "architecture.md", standards / "architecture.json", stacks, style)
     return (".rapid-os/standards/architecture.md", ".rapid-os/standards/architecture.json")
@@ -1073,7 +1085,7 @@ def render_tech_stack_file(
             except ValueError as exc:
                 raise _fail("RAPID1413", str(exc)) from exc
             if not template.is_file():
-                raise _fail("RAPID1413", f"Template de stack no encontrado: {stack_id} ({template})")
+                raise _fail("RAPID1413", tr("Stack template not found: {stack_id} ({template})").format(stack_id=stack_id, template=template))
             block = template.read_text(encoding="utf-8").rstrip("\n")
             if "{python_version}" in block:
                 block = block.replace("{python_version}", python_runtime(project_root if project_root is not None else Path.cwd()))
@@ -1091,7 +1103,7 @@ def render_tech_stack_file(
             if stack_id == primary:
                 block = _services_text(block, stack_id, state, catalog)
         else:
-            raise _fail("RAPID1413", f"Template de stack no encontrado: {stack_id}")
+            raise _fail("RAPID1413", tr("Stack template not found: {stack_id}").format(stack_id=stack_id))
         components = [c for c in COMPONENT_ORDER if state.stacks.get(c) and state.stacks[c].id == stack_id]
         marker = " ".join(f"{c}={stack_id}" for c in components)
         by_agent = [c for c in components if state.stacks[c].decided_by == "agent"]
@@ -1249,7 +1261,7 @@ def _write_coding_rules(
     try:
         body = stamp_standard(rules_src.read_text(encoding="utf-8"), "coding-rules")
     except (OSError, UnicodeDecodeError) as exc:
-        raise _fail("RAPID1413", f"No se pudo copiar las reglas de codigo: {exc}") from exc
+        raise _fail("RAPID1413", tr("The coding rules could not be copied: {exc}").format(exc=exc)) from exc
     if backup_dir is not None:
         safe_write_text(
             standards / "coding-rules.md", body, encoding="utf-8", backup=True, backup_dir=backup_dir,
@@ -1259,7 +1271,7 @@ def _write_coding_rules(
         try:
             safe_write_text(standards / "coding-rules.md", body, encoding="utf-8", backup=True, create_parents=True)
         except (OSError, ValueError) as exc:
-            raise _fail("RAPID1413", f"No se pudo copiar las reglas de codigo: {exc}") from exc
+            raise _fail("RAPID1413", tr("The coding rules could not be copied: {exc}").format(exc=exc)) from exc
     return [standards / "coding-rules.md"]
 
 
@@ -1311,10 +1323,9 @@ def _write_security(
             safe_write_text(target, body, encoding="utf-8", backup=True, create_parents=True)
         return target, None
     if not target.exists() and minimal.is_file():
-        _copy_template(minimal, target, "el estandar de seguridad minimo")
+        _copy_template(minimal, target, tr("the minimal security standard"))
         return target, (
-            f"No se encontró templates/{SECURITY_TEMPLATE[0]}/{SECURITY_TEMPLATE[1]}: "
-            "se usó el estándar de seguridad mínimo."
+            tr("templates/{value}/{value2} was not found: the minimal security standard was used.").format(value=SECURITY_TEMPLATE[0], value2=SECURITY_TEMPLATE[1])
         )
     return None, None
 
@@ -1372,7 +1383,7 @@ def expected_standards(templates_dir: Path, state: SetupState) -> list[tuple[str
         if rules.is_file():
             expected.append(("standards/coding-rules.md", stamp_standard(rules.read_text(encoding="utf-8"), "coding-rules")))
     except (OSError, UnicodeDecodeError) as exc:
-        raise _fail("RAPID1413", f"No se pudo leer la plantilla de un estándar: {exc}") from exc
+        raise _fail("RAPID1413", tr("A standard's template could not be read: {exc}").format(exc=exc)) from exc
     return expected
 
 
@@ -1484,7 +1495,7 @@ def expected_ci_workflows(
                 dirs=dirs_by_language.get(language, ["."]),
             )
         except (OSError, UnicodeDecodeError) as exc:
-            raise _fail("RAPID1413", f"No se pudo leer el workflow de seguridad: {exc}") from exc
+            raise _fail("RAPID1413", tr("The security workflow could not be read: {exc}").format(exc=exc)) from exc
         workflows.append((ci_workflow_path(language), language, stamp_ci_workflow(body, language)))
     return workflows
 
@@ -1692,7 +1703,7 @@ def apply_setup(
 
     # Archetype and security
     if state.archetype not in ARCHETYPES and (on_disk is None or on_disk.archetype != state.archetype):
-        raise _fail("RAPID1413", f"Arquetipo no soportado: '{state.archetype}'. Usa 'mvp' o 'corporate'.")
+        raise _fail("RAPID1413", tr("Unsupported archetype: '{archetype}'. Use 'mvp' or 'corporate'.").format(archetype=state.archetype))
     uses_ai = effective_ai(state.stack_ids, state.ai)
     archetype_changed = on_disk is None or on_disk.archetype != state.archetype
     if archetype_changed:
@@ -1737,8 +1748,10 @@ def apply_setup(
             if not template.is_file():
                 # A templates folder without the rule (a trimmed copy): the project goes without it.
                 architecture_warning = (
-                    f"No se encontró templates/architecture/{template_name}: "
-                    "el proyecto queda sin regla de arquitectura."
+                    tr((
+                        "templates/architecture/{template_name} was not found: the project is left without an "
+                        "architecture rule."
+                    )).format(template_name=template_name)
                 )
                 template = None
         if template is not None:

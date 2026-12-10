@@ -85,6 +85,8 @@ Una ficha `mobile` añade `platforms`, `native_access`, `build_requirements`, `o
 
 Los factores de popularidad (`hiring_pool`) citan los porcentajes de desarrolladores profesionales de la encuesta de Stack Overflow 2025; los demás, la documentación oficial del lenguaje o del framework. La ficha también trae `fits`, `avoid_if`, `default_test_command`, `package_manager` y `supported_services` (los motores de [servicios de infraestructura](./infrastructure-services.md) con su driver).
 
+Los textos de la ficha se escriben en inglés: `summary`, `fits`, `avoid_if`, los factores (menos `hosting_fit`, cuyos valores lee el código) y las `notes` y `schema_validation` de sus opciones de acceso a datos. Rapid OS los muestra en el idioma en vigor ([Idioma](../cli.md#idioma)), así que cada uno tiene su traducción al español en `rapid_os/i18n/es.py`; `tests/test_i18n.py` falla si a un texto le falta. Las preguntas de `templates/setup/stack-questions.json` siguen la misma regla.
+
 ## Proveedores BaaS
 
 El componente `baas` de `fullstack-baas` lo llena `supabase` o `firebase` (`templates/stacks/baas/`). Además de los factores de arriba, cada ficha describe `data_model` (Postgres relacional frente a documentos de Firestore), `auth`, `realtime`, `server_functions` (Edge Functions o Cloud Functions), `local_development` y `exit_strategy` (autoalojamiento de Supabase frente al lock-in de Firebase), cada uno con sus `sources` oficiales.

@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "API en TypeScript con NestJS: módulos, inyección de dependencias y decoradores.",
+  "summary": "TypeScript API with NestJS: modules, dependency injection and decorators.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "APIs grandes con equipos que valoran una estructura impuesta por el framework",
-    "equipos con experiencia en Angular",
-    "monolitos modulares en TypeScript"
+    "large APIs with teams that value a structure imposed by the framework",
+    "teams with Angular experience",
+    "modular monoliths in TypeScript"
   ],
   "avoid_if": [
-    "el equipo prefiere pocas abstracciones y arranque mínimo",
-    "el equipo no usa TypeScript",
-    "un sitio de documentación es el objetivo"
+    "the team prefers few abstractions and minimal startup",
+    "the team does not use TypeScript",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -46,16 +46,16 @@
   ],
   "architecture": "node-nestjs",
   "factors": {
-    "performance": "medio a alto en E/S: Node.js (V8) con Express por defecto o Fastify opcional",
-    "memory_footprint": "medio: proceso Node.js con el contenedor de inyección de dependencias cargado",
-    "cold_start": "medio: la documentación aconseja empaquetar con webpack y cargar módulos de forma perezosa en serverless",
-    "concurrency_model": "bucle de eventos de un hilo con E/S asíncrona; worker threads para CPU",
-    "typing": "TypeScript de primera clase; los proyectos nuevos activan el modo estricto",
-    "productivity": "alto: CLI, módulos, pipes de validación y pruebas integrados",
-    "learning_curve": "media: decoradores, módulos e inyección de dependencias",
-    "maintainability": "alta: un módulo encapsula sus providers y solo exporta su API pública",
-    "ecosystem_maturity": "alto: Node.js y npm; integraciones oficiales con TypeORM, Drizzle, Mongoose y otros",
-    "hiring_pool": "medio: TypeScript lo usa el 48,8 % de los desarrolladores profesionales y NestJS el 7,4 % (Stack Overflow 2025)",
+    "performance": "medium to high in I/O: Node.js (V8) with Express by default or Fastify optionally",
+    "memory_footprint": "medium: a Node.js process with the dependency injection container loaded",
+    "cold_start": "medium: the documentation advises bundling with webpack and lazy-loading modules in serverless",
+    "concurrency_model": "single-threaded event loop with asynchronous I/O; worker threads for CPU",
+    "typing": "first-class TypeScript; new projects turn on strict mode",
+    "productivity": "high: built-in CLI, modules, validation pipes and testing",
+    "learning_curve": "medium: decorators, modules and dependency injection",
+    "maintainability": "high: a module encapsulates its providers and only exports its public API",
+    "ecosystem_maturity": "high: Node.js and npm; official integrations with TypeORM, Drizzle, Mongoose and others",
+    "hiring_pool": "medium: TypeScript is used by 48.8% and NestJS by 7.4% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS, serverless"
   },
   "sources": {
@@ -168,7 +168,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "NestJS trae el paquete `@nestjs/typeorm`. `migration:run` trabaja sobre `.js`: con TypeScript usa el ejecutable `typeorm-ts-node-commonjs` (o `typeorm-ts-node-esm` en ESM).",
+        "notes": "NestJS ships the `@nestjs/typeorm` package. `migration:run` works on `.js`: with TypeScript use the `typeorm-ts-node-commonjs` executable (or `typeorm-ts-node-esm` in ESM).",
         "sources": [
           "https://typeorm.io/",
           "https://typeorm.io/docs/migrations/generating",
@@ -204,7 +204,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM de TypeScript sin motor propio: el esquema es código y drizzle-kit genera migraciones SQL.",
+        "notes": "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations.",
         "sources": [
           "https://orm.drizzle.team/docs/overview",
           "https://orm.drizzle.team/docs/drizzle-kit-generate",
@@ -244,7 +244,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Fija Prisma ORM 7: el tag `latest` de npm apunta a la prerelease 8 (8.0.0-rc), que cambia estos comandos por `prisma migration plan` y `prisma db migrate` y aún no da soporte estable a MySQL ni a MariaDB. Prisma 7 tampoco admite MongoDB (usa `mongodb` o Mongoose). `migrate dev` nunca se ejecuta en producción. NestJS lo documenta en su receta de Prisma, sin paquete propio.",
+        "notes": "Pin Prisma ORM 7: the npm `latest` tag points to the 8 prerelease (8.0.0-rc), which replaces these commands with `prisma migration plan` and `prisma db migrate` and does not yet give stable support for MySQL or MariaDB. Prisma 7 does not support MongoDB either (use `mongodb` or Mongoose). `migrate dev` never runs in production. NestJS documents it in its Prisma recipe, without a package of its own.",
         "sources": [
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/getting-started",
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production",
@@ -284,7 +284,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Query builder de SQL con tipos, no un ORM: las migraciones se escriben a mano y corren con su `Migrator` o con la CLI opcional kysely-ctl (`kysely init` crea su configuración). MariaDB solo tiene dialecto de terceros: fuera.",
+        "notes": "A typed SQL query builder, not an ORM: the migrations are written by hand and run with its `Migrator` or with the optional kysely-ctl CLI (`kysely init` creates its configuration). MariaDB only has a third-party dialect: out.",
         "sources": [
           "https://kysely.dev/docs/intro",
           "https://kysely.dev/docs/migrations",
@@ -306,8 +306,8 @@
           "node"
         ],
         "migrations": null,
-        "schema_validation": "Esquemas de Mongoose: los validadores se declaran en cada `SchemaType` y corren en la aplicación.",
-        "notes": "NestJS trae el paquete `@nestjs/mongoose`. Modela cada colección con un esquema.",
+        "schema_validation": "Mongoose schemas: the validators are declared on each `SchemaType` and run in the application.",
+        "notes": "NestJS ships the `@nestjs/mongoose` package. Models each collection with a schema.",
         "sources": [
           "https://mongoosejs.com/docs/",
           "https://mongoosejs.com/docs/validation.html",
@@ -316,7 +316,7 @@
       },
       {
         "id": "mongodb-driver",
-        "name": "Driver oficial de MongoDB para Node.js",
+        "name": "Official MongoDB driver for Node.js",
         "kind": "driver",
         "models": [
           "document"
@@ -328,8 +328,8 @@
           "node"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Sin capa de modelos: la forma de cada documento la fija el código y la validación de la colección.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "No model layer: the shape of each document is set by the code and the collection's validation.",
         "sources": [
           "https://www.mongodb.com/docs/drivers/node/current/",
           "https://www.mongodb.com/docs/manual/core/schema-validation/"

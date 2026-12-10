@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "API en C# con ASP.NET Core: Minimal APIs o controladores, Entity Framework Core y herramientas de Microsoft.",
+  "summary": "C# API with ASP.NET Core: Minimal APIs or controllers, Entity Framework Core and Microsoft tooling.",
   "checked": "2026-12-07",
   "language": "C#",
   "fits": [
-    "APIs empresariales en organizaciones con ecosistema Microsoft",
-    "servicios que se despliegan en Azure o en contenedores",
-    "equipos con experiencia en C#"
+    "enterprise APIs in organizations with a Microsoft ecosystem",
+    "services deployed to Azure or in containers",
+    "teams with C# experience"
   ],
   "avoid_if": [
-    "el equipo no usa C#",
-    "se necesita un binario mínimo sin runtime administrado",
-    "un sitio de documentación es el objetivo"
+    "the team does not use C#",
+    "a minimal binary without a managed runtime is needed",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -46,16 +46,16 @@
   ],
   "architecture": "dotnet-aspnetcore",
   "factors": {
-    "performance": "alto: la documentación lo describe como framework de alto rendimiento con servidor Kestrel",
-    "memory_footprint": "medio; Native AOT puede requerir menos memoria que la ejecución con JIT",
-    "cold_start": "medio con JIT; Native AOT reduce el tiempo de arranque",
-    "concurrency_model": "async/await sobre el grupo de hilos de .NET",
-    "typing": "tipado estático (C#)",
-    "productivity": "alto: Minimal APIs, inyección de dependencias, EF Core y herramientas integradas",
-    "learning_curve": "media: C# y un framework grande",
-    "maintainability": "alta: tipado estático, proyectos por capa y pruebas arquitectónicas con NetArchTest",
-    "ecosystem_maturity": "alto: .NET 10 es LTS con tres años de soporte; NuGet y EF Core maduros",
-    "hiring_pool": "alto: C# lo usa el 29,9 % y ASP.NET Core el 21,3 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high: the documentation describes it as a high-performance framework with the Kestrel server",
+    "memory_footprint": "medium; Native AOT can need less memory than running with JIT",
+    "cold_start": "medium with JIT; Native AOT reduces the startup time",
+    "concurrency_model": "async/await on the .NET thread pool",
+    "typing": "static typing (C#)",
+    "productivity": "high: Minimal APIs, dependency injection, EF Core and integrated tooling",
+    "learning_curve": "medium: C# and a large framework",
+    "maintainability": "high: static typing, projects per layer and architecture tests with NetArchTest",
+    "ecosystem_maturity": "high: .NET 10 is LTS with three years of support; mature NuGet and EF Core",
+    "hiring_pool": "high: C# is used by 29.9% and ASP.NET Core by 21.3% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -164,7 +164,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "PostgreSQL con Npgsql; MySQL y MariaDB con el proveedor Pomelo.",
+        "notes": "PostgreSQL with Npgsql; MySQL and MariaDB with the Pomelo provider.",
         "sources": [
           "https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/",
           "https://learn.microsoft.com/en-us/ef/core/providers/"
@@ -187,14 +187,14 @@
         ],
         "migrations": null,
         "schema_validation": null,
-        "notes": "Mapeador de objetos sobre ADO.NET; escribes el SQL y no incluye migraciones: decide la herramienta en el documento de datos.",
+        "notes": "Object mapper over ADO.NET; you write the SQL and it includes no migrations: decide the tool in the data document.",
         "sources": [
           "https://github.com/DapperLib/Dapper"
         ]
       },
       {
         "id": "mongodb-csharp-driver",
-        "name": "Driver oficial de MongoDB para .NET",
+        "name": "Official MongoDB driver for .NET",
         "kind": "driver",
         "models": [
           "document"
@@ -206,8 +206,8 @@
           "dotnet"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Sin capa de modelos de EF Core: la forma la fija el código y la validación de la colección.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "No EF Core model layer: the shape is set by the code and the collection's validation.",
         "sources": [
           "https://www.mongodb.com/docs/drivers/csharp/current/",
           "https://www.mongodb.com/docs/manual/core/schema-validation/"
@@ -215,7 +215,7 @@
       },
       {
         "id": "mongodb-ef-core",
-        "name": "Proveedor de EF Core para MongoDB",
+        "name": "EF Core provider for MongoDB",
         "kind": "orm",
         "models": [
           "document"
@@ -227,8 +227,8 @@
           "dotnet"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Proveedor oficial, en desarrollo activo: no soporta migraciones, claves foráneas ni proyecciones `Select`.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "Official provider, in active development: it does not support migrations, foreign keys or `Select` projections.",
         "sources": [
           "https://www.mongodb.com/docs/entity-framework/current/",
           "https://www.mongodb.com/docs/entity-framework/current/limitations/",
