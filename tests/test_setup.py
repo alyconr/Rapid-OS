@@ -175,10 +175,10 @@ class ConductorTests(unittest.TestCase):
         )
         # H-37: the agent checks the recommended option and the alternative online before the person decides.
         self.assertNotIn("No afirmes nada que el catálogo no diga", action["instruction"])
-        self.assertIn("comprueba en línea las versiones y afirmaciones de la opción recomendada y de la alternativa",
+        self.assertIn("check online the versions and claims of the recommended option and of the alternative",
                       action["instruction"])
-        self.assertIn("no cambies la recomendación por tu cuenta", action["instruction"])
-        self.assertIn("Sin acceso web, dilo y sigue", action["instruction"])
+        self.assertIn("do not change the recommendation on your own", action["instruction"])
+        self.assertIn("Without web access, say so and go on", action["instruction"])
         self.assertEqual(action["verify"]["command"][:4], ["rapid", "setup", "research", "<id>"])
         python_fastapi = next(o for o in action["options"] if o["id"] == "python-fastapi")
         self.assertEqual(

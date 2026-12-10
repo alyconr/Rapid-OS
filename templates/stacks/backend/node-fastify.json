@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "API en TypeScript con Fastify: núcleo pequeño, plugins encapsulados y validación con JSON Schema.",
+  "summary": "TypeScript API with Fastify: a small core, encapsulated plugins and validation with JSON Schema.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "APIs de alto rendimiento y poca configuración",
-    "servicios de agentes de IA en TypeScript (con ai=yes)",
-    "equipos que prefieren un núcleo mínimo"
+    "high-performance APIs with little configuration",
+    "AI agent services in TypeScript (with ai=yes)",
+    "teams that prefer a minimal core"
   ],
   "avoid_if": [
-    "el equipo quiere una estructura impuesta por el framework",
-    "el equipo no usa TypeScript",
-    "un sitio de documentación es el objetivo"
+    "the team wants a structure imposed by the framework",
+    "the team does not use TypeScript",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -46,16 +46,16 @@
   ],
   "architecture": "node-fastify",
   "factors": {
-    "performance": "medio a alto en E/S: Node.js (V8); la documentación destaca una serialización 2-3 veces más rápida con JSON Schema",
-    "memory_footprint": "medio: proceso Node.js con un núcleo pequeño",
-    "cold_start": "bajo a medio: la documentación incluye guías para Lambda, Cloud Run y Vercel",
-    "concurrency_model": "bucle de eventos de un hilo con E/S asíncrona; worker threads para CPU",
-    "typing": "TypeScript soportado con type providers (TypeBox, json-schema-to-ts)",
-    "productivity": "medio: ofrece lo esencial y el resto se compone con plugins",
-    "learning_curve": "media: plugins, encapsulación y JSON Schema",
-    "maintainability": "alta: cada plugin crea su propio ámbito y forma un grafo de dependencias",
-    "ecosystem_maturity": "medio: plugins oficiales para PostgreSQL, MySQL, Redis y MongoDB; más joven que Express",
-    "hiring_pool": "medio: TypeScript lo usa el 48,8 % de los desarrolladores profesionales y Fastify el 3,1 % (Stack Overflow 2025)",
+    "performance": "medium to high in I/O: Node.js (V8); the documentation highlights 2-3 times faster serialization with JSON Schema",
+    "memory_footprint": "medium: a Node.js process with a small core",
+    "cold_start": "low to medium: the documentation includes guides for Lambda, Cloud Run and Vercel",
+    "concurrency_model": "single-threaded event loop with asynchronous I/O; worker threads for CPU",
+    "typing": "TypeScript supported with type providers (TypeBox, json-schema-to-ts)",
+    "productivity": "medium: it offers the essentials and the rest is composed with plugins",
+    "learning_curve": "medium: plugins, encapsulation and JSON Schema",
+    "maintainability": "high: each plugin creates its own scope and forms a dependency graph",
+    "ecosystem_maturity": "medium: official plugins for PostgreSQL, MySQL, Redis and MongoDB; younger than Express",
+    "hiring_pool": "medium: TypeScript is used by 48.8% and Fastify by 3.1% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS, serverless"
   },
   "sources": {
@@ -162,7 +162,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM de TypeScript sin motor propio: el esquema es código y drizzle-kit genera migraciones SQL.",
+        "notes": "A TypeScript ORM without its own engine: the schema is code and drizzle-kit generates SQL migrations.",
         "sources": [
           "https://orm.drizzle.team/docs/overview",
           "https://orm.drizzle.team/docs/drizzle-kit-generate",
@@ -202,7 +202,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Fija Prisma ORM 7: el tag `latest` de npm apunta a la prerelease 8 (8.0.0-rc), que cambia estos comandos por `prisma migration plan` y `prisma db migrate` y aún no da soporte estable a MySQL ni a MariaDB. Prisma 7 tampoco admite MongoDB (usa `mongodb` o Mongoose). `migrate dev` nunca se ejecuta en producción.",
+        "notes": "Pin Prisma ORM 7: the npm `latest` tag points to the 8 prerelease (8.0.0-rc), which replaces these commands with `prisma migration plan` and `prisma db migrate` and does not yet give stable support for MySQL or MariaDB. Prisma 7 does not support MongoDB either (use `mongodb` or Mongoose). `migrate dev` never runs in production.",
         "sources": [
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/getting-started",
           "https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/development-and-production",
@@ -241,7 +241,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Query builder de SQL con tipos, no un ORM: las migraciones se escriben a mano y corren con su `Migrator` o con la CLI opcional kysely-ctl (`kysely init` crea su configuración). MariaDB solo tiene dialecto de terceros: fuera.",
+        "notes": "A typed SQL query builder, not an ORM: the migrations are written by hand and run with its `Migrator` or with the optional kysely-ctl CLI (`kysely init` creates its configuration). MariaDB only has a third-party dialect: out.",
         "sources": [
           "https://kysely.dev/docs/intro",
           "https://kysely.dev/docs/migrations",
@@ -251,7 +251,7 @@
       },
       {
         "id": "mongodb-driver",
-        "name": "Driver oficial de MongoDB para Node.js",
+        "name": "Official MongoDB driver for Node.js",
         "kind": "driver",
         "models": [
           "document"
@@ -263,8 +263,8 @@
           "node"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Sin capa de modelos: la forma de cada documento la fija el código y la validación de la colección.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "No model layer: the shape of each document is set by the code and the collection's validation.",
         "sources": [
           "https://www.mongodb.com/docs/drivers/node/current/",
           "https://www.mongodb.com/docs/manual/core/schema-validation/"
@@ -284,8 +284,8 @@
           "node"
         ],
         "migrations": null,
-        "schema_validation": "Esquemas de Mongoose: los validadores se declaran en cada `SchemaType` y corren en la aplicación.",
-        "notes": "Modela cada colección con un esquema.",
+        "schema_validation": "Mongoose schemas: the validators are declared on each `SchemaType` and run in the application.",
+        "notes": "Models each collection with a schema.",
         "sources": [
           "https://mongoosejs.com/docs/",
           "https://mongoosejs.com/docs/validation.html"

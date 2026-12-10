@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "API de negocio en Python con FastAPI, Pydantic y SQLAlchemy asíncrono.",
+  "summary": "Business API in Python with FastAPI, Pydantic and asynchronous SQLAlchemy.",
   "checked": "2026-12-07",
   "language": "Python",
   "fits": [
-    "APIs de negocio en Python",
-    "agentes de IA y pipelines de datos (con ai=yes)",
-    "equipos que ya dominan Python"
+    "business APIs in Python",
+    "AI agents and data pipelines (with ai=yes)",
+    "teams that already master Python"
   ],
   "avoid_if": [
-    "el proyecto no tiene backend ni base de datos",
-    "el equipo no usa Python",
-    "un sitio de documentación es el objetivo"
+    "the project has no backend or database",
+    "the team does not use Python",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -48,16 +48,16 @@
   ],
   "architecture": "python-fastapi",
   "factors": {
-    "performance": "medio: CPython interpretado; ASGI con uvicorn atiende E/S concurrente con async/await",
-    "memory_footprint": "medio: un proceso CPython por worker con el intérprete y las librerías cargadas",
-    "cold_start": "medio: arranque del intérprete e importación de dependencias",
-    "concurrency_model": "ASGI y asyncio (async def para E/S); el GIL de CPython limita el paralelismo de CPU dentro de un proceso",
-    "typing": "anotaciones de tipos estándar de Python; Pydantic valida los datos en ejecución",
-    "productivity": "alto: validación, serialización y documentación de la API salen de las anotaciones de tipos",
-    "learning_curve": "baja a media: Python y anotaciones de tipos; async/await exige entender asyncio",
-    "maintainability": "alta con anotaciones de tipos y un APIRouter por módulo",
-    "ecosystem_maturity": "alto en datos e IA (Python); FastAPI es más joven que Django",
-    "hiring_pool": "alto: Python lo usa el 54,8 % de los desarrolladores profesionales y FastAPI el 15,1 % (Stack Overflow 2025)",
+    "performance": "medium: interpreted CPython; ASGI with uvicorn serves concurrent I/O with async/await",
+    "memory_footprint": "medium: one CPython process per worker with the interpreter and the libraries loaded",
+    "cold_start": "medium: interpreter startup and import of dependencies",
+    "concurrency_model": "ASGI and asyncio (async def for I/O); the CPython GIL limits CPU parallelism within a process",
+    "typing": "standard Python type annotations; Pydantic validates the data at runtime",
+    "productivity": "high: validation, serialization and API documentation come from the type annotations",
+    "learning_curve": "low to medium: Python and type annotations; async/await requires understanding asyncio",
+    "maintainability": "high with type annotations and one APIRouter per module",
+    "ecosystem_maturity": "high in data and AI (Python); FastAPI is younger than Django",
+    "hiring_pool": "high: Python is used by 54.8% and FastAPI by 15.1% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -177,7 +177,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "AsyncSession sobre asyncpg o asyncmy; Alembic trae la plantilla `alembic init -t async`. No corre en Python Workers: SQLAlchemy async necesita greenlet, que ese entorno no tiene.",
+        "notes": "AsyncSession on asyncpg or asyncmy; Alembic ships the `alembic init -t async` template. It does not run on Python Workers: async SQLAlchemy needs greenlet, which that environment does not have.",
         "sources": [
           "https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html",
           "https://alembic.sqlalchemy.org/en/latest/tutorial.html",
@@ -188,7 +188,7 @@
       },
       {
         "id": "sqlalchemy-sync",
-        "name": "SQLAlchemy 2 (síncrono)",
+        "name": "SQLAlchemy 2 (sync)",
         "kind": "orm",
         "models": [
           "relational"
@@ -222,7 +222,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "En Python Workers es la única variante admitida («only synchronous SQLAlchemy ORMs are supported»), con `compatibility_date` 2026-09-08 o posterior y serializando las operaciones con un `asyncio.Lock`. Hyperdrive probó psycopg y pg8000 en PostgreSQL y pymysql en MySQL. Alembic corre desde CI o local, no desde el Worker.",
+        "notes": "On Python Workers it is the only supported variant (\"only synchronous SQLAlchemy ORMs are supported\"), with `compatibility_date` 2026-09-08 or later and serializing the operations with an `asyncio.Lock`. Hyperdrive tested psycopg and pg8000 on PostgreSQL and pymysql on MySQL. Alembic runs from CI or locally, not from the Worker.",
         "sources": [
           "https://docs.sqlalchemy.org/en/20/orm/quickstart.html",
           "https://docs.sqlalchemy.org/en/20/dialects/",
@@ -280,7 +280,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Basado en SQLAlchemy y Pydantic, del mismo autor que FastAPI; admite las bases de SQLAlchemy. FastAPI indica usar Alembic directamente para las migraciones.",
+        "notes": "Built on SQLAlchemy and Pydantic, by the same author as FastAPI; it supports the SQLAlchemy databases. FastAPI says to use Alembic directly for the migrations.",
         "sources": [
           "https://sqlmodel.tiangolo.com/",
           "https://fastapi.tiangolo.com/tutorial/sql-databases/",
@@ -315,8 +315,8 @@
           "python"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Driver oficial; su API async sustituye a Motor, que MongoDB deprecó el 14 de mayo de 2026.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "Official driver; its async API replaces Motor, which MongoDB deprecated on May 14, 2026.",
         "sources": [
           "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/",
           "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/",
@@ -337,8 +337,8 @@
           "python"
         ],
         "migrations": null,
-        "schema_validation": "Modelos Pydantic: la forma se valida en la aplicación al leer y escribir.",
-        "notes": "ODM asíncrono sobre PyMongo; incluye migraciones de datos y de esquema.",
+        "schema_validation": "Pydantic models: the shape is validated in the application when reading and writing.",
+        "notes": "An asynchronous ODM on PyMongo; it includes data and schema migrations.",
         "sources": [
           "https://beanie-odm.dev/",
           "https://github.com/BeanieODM/beanie"

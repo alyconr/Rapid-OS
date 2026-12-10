@@ -31,14 +31,15 @@ STACK_QUESTIONS = load_stack_questions(TEMPLATES)
 AGENT_IDS = ("antigravity", "claude", "codex", "cursor", "vscode")
 
 CONFIRM_TEXT = (
-    "Pasa a ser una regla del proyecto: el agente la cumple en cada run sin cuestionarla. "
-    "Puedes devolverla a borrador con rapid setup doc <id> --reopen."
+    "It becomes a project rule: the agent follows it in every run without questioning it. You can turn it "
+    "back into a draft with rapid setup doc <id> --reopen."
 )
 KEEP_DRAFT_TEXT = (
-    "Queda como supuesto: el agente la recibe bajo el aviso 'Supuestos redactados por el agente, "
-    "no confirmados por la persona', puede cuestionarla, te avisa al empezar cada run y te pregunta antes de "
-    "implementar algo que dependa de ella. rapid start y rapid next la listan como sin confirmar, y rapid "
-    "validate y rapid doctor avisan con RAPID1408. La confirmas cuando quieras con rapid setup doc <id> --confirm."
+    "It stays as an assumption: the agent receives it under the notice 'Assumptions drafted by the agent, "
+    "not confirmed by the person', may question it, warns you at the start of each run and asks you before "
+    "implementing something that depends on it. rapid start and rapid next list it as unconfirmed, and rapid "
+    "validate and rapid doctor warn with RAPID1408. Confirm it whenever you want with rapid setup doc <id> "
+    "--confirm."
 )
 
 BRIEF = "## Problema\nAgendar talleres.\n\n## Usuarios\nOrganizadores.\n\n## Historias\n- [ ] H001: Listar talleres\n"
@@ -207,7 +208,7 @@ class ReviewCommandTests(CliCase):
         text = (self.root / "docs" / "PRODUCT_BRIEF.md").read_text("utf-8")
         self.assertIn("status: draft", text)
 
-    NOTHING_LEFT = "Todos los borradores quedaron confirmados; no hay nada más que revisar"
+    NOTHING_LEFT = "Every draft is confirmed; there is nothing else to review"
 
     def test_with_every_draft_confirmed_review_done_is_a_no_op_that_succeeds(self):
         self.decide()

@@ -105,14 +105,14 @@ class SetupFinishCreatesTheRepositoryTests(GitIsolated):
         head = self.git("symbolic-ref", "HEAD")
         self.assertEqual(head.stdout.strip(), "refs/heads/main")
         self.assertNotEqual(self.git("rev-parse", "--verify", "HEAD").returncode, 0)  # no commits
-        self.assertIn("Repositorio git creado en la rama main", finished.stdout + finished.stderr)
-        self.assertIn("Rapid OS observa los cambios con git", finished.stdout + finished.stderr)
+        self.assertIn("Git repository created on the branch main", finished.stdout + finished.stderr)
+        self.assertIn("Rapid OS observes the changes with git", finished.stdout + finished.stderr)
 
     def test_a_second_finish_does_not_announce_it_again(self):
         self.setup_everything()
         again = self.rapid("setup", "finish")
         self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertNotIn("Repositorio git creado", again.stdout + again.stderr)
+        self.assertNotIn("Git repository created", again.stdout + again.stderr)
 
 
 class DefaultBranchTests(GitIsolated):
@@ -123,7 +123,7 @@ class DefaultBranchTests(GitIsolated):
         finished = self.setup_everything()
         self.assertEqual(finished.returncode, 0, finished.stderr)
         self.assertEqual(self.git("symbolic-ref", "HEAD").stdout.strip(), "refs/heads/main")
-        self.assertIn("rama main", finished.stdout + finished.stderr)
+        self.assertIn("branch main", finished.stdout + finished.stderr)
         self.assertNotIn("master", finished.stdout + finished.stderr)
 
 
@@ -136,7 +136,7 @@ class InsideAParentRepositoryTests(GitIsolated):
         finished = self.setup_everything(cwd=child)
         self.assertEqual(finished.returncode, 0, finished.stderr)
         self.assertFalse((child / ".git").exists())
-        self.assertNotIn("Repositorio git creado", finished.stdout + finished.stderr)
+        self.assertNotIn("Git repository created", finished.stdout + finished.stderr)
         self.assertEqual(git_work_tree_state(child), "inside")
 
 
@@ -144,7 +144,7 @@ class EnsureGitRepositoryUnitTests(GitIsolated):
     def test_creates_once_and_reports_the_branch(self):
         first = ensure_git_repository(self.root)
         self.assertEqual(
-            first.note, "Repositorio git creado en la rama main (Rapid OS observa los cambios con git)"
+            first.note, "Git repository created on the branch main (Rapid OS observes the changes with git)"
         )
         self.assertIsNone(first.warning)
         second = ensure_git_repository(self.root)
@@ -163,7 +163,7 @@ class EnsureGitRepositoryUnitTests(GitIsolated):
             result = ensure_git_repository(self.root)
             state = git_work_tree_state(self.root)
         self.assertIsNone(result.note)
-        self.assertIn("Instala git", result.warning)
+        self.assertIn("Install git", result.warning)
         self.assertEqual(state, "missing")
         self.assertFalse((self.root / ".git").exists())
 
@@ -182,7 +182,7 @@ class EnsureGitRepositoryUnitTests(GitIsolated):
         finished = self.rapid("setup", "finish", env=env)
         self.assertEqual(finished.returncode, 0, finished.stderr)
         self.assertIn("WARNING", finished.stderr)
-        self.assertIn("Instala git", finished.stderr)
+        self.assertIn("Install git", finished.stderr)
         self.assertNotIn("Traceback", finished.stderr)
 
 
@@ -232,12 +232,12 @@ class RepairAndResumeTests(StartWithoutGitTests):
         self.finished_project_without_git()
         repaired = self.rapid("setup", "finish")
         self.assertEqual(repaired.returncode, 0, repaired.stderr)
-        self.assertIn("Repositorio git creado en la rama main", repaired.stdout)
+        self.assertIn("Git repository created on the branch main", repaired.stdout)
         self.assertEqual(self.git("symbolic-ref", "HEAD").stdout.strip(), "refs/heads/main")
         started = self.rapid("start", "feature", "--spec-file", "-", "--json", stdin=json.dumps(SPEC))
         self.assertEqual(started.returncode, 0, started.stderr)  # the message's advice works
         again = self.rapid("setup", "finish")
-        self.assertNotIn("Repositorio git creado", again.stdout + again.stderr)
+        self.assertNotIn("Git repository created", again.stdout + again.stderr)
 
     def test_resume_does_not_repeat_the_git_check(self):
         finished = self.setup_everything(brief=True)
@@ -260,7 +260,7 @@ class RepairAndResumeTests(StartWithoutGitTests):
         done = self.rapid("setup", "finish", "--json")
         self.assertEqual(done.returncode, 0, done.stderr)
         json.loads(done.stdout)  # stdout stays JSON alone
-        self.assertIn("Repositorio git creado", done.stderr)
+        self.assertIn("Git repository created", done.stderr)
 
 
 def approve(root, gate, env):
@@ -410,7 +410,7 @@ class UntrustedRepositoryTests(unittest.TestCase):
         self.assertIsNone(result.note)
         self.assertEqual(
             result.warning,
-            "git no confía en esta carpeta (dubious ownership). Ejecuta: "
+            "git does not trust this folder (dubious ownership). Run: "
             "git config --global --add safe.directory C:/work/app",
         )
 

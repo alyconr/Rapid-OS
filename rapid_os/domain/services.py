@@ -15,6 +15,7 @@ from typing import Iterable, Mapping
 
 from rapid_os.domain.catalog import SERVICE_ROLES, Catalog, DataAccessOption, ServiceEntry, StackEntry
 from rapid_os.domain.setup import SERVICE_WHEN, ServiceChoice
+from rapid_os.core.i18n import tr
 
 NO_SERVICES = "none"
 COMPOSE_FILE_NAMES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
@@ -23,8 +24,10 @@ ENV_EXAMPLE_FILE = ".env.example"
 LOCAL_SERVICES_ACTION = {
     "id": "local-services",
     "why": (
-        "La persona levanta los servicios (docker compose up -d); con ellos arriba, úsalos (DATABASE_URL de "
-        ".env) para las migraciones y las pruebas de integración"
+        tr((
+            "The person starts the services (docker compose up -d); with them up, use them (DATABASE_URL from .env) "
+            "for the migrations and the integration tests"
+        ))
     ),
     "command": "docker compose up -d",
 }
@@ -291,8 +294,10 @@ def merge_compose(existing: str, choices: Iterable[ServiceChoice], catalog: Cata
     unreadable = ComposeMerge(
         existing,
         (),
-        "No se pudo leer el archivo compose como YAML de bloques: Rapid OS no lo toca. "
-        "Añade a mano los servicios que faltan (ver docs/concepts/infrastructure-services.md).",
+        tr((
+            "The compose file could not be read as block YAML: Rapid OS leaves it untouched. Add the missing "
+            "services by hand (see docs/concepts/infrastructure-services.md)."
+        )),
     )
     text = existing.replace("\r\n", "\n")
     lines = text.split("\n")

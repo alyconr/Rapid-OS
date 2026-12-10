@@ -269,7 +269,7 @@ class EffectsTests(unittest.TestCase):
     def test_documents_name_the_schema_validation(self):
         text = self.render("node-fastify", "mongodb", "mongoose")
         self.assertIn("- **ODM:** Mongoose.", text)
-        self.assertIn("- **Schema validation:** Esquemas de Mongoose", text)
+        self.assertIn("- **Schema validation:** Mongoose schemas", text)
 
     def test_the_sync_variant_changes_the_driver_and_the_url(self):
         state = state_for("python-fastapi", "postgresql", choice="sqlalchemy-sync")

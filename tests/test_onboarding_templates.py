@@ -166,7 +166,7 @@ class ArchitectureStandardInTheDraftTests(Project):
         self.assertEqual((frontend["modules_root"], frontend["public_entry"]), ("frontend/src/features", "index.ts"))
         self.assertEqual([l["layer"] for l in backend["layers"]], ["api", "application", "domain", "infrastructure"])
         self.assertTrue(any("public.py" in rule for rule in backend["dependency_rules"]))
-        self.assertIn("no inventes otro punto público", action["standard_instruction"])
+        self.assertIn("do not invent another public entry point", action["standard_instruction"])
         # The standard is the one `finish` will write: the same rule, from the same catalog.
         written = {c.component: c for c in load_rules(architecture_document({"backend": "python-fastapi", "frontend": "nextjs"}))}
         self.assertEqual(backend["modules_root"], written["backend"].modules_root)
@@ -397,7 +397,7 @@ class ServicesMessageTests(unittest.TestCase):
 
         why = LOCAL_SERVICES_ACTION["why"]
         self.assertNotIn("sandbox", why)
-        self.assertIn("La persona levanta los servicios", why)
+        self.assertIn("The person starts the services", why)
         self.assertIn("DATABASE_URL", why)
         shortcut = (TEMPLATES / "shortcuts" / "rapid-init.md").read_text("utf-8")
         self.assertNotIn("el sandbox no ejecuta Docker", shortcut)

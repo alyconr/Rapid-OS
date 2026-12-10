@@ -11,27 +11,40 @@ from typing import Mapping
 
 from rapid_os.domain.catalog import ENGINE_DATA_MODEL, Catalog, DataAccessOption, StackEntry
 from rapid_os.domain.setup import DataAccessChoice, SetupState
+from rapid_os.core.i18n import tr
 
 BACKEND = "backend"
 DATA_ACCESS_INSTRUCTION = (
-    "Recomienda `recommended` y una alternativa, con las `notes` de cada opción aplicadas a este producto. Antes de "
-    "que la persona decida, comprueba en línea lo que el catálogo afirma de las dos en sus `sources` oficiales, "
-    "cita URL y fecha y regístralo con `verify.command`; si algo difiere, díselo a la persona y no cambies la "
-    "recomendación por tu cuenta. Sin acceso web, dilo y sigue. La persona decide."
+    tr((
+        "Recommend `recommended` and an alternative, with the `notes` of each option applied to this product. Before "
+        "the person decides, check online what the catalog states about both in their official `sources`, cite URL "
+        "and date and record it with `verify.command`; if something differs, tell the person and do not change the "
+        "recommendation on your own. Without web access, say so and go on. The person decides."
+    ))
 )
 DATA_ACCESS_DELEGATION = (
-    "Si la persona delega la decisión («decide tú»), elige tú con esas razones, dile cuál elegiste y por qué, y "
-    "regístrala con `--decided-by agent`."
+    tr((
+        "If the person delegates the decision (\"you decide\"), choose with those reasons, tell them which one you "
+        "chose and why, and record it with `--decided-by agent`."
+    ))
 )
 MIGRATIONS_INSTRUCTION = (
-    "La sección de migraciones nombra esta herramienta y estos comandos tal cual; sustituye solo lo que va entre "
-    "`<` y `>`. `generate` en null significa que las migraciones se escriben a mano."
+    tr((
+        "The migrations section names this tool and these commands as they are; replace only what is between `<` and "
+        "`>`. `generate` set to null means the migrations are written by hand."
+    ))
 )
 NO_MIGRATIONS_TOOL_INSTRUCTION = (
-    "Esta opción no trae herramienta de migraciones: la sección de migraciones dice cuál usa el proyecto, sin darla por hecha."
+    tr((
+        "This option brings no migrations tool: the migrations section says which one the project uses, without "
+        "taking it for granted."
+    ))
 )
 SCHEMA_VALIDATION_INSTRUCTION = (
-    "La sección de validación del esquema parte de `schema_validation`: es cómo se valida la forma de cada documento con esta opción."
+    tr((
+        "The schema validation section starts from `schema_validation`: it is how the shape of each document is "
+        "validated with this option."
+    ))
 )
 # Where a Worker can run a backend: the runtimes of the catalog that are Cloudflare Workers.
 WORKERS_RUNTIMES = frozenset({"workers", "python-workers"})
@@ -174,13 +187,13 @@ def reconcile_data_access(state: SetupState, catalog: Catalog) -> tuple[SetupSta
         undecided_services = state.services is None
         if option is None or (not undecided_services and engine not in option.engines):
             del choices[BACKEND]
-            notes.append(f"La opción de acceso a datos '{current.id}' ya no encaja; vuelve a estar sin decidir.")
+            notes.append(tr("The data access option '{id}' no longer fits; it is undecided again.").format(id=current.id))
     if BACKEND not in choices and entry is not None and entry.data_access is not None and engine:
         compatible = entry.data_access.for_engine(engine)
         if len(compatible) == 1:
             choices[BACKEND] = DataAccessChoice(compatible[0].id, "auto")
             notes.append(
-                f"Acceso a datos: {compatible[0].name} es la única opción de '{entry.id}' para {engine}; queda fijada."
+                tr("Data access: {name} is the only option of '{id}' for {engine}; it is set.").format(name=compatible[0].name, id=entry.id, engine=engine)
             )
     return (replace(state, data_access=choices) if choices != dict(state.data_access) else state), tuple(notes)
 
@@ -202,8 +215,8 @@ def data_access_doc_payload(state: SetupState, catalog: Catalog) -> dict | None:
         "name": option.name,
         "kind": option.kind,
         "migrations": None if option.migrations is None else option.migrations.to_dict(),
-        "schema_validation": option.schema_validation,
-        "notes": option.notes,
+        "schema_validation": tr(option.schema_validation) if option.schema_validation else None,
+        "notes": tr(option.notes),
         "sources": list(option.sources),
         "instruction": " ".join(instructions),
     }

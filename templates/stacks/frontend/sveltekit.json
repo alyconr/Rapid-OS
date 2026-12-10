@@ -6,18 +6,18 @@
     "frontend",
     "backend"
   ],
-  "summary": "Aplicación full-stack en SvelteKit con TypeScript: renderizado en servidor y endpoints +server.",
+  "summary": "Full-stack application in SvelteKit with TypeScript: server rendering and +server endpoints.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "sitios y aplicaciones Svelte con SEO y renderizado en servidor",
-    "equipos Svelte que quieren interfaz y API en un solo proyecto",
-    "despliegue con adaptadores (Node, estático, Vercel, Cloudflare, Netlify)"
+    "Svelte sites and applications with SEO and server rendering",
+    "Svelte teams that want interface and API in a single project",
+    "deployment with adapters (Node, static, Vercel, Cloudflare, Netlify)"
   ],
   "avoid_if": [
-    "el equipo estandariza otro lenguaje para el backend",
-    "se necesitan conexiones persistentes de larga duración",
-    "un sitio de documentación es el objetivo"
+    "the team standardizes on another language for the backend",
+    "long-lived persistent connections are needed",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -53,16 +53,16 @@
   ],
   "architecture": "sveltekit",
   "factors": {
-    "performance": "alto: Svelte compila a JavaScript ajustado y SvelteKit carga solo el código mínimo necesario",
-    "memory_footprint": "bajo a medio: componentes compilados y servidor Node.js si se usa el adaptador de Node",
-    "cold_start": "medio: depende del adaptador; el adaptador estático no necesita servidor",
-    "concurrency_model": "servidor Node.js con E/S asíncrona cuando se usa el adaptador de Node",
-    "typing": "TypeScript con tipos generados ($types) y tsconfig extendido",
-    "productivity": "alto: enrutado por archivos, +server para endpoints y adaptadores",
-    "learning_curve": "media: Svelte más el modelo de carga de datos y los adaptadores",
-    "maintainability": "media: src/lib y src/routes como convención; la regla de features de Rapid OS aporta los límites",
-    "ecosystem_maturity": "medio: documentación oficial completa; el SvelteKit de Svelte 5 es reciente",
-    "hiring_pool": "bajo a medio: Svelte lo usa el 6,9 % de los desarrolladores profesionales (Stack Overflow 2025); SvelteKit no aparece en la encuesta",
+    "performance": "high: Svelte compiles to lean JavaScript and SvelteKit loads only the minimal code needed",
+    "memory_footprint": "low to medium: compiled components and a Node.js server if the Node adapter is used",
+    "cold_start": "medium: it depends on the adapter; the static adapter needs no server",
+    "concurrency_model": "a Node.js server with asynchronous I/O when the Node adapter is used",
+    "typing": "TypeScript with generated types ($types) and an extended tsconfig",
+    "productivity": "high: file-based routing, +server for endpoints and adapters",
+    "learning_curve": "medium: Svelte plus the data loading model and the adapters",
+    "maintainability": "medium: src/lib and src/routes by convention; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "medium: complete official documentation; the Svelte 5 SvelteKit is recent",
+    "hiring_pool": "low to medium: Svelte is used by 6.9% of professional developers (Stack Overflow 2025); SvelteKit does not appear in the survey",
     "hosting_fit": "containers, PaaS, serverless"
   },
   "sources": {

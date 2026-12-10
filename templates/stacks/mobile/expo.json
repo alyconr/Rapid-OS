@@ -5,18 +5,18 @@
   "covers": [
     "mobile"
   ],
-  "summary": "App móvil para iOS y Android con React Native y Expo, en TypeScript.",
+  "summary": "Mobile app for iOS and Android with React Native and Expo, in TypeScript.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "una sola base de código para iOS y Android",
-    "equipos que ya conocen React y TypeScript",
-    "compilar y publicar para iOS sin un Mac, con EAS Build"
+    "a single codebase for iOS and Android",
+    "teams that already know React and TypeScript",
+    "building and publishing for iOS without a Mac, with EAS Build"
   ],
   "avoid_if": [
-    "la app depende sobre todo de APIs nativas que no tienen módulo de Expo ni de la comunidad",
-    "se exige la interfaz nativa de cada plataforma al detalle",
-    "el equipo ya domina Swift y Kotlin y solo se publica en una plataforma"
+    "the app depends mostly on native APIs that have no Expo or community module",
+    "each platform's native interface is required in detail",
+    "the team already masters Swift and Kotlin and ships on only one platform"
   ],
   "suggested_services": [],
   "package_manager": "pnpm",
@@ -58,23 +58,23 @@
   "architecture": "expo",
   "default_topology": "mobile-only",
   "factors": {
-    "performance": "alto para apps de negocio: la Nueva Arquitectura de React Native (activa por defecto desde el SDK 52) y Hermes; las animaciones exigentes van con Reanimated en el hilo de UI",
-    "memory_footprint": "medio: un motor de JavaScript (Hermes) además de los componentes nativos",
-    "cold_start": "medio: Hermes compila el JavaScript a bytecode en la compilación, lo que acorta el arranque",
-    "concurrency_model": "hilo de JavaScript con trabajo asíncrono mediante promesas; la interfaz se dibuja en el hilo nativo",
-    "typing": "TypeScript estricto con la configuración base de Expo (expo/tsconfig.base)",
-    "productivity": "alto: Expo Router, módulos del SDK para cámara, notificaciones, almacenamiento seguro y actualización en caliente durante el desarrollo",
-    "learning_curve": "media: React más las particularidades del móvil (navegación, permisos, compilación y firma)",
-    "maintainability": "media a alta: un SDK por año marca qué versiones de React Native y de cada módulo van juntas; la regla de funcionalidades de Rapid OS aporta los límites",
-    "ecosystem_maturity": "muy alto: Expo SDK 58 con React Native 0.88 y React 19.3; React Native recomienda empezar con un framework como Expo",
-    "hiring_pool": "alto: lo cubre cualquier desarrollador de React; React lo usa el 46,9 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high for business apps: React Native's New Architecture (on by default since SDK 52) and Hermes; demanding animations go with Reanimated on the UI thread",
+    "memory_footprint": "medium: a JavaScript engine (Hermes) in addition to the native components",
+    "cold_start": "medium: Hermes compiles the JavaScript to bytecode at build time, which shortens startup",
+    "concurrency_model": "a JavaScript thread with asynchronous work through promises; the interface is drawn on the native thread",
+    "typing": "strict TypeScript with Expo's base configuration (expo/tsconfig.base)",
+    "productivity": "high: Expo Router, SDK modules for camera, notifications, secure storage and hot reloading during development",
+    "learning_curve": "medium: React plus the particulars of mobile (navigation, permissions, building and signing)",
+    "maintainability": "medium to high: one SDK per year sets which versions of React Native and of each module go together; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "very high: Expo SDK 58 with React Native 0.88 and React 19.3; React Native recommends starting with a framework such as Expo",
+    "hiring_pool": "high: any React developer covers it; React is used by 46.9% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "app-store, google-play",
-    "platforms": "iOS (16.4 o posterior) y Android (7 o posterior) desde el mismo código, y web con React Native Web",
-    "native_access": "módulos del SDK de Expo y de la comunidad; el código nativo propio va en un módulo de Expo (Swift y Kotlin) y una compilación de desarrollo",
-    "build_requirements": "EAS Build compila iOS y Android en la nube desde macOS, Linux o Windows; compilar iOS en local necesita macOS con Xcode",
-    "ota_updates": "EAS Update publica cambios de JavaScript y recursos sin pasar por la tienda; un cambio nativo necesita una compilación nueva",
-    "app_size": "medio: el motor de JavaScript y los módulos nativos incluidos se suman al código de la app",
-    "ui_fidelity": "alta: React Native dibuja componentes nativos de cada plataforma"
+    "platforms": "iOS (16.4 or later) and Android (7 or later) from the same code, and web with React Native Web",
+    "native_access": "Expo SDK and community modules; your own native code goes in an Expo module (Swift and Kotlin) and a development build",
+    "build_requirements": "EAS Build builds iOS and Android in the cloud from macOS, Linux or Windows; building iOS locally needs macOS with Xcode",
+    "ota_updates": "EAS Update publishes JavaScript and asset changes without going through the store; a native change needs a new build",
+    "app_size": "medium: the JavaScript engine and the included native modules add to the app's code",
+    "ui_fidelity": "high: React Native draws each platform's native components"
   },
   "sources": {
     "performance": [

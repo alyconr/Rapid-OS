@@ -62,15 +62,15 @@ class CatalogTests(unittest.TestCase):
 
     def test_the_baas_specific_factors_say_what_the_task_asks_for(self):
         supabase, firebase = (_catalog().stacks[p].factors for p in PROVIDERS)
-        self.assertIn("relacional", supabase["data_model"])
-        self.assertIn("documentos", firebase["data_model"])
+        self.assertIn("relational", supabase["data_model"])
+        self.assertIn("documents", firebase["data_model"])
         self.assertIn("RLS", supabase["auth"])
         self.assertIn("Edge Functions", supabase["server_functions"])
         self.assertIn("Cloud Functions", firebase["server_functions"])
         self.assertIn("supabase start", supabase["local_development"])
         self.assertIn("emulators:start", firebase["local_development"])
-        self.assertIn("autoalojamiento", supabase["exit_strategy"])
-        self.assertIn("sin autoalojamiento", firebase["exit_strategy"])
+        self.assertIn("self-hosting", supabase["exit_strategy"])
+        self.assertIn("not self-hostable", firebase["exit_strategy"])
 
     def test_a_baas_sidecar_without_the_baas_factors_is_rapid1401(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -749,7 +749,7 @@ class RehearsalTests(Project):
         (feature / "List.tsx").write_text("import { createClient } from '@supabase/supabase-js'\n", encoding="utf-8")
         code, out, err = self.run_text("arch", "check")
         self.assertEqual(code, 1, out + err)
-        self.assertIn("el SDK de supabase", out + err)
+        self.assertIn("the supabase SDK", out + err)
 
     def test_asking_for_a_database_on_a_baas_is_allowed_with_a_warning(self):
         self.ok("setup", "set", "topology", "fullstack-baas")
@@ -758,10 +758,10 @@ class RehearsalTests(Project):
         self.ok("setup", "set", "stack", "supabase", "--component", "baas")
         code, out, err = self.run_text("setup", "set", "services", "database:postgresql@now")
         self.assertEqual(code, 0, out + err)
-        self.assertIn("segunda fuente de datos", out + err)
+        self.assertIn("second data source", out + err)
         code, out, err = self.run_text("setup", "set", "services", "cache:redis@later")
         self.assertEqual(code, 0, out + err)
-        self.assertNotIn("segunda fuente de datos", out + err)
+        self.assertNotIn("second data source", out + err)
 
     def test_decided_by_only_goes_with_a_stack(self):
         code, out, err = self.run_text("setup", "set", "archetype", "mvp", "--decided-by", "agent")

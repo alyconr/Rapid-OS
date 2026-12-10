@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "Servicios HTTP en Go con la biblioteca estándar: binario autocontenido y concurrencia con goroutines.",
+  "summary": "HTTP services in Go with the standard library: a self-contained binary and concurrency with goroutines.",
   "checked": "2026-12-07",
   "language": "Go",
   "fits": [
-    "servicios de red con muchas conexiones concurrentes",
-    "APIs que se despliegan como un binario en contenedores",
-    "equipos que valoran un lenguaje pequeño y herramientas estándar"
+    "network services with many concurrent connections",
+    "APIs deployed as a binary in containers",
+    "teams that value a small language and standard tooling"
   ],
   "avoid_if": [
-    "el equipo quiere un framework con ORM y administración incluidos",
-    "el equipo no conoce Go y el plazo es corto",
-    "un sitio de documentación es el objetivo"
+    "the team wants a framework with an ORM and an admin included",
+    "the team does not know Go and the deadline is short",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -49,16 +49,16 @@
   ],
   "architecture": "go",
   "factors": {
-    "performance": "alto: lenguaje compilado a código nativo con servidor HTTP en la biblioteca estándar",
-    "memory_footprint": "bajo a medio: recolector de basura y goroutines ligeras",
-    "cold_start": "bajo: un servidor suele ser un binario autocontenido, sin runtime externo",
-    "concurrency_model": "goroutines y canales: comunicar para compartir memoria, no compartir memoria para comunicar",
-    "typing": "tipado estático",
-    "productivity": "medio: biblioteca estándar amplia y herramientas integradas, con más código explícito que en frameworks con convenciones",
-    "learning_curve": "baja a media: lenguaje pequeño; la gestión explícita de errores y la concurrencia requieren práctica",
-    "maintainability": "alta: gofmt unifica el formato y internal/ impide importaciones externas a un módulo",
-    "ecosystem_maturity": "alto en servicios de red y herramientas de nube; menos frameworks completos que Java o .NET",
-    "hiring_pool": "medio: Go lo usa el 17,4 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high: a language compiled to native code with an HTTP server in the standard library",
+    "memory_footprint": "low to medium: garbage collector and lightweight goroutines",
+    "cold_start": "low: a server is usually a self-contained binary, without an external runtime",
+    "concurrency_model": "goroutines and channels: communicate to share memory, do not share memory to communicate",
+    "typing": "static typing",
+    "productivity": "medium: a broad standard library and integrated tooling, with more explicit code than frameworks with conventions",
+    "learning_curve": "low to medium: a small language; explicit error handling and concurrency take practice",
+    "maintainability": "high: gofmt unifies the formatting and internal/ prevents imports from outside a module",
+    "ecosystem_maturity": "high in network services and cloud tooling; fewer full frameworks than Java or .NET",
+    "hiring_pool": "medium: Go is used by 17.4% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -166,7 +166,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "pgx es el driver de PostgreSQL y sqlc genera código con tipos desde el SQL. Migraciones con goose (`GOOSE_DRIVER` y `GOOSE_DBSTRING` dan el motor y la conexión); golang-migrate es la alternativa.",
+        "notes": "pgx is the PostgreSQL driver and sqlc generates typed code from the SQL. Migrations with goose (`GOOSE_DRIVER` and `GOOSE_DBSTRING` give the engine and the connection); golang-migrate is the alternative.",
         "sources": [
           "https://github.com/jackc/pgx",
           "https://docs.sqlc.dev/en/latest/index.html",
@@ -203,7 +203,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM completo. `AutoMigrate` no borra columnas ni versiona: usa migraciones versionadas. Migraciones con goose (`GOOSE_DRIVER` y `GOOSE_DBSTRING` dan el motor y la conexión); golang-migrate es la alternativa.",
+        "notes": "A full ORM. `AutoMigrate` does not drop columns or version: use versioned migrations. Migrations with goose (`GOOSE_DRIVER` and `GOOSE_DBSTRING` give the engine and the connection); golang-migrate is the alternative.",
         "sources": [
           "https://gorm.io/docs/",
           "https://gorm.io/docs/connecting_to_the_database.html",
@@ -252,7 +252,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Framework de entidades cuyo esquema es código Go; sus migraciones versionadas se generan con Atlas.",
+        "notes": "An entity framework whose schema is Go code; its versioned migrations are generated with Atlas.",
         "sources": [
           "https://entgo.io/docs/getting-started",
           "https://entgo.io/docs/versioned-migrations"
@@ -260,7 +260,7 @@
       },
       {
         "id": "mongo-go-driver",
-        "name": "Driver oficial de MongoDB para Go",
+        "name": "Official MongoDB driver for Go",
         "kind": "driver",
         "models": [
           "document"
@@ -272,8 +272,8 @@
           "go"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Sin capa de modelos: la forma de cada documento la fija el código y la validación de la colección.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "No model layer: the shape of each document is set by the code and the collection's validation.",
         "sources": [
           "https://www.mongodb.com/docs/drivers/go/current/",
           "https://www.mongodb.com/docs/manual/core/schema-validation/"

@@ -34,6 +34,31 @@ def catalog_msgids():
                 and isinstance(node.args[0].value, str)
             ):
                 found.setdefault(node.args[0].value, f"{path.relative_to(ROOT)}:{node.lineno}")
+    for msgid, where in template_msgids().items():
+        found.setdefault(msgid, where)
+    return found
+
+
+def template_msgids():
+    """The catalog texts that are shown through tr(): the stack questions and the descriptions of the stacks.
+
+    Of a stack: `summary`, `fits`, `avoid_if`, every factor except `hosting_fit` (values the code reads) and
+    the `notes` and `schema_validation` of its data access options. Names are not translated."""
+    templates = ROOT / "templates"
+    found = {}
+    questions = json.loads((templates / "setup" / "stack-questions.json").read_text(encoding="utf-8"))
+    for question in questions["questions"]:
+        found.setdefault(question["text"], f"stack-questions.json:{question['id']}")
+    for path in sorted((templates / "stacks").rglob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        where = str(path.relative_to(ROOT))
+        texts = [data.get("summary"), *(data.get("fits") or []), *(data.get("avoid_if") or [])]
+        texts += [text for key, text in (data.get("factors") or {}).items() if key != "hosting_fit"]
+        for option in (data.get("data_access") or {}).get("options") or []:
+            texts += [option.get("notes"), option.get("schema_validation")]
+        for text in texts:
+            if isinstance(text, str) and text:
+                found.setdefault(text, where)
     return found
 
 

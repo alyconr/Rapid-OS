@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "Servicios HTTP en Rust con Axum y Tokio: sin recolector de basura y con tipado estático fuerte.",
+  "summary": "HTTP services in Rust with Axum and Tokio: no garbage collector and strong static typing.",
   "checked": "2026-12-07",
   "language": "Rust",
   "fits": [
-    "servicios con requisitos estrictos de latencia y memoria",
-    "cómputo intensivo detrás de una API",
-    "equipos con experiencia en Rust"
+    "services with strict latency and memory requirements",
+    "intensive compute behind an API",
+    "teams with Rust experience"
   ],
   "avoid_if": [
-    "el plazo es corto y el equipo no conoce Rust",
-    "se busca un framework con ORM y administración incluidos",
-    "un sitio de documentación es el objetivo"
+    "the deadline is short and the team does not know Rust",
+    "a framework with an ORM and an admin included is wanted",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -44,16 +44,16 @@
   ],
   "architecture": "rust-axum",
   "factors": {
-    "performance": "alto: compilado a código nativo, sin recolector de basura",
-    "memory_footprint": "bajo: la memoria se gestiona con propiedad (ownership) y no hay recolector de basura",
-    "cold_start": "bajo: binario nativo sin runtime externo",
-    "concurrency_model": "async con Tokio, un runtime con planificador multihilo de robo de trabajo",
-    "typing": "tipado estático con propiedad y préstamos verificados por el compilador",
-    "productivity": "bajo a medio: el compilador exige más diseño inicial; menos convenciones listas que en frameworks completos",
-    "learning_curve": "alta: propiedad, préstamos, tiempos de vida y async",
-    "maintainability": "alta: visibilidad privada por defecto, pub(crate) y workspaces para separar crates",
-    "ecosystem_maturity": "medio: Axum está en versiones 0.x (0.8.9) y el ecosistema de crates crece rápido",
-    "hiring_pool": "bajo a medio: Rust lo usa el 14,5 % y Axum el 2,7 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high: compiled to native code, without a garbage collector",
+    "memory_footprint": "low: memory is managed with ownership and there is no garbage collector",
+    "cold_start": "low: a native binary without an external runtime",
+    "concurrency_model": "async with Tokio, a runtime with a multithreaded work-stealing scheduler",
+    "typing": "static typing with ownership and borrowing checked by the compiler",
+    "productivity": "low to medium: the compiler demands more upfront design; fewer ready-made conventions than full frameworks",
+    "learning_curve": "high: ownership, borrowing, lifetimes and async",
+    "maintainability": "high: private visibility by default, pub(crate) and workspaces to separate crates",
+    "ecosystem_maturity": "medium: Axum is at 0.x versions (0.8.9) and the crate ecosystem grows fast",
+    "hiring_pool": "low to medium: Rust is used by 14.5% and Axum by 2.7% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -157,7 +157,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Consultas verificadas al compilar, sin DSL; no es un ORM.",
+        "notes": "Queries checked at compile time, without a DSL; it is not an ORM.",
         "sources": [
           "https://github.com/launchbadge/sqlx",
           "https://raw.githubusercontent.com/launchbadge/sqlx/main/sqlx-cli/README.md"
@@ -192,7 +192,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM asíncrono y dinámico, construido sobre sqlx (`sea-orm-cli migrate init` crea la carpeta de migraciones).",
+        "notes": "An asynchronous and dynamic ORM, built on sqlx (`sea-orm-cli migrate init` creates the migrations folder).",
         "sources": [
           "https://www.sea-ql.org/SeaORM/docs/index/",
           "https://www.sea-ql.org/SeaORM/docs/install-and-config/database-and-async-runtime/",
@@ -229,7 +229,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "ORM y query builder con tipos verificados al compilar.",
+        "notes": "An ORM and query builder with types checked at compile time.",
         "sources": [
           "https://diesel.rs/",
           "https://diesel.rs/guides/getting-started.html"
@@ -237,7 +237,7 @@
       },
       {
         "id": "mongodb-crate",
-        "name": "Crate oficial `mongodb`",
+        "name": "Official `mongodb` crate",
         "kind": "driver",
         "models": [
           "document"
@@ -249,8 +249,8 @@
           "rust"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Sin capa de modelos: la forma de cada documento la fija el código y la validación de la colección.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "No model layer: the shape of each document is set by the code and the collection's validation.",
         "sources": [
           "https://www.mongodb.com/docs/drivers/rust/current/",
           "https://www.mongodb.com/docs/manual/core/schema-validation/"

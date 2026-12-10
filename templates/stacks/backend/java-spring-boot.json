@@ -5,18 +5,18 @@
   "covers": [
     "backend"
   ],
-  "summary": "Sistemas empresariales en Java con Spring Boot y Spring Modulith.",
+  "summary": "Enterprise systems in Java with Spring Boot and Spring Modulith.",
   "checked": "2026-12-07",
   "language": "Java",
   "fits": [
-    "sistemas empresariales con equipos grandes",
-    "monolitos modulares con Spring Modulith",
-    "equipos con experiencia en Java y Spring"
+    "enterprise systems with large teams",
+    "modular monoliths with Spring Modulith",
+    "teams with Java and Spring experience"
   ],
   "avoid_if": [
-    "se necesita arranque mínimo y poca memoria sin imagen nativa",
-    "el equipo no usa Java",
-    "un sitio de documentación es el objetivo"
+    "minimal startup and low memory without a native image are needed",
+    "the team does not use Java",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -46,16 +46,16 @@
   ],
   "architecture": "java-spring-boot",
   "factors": {
-    "performance": "alto en estado estable: JVM con optimización en ejecución",
-    "memory_footprint": "alto frente a binarios nativos: JVM; la imagen nativa con GraalVM la reduce",
-    "cold_start": "alto con JVM; la imagen nativa con GraalVM lo reduce",
-    "concurrency_model": "hilos de la plataforma JVM; los hilos virtuales están disponibles desde Java 21",
-    "typing": "tipado estático (Java)",
-    "productivity": "alto: starters y autoconfiguración para datos, mensajería y seguridad",
-    "learning_curve": "media: Java y un ecosistema Spring extenso",
-    "maintainability": "alta: Spring Modulith verifica que los módulos solo accedan a los paquetes de API de otros módulos",
-    "ecosystem_maturity": "muy alto: Spring Boot 4.2 con versiones de soporte publicadas y starters para datos y mensajería",
-    "hiring_pool": "alto: Java lo usa el 29,6 % y Spring Boot el 15,6 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high at steady state: JVM with runtime optimization",
+    "memory_footprint": "high compared with native binaries: JVM; the GraalVM native image reduces it",
+    "cold_start": "high with the JVM; the GraalVM native image reduces it",
+    "concurrency_model": "JVM platform threads; virtual threads are available since Java 21",
+    "typing": "static typing (Java)",
+    "productivity": "high: starters and auto-configuration for data, messaging and security",
+    "learning_curve": "medium: Java and a large Spring ecosystem",
+    "maintainability": "high: Spring Modulith verifies that modules only access the API packages of other modules",
+    "ecosystem_maturity": "very high: Spring Boot 4.2 with published support versions and starters for data and messaging",
+    "hiring_pool": "high: Java is used by 29.6% and Spring Boot by 15.6% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -155,7 +155,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Repositorios JPA sobre Hibernate. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
+        "notes": "JPA repositories on Hibernate. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.",
         "sources": [
           "https://spring.io/projects/spring-data-jpa",
           "https://docs.spring.io/spring-boot/reference/data/sql.html",
@@ -190,7 +190,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Repositorios sobre JDBC, sin la capa de JPA. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
+        "notes": "Repositories on JDBC, without the JPA layer. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.",
         "sources": [
           "https://spring.io/projects/spring-data-relational",
           "https://docs.spring.io/spring-data/relational/reference/jdbc/getting-started.html",
@@ -222,7 +222,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "SQL con tipos generado desde el esquema; requiere Java 21 o posterior. El catálogo solo declara PostgreSQL: el sitio de jOOQ no se pudo consultar y las otras ediciones y motores quedan sin citar. Spring Boot solo autoconfigura los dialectos de la edición open source. Migraciones SQL versionadas en `db/migration`, que Spring Boot aplica al arrancar con `spring-boot-starter-flyway`; Liquibase (`liquibase update`) es la alternativa.",
+        "notes": "Typed SQL generated from the schema; requires Java 21 or later. The catalog only declares PostgreSQL: the jOOQ site could not be checked and the other editions and engines are left uncited. Spring Boot only auto-configures the dialects of the open source edition. Versioned SQL migrations in `db/migration`, which Spring Boot applies at startup with `spring-boot-starter-flyway`; Liquibase (`liquibase update`) is the alternative.",
         "sources": [
           "https://github.com/jOOQ/jOOQ",
           "https://docs.spring.io/spring-boot/reference/data/sql.html",
@@ -246,8 +246,8 @@
           "jvm"
         ],
         "migrations": null,
-        "schema_validation": "Validación de esquema de MongoDB: reglas `$jsonSchema` en cada colección, declaradas en el repositorio.",
-        "notes": "Modelo de programación de Spring sobre MongoDB.",
+        "schema_validation": "MongoDB schema validation: `$jsonSchema` rules on each collection, declared in the repository.",
+        "notes": "Spring's programming model on MongoDB.",
         "sources": [
           "https://spring.io/projects/spring-data-mongodb",
           "https://docs.spring.io/spring-boot/reference/data/nosql.html",

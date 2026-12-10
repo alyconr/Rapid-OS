@@ -6,18 +6,18 @@
     "backend",
     "frontend"
   ],
-  "summary": "Aplicación web o API en Python con Django: ORM, migraciones y administración incluidos.",
+  "summary": "Web application or API in Python with Django: ORM, migrations and admin included.",
   "checked": "2026-12-07",
   "language": "Python",
   "fits": [
-    "productos con modelo de datos relacional y administración",
-    "monolitos con plantillas de servidor (cubre frontend y backend)",
-    "equipos que ya dominan Python"
+    "products with a relational data model and an admin",
+    "monoliths with server-rendered templates (covers frontend and backend)",
+    "teams that already master Python"
   ],
   "avoid_if": [
-    "se necesita concurrencia asíncrona de E/S como eje del producto",
-    "el equipo no usa Python",
-    "un sitio de documentación es el objetivo"
+    "asynchronous I/O concurrency is needed as the core of the product",
+    "the team does not use Python",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -50,16 +50,16 @@
   ],
   "architecture": "python-django",
   "factors": {
-    "performance": "medio: CPython interpretado; WSGI por defecto y ASGI disponible",
-    "memory_footprint": "medio: un proceso CPython por worker con el framework cargado",
-    "cold_start": "medio: arranque del intérprete e importación de apps y modelos",
-    "concurrency_model": "WSGI por defecto (PEP 3333); soporta ASGI; el GIL de CPython limita el paralelismo de CPU dentro de un proceso",
-    "typing": "Python dinámico con anotaciones opcionales; los modelos se declaran como atributos de clase",
-    "productivity": "alto: ORM, migraciones, formularios y administración incluidos",
-    "learning_curve": "media: muchas piezas incluidas que aprender, con documentación extensa",
-    "maintainability": "alta con apps por capacidad y convenciones del framework",
-    "ecosystem_maturity": "alto: Django tiene versiones LTS y una política de soporte publicada",
-    "hiring_pool": "alto: Python lo usa el 54,8 % de los desarrolladores profesionales y Django el 11,7 % (Stack Overflow 2025)",
+    "performance": "medium: interpreted CPython; WSGI by default and ASGI available",
+    "memory_footprint": "medium: one CPython process per worker with the framework loaded",
+    "cold_start": "medium: interpreter startup and import of apps and models",
+    "concurrency_model": "WSGI by default (PEP 3333); supports ASGI; the CPython GIL limits CPU parallelism within a process",
+    "typing": "dynamic Python with optional annotations; models are declared as class attributes",
+    "productivity": "high: ORM, migrations, forms and admin included",
+    "learning_curve": "medium: many built-in pieces to learn, with extensive documentation",
+    "maintainability": "high with apps per capability and the framework's conventions",
+    "ecosystem_maturity": "high: Django has LTS versions and a published support policy",
+    "hiring_pool": "high: Python is used by 54.8% and Django by 11.7% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -151,7 +151,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "Viene con Django; las migraciones salen de los modelos.",
+        "notes": "It comes with Django; the migrations come from the models.",
         "sources": [
           "https://docs.djangoproject.com/en/stable/topics/migrations/",
           "https://docs.djangoproject.com/en/stable/ref/databases/"
@@ -183,8 +183,8 @@
             "migrate"
           ]
         },
-        "schema_validation": "El backend aún no soporta la validación de esquema de MongoDB: valida la forma en la aplicación (modelos y formularios de Django).",
-        "notes": "Backend oficial de MongoDB (6.1.0, Production/Stable en PyPI); la versión sigue a la de Django. Las migraciones no tienen transacciones de DDL, soportan los índices solo en parte y no detectan cambios en modelos embebidos.",
+        "schema_validation": "The backend does not support MongoDB schema validation yet: validate the shape in the application (Django models and forms).",
+        "notes": "Official MongoDB backend (6.1.0, Production/Stable on PyPI); its version follows Django's. The migrations have no DDL transactions, support indexes only in part and do not detect changes in embedded models.",
         "sources": [
           "https://www.mongodb.com/docs/languages/python/django-mongodb/current/",
           "https://www.mongodb.com/docs/languages/python/django-mongodb/current/limitations-upcoming/",

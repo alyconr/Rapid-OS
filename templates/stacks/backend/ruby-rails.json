@@ -6,18 +6,18 @@
     "backend",
     "frontend"
   ],
-  "summary": "Aplicación web en Ruby on Rails: convención sobre configuración, Active Record y vistas de servidor.",
+  "summary": "Web application in Ruby on Rails: convention over configuration, Active Record and server-rendered views.",
   "checked": "2026-12-07",
   "language": "Ruby",
   "fits": [
-    "productos con modelo de datos relacional y mucha lógica de CRUD",
-    "monolitos con vistas de servidor (cubre frontend y backend)",
-    "equipos pequeños que priorizan velocidad de desarrollo"
+    "products with a relational data model and a lot of CRUD logic",
+    "monoliths with server-rendered views (covers frontend and backend)",
+    "small teams that prioritize development speed"
   ],
   "avoid_if": [
-    "se necesita paralelismo de CPU dentro de un proceso",
-    "el equipo no usa Ruby",
-    "un sitio de documentación es el objetivo"
+    "CPU parallelism within a process is needed",
+    "the team does not use Ruby",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -47,16 +47,16 @@
   ],
   "architecture": "ruby-rails",
   "factors": {
-    "performance": "bajo a medio: CRuby con GVL; un proceso nunca usa más de un núcleo de CPU y se escala con procesos",
-    "memory_footprint": "medio a alto: varios procesos de Puma; el Dockerfile generado preconfigura jemalloc",
-    "cold_start": "medio: arranque del framework y carga de código con Zeitwerk",
-    "concurrency_model": "Puma con hilos (RAILS_MAX_THREADS) y procesos (WEB_CONCURRENCY); el GVL limita el paralelismo de CPU por proceso",
-    "typing": "Ruby dinámico; los tipos son opcionales (por ejemplo con Sorbet)",
-    "productivity": "alto: convención sobre configuración, generadores, Active Record y Minitest incluidos",
-    "learning_curve": "media: muchas convenciones implícitas que aprender",
-    "maintainability": "media: packwerk permite imponer límites entre paquetes, pero las constantes se cargan por convención",
-    "ecosystem_maturity": "alto: Rails 8.1 con política de mantenimiento publicada y gemas maduras",
-    "hiring_pool": "bajo: Ruby lo usa el 6,9 % y Ruby on Rails el 6,2 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "low to medium: CRuby with the GVL; a process never uses more than one CPU core and scales with processes",
+    "memory_footprint": "medium to high: several Puma processes; the generated Dockerfile preconfigures jemalloc",
+    "cold_start": "medium: framework startup and code loading with Zeitwerk",
+    "concurrency_model": "Puma with threads (RAILS_MAX_THREADS) and processes (WEB_CONCURRENCY); the GVL limits CPU parallelism per process",
+    "typing": "dynamic Ruby; types are optional (for example with Sorbet)",
+    "productivity": "high: convention over configuration, generators, Active Record and Minitest included",
+    "learning_curve": "medium: many implicit conventions to learn",
+    "maintainability": "medium: packwerk lets you enforce boundaries between packages, but constants are loaded by convention",
+    "ecosystem_maturity": "high: Rails 8.1 with a published maintenance policy and mature gems",
+    "hiring_pool": "low: Ruby is used by 6.9% and Ruby on Rails by 6.2% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS"
   },
   "sources": {
@@ -162,7 +162,7 @@
           ]
         },
         "schema_validation": null,
-        "notes": "El ORM de Rails.",
+        "notes": "Rails's ORM.",
         "sources": [
           "https://guides.rubyonrails.org/active_record_basics.html",
           "https://guides.rubyonrails.org/active_record_migrations.html",
@@ -183,8 +183,8 @@
           "ruby"
         ],
         "migrations": null,
-        "schema_validation": "Validaciones de ActiveModel en cada modelo: aplican en la aplicación, no a las escrituras hechas fuera de ella.",
-        "notes": "El ODM con soporte oficial de MongoDB para Ruby.",
+        "schema_validation": "ActiveModel validations on each model: they apply in the application, not to writes made outside it.",
+        "notes": "The ODM with official MongoDB support for Ruby.",
         "sources": [
           "https://www.mongodb.com/docs/mongoid/current/",
           "https://www.mongodb.com/docs/mongoid/current/data-modeling/validation/"

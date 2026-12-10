@@ -5,18 +5,18 @@
   "covers": [
     "frontend"
   ],
-  "summary": "Aplicación de una sola página en Angular: framework completo con TypeScript, inyección de dependencias y CLI.",
+  "summary": "Single-page application in Angular: a full framework with TypeScript, dependency injection and a CLI.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "aplicaciones empresariales grandes con muchos equipos",
-    "equipos que valoran un framework con decisiones ya tomadas",
-    "interfaces con formularios complejos"
+    "large enterprise applications with many teams",
+    "teams that value a framework with decisions already made",
+    "interfaces with complex forms"
   ],
   "avoid_if": [
-    "el equipo quiere una biblioteca ligera y elegir cada pieza",
-    "se quiere un backend en la misma aplicación",
-    "un sitio de documentación es el objetivo"
+    "the team wants a lightweight library and to choose each piece",
+    "a backend in the same application is wanted",
+    "a documentation site is the goal"
   ],
   "suggested_services": [],
   "package_manager": "pnpm",
@@ -55,16 +55,16 @@
   ],
   "architecture": "angular",
   "factors": {
-    "performance": "medio a alto: compilación anticipada, signals, vistas diferidas e hidratación",
-    "memory_footprint": "medio a alto: framework completo con inyección de dependencias en el navegador",
-    "cold_start": "medio: bundle inicial mayor que el de bibliotecas pequeñas; hay renderizado en servidor e hidratación",
-    "concurrency_model": "hilo principal del navegador; reactividad con signals y RxJS",
-    "typing": "TypeScript obligatorio; la versión 22 exige TypeScript 6.0",
-    "productivity": "alto: CLI, router, formularios, HttpClient y pruebas incluidos",
-    "learning_curve": "alta: TypeScript, inyección de dependencias, signals o RxJS y la CLI",
-    "maintainability": "alta: guía de estilo oficial con carpetas por funcionalidad",
-    "ecosystem_maturity": "alto: un lanzamiento mayor cada 12 meses, con soporte activo y LTS publicados",
-    "hiring_pool": "alto: Angular lo usa el 19,8 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "medium to high: ahead-of-time compilation, signals, deferred views and hydration",
+    "memory_footprint": "medium to high: a full framework with dependency injection in the browser",
+    "cold_start": "medium: a larger initial bundle than small libraries; there is server rendering and hydration",
+    "concurrency_model": "browser main thread; reactivity with signals and RxJS",
+    "typing": "TypeScript required; version 22 requires TypeScript 6.0",
+    "productivity": "high: CLI, router, forms, HttpClient and testing included",
+    "learning_curve": "high: TypeScript, dependency injection, signals or RxJS and the CLI",
+    "maintainability": "high: an official style guide with folders per feature",
+    "ecosystem_maturity": "high: one major release every 12 months, with published active support and LTS",
+    "hiring_pool": "high: Angular is used by 19.8% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "serverless, PaaS"
   },
   "sources": {

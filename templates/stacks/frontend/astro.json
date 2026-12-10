@@ -5,18 +5,18 @@
   "covers": [
     "frontend"
   ],
-  "summary": "Sitio orientado a contenido en Astro con TypeScript: cero JavaScript por defecto e islas de interactividad.",
+  "summary": "Content-focused site in Astro with TypeScript: zero JavaScript by default and islands of interactivity.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "sitios de contenido, marketing y blogs",
-    "páginas que deben cargar rápido con poco JavaScript",
-    "equipos que mezclan componentes de varios frameworks"
+    "content, marketing and blog sites",
+    "pages that must load fast with little JavaScript",
+    "teams that mix components from several frameworks"
   ],
   "avoid_if": [
-    "la aplicación es muy interactiva y con mucho estado en el cliente",
-    "se quiere un backend con lógica de negocio compleja",
-    "un sitio de documentación es el objetivo (usa docs-modern)"
+    "the application is highly interactive with a lot of client-side state",
+    "a backend with complex business logic is wanted",
+    "a documentation site is the goal (use docs-modern)"
   ],
   "suggested_services": [],
   "package_manager": "pnpm",
@@ -50,16 +50,16 @@
   ],
   "architecture": "astro",
   "factors": {
-    "performance": "alto en contenido: cero JavaScript por defecto y páginas prerenderizadas en la compilación",
-    "memory_footprint": "bajo: poco JavaScript en el navegador; las islas hidratan solo lo necesario",
-    "cold_start": "bajo: páginas estáticas por defecto; el renderizado bajo demanda necesita un adaptador",
-    "concurrency_model": "servidor Node.js solo si se activa el renderizado bajo demanda con el adaptador de Node",
-    "typing": "TypeScript con tsconfig base, strict y strictest",
-    "productivity": "alto para contenido: páginas, layouts y componentes de varios frameworks",
-    "learning_curve": "baja a media: sintaxis .astro cercana a HTML",
-    "maintainability": "media: solo src/pages está reservado; la regla de features de Rapid OS aporta los límites",
-    "ecosystem_maturity": "medio a alto: Astro 7 con guías de despliegue y pruebas oficiales",
-    "hiring_pool": "bajo: Astro lo usa el 4,3 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "high for content: zero JavaScript by default and pages prerendered at build time",
+    "memory_footprint": "low: little JavaScript in the browser; the islands hydrate only what is needed",
+    "cold_start": "low: static pages by default; on-demand rendering needs an adapter",
+    "concurrency_model": "a Node.js server only if on-demand rendering is turned on with the Node adapter",
+    "typing": "TypeScript with the base, strict and strictest tsconfig",
+    "productivity": "high for content: pages, layouts and components from several frameworks",
+    "learning_curve": "low to medium: .astro syntax close to HTML",
+    "maintainability": "medium: only src/pages is reserved; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "medium to high: Astro 7 with official deployment and testing guides",
+    "hiring_pool": "low: Astro is used by 4.3% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "serverless, PaaS, containers"
   },
   "sources": {

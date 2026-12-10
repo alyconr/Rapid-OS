@@ -33,6 +33,7 @@ from rapid_os.domain.architecture_profiles import (
 from rapid_os.domain.layout import component_roots
 from rapid_os.domain.topology_guide import SSR_FRONTENDS
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
+from rapid_os.core.i18n import tr
 
 ARCHITECTURE_SCHEMA_VERSION = 1
 # The layers whose construction belongs to the composition root: reaching for them from the entry layer
@@ -285,7 +286,7 @@ class ArchitectureConfig:
     @classmethod
     def from_dict(cls, data: object) -> "ArchitectureConfig":
         def fail(message: str) -> ArchitectureConfigError:
-            return ArchitectureConfigError(f"{ARCHITECTURE_CODE} architecture.json inválido: {message}")
+            return ArchitectureConfigError(tr("{ARCHITECTURE_CODE} invalid architecture.json: {message}").format(ARCHITECTURE_CODE=ARCHITECTURE_CODE, message=message))
 
         if not isinstance(data, dict):
             raise fail("debe ser un objeto JSON.")
@@ -294,11 +295,11 @@ class ArchitectureConfig:
             raise fail(f"schema_version debe ser {ARCHITECTURE_SCHEMA_VERSION}.")
         language = data.get("language")
         if language not in LANGUAGES:
-            raise fail(f"language debe ser uno de {list(LANGUAGES)}.")
+            raise fail(tr("language must be one of {values}.").format(values=list(LANGUAGES)))
 
         def relative(key: str, value: object) -> str:
             if not isinstance(value, str) or not value.strip() or value.startswith("/") or ".." in value.split("/"):
-                raise fail(f"{key} debe ser una ruta relativa no vacía.")
+                raise fail(tr("{key} must be a non-empty relative path.").format(key=key))
             return value.strip().strip("/")
 
         root = data.get("root", "")
@@ -306,27 +307,27 @@ class ArchitectureConfig:
         paths = {key: relative(key, data.get(key)) for key in ("modules_root", "shared_root")}
         entry = data.get("public_entry")
         if not isinstance(entry, str) or not entry.strip() or entry.startswith("/") or ".." in entry.split("/"):
-            raise fail("public_entry debe ser una ruta relativa no vacía.")
+            raise fail(tr("public_entry must be a non-empty relative path."))
         raw_layers = data.get("layers")
         if not isinstance(raw_layers, dict) or not raw_layers:
-            raise fail("layers debe ser un objeto {capa: [capas permitidas]}.")
+            raise fail(tr("layers must be an object that maps each layer to the list of layers it may import."))
         layers: dict[str, tuple[str, ...]] = {}
         for layer, allowed in raw_layers.items():
             if not isinstance(layer, str) or not isinstance(allowed, list) or not all(
                 isinstance(item, str) for item in allowed
             ):
-                raise fail("cada capa de layers debe mapear a una lista de nombres de capa.")
+                raise fail(tr("each layer of layers must map to a list of layer names."))
             unknown = [item for item in allowed if item not in raw_layers]
             if unknown:
-                raise fail(f"layers.{layer} permite capas que no existen: {', '.join(unknown)}.")
+                raise fail(tr("layers.{layer} allows layers that do not exist: {unknown_list}.").format(layer=layer, unknown_list=', '.join(unknown)))
             layers[layer] = tuple(allowed)
         forbidden = data.get("domain_forbidden_imports", [])
         if not isinstance(forbidden, list) or not all(isinstance(item, str) and item for item in forbidden):
-            raise fail("domain_forbidden_imports debe ser una lista de nombres de librería.")
+            raise fail(tr("domain_forbidden_imports must be a list of library names."))
         raw_roles = data.get("roles", {})
         roles: dict[str, tuple[str, ...]] = {}
         if not isinstance(raw_roles, dict):
-            raise fail("roles debe ser un objeto {capa: carpeta o lista de carpetas}.")
+            raise fail(tr("roles must be an object that maps each layer to a folder or a list of folders."))
         for role, dirs in raw_roles.items():
             names = [dirs] if isinstance(dirs, str) else dirs
             if (
@@ -335,23 +336,23 @@ class ArchitectureConfig:
                 or not names
                 or not all(isinstance(item, str) and item for item in names)
             ):
-                raise fail(f"roles.{role} debe nombrar una capa de layers y una carpeta o lista de carpetas.")
+                raise fail(tr("roles.{role} must name a layer of layers and a folder or list of folders.").format(role=role))
             roles[role] = tuple(names)
         pure_layer = data.get("pure_layer", "domain")
         if pure_layer not in layers:
-            raise fail(f"pure_layer '{pure_layer}' no es una capa de layers.")
+            raise fail(tr("pure_layer '{pure_layer}' is not a layer of layers.").format(pure_layer=pure_layer))
         policy = data.get("public_policy", "entry")
         if policy not in PUBLIC_POLICIES:
-            raise fail(f"public_policy debe ser uno de {list(PUBLIC_POLICIES)}.")
+            raise fail(tr("public_policy must be one of {values}.").format(values=list(PUBLIC_POLICIES)))
         public_dirs = data.get("public_dirs", [])
         if not isinstance(public_dirs, list) or not all(isinstance(item, str) and item for item in public_dirs):
-            raise fail("public_dirs debe ser una lista de carpetas.")
+            raise fail(tr("public_dirs must be a list of folders."))
         namespace_root = data.get("namespace_root", "")
         if not isinstance(namespace_root, str):
             raise fail("namespace_root debe ser un texto.")
         aliases = data.get("aliases", {"@/": "src/"} if language == "typescript" else {})
         if not isinstance(aliases, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in aliases.items()):
-            raise fail("aliases debe ser un objeto {prefijo: carpeta}.")
+            raise fail(tr("aliases must be an object that maps each prefix to a folder."))
         delegate = data.get("delegate", "")
         if not isinstance(delegate, str):
             raise fail("delegate debe ser un texto.")
@@ -366,11 +367,11 @@ class ArchitectureConfig:
             raise fail("composition debe ser un texto.")
         layout = data.get("layout", "modular")
         if layout not in LAYOUTS:
-            raise fail(f"layout debe ser uno de {list(LAYOUTS)}.")
+            raise fail(tr("layout must be one of {values}.").format(values=list(LAYOUTS)))
         restricted = []
         raw_restricted = data.get("restricted_imports", [])
         if not isinstance(raw_restricted, list):
-            raise fail("restricted_imports debe ser una lista.")
+            raise fail(tr("restricted_imports must be a list."))
         for item in raw_restricted:
             lists = ("libraries", "allowed_layers", "allowed_files")
             if (
@@ -387,7 +388,7 @@ class ArchitectureConfig:
                 raise fail("cada restricted_imports necesita provider, scope, libraries, allowed_layers y allowed_files.")
             unknown = [layer for layer in item["allowed_layers"] if layer not in layers]
             if unknown:
-                raise fail(f"restricted_imports permite capas que no existen: {', '.join(unknown)}.")
+                raise fail(tr("restricted_imports allows layers that do not exist: {unknown_list}.").format(unknown_list=', '.join(unknown)))
             restricted.append(
                 RestrictedImport(
                     item["provider"],
@@ -451,7 +452,9 @@ class Violation:
         }
 
     def to_line(self) -> str:
-        return f"{ARCHITECTURE_CODE} {self.file}:{self.line} importa '{self.imported}': {self.message}"
+        return tr("{code} {file}:{line} imports '{imported}': {message}").format(
+            code=ARCHITECTURE_CODE, file=self.file, line=self.line, imported=self.imported, message=self.message
+        )
 
 
 @dataclass(frozen=True)
@@ -581,16 +584,20 @@ def _restricted_violations(
         for line, spelled, _target, _top in refs:
             parts = _split(spelled)
             if any(parts[: len(lib)] == lib for lib in libraries if lib) or any(spelled.startswith(p) for p in prefixes):
-                where = {"module": f"la capa '{place.layer or 'raíz'}' del módulo '{place.module}'", "shared": "shared"}.get(
-                    place.kind, "este archivo"
-                )
+                if place.kind == "module":
+                    where = tr("the layer '{layer}' of the module '{module}'").format(
+                        layer=place.layer or tr("root"), module=place.module
+                    )
+                else:
+                    where = "shared" if place.kind == "shared" else tr("this file")
                 files = ", ".join(f"{config.shared_root}/{name}" for name in restriction.allowed_files)
                 found.append(
                     Violation(
                         RULE_RESTRICTED, path, line, spelled,
-                        f"el SDK de {restriction.provider} solo se importa desde la capa "
-                        f"{', '.join(restriction.allowed_layers)} de una funcionalidad o desde el cliente único de shared "
-                        f"({files}), no desde {where}",
+                        tr((
+                            "the {provider} SDK is only imported from the {allowed_layers_list} layer of a feature "
+                            "or from the single client of shared ({files}), not from {where}"
+                        )).format(provider=restriction.provider, allowed_layers_list=', '.join(restriction.allowed_layers), files=files, where=where),
                     )
                 )
     return found
@@ -631,8 +638,10 @@ def _violations_for_target(
         found.append(
             Violation(
                 RULE_DOMAIN_FORBIDDEN, file, line, spelled,
-                f"{config.pure_layer} no puede importar '{top_package}' (framework web, ORM o cliente externo); "
-                "la regla está en domain_forbidden_imports de architecture.json",
+                tr((
+                    "{pure_layer} cannot import '{top_package}' (web framework, ORM or external client); the rule is "
+                    "in domain_forbidden_imports of architecture.json"
+                )).format(pure_layer=config.pure_layer, top_package=top_package),
             )
         )
     if target_segments is None:
@@ -642,9 +651,9 @@ def _violations_for_target(
         found.append(
             Violation(
                 RULE_SHARED, file, line, spelled,
-                f"shared no puede importar ninguna capa (aquí, '{target.layer}')"
+                tr("shared cannot import any layer (here, '{layer}')").format(layer=target.layer)
                 if config.layout == "layered"
-                else f"shared no puede importar ningún módulo (aquí, '{target.module}')",
+                else tr("shared cannot import any module (here, '{module}')").format(module=target.module),
             )
         )
     elif source.kind == "module" and target.kind == "module":
@@ -653,28 +662,30 @@ def _violations_for_target(
                 found.append(
                     Violation(
                         RULE_CROSS_MODULE, file, line, spelled,
-                        f"el módulo '{source.module}' no puede importar el módulo '{target.module}': lo que comparten "
-                        f"va en {config.shared_root}",
+                        tr((
+                            "the module '{module}' cannot import the module '{module2}': what they share goes in "
+                            "{shared_root}"
+                        )).format(module=source.module, module2=target.module, shared_root=config.shared_root),
                     )
                 )
             elif not _is_public(config, target.module or "", target.rest):
                 found.append(
                     Violation(
                         RULE_CROSS_MODULE, file, line, spelled,
-                        f"el módulo '{source.module}' solo puede importar el punto público "
-                        f"{_parenthesized(config.public_entry.replace('{m}', target.module or '').replace('{M}', target.module or ''))} "
-                        f"del módulo '{target.module}', no su capa '{target.layer or target.rest[0]}'",
+                        tr((
+                            "the module '{module}' can only import the public entry point {value} of the module "
+                            "'{module2}', not its layer '{value2}'"
+                        )).format(module=source.module, value=_parenthesized(config.public_entry.replace('{m}', target.module or '').replace('{M}', target.module or '')), module2=target.module, value2=target.layer or target.rest[0]),
                     )
                 )
         elif source.layer in config.layers and target.layer in config.layers and target.layer != source.layer:
             if target.layer not in config.layers[source.layer]:
-                allowed = ", ".join(config.layers[source.layer]) or "ninguna"
-                message = (
-                    f"la capa '{source.layer}' no puede importar la capa '{target.layer}' "
-                    f"(permitidas: {allowed})"
+                allowed = ", ".join(config.layers[source.layer]) or tr("no layer")
+                message = tr("the layer '{source}' cannot import the layer '{target}' (allowed: {allowed})").format(
+                    source=source.layer, target=target.layer, allowed=allowed
                 )
                 if config.composition and target.layer in COMPOSITION_TARGET_LAYERS:
-                    message += f". Dónde va la composición: {config.composition}"
+                    message += tr(". Where the composition goes: {composition}").format(composition=config.composition)
                 found.append(Violation(RULE_LAYER, file, line, spelled, message))
     return found
 
@@ -689,7 +700,7 @@ def _init_violations(
     public = module_root + (config.public_stem,)
     package = _python_package(path)
     root = config.root_segments
-    message = f"el __init__.py del módulo '{place.module}' solo puede reexportar su {config.public_entry}"
+    message = tr("the __init__.py of the module '{module}' can only re-export its {public_entry}").format(module=place.module, public_entry=config.public_entry)
     found: list[Violation] = []
     for record in records:
         if record.plain:
@@ -836,7 +847,7 @@ class _PyImport:
 
 
 _NO_AST_WARNING = (
-    f"leído sin AST: sintaxis más nueva que el Python de Rapid OS (3.{sys.version_info.minor})"
+    tr("read without AST: syntax newer than the Python of Rapid OS (3.{minor})").format(minor=sys.version_info.minor)
 )
 _TRIPLE_QUOTED = re.compile(r"(\"\"\"|\'\'\').*?\1", re.DOTALL)
 _PY_FROM = re.compile(

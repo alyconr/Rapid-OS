@@ -5,18 +5,18 @@
   "covers": [
     "mobile"
   ],
-  "summary": "App nativa de Android en Kotlin con Jetpack Compose.",
+  "summary": "Native Android app in Kotlin with Jetpack Compose.",
   "checked": "2026-12-07",
   "language": "Kotlin",
   "fits": [
-    "una app solo para Android que aprovecha todo lo que ofrece la plataforma",
-    "equipos que ya conocen Kotlin o Java",
-    "acceso directo a las APIs de Android y a Jetpack sin una capa intermedia"
+    "an Android-only app that uses everything the platform offers",
+    "teams that already know Kotlin or Java",
+    "direct access to the Android APIs and Jetpack without an intermediate layer"
   ],
   "avoid_if": [
-    "la app debe salir también en iOS con un solo equipo: Expo o Flutter comparten el código",
-    "hace falta publicar cambios sin pasar por la tienda",
-    "el equipo solo conoce React y TypeScript"
+    "the app must also ship on iOS with a single team: Expo or Flutter share the code",
+    "changes must be published without going through the store",
+    "the team only knows React and TypeScript"
   ],
   "suggested_services": [],
   "package_manager": "gradle",
@@ -50,23 +50,23 @@
   "architecture": "android-kotlin",
   "default_topology": "mobile-only",
   "factors": {
-    "performance": "muy alto: código nativo sobre ART; los Baseline Profiles precompilan los recorridos críticos y aceleran la ejecución en torno a un 30 % desde el primer arranque",
-    "memory_footprint": "bajo a medio: sin motor ni runtime añadido, solo la app sobre el runtime de Android",
-    "cold_start": "rápido: nativo, y con Baseline Profiles el arranque evita la interpretación y la compilación JIT",
-    "concurrency_model": "corrutinas y flows de Kotlin entre capas, con el hilo principal reservado a la interfaz",
-    "typing": "Kotlin con tipos estáticos y nulabilidad en el sistema de tipos",
-    "productivity": "alto: Jetpack Compose para la interfaz, ViewModel, Hilt o inyección manual, y Android Studio",
-    "learning_curve": "media: Kotlin, Compose y el ciclo de vida de Android; la guía de arquitectura de Android marca las capas",
-    "maintainability": "alta: la guía oficial separa interfaz, dominio y datos; Android Lint y la regla de funcionalidades de Rapid OS aportan los límites",
-    "ecosystem_maturity": "muy alto: Jetpack (AndroidX) y el Android Gradle Plugin 9.5, mantenidos por Google",
-    "hiring_pool": "medio a alto: Kotlin lo usa el 11,5 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "very high: native code on ART; Baseline Profiles precompile the critical journeys and speed up execution by around 30% from the first launch",
+    "memory_footprint": "low to medium: no added engine or runtime, only the app on the Android runtime",
+    "cold_start": "fast: native, and with Baseline Profiles startup avoids interpretation and JIT compilation",
+    "concurrency_model": "Kotlin coroutines and flows between layers, with the main thread reserved for the interface",
+    "typing": "Kotlin with static types and nullability in the type system",
+    "productivity": "high: Jetpack Compose for the interface, ViewModel, Hilt or manual injection, and Android Studio",
+    "learning_curve": "medium: Kotlin, Compose and the Android lifecycle; the Android architecture guide sets the layers",
+    "maintainability": "high: the official guide separates interface, domain and data; Android Lint and the Rapid OS features rule provide the boundaries",
+    "ecosystem_maturity": "very high: Jetpack (AndroidX) and the Android Gradle Plugin 9.5, maintained by Google",
+    "hiring_pool": "medium to high: Kotlin is used by 11.5% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "google-play",
-    "platforms": "solo Android; las bibliotecas de AndroidX piden por defecto Android 7 (API 24) o posterior, y Google Play exige apuntar a Android 16 (API 36) en apps nuevas y actualizaciones",
-    "native_access": "total: todas las APIs de Android y de Jetpack, sin puente",
-    "build_requirements": "Gradle con JDK 17 o posterior; compila en Windows, macOS, Linux y ChromeOS con Android Studio o solo con la línea de comandos",
-    "ota_updates": "no hay actualizaciones por aire: las actualizaciones in-app de Google Play solo invitan a instalar la versión nueva de la tienda",
-    "app_size": "pequeño: sin motor añadido, y R8 elimina y acorta el código que no se usa",
-    "ui_fidelity": "nativa: Jetpack Compose, el kit recomendado para la interfaz de Android"
+    "platforms": "Android only; the AndroidX libraries require Android 7 (API 24) or later by default, and Google Play requires targeting Android 16 (API 36) for new apps and updates",
+    "native_access": "full: every Android and Jetpack API, without a bridge",
+    "build_requirements": "Gradle with JDK 17 or later; it builds on Windows, macOS, Linux and ChromeOS with Android Studio or with the command line alone",
+    "ota_updates": "there are no over-the-air updates: Google Play in-app updates only invite installing the new version from the store",
+    "app_size": "small: no added engine, and R8 removes and shrinks unused code",
+    "ui_fidelity": "native: Jetpack Compose, the recommended toolkit for the Android interface"
   },
   "sources": {
     "performance": [

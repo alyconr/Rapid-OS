@@ -13,6 +13,7 @@ import re
 from typing import Collection, Iterable, Mapping, Sequence
 
 from rapid_os.domain.layout import component_roots
+from rapid_os.core.i18n import tr
 
 # Stacks whose product is built around models or agents: no question, the AI section applies.
 # (Only the ids of before the component catalog: now a project answers `ai`.)
@@ -93,8 +94,8 @@ MOBILE_STACKS = frozenset({"expo", "flutter", "android-kotlin", "ios-swift"})
 CI_WORKFLOW_PREFIX = ".github/workflows/rapid-security"
 # The path of before the language was part of it: a project that has it is left as it is.
 CI_WORKFLOW_PATH = f"{CI_WORKFLOW_PREFIX}.yml"
-CI_ADDED_NOTE = "Rapid OS añadió este workflow; revísalo antes del primer commit"
-CI_PLANNED_NOTE = "Rapid OS añadirá este workflow al cerrar el onboarding; revísalo antes del primer commit"
+CI_ADDED_NOTE = tr("Rapid OS added this workflow; review it before the first commit")
+CI_PLANNED_NOTE = tr("Rapid OS will add this workflow when the onboarding closes; review it before the first commit")
 
 AI_SECTION_HEADING = "## Seguridad de IA"
 ASVS_LEVEL_TOKEN = "{ASVS_LEVEL}"

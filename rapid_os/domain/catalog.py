@@ -10,6 +10,7 @@ from pathlib import Path
 
 from rapid_os.domain.project import ProjectModel
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
+from rapid_os.core.i18n import tr
 
 CATALOG_SCHEMA_VERSION = 1
 GENERIC_STACK_ID = "generic"
@@ -74,8 +75,10 @@ def macos_note(stack_ids, platform: str) -> str | None:
     if not needs or platform == "darwin":
         return None
     return (
-        f"{MACOS_CODE} {', '.join(needs)} necesita macOS con Xcode: aquí no corren sus tests (swift test) ni su "
-        "compilación. Escribe el código aquí y ejecuta los tests en un Mac o en un runner de macOS del CI."
+        tr((
+            "{MACOS_CODE} {needs_list} needs macOS with Xcode: its tests (swift test) and its build do not run here. "
+            "Write the code here and run the tests on a Mac or on a macOS CI runner."
+        )).format(MACOS_CODE=MACOS_CODE, needs_list=', '.join(needs))
     )
 # Where a data access option runs (`data_access.options[].runtimes`).
 RUNTIMES = (
@@ -130,8 +133,8 @@ class DataAccessOption:
             "engines": list(self.engines),
             "runtimes": list(self.runtimes),
             "migrations": None if self.migrations is None else self.migrations.to_dict(),
-            "schema_validation": self.schema_validation,
-            "notes": self.notes,
+            "schema_validation": tr(self.schema_validation) if self.schema_validation else None,
+            "notes": tr(self.notes),
             "sources": list(self.sources),
         }
 

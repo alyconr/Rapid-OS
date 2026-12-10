@@ -5,18 +5,18 @@
   "covers": [
     "mobile"
   ],
-  "summary": "App móvil para iOS y Android con Flutter, en Dart.",
+  "summary": "Mobile app for iOS and Android with Flutter, in Dart.",
   "checked": "2026-12-07",
   "language": "Dart",
   "fits": [
-    "una sola base de código para iOS y Android con la misma interfaz en las dos",
-    "interfaces muy cuidadas o con mucha animación, dibujadas por el propio Flutter",
-    "equipos que vienen de Java, Kotlin, C# o TypeScript y aceptan aprender Dart"
+    "a single codebase for iOS and Android with the same interface on both",
+    "highly polished or animation-heavy interfaces, drawn by Flutter itself",
+    "teams coming from Java, Kotlin, C# or TypeScript that accept learning Dart"
   ],
   "avoid_if": [
-    "se exige el aspecto nativo exacto de cada plataforma",
-    "hace falta publicar cambios sin pasar por la tienda (Flutter no trae actualizaciones por aire)",
-    "el equipo solo conoce React y TypeScript: Expo aprovecha lo que ya sabe"
+    "each platform's exact native look is required",
+    "changes must be published without going through the store (Flutter has no over-the-air updates)",
+    "the team only knows React and TypeScript: Expo builds on what it already knows"
   ],
   "suggested_services": [],
   "package_manager": "pub",
@@ -44,23 +44,23 @@
   "architecture": "flutter",
   "default_topology": "mobile-only",
   "factors": {
-    "performance": "alto: las versiones de release se compilan a código máquina y la interfaz la dibuja Impeller, el motor por defecto en iOS y en Android 10 (API 29) o posterior",
-    "memory_footprint": "medio: el motor de Flutter y su runtime de Dart van dentro de la app",
-    "cold_start": "bueno: el código Dart llega compilado a código máquina, sin intérprete al arrancar",
-    "concurrency_model": "un event loop por isolate con async/await; el trabajo pesado va a otro isolate, que no comparte memoria y se comunica por mensajes",
-    "typing": "Dart con tipos estáticos y null safety sólida, obligatoria desde Dart 3",
-    "productivity": "alto: hot reload durante el desarrollo y un catálogo amplio de widgets de Material y Cupertino",
-    "learning_curve": "media: Dart y el modelo de widgets son nuevos para la mayoría; la guía de arquitectura de Flutter (MVVM con repositorios) marca el camino",
-    "maintainability": "alta: tipos sólidos, `flutter analyze` con `flutter_lints` y la regla de funcionalidades de Rapid OS para los límites",
-    "ecosystem_maturity": "alto: Flutter 3.50 estable, paquetes en pub.dev y plugins oficiales del equipo de Flutter",
-    "hiring_pool": "medio: Dart lo usa el 6,1 % de los desarrolladores profesionales (Stack Overflow 2025), frente al 48,8 % de TypeScript",
+    "performance": "high: release builds are compiled to machine code and the interface is drawn by Impeller, the default engine on iOS and on Android 10 (API 29) or later",
+    "memory_footprint": "medium: the Flutter engine and its Dart runtime go inside the app",
+    "cold_start": "good: the Dart code arrives compiled to machine code, with no interpreter at startup",
+    "concurrency_model": "one event loop per isolate with async/await; heavy work goes to another isolate, which shares no memory and communicates through messages",
+    "typing": "Dart with static types and sound null safety, required since Dart 3",
+    "productivity": "high: hot reload during development and a broad catalog of Material and Cupertino widgets",
+    "learning_curve": "medium: Dart and the widget model are new to most people; the Flutter architecture guide (MVVM with repositories) shows the way",
+    "maintainability": "high: sound types, `flutter analyze` with `flutter_lints` and the Rapid OS features rule for the boundaries",
+    "ecosystem_maturity": "high: stable Flutter 3.50, packages on pub.dev and official plugins from the Flutter team",
+    "hiring_pool": "medium: Dart is used by 6.1% of professional developers (Stack Overflow 2025), against 48.8% for TypeScript",
     "hosting_fit": "app-store, google-play",
-    "platforms": "iOS 15 o posterior y Android 7 (API 24) o posterior desde el mismo código; también web y escritorio",
-    "native_access": "plugins de pub.dev y del equipo de Flutter; el código nativo propio va en un plugin o por platform channels en Swift y Kotlin",
-    "build_requirements": "Android compila en macOS, Linux o Windows; compilar y publicar para iOS necesita macOS con Xcode",
-    "ota_updates": "no hay actualizaciones por aire oficiales: cada cambio de código sale como versión nueva en las tiendas",
-    "app_size": "medio: el motor va dentro de la app; la app de ejemplo pesa unos 6 MB comprimida en un APK de arm64",
-    "ui_fidelity": "alta y idéntica en las dos plataformas: Flutter dibuja sus propios widgets en lugar de usar los del sistema"
+    "platforms": "iOS 15 or later and Android 7 (API 24) or later from the same code; also web and desktop",
+    "native_access": "plugins from pub.dev and from the Flutter team; your own native code goes in a plugin or through platform channels in Swift and Kotlin",
+    "build_requirements": "Android builds on macOS, Linux or Windows; building and publishing for iOS needs macOS with Xcode",
+    "ota_updates": "there are no official over-the-air updates: each code change ships as a new version in the stores",
+    "app_size": "medium: the engine goes inside the app; the sample app weighs about 6 MB compressed in an arm64 APK",
+    "ui_fidelity": "high and identical on both platforms: Flutter draws its own widgets instead of using the system's"
   },
   "sources": {
     "performance": [

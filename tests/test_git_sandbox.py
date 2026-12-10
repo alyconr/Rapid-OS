@@ -291,9 +291,9 @@ class PartialInitTests(GitIsolated):
             result = ensure_git_repository(self.root)
         self.assertTrue((self.root / ".git").exists())
         self.assertIsNone(result.note)
-        self.assertIn("Se creó el repositorio git (git init)", result.warning)
-        self.assertIn("no se pudo fijar la rama main", result.warning)
-        self.assertNotIn("No se pudo crear", result.warning)
+        self.assertIn("The git repository was created (git init)", result.warning)
+        self.assertIn("the branch main could not be set", result.warning)
+        self.assertNotIn("could not be created", result.warning)
 
     def test_init_itself_failing_still_says_it_could_not_create(self):
         from rapid_os.orchestration.setup_apply import ensure_git_repository
@@ -307,7 +307,7 @@ class PartialInitTests(GitIsolated):
 
         with mock.patch("subprocess.run", side_effect=broken):
             result = ensure_git_repository(self.root)
-        self.assertIn("No se pudo crear el repositorio git", result.warning)
+        self.assertIn("The git repository could not be created", result.warning)
 
 
 @unittest.skipUnless(hasattr(os, "geteuid") and os.geteuid() == 0, "needs root to give the repository to another uid")

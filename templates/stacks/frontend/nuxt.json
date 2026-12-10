@@ -6,18 +6,18 @@
     "frontend",
     "backend"
   ],
-  "summary": "Aplicación full-stack en Nuxt (Vue) con TypeScript: renderizado universal y rutas de servidor con Nitro.",
+  "summary": "Full-stack application in Nuxt (Vue) with TypeScript: universal rendering and server routes with Nitro.",
   "checked": "2026-12-07",
   "language": "TypeScript",
   "fits": [
-    "sitios y aplicaciones Vue con SEO y renderizado en servidor",
-    "equipos Vue que quieren interfaz y API en un solo proyecto",
-    "contenido híbrido (páginas estáticas y dinámicas)"
+    "Vue sites and applications with SEO and server rendering",
+    "Vue teams that want interface and API in a single project",
+    "hybrid content (static and dynamic pages)"
   ],
   "avoid_if": [
-    "el equipo estandariza otro lenguaje para el backend",
-    "se necesitan conexiones persistentes de larga duración",
-    "un sitio de documentación es el objetivo"
+    "the team standardizes on another language for the backend",
+    "long-lived persistent connections are needed",
+    "a documentation site is the goal"
   ],
   "suggested_services": [
     "database:postgresql"
@@ -54,16 +54,16 @@
   ],
   "architecture": "nuxt",
   "factors": {
-    "performance": "medio a alto: renderizado universal por defecto, con reglas por ruta (prerender, SWR, ISR) y renderizado en el borde",
-    "memory_footprint": "medio: servidor Node.js (Nitro) para el renderizado dinámico",
-    "cold_start": "medio: servidor Nitro; también se puede generar un sitio estático o desplegar en serverless y borde",
-    "concurrency_model": "servidor Node.js con E/S asíncrona (Nitro)",
-    "typing": "TypeScript con tipos y tsconfig.json generados automáticamente",
-    "productivity": "alto: convenciones de directorios, rutas de servidor y módulos",
-    "learning_curve": "media: Vue más renderizado universal y convenciones de Nuxt",
-    "maintainability": "media: directorio app/ con convenciones; la regla de features de Rapid OS aporta los límites",
-    "ecosystem_maturity": "alto: Nuxt 4 con documentación versionada y módulos oficiales",
-    "hiring_pool": "bajo a medio: Nuxt.js lo usa el 4,1 % y Vue.js el 18,4 % de los desarrolladores profesionales (Stack Overflow 2025)",
+    "performance": "medium to high: universal rendering by default, with per-route rules (prerender, SWR, ISR) and edge rendering",
+    "memory_footprint": "medium: a Node.js server (Nitro) for dynamic rendering",
+    "cold_start": "medium: a Nitro server; a static site can also be generated or deployed to serverless and the edge",
+    "concurrency_model": "a Node.js server with asynchronous I/O (Nitro)",
+    "typing": "TypeScript with automatically generated types and tsconfig.json",
+    "productivity": "high: directory conventions, server routes and modules",
+    "learning_curve": "medium: Vue plus universal rendering and Nuxt's conventions",
+    "maintainability": "medium: an app/ directory with conventions; the Rapid OS features rule provides the boundaries",
+    "ecosystem_maturity": "high: Nuxt 4 with versioned documentation and official modules",
+    "hiring_pool": "low to medium: Nuxt.js is used by 4.1% and Vue.js by 18.4% of professional developers (Stack Overflow 2025)",
     "hosting_fit": "containers, PaaS, serverless"
   },
   "sources": {
