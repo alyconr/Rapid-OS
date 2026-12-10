@@ -238,7 +238,7 @@ class ResearchTaskDoneTests(Sandbox):
         self.assertNotIn("UNVERIFIED", done.stderr)
         self.assertEqual(len(self.check_records()), 1)
 
-    COUNT_WARNING = "No se pudo leer un conteo de tests"
+    COUNT_WARNING = "No test count could be read"
 
     def test_an_experiment_in_research_is_not_held_to_a_test_count(self):
         """H-52."""
@@ -306,7 +306,7 @@ class UnconfirmedDocsDuringRunsTests(Sandbox):
     def test_the_text_output_says_it_in_one_line_with_the_command(self):
         self.onboard(drafted=("business",))
         for output in (self.start().stdout, self.ok("next").stdout):
-            [line] = [line for line in output.splitlines() if "sin confirmar" in line]
+            [line] = [line for line in output.splitlines() if "Unconfirmed drafts" in line]
             self.assertIn("business (docs/BUSINESS_RULES.md)", line)
             self.assertIn("rapid setup doc <id> --confirm", line)
 

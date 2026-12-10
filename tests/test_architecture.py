@@ -489,7 +489,7 @@ class ArchCheckCliTests(CliCase):
         self.rule()
         result = self.arch()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Sin módulos todavía", result.stdout)
+        self.assertIn("No modules in", result.stdout)
 
     def test_two_modules_and_the_modules_init_count_as_two_modules(self):
         self.rule()
@@ -498,7 +498,7 @@ class ArchCheckCliTests(CliCase):
         self.write("app/modules/pagos/public.py", "x = 1\n")
         result = self.arch()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("en 2 módulo(s)", result.stdout)
+        self.assertIn("in 2 module(s)", result.stdout)
         self.assertEqual(json.loads(self.arch("--json").stdout)["modules"], ["citas", "pagos"])
 
     def test_the_reexport_back_door_fails_the_cli(self):
@@ -521,7 +521,7 @@ class ArchCheckCliTests(CliCase):
         self.write("app/modules/citas/domain/cita.py", "class Cita:\n    pass\n")
         result = self.arch()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Arquitectura OK", result.stdout)
+        self.assertIn("Architecture OK", result.stdout)
 
     def test_violations_exit_one_with_rapid1420_per_violation(self):
         self.rule()

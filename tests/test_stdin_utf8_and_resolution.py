@@ -327,7 +327,7 @@ class MissingTestCommandTests(Project):
     def test_without_a_catalog_proposal_the_message_asks_for_a_command(self):
         self.onboard(test_command="pytest-que-no-existe", stack="generic", topology="fullstack-baas")
         message = next(l for l in self.ok("doctor").splitlines() if "RAPID1426" in l)
-        self.assertIn("rapid setup set test-command '<comando>'", message)
+        self.assertIn("rapid setup set test-command '<command>'", message)
         self.assertNotIn("--recommended", message)
 
     def test_recommended_applies_the_catalog_command_for_one_component(self):

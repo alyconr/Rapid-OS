@@ -308,6 +308,8 @@ Use the installers pinned to that reproducible release:
 
 Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.11.0`).
 
+Rapid OS prints its messages in English. To get them in Spanish, run `rapid config language es` once (or set `RAPID_LANG=es`); see [Language](https://alyconr.github.io/Rapid-OS/cli#language).
+
 If you choose agents for the shortcuts, the installers then offer, each with `[s/N]` and never by default, two third-party extras: the **ponytail** skill and the **CodeGraph** MCP (`rapid extras install`). See [Third-party extras](https://alyconr.github.io/Rapid-OS/guides/extras).
 
 #### Development (`latest development version` on `main`)
@@ -591,6 +593,7 @@ For CI, debugging and auditing. Full table of the commands available in Rapid OS
 | `rapid deploy --target <platform>` | **Deployment Guide**. Prints the platform template.                                          | Read-only: prints `templates/deploy/<platform>.md` (`aws`, `azure`, `vercel`, `render`, `railway`, `dokploy`) and the `rapid setup doc deployment --reopen` command. An unknown platform is `RAPID1413`. |
 | `rapid validate`             | **Project Validation**. Checks templates, standards, config, snapshots, specs, policy, runs, harnesses, capabilities.lock, evidence, evals, tools and context. | Writes no files. Exits `0` if there are no errors and `1` if it finds validation errors.          |
 | `rapid doctor`               | **Local Diagnostics**. Checks resolved paths, templates, optional Node/npx and the current project. | Writes no files. Uses warnings for optional capabilities such as Node/npx.                        |
+| `rapid config language [en\|es]` | **Output Language**. Shows the language Rapid OS prints in, or stores it (English by default). | Writes your user configuration, or `.rapid-os/config.json` with `--project`. `RAPID_LANG` takes precedence. |
 | `rapid inspect-context`      | **Context Inspection**. Assembles and previews the final context before generating files.        | Writes no files. Shows included sections, selected tools and the final preview.                   |
 | `rapid guide`                | **v3 Workflow Guide**. Shows the Rapid OS v3 8-step governance flow and classifies commands as read-only vs write. | Writes no files. |
 | `rapid prompt`               | **Quick Prompt (Legacy)**. Prints a quick context block to copy to the clipboard.                 | Writes no files. |

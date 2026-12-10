@@ -952,9 +952,9 @@ class HardeningLabScenarioTests(LabScenarioBase):
         workspace = Path(self._session()["workspace_path"])
         res = self._rapid("finish")
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
-        self.assertIn(f"El trabajo está en {workspace}, rama rapid/{run_id}", res.stdout)
+        self.assertIn(f"The work is in {workspace}, branch rapid/{run_id}", res.stdout)
         self.assertIn("Cannot finish yet", res.stdout)
-        self.assertNotIn("Cierre manual del worktree", res.stdout)
+        self.assertNotIn("Closing the worktree by hand", res.stdout)
         self.assertNotIn("git -C", res.stdout)
         self.assertNotIn("git worktree remove", res.stdout)
 
@@ -983,7 +983,7 @@ class HardeningLabScenarioTests(LabScenarioBase):
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         self.assertIn("Cannot finish yet", res.stdout)
         self.assertIn(str(workspace), res.stdout)
-        self.assertNotIn("Cierre manual del worktree", res.stdout)
+        self.assertNotIn("Closing the worktree by hand", res.stdout)
 
     def test_finish_has_no_worktree_closure_noise_when_the_worktree_is_clean(self):
         self._start_and_complete_tasks()
@@ -993,7 +993,7 @@ class HardeningLabScenarioTests(LabScenarioBase):
         self._git("commit", "-qm", "implemented hardening", cwd=workspace)
         res = self._rapid("finish")
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
-        self.assertNotIn("Cierre manual del worktree", res.stdout)
+        self.assertNotIn("Closing the worktree by hand", res.stdout)
         self.assertNotIn("worktree remove", res.stdout)
 
     def test_approve_accepts_wrapped_confirmation_and_reports_pending_gates_for_bad_id(self):
@@ -1028,18 +1028,18 @@ class HardeningLabScenarioTests(LabScenarioBase):
         self.assertTrue(workspace.is_dir())
         self.assertIn('status --short)', res.stdout)
         self.assertIn("dist/", res.stdout)
-        self.assertIn("añádelos a .gitignore", res.stdout)
+        self.assertIn("add them to .gitignore", res.stdout)
         self.assertIn("Commit ", res.stdout)
         self.assertIn(self.SPEC["title"], res.stdout)
-        self.assertIn(f"mergeado en {source_branch}", res.stdout)
-        self.assertNotIn("Rapid OS no hace commit", res.stdout + res.stderr)
+        self.assertIn(f"merged into {source_branch}", res.stdout)
+        self.assertNotIn("Rapid OS does not commit", res.stdout + res.stderr)
         self.assertEqual(self._git("log", "-1", "--format=%s", cwd=workspace).stdout.strip(), self.SPEC["title"])
         self.assertEqual(
             (self.project / "profile_mgr.py").read_text(encoding="utf-8"),
             (EXAMPLES / "hardening-lab" / "solution" / "profile_mgr.py").read_text(encoding="utf-8"),
         )
         # H-83: everything is integrated, so the command that works on Windows long paths is safe here.
-        self.assertIn("todo está integrado", res.stdout)
+        self.assertIn("everything is integrated", res.stdout)
         self.assertIn(f'git -c core.longpaths=true worktree remove --force "{workspace}"', res.stdout)
         self.assertIn(f"git branch -d rapid/{run_id}", res.stdout)
 
@@ -1065,10 +1065,10 @@ class HardeningLabScenarioTests(LabScenarioBase):
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         self.assertIn(f"Run:   {run_id} (veredicto PASS)", res.stdout)
         self.assertIn(f"Spec:  {self.SPEC['title']}", res.stdout)
-        self.assertIn("Criterios de aceptación:", res.stdout)
+        self.assertIn("Acceptance criteria:", res.stdout)
         self.assertIn(f"  - {self.SPEC['acceptance_criteria'][0]}", res.stdout)
         self.assertIn(f"Evaluation report 0001 for run '{run_id}': verdict PASS", res.stdout)
-        self.assertIn("No se integró: no se confirmó el commit y merge", res.stdout)
+        self.assertIn("Not integrated: the commit and merge were not confirmed", res.stdout)
         self.assertIn(f'git -C "{workspace}" add -A', res.stdout)
         self.assertIn(f'git -C "{workspace}" commit -m "{self.SPEC["title"]}"', res.stdout)
         self.assertIn(f'git -C "{self.project}" merge rapid/{run_id}', res.stdout)
@@ -1101,8 +1101,8 @@ class HardeningLabScenarioTests(LabScenarioBase):
 
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         self.assertIn(f"Evaluation report 0001 for run '{run_id}': verdict PASS", res.stdout)
-        self.assertIn("No se integró:", res.stdout)
-        self.assertIn("El run sí quedó terminado", res.stdout)
+        self.assertIn("Not integrated:", res.stdout)
+        self.assertIn("The run did finish", res.stdout)
         self.assertIn(f'git -C "{self.project}" merge rapid/{run_id}', res.stdout)
         self.assertIn(f'git -c core.longpaths=true worktree remove --force "{workspace}"', res.stdout)
         self.assertIn(f"git branch -d rapid/{run_id}", res.stdout)

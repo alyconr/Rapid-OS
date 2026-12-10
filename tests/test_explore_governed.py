@@ -176,7 +176,7 @@ class GovernedExplorationTests(unittest.TestCase):
         self.assertEqual(started.returncode, 0, started.stderr)
         run_id = json.loads(started.stdout)["run_id"]
         journal = (self.project / "JOURNAL.md").read_text(encoding="utf-8")
-        self.assertIn(f"El run {run_id} parte de la exploración E001", journal)
+        self.assertIn(f"The run {run_id} starts from the exploration E001", journal)
 
     def test_from_exploration_needs_a_closed_known_session(self):
         self._archetype("mvp")

@@ -265,7 +265,7 @@ class WorktreeTests(Project):
         self.write_in_worktree("app/modules/citas/public.py", "x = 1\n")
         clean = self.arch()
         self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
-        self.assertIn("Arquitectura OK", clean.stdout)
+        self.assertIn("Architecture OK", clean.stdout)
         self.write_in_worktree("app/modules/citas/domain/cita.py", "import sqlalchemy\n")
         dirty = self.arch()
         self.assertEqual(dirty.returncode, 1)

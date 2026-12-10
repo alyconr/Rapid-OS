@@ -74,7 +74,7 @@ class RunWithoutItsChangeTests(LabScenarioBase):
         payload = json.loads(self._rapid("next", "--json").stdout)
         self.assertEqual(payload["action"]["kind"], "await_human_approval", payload)
         self.assertTrue(any(n.startswith("RAPID1441") for n in payload.get("notes", [])), payload)
-        self.assertIn("Nota: RAPID1441", self._rapid("next").stdout)
+        self.assertIn("Note: RAPID1441", self._rapid("next").stdout)
 
         finish = self._approve_and_finish()
         self.assertEqual(finish.returncode, 1)

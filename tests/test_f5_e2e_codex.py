@@ -296,7 +296,7 @@ class TickStoryAtFinishTests(TempProject):
         self.run_to_gate(["story:H002"])
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("H002 marcada como hecha en docs/PRODUCT_BRIEF.md", finished.stdout)
+        self.assertIn("H002 checked as done in docs/PRODUCT_BRIEF.md", finished.stdout)
         after = self.brief.read_text("utf-8")
         diff = [(a, b) for a, b in zip(before.splitlines(), after.splitlines()) if a != b]
         self.assertEqual([b for _a, b in diff if b.startswith("- ")], ["- [x] H002: Listar talleres"])
@@ -312,7 +312,7 @@ class TickStoryAtFinishTests(TempProject):
         self.run_to_gate(["story:H002"], work=False)
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 1, finished.stdout + finished.stderr)
-        self.assertIn("H002 se marcará cuando el run pase", finished.stdout)
+        self.assertIn("H002 will be checked when the run passes", finished.stdout)
         self.assertEqual(self.brief.read_text("utf-8"), before)
 
     def test_no_tick_keeps_the_old_suggestion(self):
@@ -321,7 +321,7 @@ class TickStoryAtFinishTests(TempProject):
         self.run_to_gate(["story:H002"])
         finished = rapid(self.root, "finish", "--no-tick")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("Marca H002 como hecha en docs/PRODUCT_BRIEF.md", finished.stdout)
+        self.assertIn("Check H002 as done in docs/PRODUCT_BRIEF.md", finished.stdout)
         self.assertEqual(self.brief.read_text("utf-8"), before)
 
     def test_missing_story_and_unmanaged_brief_change_nothing(self):
@@ -330,7 +330,7 @@ class TickStoryAtFinishTests(TempProject):
         self.run_to_gate(["story:H404"])
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
-        self.assertIn("H404 no existe", finished.stdout)
+        self.assertIn("H404 does not exist", finished.stdout)
         self.assertEqual(self.brief.read_text("utf-8"), before)
 
     def test_brief_without_rapid_doc_frontmatter_is_not_touched(self):
@@ -429,12 +429,12 @@ class EmptyFolderEndToEndTests(SetupAfterFinishTests):
         finished = rapid(self.root, "finish", "--no-tick")
         self.assertEqual(finished.returncode, 0, finished.stderr)
         self.assertIn("verdict PASS", finished.stdout)
-        self.assertIn("Marca H001 como hecha en docs/PRODUCT_BRIEF.md", finished.stdout)
+        self.assertIn("Check H001 as done in docs/PRODUCT_BRIEF.md", finished.stdout)
         brief_path = self.root / "docs" / "PRODUCT_BRIEF.md"
         self.assertIn("- [ ] H001: Listar talleres", brief_path.read_text("utf-8"))  # --no-tick
         again = rapid(self.root, "finish")  # on the ended run it ticks the story
         self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertIn("H001 marcada como hecha en docs/PRODUCT_BRIEF.md", again.stdout)
+        self.assertIn("H001 checked as done in docs/PRODUCT_BRIEF.md", again.stdout)
         text = brief_path.read_text("utf-8")
         self.assertIn("- [x] H001: Listar talleres", text)
         self.assertIn("source: drafted\nstatus: draft", text)

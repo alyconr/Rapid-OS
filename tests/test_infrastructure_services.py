@@ -463,7 +463,7 @@ class IsolationWaiverTests(Project):
         self.assertNotIn("gate.workspace-isolation", gates)
         self.assertIn("gate.migration-review", gates)
         self.assertIn("gate.final-verification", gates)
-        self.assertIn("Sin aislamiento", self.rapid("status").stdout)
+        self.assertIn("No isolation", self.rapid("status").stdout)
 
     def test_a_repository_with_commits_is_not_weakened(self):
         self.project_with_a_migration()

@@ -89,7 +89,7 @@ class InstallationIsNotAProjectTests(unittest.TestCase):
 
     def test_doctor_says_it_is_not_a_project_and_has_no_false_errors(self):
         result = self.rapid("doctor")
-        self.assertIn("No estás en un proyecto", result.stdout)
+        self.assertIn("You are not in a project", result.stdout)
         self.assertNotIn("ERROR", result.stdout)
         self.assertEqual(self.snapshot(), ["marker.txt"])
 
@@ -108,7 +108,7 @@ class InstallationIsNotAProjectTests(unittest.TestCase):
                 result = self.rapid(*argv)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn("RAPID1417", result.stderr)
-                self.assertIn("No estás en un proyecto", result.stderr)
+                self.assertIn("You are not in a project", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertEqual(self.snapshot(), ["marker.txt"])
 
@@ -121,7 +121,7 @@ class InstallationIsNotAProjectTests(unittest.TestCase):
         project = self.home / "mi-proyecto"
         project.mkdir()
         result = self.rapid("doctor", cwd=project)
-        self.assertNotIn("No estás en un proyecto", result.stdout)
+        self.assertNotIn("You are not in a project", result.stdout)
         refused = self.rapid("setup", "set", "test-command", "pytest", cwd=project)
         self.assertNotIn("RAPID1417", refused.stderr)
 

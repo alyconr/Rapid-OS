@@ -749,7 +749,7 @@ class HookCliTests(unittest.TestCase):
     def test_init_hooks_installs_the_hooks_of_the_chosen_agent(self):
         res = self.rapid("init", "--yes", "--no-scan", "--agents", "antigravity", "--hooks")
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertIn("Hooks de Antigravity", res.stdout + res.stderr)
+        self.assertIn("Antigravity hooks", res.stdout + res.stderr)
         self.assertTrue((self.root / ".agents" / "hooks.json").exists())
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
 

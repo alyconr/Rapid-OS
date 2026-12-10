@@ -14,6 +14,17 @@ rapid --version
 rapid --help
 ```
 
+### Language
+
+Rapid OS prints its messages in English by default. To get them in Spanish, store the language once with `rapid config language es` (see [`rapid config`](#rapid-config)). The language in effect comes from, first match wins:
+
+1. the `RAPID_LANG` environment variable (`en` or `es`; `es_ES.UTF-8` and the like count as `es`);
+2. `"language"` in the project's `.rapid-os/config.json` (`rapid config language es --project`, for everyone in the project);
+3. `"language"` in your user configuration (`rapid config language es`: `~/.config/rapid-os/config.json`, or `%APPDATA%\rapid-os\config.json` on Windows; `RAPID_CONFIG_HOME` changes the folder);
+4. English.
+
+An unknown value is ignored. The language changes the messages, the errors, the interactive questions and the notes of the `--json` output meant for a person or an agent; it does not change JSON keys, error codes, commands or file names, nor the `--help` text, which is in English. What Rapid OS writes under `.rapid-os/` does not depend on the language.
+
 ---
 
 ## Global Contracts
@@ -125,6 +136,22 @@ rapid doctor --json
 `rapid setup finish` and `rapid init` write `.rapid-os/** -text` to `.gitattributes`, in a managed block between `RAPID-OS:BEGIN` and `RAPID-OS:END`, so that git does not change the bytes of the evidence. `doctor` warns with `RAPID1436` when the project is in git without that rule; see [Windows: line endings](installation/windows.md#line-endings-in-git).
 
 When the folder is a git repository that Git refuses for the person's own terminal ("dubious ownership") but accepts for Rapid OS, `doctor` adds the optional `person_actions` list (see `rapid setup`): `[{"id": "git-safe-directory", "why": ..., "command": ...}]` in `--json`; otherwise, it prints `To use Git yourself in this folder, run this in your terminal: <command>` plus the reason. Nothing is added for a repository the person owns.
+
+### `rapid config`
+Show or store the language of the output (see [Language](#language)).
+
+```bash
+rapid config language              # the language in effect and where it comes from
+rapid config language es           # store it in your user configuration
+rapid config language en --project # store it in .rapid-os/config.json, for everyone in the project
+rapid config language --json
+```
+
+- `rapid config language [en|es]`: without a value, prints the language in effect and its source (`env`, `project`, `user` or `default`). With one, stores it; it says so when `RAPID_LANG` or the project's setting still takes precedence. An unsupported value fails with `RAPID1413` and writes nothing.
+- `--project`: stores the language in the project's `.rapid-os/config.json` and keeps the rest of the file. It needs a value and a Rapid OS project (`RAPID1413` otherwise).
+- `--json`: `{"schema_version": 1, "language", "source", "user_config", "project_config"}`.
+
+`rapid doctor` shows the language in effect (`RAPID910`).
 
 ### `rapid inspect-context`
 Assemble and preview the legacy v2 composed project context without writing agent files. Read-only.
@@ -469,13 +496,13 @@ The text output keeps the line `Next: await_human_approval -> rapid approve <gat
 
 ```text
 Next: await_human_approval -> rapid approve gate.final-verification
-Criterios de aceptación (acceptance.md de la revisión del run):
+Acceptance criteria (acceptance.md of the run's revision):
   - La reserva queda guardada
   - Una fecha pasada se rechaza con un error claro
 Aprobar: rapid approve gate.final-verification
-  -> Ejecuta `rapid approve gate.final-verification` en tu terminal y responde s: aprobar gate.final-verification permite `rapid finish`.
+  -> Run `rapid approve gate.final-verification` in your terminal and answer y: approving gate.final-verification permite `rapid finish`.
 Rechazar: rapid approve gate.final-verification --reject --reason "<motivo>"
-  -> Rechazar deja gate.final-verification en FAIL para este run; después toca `rapid abort` y un run nuevo que atienda el motivo.
+  -> Rejecting leaves gate.final-verification in FAIL for this run; then comes `rapid abort` and a new run that addresses the reason.
 ```
 
 The work shortcuts review each criterion with its evidence before handing the story over; see [how a story is handed over](./guides/modes/index.md#handing-over-for-approval).

@@ -300,7 +300,7 @@ Los emiten `rapid validate` y `rapid doctor` sobre `.rapid-os/`.
 
 ---
 
-## 12. Entorno de `rapid validate` (`RAPID900–RAPID909`)
+## 12. Entorno de `rapid validate` (`RAPID900–RAPID910`)
 
 `rapid validate` abre su informe con el entorno que usó; son informativos salvo `RAPID906`.
 
@@ -316,3 +316,4 @@ Los emiten `rapid validate` y `rapid doctor` sobre `.rapid-os/`.
 | `RAPID907` | INFO | No hay un proyecto Rapid OS en el directorio actual. | Ejecutar `rapid init` o entrar a la raíz del proyecto. |
 | `RAPID908` | INFO | Harness por defecto de `config.json`. | Informativo. |
 | `RAPID909` | INFO | Comando de test de `config.json`. | Informativo; se cambia con `rapid setup set test-command <cmd>`. |
+| `RAPID910` | INFO | Idioma de la salida y de dónde sale (`RAPID_LANG`, proyecto, configuración de usuario o por defecto). | Informativo; se cambia con `rapid config language es` (o `en`). |

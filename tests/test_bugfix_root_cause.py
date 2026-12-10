@@ -299,7 +299,7 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertEqual(closed.returncode, 1, closed.stdout)
         self.assertIn("RAPID1439", closed.stderr)
         self.assertIn("sin un resumen de tests que contar", closed.stderr)
-        self.assertIn('rapid task done T003 --accept-reproduction --reason "<motivo>"', closed.stderr)
+        self.assertIn('rapid task done T003 --accept-reproduction --reason "<reason>"', closed.stderr)
 
         accept = ["task", "done", "T003", "--accept-reproduction", "--reason", "el runner muere sin el arreglo"]
         from_agent = self._rapid_as(accept, "s", agent=True)
@@ -335,8 +335,8 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertEqual(self._approve("gate.final-verification").returncode, 0)
         self.assertEqual(self._finish()["verdict"], "pass")
         shown = self._rapid("eval", "show", "--run", run_id)
-        self.assertIn("Aceptado por Lab Dev: reproducción sin comprobar en el baseline (T003), motivo "
-                      f"«el runner muere sin el arreglo» ({reviews[0].id})", shown.stdout)
+        self.assertIn("Accepted by Lab Dev: reproduction not checked at the baseline (T003), reason "
+                      f"\"el runner muere sin el arreglo\" ({reviews[0].id})", shown.stdout)
 
 
 # --- H-67 corrections: the count decides, never the exit code ---------------------------------------------------

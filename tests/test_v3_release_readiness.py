@@ -609,6 +609,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             "note",
             "explore",
             "prototype",
+            "config",
         }
         self.assertEqual(registered_commands, expected_commands)
 

@@ -346,7 +346,7 @@ class FinishScenarioTests(LabScenarioBase):
         closed_check = self._rapid("check", "--", sys.executable, "-c", "pass")
         self.assertEqual(closed_check.returncode, 1)
         self.assertIn(
-            f"RAPID1342 El run {run_id} ya terminó (finished); empieza uno nuevo con rapid start.",
+            f"RAPID1342 The run {run_id} already ended (finished); start a new one with rapid start.",
             closed_check.stderr,
         )
         business_doc = self.project / "business-rules.md"

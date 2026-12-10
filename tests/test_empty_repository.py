@@ -169,7 +169,7 @@ class StartInADifferentRepositoryTests(unittest.TestCase):
         self.assertIn(SCAFFOLD_TASK_TEXT, notes[0])
 
         status = rapid(self.root, "status")
-        self.assertIn("Sin baseline: proyecto nuevo", status.stdout)
+        self.assertIn("No baseline: new project", status.stdout)
         as_json = json.loads(rapid(self.root, "status", "--json").stdout)
         self.assertEqual(as_json["run"]["baseline_waived"], "empty_repository")
         self.assertEqual(as_json["run"]["status"], "active")
@@ -256,10 +256,10 @@ class StartInADifferentRepositoryTests(unittest.TestCase):
         finished = rapid(self.root, "finish")
         self.assertEqual(finished.returncode, 0, finished.stderr)
         self.assertIn("verdict PASS", finished.stdout)
-        self.assertIn("Sin baseline: proyecto nuevo", finished.stdout)
+        self.assertIn("No baseline: new project", finished.stdout)
         as_json = rapid(self.root, "finish", "--json")
         self.assertEqual(json.loads(as_json.stdout)["verdict"], "pass")
-        self.assertIn("Sin baseline: proyecto nuevo", as_json.stderr)
+        self.assertIn("No baseline: new project", as_json.stderr)
 
 
 if __name__ == "__main__":

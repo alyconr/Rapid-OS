@@ -309,7 +309,7 @@ class FromAFolderWithoutGitTests(GitIsolated):
         done = self.rapid("finish")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("verdict PASS", done.stdout)
-        self.assertIn("H001 marcada como hecha en docs/PRODUCT_BRIEF.md", done.stdout)
+        self.assertIn("H001 checked as done in docs/PRODUCT_BRIEF.md", done.stdout)
         self.assertIn("- [x] H001: Listar talleres", (self.root / "docs" / "PRODUCT_BRIEF.md").read_text("utf-8"))
 
     def test_unverified_without_changes_says_why(self):

@@ -394,14 +394,14 @@ class NextHandsOverForApprovalTests(Project):
         self.assertEqual(commands["reject"]["display"], f'rapid approve {self.gate} --reject --reason "<motivo>"')
         self.assertIn("FAIL", commands["reject"]["consequence"])
         self.assertIn("rapid abort", commands["reject"]["consequence"])
-        self.assertIn("run nuevo", commands["reject"]["consequence"])
+        self.assertIn("new run", commands["reject"]["consequence"])
 
     def test_text_lists_the_criteria_and_both_commands_with_their_consequence(self):
         result = rapid(self.root, "next")
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
         self.assertIn(f"Next: await_human_approval -> rapid approve {self.gate}", out)
-        self.assertIn("Criterios de aceptación", out)
+        self.assertIn("Acceptance criteria", out)
         for criterion in self.CRITERIA:
             self.assertIn(f"  - {criterion}", out)
         self.assertIn(f"Aprobar: rapid approve {self.gate}\n", out)

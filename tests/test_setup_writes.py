@@ -506,13 +506,13 @@ class InitSharesTheSetupTests(unittest.TestCase):
         self.assertEqual(
             (state.stack.id, state.topology, state.archetype), ("python-fastapi", "fullstack-separated", "mvp")
         )
-        self.assertTrue(output.rstrip().endswith("Completa la documentación con /rapid-init o rapid setup next"))
-        self.assertIn("directorio", output)
+        self.assertTrue(output.rstrip().endswith("Complete the documentation with /rapid-init or rapid setup next"))
+        self.assertIn("directory", output)
 
     def test_enter_on_an_empty_path_asks_again_without_an_error(self):
         answers = ["4", "", "1", "", "/no/such/file.md", "0", "4", "4", "4", "4"]
         output = self.run_init(self.base_args(), answers)  # must not raise
-        self.assertIn("vacía", output)
+        self.assertIn("empty", output)
         self.assertNotIn("Is a directory", output)
         self.assertEqual(self.state().doc("brief").status, "skipped")
 
@@ -521,7 +521,7 @@ class InitSharesTheSetupTests(unittest.TestCase):
         state = self.state()
         self.assertTrue(all(state.doc(d).status == "pending" for d in ("brief", "business", "data-model", "architecture", "deployment")))
         self.assertFalse(state.finished)
-        self.assertTrue(output.rstrip().endswith("Completa la documentación con /rapid-init o rapid setup next"))
+        self.assertTrue(output.rstrip().endswith("Complete the documentation with /rapid-init or rapid setup next"))
         self.assertFalse((self.project / "docs").exists())
         result = rapid(self.project, "setup", "next", "--json")
         # `init` takes one stack: the other component of the topology is still to be chosen.
@@ -604,7 +604,7 @@ class InitSharesTheSetupTests(unittest.TestCase):
         output = self.run_init(self.base_args(yes=True))
         self.assertEqual((self.project / "docs/BUSINESS_RULES.md").read_text(encoding="utf-8"), before)
         self.assertEqual(self.state().doc("business").status, "provided")
-        self.assertIn("se conserva", output)
+        self.assertIn("it is kept", output)
 
     def _write(self, name, text):
         path = self.project / name

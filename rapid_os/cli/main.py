@@ -184,6 +184,8 @@ from rapid_os.domain.validation import (
     validate_stack_topology,
     validate_templates,
 )
+from rapid_os.core import i18n
+from rapid_os.core.i18n import N_, tr
 
 
 EXIT_TOKENS = {"0", "q", "quit", "exit", "salir", "cancelar"}
@@ -217,7 +219,7 @@ def prompt_yes_no(message, default=False, input_fn=None):
             return True
         if normalized in {"n", "no"}:
             return False
-        print_warning("Respuesta no valida. Usa y/n o 0 para cancelar.")
+        print_warning(tr("Invalid answer. Use y/n, or 0 to cancel."))
 
 
 def prompt_menu(title, options, input_fn=None):
@@ -227,14 +229,14 @@ def prompt_menu(title, options, input_fn=None):
     print(" 0) exit")
 
     while True:
-        value = prompt_input("Opcion: ", input_fn=input_fn)
+        value = prompt_input(tr("Option: "), input_fn=input_fn)
         if value is None:
             return None
         if value.isdigit():
             index = int(value) - 1
             if 0 <= index < len(options):
                 return index
-        print_warning("Opcion no valida. Usa un numero de la lista o 0 para salir.")
+        print_warning(tr("Invalid option. Use a number from the list, or 0 to exit."))
 
 
 def parse_agent_selection(agent_sel):
@@ -270,13 +272,13 @@ def _load_config_with_warning(config_file=CONFIG_FILE):
     result = inspect_project_config_file(config_file)
     if not result.is_valid:
         print_warning(
-            f"Configuracion invalida en {config_file} ({result.status}): {result.error}"
+            tr("Invalid configuration in {config_file} ({status}): {error}").format(config_file=config_file, status=result.status, error=result.error)
         )
     return result.config
 
 
 def regenerate_context():
-    """Compila estándares y genera SOLO para las herramientas seleccionadas."""
+    """Compile the standards and generate them ONLY for the selected tools."""
     full_context = compose_project_context(PROJECT_RAPID_DIR, CURRENT_DIR)
     config = _load_config_with_warning(CONFIG_FILE)
     tools = config.get("tools", [])
@@ -330,7 +332,7 @@ PI_TRUST_CODE = "RAPID1456"
 # (https://developers.openai.com/codex/hooks, "Review and trust hooks").
 CODEX_HOOKS_TRUST_CODE = "RAPID1457"
 
-INIT_DOCS_PENDING_MESSAGE = "Completa la documentación con /rapid-init o rapid setup next"
+INIT_DOCS_PENDING_MESSAGE = tr("Complete the documentation with /rapid-init or rapid setup next")
 
 
 def _init_pending_message(selected_tools):
@@ -342,8 +344,10 @@ def _init_pending_message(selected_tools):
         return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", "$rapid-init")
     return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", "/rapid-init (o $rapid-init en Codex)")
 RAPID_NOT_ON_PATH_MESSAGE = (
-    "RAPID1414 Los shortcuts y hooks ejecutan rapid desde el shell del agente, y rapid no está "
-    "en el PATH. Instálalo con el instalador o con pipx."
+    tr((
+        "RAPID1414 The shortcuts and hooks run rapid from the agent's shell, and rapid is not on the PATH. Install "
+        "it with the installer or with pipx."
+    ))
 )
 
 
@@ -358,18 +362,18 @@ def _warn_if_rapid_not_on_path():
 def _read_doc_file(path_str):
     """`(text, "")` for a readable file, `(None, reason)` otherwise. Never raises."""
     if not path_str:
-        return None, "La ruta está vacía."
+        return None, tr("The path is empty.")
     local_path = Path(path_str).expanduser()
     if local_path.is_dir():
-        return None, f"'{local_path}' es un directorio, no un archivo."
+        return None, tr("'{local_path}' is a directory, not a file.").format(local_path=local_path)
     if not local_path.is_file():
-        return None, f"No existe el archivo '{local_path}'."
+        return None, tr("The file '{local_path}' does not exist.").format(local_path=local_path)
     try:
         text = local_path.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as exc:
-        return None, f"No se pudo leer '{local_path}': {exc}"
+        return None, tr("Could not read '{local_path}': {exc}").format(local_path=local_path, exc=exc)
     if not text.strip():
-        return None, f"'{local_path}' está vacío."
+        return None, tr("'{local_path}' is empty.").format(local_path=local_path)
     return text, ""
 
 
@@ -405,33 +409,33 @@ def _ask_init_doc(bank):
 
     while True:
         print(f"\n📄 {bank.title} ({bank.file})")
-        print(" 1) Pegar o importar un archivo (.md, .txt)")
-        print(" 2) Escribirlo aquí (termina con dos líneas vacías)")
-        print(" 3) Dejarlo para tu agente (/rapid-init)")
-        print(" 4) Omitir")
-        choice = ask("Opción [3]: ")
+        print(tr(" 1) Paste or import a file (.md, .txt)"))
+        print(tr(" 2) Write it here (finish with two empty lines)"))
+        print(tr(" 3) Leave it to your agent (/rapid-init)"))
+        print(tr(" 4) Skip"))
+        choice = ask(tr("Option [3]: "))
         if choice in (None, "", "3"):
             return "pending", None
         if choice == "4":
             return "skipped", None
         if choice == "1":
             while True:
-                raw = ask("📂 Ruta del archivo (.md, .txt; 0 para volver): ")
+                raw = ask(tr("📂 File path (.md, .txt; 0 to go back): "))
                 if raw is None or is_exit_token(raw):
                     break
                 cleaned = raw.replace("'", "").replace('"', "")
                 text, reason = _read_doc_file(cleaned)
                 if text is not None:
-                    print_success(f"Leído correctamente: {Path(cleaned).name}")
+                    print_success(tr("Read successfully: {name}").format(name=Path(cleaned).name))
                     return "provided", text
-                print_warning(f"{reason} Prueba con otra ruta.")
+                print_warning(tr("{reason} Try another path.").format(reason=reason))
         elif choice == "2":
-            text = _read_multiline(f"Escribe {bank.title.lower()} (dos líneas vacías para terminar):")
+            text = _read_multiline(tr("Write {value} (two empty lines to finish):").format(value=bank.title.lower()))
             if text.strip():
                 return "provided", text
-            print_warning("No escribiste nada.")
+            print_warning(tr("You did not write anything."))
         else:
-            print_warning("Opción no válida. Usa 1, 2, 3 o 4.")
+            print_warning(tr("Invalid option. Use 1, 2, 3 or 4."))
 
 
 def _collect_init_docs(args, banks, kept):
@@ -450,7 +454,7 @@ def _collect_init_docs(args, banks, kept):
         if doc_id == "business" and business_text is not None:
             choices[doc_id] = ("provided", business_text)
         elif doc_id in kept:
-            print(f"ℹ️  {banks[doc_id].file} ya está resuelto; se conserva.")
+            print(tr("ℹ️  {file} is already resolved; it is kept.").format(file=banks[doc_id].file))
             choices[doc_id] = ("keep", None)
         elif getattr(args, "skip_docs", False):
             choices[doc_id] = ("skipped", None)
@@ -459,7 +463,7 @@ def _collect_init_docs(args, banks, kept):
             choices[doc_id] = ("pending", None)
         else:
             if not choices:
-                print("\n--- DOCUMENTACIÓN DEL PROYECTO ---")
+                print(tr("\n--- PROJECT DOCUMENTATION ---"))
             choices[doc_id] = _ask_init_doc(banks[doc_id])
     return choices
 
@@ -489,7 +493,7 @@ def init_project(args):
         write_doc,
     )
 
-    print_step("Inicializando Rapid OS...")
+    print_step(tr("Initializing Rapid OS..."))
 
     def safe_prompt(prompt_msg: str, default: str = "", flag_hint: str = "") -> str:
         try:
@@ -500,8 +504,10 @@ def init_project(args):
                 return default
             if not sys.stdin.isatty():
                 print_error(
-                    f"RAPID1302 Entrada interactiva requerida pero stdin no es una terminal. "
-                    f"Usa {flag_hint or '--yes'} para ejecutar 'rapid init' de forma desatendida."
+                    tr((
+                        "RAPID1302 Interactive input required but stdin is not a terminal. Use {value} to run 'rapid "
+                        "init' unattended."
+                    )).format(value=flag_hint or '--yes')
                 )
                 sys.exit(1)
             return default
@@ -535,7 +541,7 @@ def init_project(args):
     else:
         stacks_path = TEMPLATES_DIR / "stacks"
         if not stacks_path.exists():
-            print_error(f"Templates no encontrados en {stacks_path}")
+            print_error(tr("Templates not found in {stacks_path}").format(stacks_path=stacks_path))
             return
         try:
             menu_catalog = load_catalog(TEMPLATES_DIR)
@@ -544,12 +550,12 @@ def init_project(args):
             return
         stacks = sorted({*menu_catalog.stacks, *menu_catalog.sidecarless_stacks})
         if not stacks:
-            print_error(f"No se encontraron templates de stack en {stacks_path}")
+            print_error(tr("No stack templates were found in {stacks_path}").format(stacks_path=stacks_path))
             return
-        print("\n🛠  SELECCIONA TECH STACK:")
+        print(tr("\n🛠  CHOOSE A TECH STACK:"))
         for i, s in enumerate(stacks, 1):
             print(f" {i}) {s}")
-        val = safe_prompt("Opción: ", default="1", flag_hint="--stack <name>")
+        val = safe_prompt(tr("Option: "), default="1", flag_hint="--stack <name>")
         try:
             idx = int(val) - 1
             stack_name = stacks[idx] if 0 <= idx < len(stacks) else stacks[0]
@@ -595,10 +601,10 @@ def init_project(args):
         elif getattr(args, "yes", False):
             topo_name = catalog.default_topology_for_stack(stack_name, suggested_topology, topos)
         elif topos:
-            print("\n🏗️  SELECCIONA TOPOLOGÍA:")
+            print(tr("\n🏗️  CHOOSE A TOPOLOGY:"))
             for i, t in enumerate(topos, 1):
                 print(f" {i}) {t}")
-            val = safe_prompt("Opción: ", default="1", flag_hint="--topology <id>")
+            val = safe_prompt(tr("Option: "), default="1", flag_hint="--topology <id>")
             try:
                 idx = int(val) - 1
                 topo_name = topos[idx] if 0 <= idx < len(topos) else topos[0]
@@ -615,17 +621,17 @@ def init_project(args):
             return
         if archetype not in SUPPORTED_ARCHETYPES:
             print_error(
-                f"Arquetipo no soportado: '{archetype}'. Usa 'prototype', 'mvp' o 'corporate'."
+                tr("Unsupported archetype: '{archetype}'. Use 'prototype', 'mvp' or 'corporate'.").format(archetype=archetype)
             )
             return
     elif getattr(args, "yes", False):
         archetype = "mvp"
     else:
-        print("\n📊 SELECCIONA ARQUETIPO:")
-        print(" 1) mvp        (Velocidad)")
-        print(" 2) corporate  (Seguridad)")
-        print(" 3) prototype  (Exploración: prueba de concepto, hackathon)")
-        sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--archetype {prototype,mvp,corporate}")
+        print(tr("\n📊 CHOOSE AN ARCHETYPE:"))
+        print(tr(" 1) mvp        (Speed)"))
+        print(tr(" 2) corporate  (Security)"))
+        print(tr(" 3) prototype  (Exploration: proof of concept, hackathon)"))
+        sel = safe_prompt(tr("Option [1]: "), default="1", flag_hint="--archetype {prototype,mvp,corporate}")
         archetype = {"2": "corporate", "3": "prototype"}.get(sel, "mvp")
     _refuse_archetype_change_on_init(archetype)
 
@@ -636,7 +642,7 @@ def init_project(args):
     elif getattr(args, "yes", False):
         selected_tools = ["cursor"]
     else:
-        print("\n🤖 SELECCIONA TUS AGENTES (Separados por coma):")
+        print(tr("\n🤖 CHOOSE YOUR AGENTS (comma-separated):"))
         print(" 1) Cursor (.cursorrules)")
         print(" 2) Claude Code (CLAUDE.md)")
         print(" 3) Google Antigravity (.agent/rules)")
@@ -644,15 +650,15 @@ def init_project(args):
         print(" 5) Codex (AGENTS.md)")
         print(" 6) OpenCode (AGENTS.md)")
         print(" 7) Pi (AGENTS.md)")
-        agent_sel = safe_prompt("Opción [1]: ", default="1", flag_hint="--agents <lista>")
+        agent_sel = safe_prompt(tr("Option [1]: "), default="1", flag_hint=tr("--agents <list>"))
         selected_tools = parse_agent_selection(agent_sel)
 
     # 5. Herramientas de Investigación (Research)
     if not getattr(args, "yes", False):
-        print("\n🔍 CAPACIDADES DE INVESTIGACIÓN (Opcional):")
-        print(" 1) Context7 (Documentación actualizada de librerías)")
-        print(" 2) Firecrawl (Rastreo web y extracción de datos)")
-        res_sel = safe_prompt("Opción (ej. 1,2 o Enter para ninguna): ", default="", flag_hint="--yes")
+        print(tr("\n🔍 RESEARCH CAPABILITIES (optional):"))
+        print(tr(" 1) Context7 (up-to-date library documentation)"))
+        print(tr(" 2) Firecrawl (web crawling and data extraction)"))
+        res_sel = safe_prompt(tr("Option (e.g. 1,2, or Enter for none): "), default="", flag_hint="--yes")
 
         if res_sel:
             parts = res_sel.split(",")
@@ -676,12 +682,12 @@ def init_project(args):
             if getattr(args, "yes", False):
                 configured_test_cmd = proposed_cmd
             else:
-                print(f"\n🧪 COMANDO DE TEST DETECTADO: {cmd_display}")
-                ans = safe_prompt(f"¿Usar este comando de test? [{cmd_display}] [Y/n]: ", default="y", flag_hint="--test-command '<cmd>'")
+                print(tr("\n🧪 TEST COMMAND DETECTED: {cmd_display}").format(cmd_display=cmd_display))
+                ans = safe_prompt(tr("Use this test command? [{cmd_display}] [Y/n]: ").format(cmd_display=cmd_display), default="y", flag_hint="--test-command '<cmd>'")
                 if ans.lower() != "n":
                     configured_test_cmd = proposed_cmd
                 else:
-                    custom_input = safe_prompt("Escribe el comando de test (o Enter para omitir): ", default="", flag_hint="--test-command '<cmd>'")
+                    custom_input = safe_prompt(tr("Write the test command (or Enter to skip): "), default="", flag_hint="--test-command '<cmd>'")
                     if custom_input:
                         configured_test_cmd = shlex.split(custom_input)
 
@@ -728,7 +734,7 @@ def init_project(args):
         for doc_id, (status, text) in doc_choices.items():
             if status == "provided":
                 state = write_doc(CURRENT_DIR, state, banks[doc_id], source="provided", text=text)
-                print_success(f"{banks[doc_id].file} creado")
+                print_success(tr("{file} created").format(file=banks[doc_id].file))
         apply_setup(
             CURRENT_DIR,
             PROJECT_RAPID_DIR,
@@ -768,7 +774,10 @@ def init_project(args):
             do_update = True
         else:
             ans = safe_prompt(
-                "\n¿Añadir archivos de sesión, scratch y artefactos de herramientas (__pycache__, *.pyc, .pytest_cache) a .gitignore? [Y/n]: ",
+                tr((
+                    "\nAdd session files, scratch and tool artifacts (__pycache__, *.pyc, .pytest_cache) to "
+                    ".gitignore? [Y/n]: "
+                )),
                 default="y",
                 flag_hint="--yes",
             )
@@ -776,7 +785,7 @@ def init_project(args):
         if do_update:
             update_gitignore(CURRENT_DIR)
 
-    print("\n🚀 ¡Rapid OS activo!")
+    print(tr("\n🚀 Rapid OS is active!"))
     if pending_docs:
         print(_init_pending_message(selected_tools))
 
@@ -797,7 +806,7 @@ def _install_hooks_for_init(args, selected_tools):
         return False
     for plan in plans:
         label = agent_hooks.TARGETS[plan.harness].label
-        print_success(f"Hooks de {label}: {plan.action} ({plan.path.as_posix()}).")
+        print_success(tr("{label} hooks: {action} ({value}).").format(label=label, action=plan.action, value=plan.path.as_posix()))
     return True
 
 
@@ -811,13 +820,13 @@ def _offer_shortcuts(args, selected_tools, prompt):
     accepted = getattr(args, "shortcuts", False)
     if not accepted and not getattr(args, "yes", False) and sys.stdin.isatty():
         answer = prompt(
-            "\n¿Instalar los shortcuts /rapid-<modo> para tus agentes? [y/N]: ",
+            tr("\nInstall the /rapid-<mode> shortcuts for your agents? [y/N]: "),
             default="n",
             flag_hint="--shortcuts",
         )
         accepted = answer.lower() in {"y", "yes", "s", "si", "sí"}
     if not accepted:
-        print("\nTip: 'rapid shortcuts install' crea los comandos /rapid-<modo> en tus agentes.")
+        print(tr("\nTip: 'rapid shortcuts install' creates the /rapid-<mode> commands in your agents."))
         return False
     try:
         harness_ids = resolve_harness_ids(None, selected_tools)
@@ -826,7 +835,7 @@ def _offer_shortcuts(args, selected_tools, prompt):
     except ShortcutError as exc:
         print_warning(str(exc))
         return False
-    print_success(f"Shortcuts instalados: {len(written)} archivo(s) escritos.")
+    print_success(tr("Shortcuts installed: {written_count} file(s) written.").format(written_count=len(written)))
     for warning in plan.warnings:
         print_warning(warning)
     return True
@@ -843,42 +852,42 @@ def manage_skills(args):
             ("list", "install local template", "add remote skill"),
         )
         if choice is None:
-            print_warning("Operacion cancelada.")
+            print_warning(tr("Operation cancelled."))
             return
         action = ("list", "install", "add")[choice]
 
     if action in {"install", "add"} and not skill_name:
         prompt = (
-            "Nombre del template local: "
+            tr("Name of the local template: ")
             if action == "install"
             else "Nombre remoto (ej. vercel-labs/agent-skills): "
         )
         skill_name = prompt_input(prompt)
         if skill_name is None:
-            print_warning("Operacion cancelada.")
+            print_warning(tr("Operation cancelled."))
             return
 
     # MODO 1: LISTAR LOCALES + AYUDA REMOTA
     if action == "list":
-        print("\n🧰 SKILLS LOCALES (Templates):")
+        print(tr("\n🧰 LOCAL SKILLS (Templates):"))
         skills_source = TEMPLATES_DIR / "skills"
         if skills_source.exists():
             for s in sorted([d.name for d in skills_source.iterdir() if d.is_dir()]):
                 print(f" - {s}")
         else:
-            print(" (No hay templates locales en templates/skills)")
+            print(tr(" (There are no local templates in templates/skills)"))
 
-        print("\n🌐 SKILLS REMOTAS (Vercel Marketplace):")
+        print(tr("\n🌐 REMOTE SKILLS (Vercel Marketplace):"))
         print(
-            " Usa 'rapid skill add <nombre>' para instalar miles de skills de la comunidad."
+            tr(" Use 'rapid skill add <name>' to install thousands of community skills.")
         )
-        print(" Ej: rapid skill add vercel-labs/agent-skills")
+        print(tr(" E.g.: rapid skill add vercel-labs/agent-skills"))
         return
 
     # MODO 2: INSTALAR REMOTO (VERCEL CLI)
     if action == "add":
         if not skill_name or not str(skill_name).strip():
-            print_error("Especifica el nombre (ej. vercel-labs/agent-skills).")
+            print_error(tr("Give the name (e.g. vercel-labs/agent-skills)."))
             return
 
         try:
@@ -887,25 +896,25 @@ def manage_skills(args):
                 label="remote skill",
             )
         except ValueError as exc:
-            print_error(f"Referencia de skill remota invalida: {exc}")
+            print_error(tr("Invalid remote skill reference: {exc}").format(exc=exc))
             return
 
         if not check_node_installed():
-            print_error("Necesitas Node.js (npx) para instalar skills remotas.")
+            print_error(tr("You need Node.js (npx) to install remote skills."))
             return
 
-        print_step(f"Invocando Vercel Skills para instalar '{validated_skill}'...")
+        print_step(tr("Calling Vercel Skills to install '{validated_skill}'...").format(validated_skill=validated_skill))
         try:
             run_npx_skills_add(validated_skill, runner=subprocess.run)
-            print_success(f"Skill '{validated_skill}' instalada.")
+            print_success(tr("Skill '{validated_skill}' installed.").format(validated_skill=validated_skill))
         except (subprocess.CalledProcessError, OSError, ValueError):
-            print_error("Falló la instalación remota.")
+            print_error(tr("The remote installation failed."))
         return
 
     # MODO 3: INSTALAR LOCAL (RAPID TEMPLATES)
     if action == "install":
         if not skill_name or not str(skill_name).strip():
-            print_error("Especifica el nombre del template local.")
+            print_error(tr("Give the name of the local template."))
             return
 
         try:
@@ -916,12 +925,12 @@ def manage_skills(args):
                 single_segment=True,
             )
         except ValueError as exc:
-            print_error(f"Nombre de skill local inseguro o invalido: {exc}")
+            print_error(tr("Unsafe or invalid local skill name: {exc}").format(exc=exc))
             return
 
         if not src_skill.exists() or not src_skill.is_dir():
             print_error(
-                f"Template '{safe_skill_name}' no existe. Usa 'add' para buscar en remoto."
+                tr("Template '{safe_skill_name}' does not exist. Use 'add' to search remotely.").format(safe_skill_name=safe_skill_name)
             )
             return
 
@@ -946,10 +955,10 @@ def manage_skills(args):
                 )
                 resolved_targets.append((target_root, target_path))
         except ValueError as exc:
-            print_error(f"Ruta de destino insegura para skill local: {exc}")
+            print_error(tr("Unsafe destination path for a local skill: {exc}").format(exc=exc))
             return
 
-        print_step(f"Instalando template local '{safe_skill_name}'...")
+        print_step(tr("Installing local template '{safe_skill_name}'...").format(safe_skill_name=safe_skill_name))
         for target_root, target_path in resolved_targets:
             try:
                 target_root.mkdir(parents=True, exist_ok=True)
@@ -958,12 +967,12 @@ def manage_skills(args):
                 shutil.copytree(src_skill, target_path)
                 print(f"  -> {target_root.name}/{safe_skill_name}")
             except ValueError as exc:
-                print_error(f"Containment error al instalar skill local: {exc}")
+                print_error(tr("Containment error while installing a local skill: {exc}").format(exc=exc))
                 return
             except OSError as e:
                 print_warning(f"Error: {e}")
 
-        print_success("Skill local activada.")
+        print_success(tr("Local skill enabled."))
 
 
 MCP_ALL_IDES = "all"
@@ -1006,7 +1015,7 @@ def generate_mcp_config(args):
     """`rapid mcp`: write the MCP servers of the project in the format of one editor or several.
 
     Returns 1 when an editor could not be written (the others are written all the same), else None."""
-    print_step("Configurando MCP...")
+    print_step(tr("Configuring MCP..."))
     requested = getattr(args, "ide", None)
     scope = getattr(args, "scope", None)
     if requested:
@@ -1019,7 +1028,7 @@ def generate_mcp_config(args):
         ide_options = SUPPORTED_MCP_IDES
         ide_choice = prompt_menu("Selecciona IDE/editor MCP", ide_options)
         if ide_choice is None:
-            print_warning("Configuracion MCP cancelada.")
+            print_warning(tr("MCP configuration cancelled."))
             return
         ides = [ide_options[ide_choice]]
 
@@ -1027,11 +1036,11 @@ def generate_mcp_config(args):
     if len(ides) == 1 and not scope:
         scope_options = resolve_supported_mcp_scopes(ides[0])
         scope_choice = prompt_menu(
-            f"Selecciona scope MCP para {ides[0]}",
+            tr("Choose the MCP scope for {value}").format(value=ides[0]),
             scope_options,
         )
         if scope_choice is None:
-            print_warning("Configuracion MCP cancelada.")
+            print_warning(tr("MCP configuration cancelled."))
             return
         scopes[ides[0]] = scope_options[scope_choice]
     else:
@@ -1043,11 +1052,11 @@ def generate_mcp_config(args):
     topo_file = PROJECT_RAPID_DIR / "standards" / "topology.md"
     if not topo_file.exists():
         choice = prompt_menu(
-            "No se detecto inicializacion Rapid OS para MCP.",
+            tr("No Rapid OS initialization was found for MCP."),
             ("continue with a minimal MCP setup", "cancel"),
         )
         if choice != 0:
-            print_warning("Configuracion MCP cancelada.")
+            print_warning(tr("MCP configuration cancelled."))
             return
         safe_write_text(
             topo_file,
@@ -1077,12 +1086,14 @@ def generate_mcp_config(args):
             _print_mcp_error(f"{ide}: {exc}" if len(ides) > 1 else str(exc))
             failed = True
             continue
-        print_success(f"Configuracion MCP ({ide}, {scopes[ide]}): {written_path}")
+        print_success(tr("MCP configuration ({ide}, {value}): {written_path}").format(ide=ide, value=scopes[ide], written_path=written_path))
         legacy = leftover_legacy_file(target)
         if legacy is not None:
             print_warning(
-                f"{legacy} es el archivo antiguo de Antigravity y no se tocó; Antigravity usa {written_path}. "
-                "Si tiene servidores que quieras conservar, cópialos al nuevo."
+                tr((
+                    "{legacy} is Antigravity's old file and was not touched; Antigravity uses {written_path}. If it "
+                    "has servers you want to keep, copy them to the new one."
+                )).format(legacy=legacy, written_path=written_path)
             )
     return 1 if failed else None
 
@@ -1094,31 +1105,31 @@ def scope_feature(args):
     print(" 2) refactor")
     print(" 3) bugfix")
     print(" 4) legacy hardening")
-    print("Tip: usa comas o punto y coma para respuestas tipo lista.")
+    print(tr("Tip: use commas or semicolons for list answers."))
 
     spec = ScopeSpec(
-        initiative_name=input("Nombre iniciativa: ").strip(),
-        mode=normalize_mode(input("Modo [1]: ").strip()),
-        business_objective=input("Objetivo de negocio: ").strip(),
-        problem_statement=input("Problema a resolver: ").strip(),
+        initiative_name=input(tr("Initiative name: ")).strip(),
+        mode=normalize_mode(input(tr("Mode [1]: ")).strip()),
+        business_objective=input(tr("Business goal: ")).strip(),
+        problem_statement=input(tr("Problem to solve: ")).strip(),
         scope=parse_list(input("Alcance: ").strip()),
-        out_of_scope=parse_list(input("Fuera de alcance: ").strip()),
+        out_of_scope=parse_list(input(tr("Out of scope: ")).strip()),
         actors_users=parse_list(input("Actores/usuarios: ").strip()),
-        main_flow=parse_list(input("Flujo principal: ").strip()),
-        edge_cases=parse_list(input("Casos borde: ").strip()),
-        business_rules=parse_list(input("Reglas de negocio: ").strip()),
-        technical_constraints=parse_list(input("Restricciones técnicas: ").strip()),
+        main_flow=parse_list(input(tr("Main flow: ")).strip()),
+        edge_cases=parse_list(input(tr("Edge cases: ")).strip()),
+        business_rules=parse_list(input(tr("Business rules: ")).strip()),
+        technical_constraints=parse_list(input(tr("Technical constraints: ")).strip()),
         affected_files_modules=parse_list(
-            input("Archivos/módulos afectados si se conocen: ").strip()
+            input(tr("Affected files/modules, if known: ")).strip()
         ),
-        data_impact=input("Impacto en datos: ").strip(),
-        acceptance_criteria=parse_list(input("Criterios de aceptación: ").strip()),
-        testing_strategy=parse_list(input("Estrategia de pruebas: ").strip()),
-        implementation_tasks=parse_list(input("Tareas de implementación: ").strip()),
+        data_impact=input(tr("Data impact: ")).strip(),
+        acceptance_criteria=parse_list(input(tr("Acceptance criteria: ")).strip()),
+        testing_strategy=parse_list(input(tr("Test strategy: ")).strip()),
+        implementation_tasks=parse_list(input(tr("Implementation tasks: ")).strip()),
     )
 
     for target in write_scope_artifacts(spec, CURRENT_DIR):
-        print_success(f"{target.name} creado")
+        print_success(tr("{name} created").format(name=target.name))
 
     if getattr(args, "register", False):
         try:
@@ -1137,7 +1148,7 @@ def scope_feature(args):
                     SpecStatus.READY,
                 )
             print_success(
-                f"Spec '{created_record.id}' registrada (r{created_record.current_revision}, status={created_record.status.value})"
+                tr("Spec '{id}' registered (r{current_revision}, status={value})").format(id=created_record.id, current_revision=created_record.current_revision, value=created_record.status.value)
             )
         except SpecRegistryError as exc:
             print(f"{exc.code} {exc}", file=sys.stderr)
@@ -1161,7 +1172,7 @@ def deploy_assistant(args):
     available = sorted(p.stem for p in (TEMPLATES_DIR / "deploy").glob("*.md"))
     raw_target = getattr(args, "target_option", None) or getattr(args, "target", None)
     if not raw_target:
-        print(f"RAPID1413 Indica la plataforma con --target. Disponibles: {', '.join(available)}.", file=sys.stderr)
+        print(tr("RAPID1413 Give the platform with --target. Available: {available_list}.").format(available_list=', '.join(available)), file=sys.stderr)
         sys.exit(1)
     try:
         target = validate_identifier(raw_target, "deploy target")
@@ -1171,12 +1182,12 @@ def deploy_assistant(args):
         return
     if not tpl.is_file():
         print(
-            f"RAPID1413 Plataforma desconocida '{target}'. Disponibles: {', '.join(available)}.",
+            tr("RAPID1413 Unknown platform '{target}'. Available: {available_list}.").format(target=target, available_list=', '.join(available)),
             file=sys.stderr,
         )
         sys.exit(1)
     print(read_text_best_effort(tpl).rstrip("\n"))
-    print("\nPara dejar el documento del proyecto (docs/DEPLOYMENT.md): rapid setup doc deployment --reopen")
+    print(tr("\nTo leave the project document (docs/DEPLOYMENT.md): rapid setup doc deployment --reopen"))
     return 0
 
 
@@ -1222,7 +1233,7 @@ def deploy_action(action, args):
             print(line)
     if exit_code:
         if as_json:
-            print(f"{deploy_artifacts.VERIFY_CODE} La verificación del despliegue falló.", file=sys.stderr)
+            print(tr("{VERIFY_CODE} The deployment verification failed.").format(VERIFY_CODE=deploy_artifacts.VERIFY_CODE), file=sys.stderr)
         sys.exit(exit_code)
     return 0
 
@@ -1232,12 +1243,12 @@ def add_visual_reference(args):
     if not path_value:
         path_value = prompt_input("Image path (0 to cancel): ")
         if path_value is None:
-            print_warning("Referencia visual cancelada.")
+            print_warning(tr("Visual reference cancelled."))
             return
 
     src = Path(path_value)
     if not src.exists() or not src.is_file():
-        print_error("Imagen no existe")
+        print_error(tr("The image does not exist"))
         return
 
     try:
@@ -1249,7 +1260,7 @@ def add_visual_reference(args):
         return
 
     safe_copy_file(src, dest, backup=False, create_parents=True)
-    desc = input("Descripción imagen: ")
+    desc = input(tr("Image description: "))
     meta = dest.parent / "VISION_CONTEXT.md"
     safe_append_text(
         meta,
@@ -1257,33 +1268,32 @@ def add_visual_reference(args):
         encoding="utf-8",
         create_parents=True,
     )
-    print_success("Referencia agregada")
+    print_success(tr("Reference added"))
     regenerate_context()
 
 
 def refine_standard(args):
     path = Path(args.file)
     if not path.exists():
-        print_error("Archivo no existe")
+        print_error(tr("The file does not exist"))
         return
     print(
-        "Prompt para IA: ACT AS ARCHITECT. REFINE:\n\n"
-        f"{read_text_best_effort(path)}"
+        tr("Prompt for the AI: ACT AS ARCHITECT. REFINE:\n\n{value}").format(value=read_text_best_effort(path))
     )
 
 
 def generate_prompt(args):
-    """Genera un prompt optimizado basado en el contexto del proyecto."""
+    """Generate an optimized prompt from the project context."""
     if not PROJECT_RAPID_DIR.exists():
-        print_error("No se detectó un proyecto Rapid OS. Ejecuta 'rapid init' primero.")
+        print_error(tr("No Rapid OS project was found. Run 'rapid init' first."))
         return
 
-    print("\n🔮 GENERADOR DE PROMPTS")
-    print(" 1) Nuevo Proyecto (Start)")
-    print(" 2) Refactorización (Refine)")
+    print(tr("\n🔮 PROMPT GENERATOR"))
+    print(tr(" 1) New project (Start)"))
+    print(tr(" 2) Refactoring (Refine)"))
 
     try:
-        option = input("Opción [1]: ").strip()
+        option = input(tr("Option [1]: ")).strip()
     except EOFError:
         option = "1"
 
@@ -1294,7 +1304,7 @@ def generate_prompt(args):
     if (PROJECT_RAPID_DIR / "standards" / "business.md").exists():
         context_files.append("business.md (Reglas de Negocio)")
     if (PROJECT_RAPID_DIR / "standards" / "tech-stack.md").exists():
-        context_files.append("tech-stack.md (Stack Tecnológico)")
+        context_files.append(tr("tech-stack.md (Tech stack)"))
 
     specs_path = CURRENT_DIR / "SPECS.md"
     has_specs = specs_path.exists()
@@ -1308,8 +1318,11 @@ def generate_prompt(args):
 
     # 2. Construir Prompt
     prompt = "# 🧠 SYSTEM PROMPT: ACT AS SENIOR SOFTWARE ARCHITECT\n\n"
-    prompt += "## CONTEXTO DEL PROYECTO\n"
-    prompt += "Estás trabajando en un entorno **Rapid OS**. Debes obedecer ESTRICTAMENTE los archivos de normas en `.rapid-os/standards/`.\n\n"
+    prompt += tr("## PROJECT CONTEXT\n")
+    prompt += tr((
+        "You are working in a **Rapid OS** environment. You must STRICTLY follow the rule files in "
+        "`.rapid-os/standards/`.\n\n"
+    ))
 
     if context_files:
         prompt += "### 📂 FUENTES DE VERDAD ACTIVAS:\n"
@@ -1317,35 +1330,35 @@ def generate_prompt(args):
             prompt += f"- {f}\n"
 
     if skills:
-        prompt += "\n### 🛠️ SKILLS DISPONIBLES:\n"
-        prompt += f"Tienes acceso a herramientas especializadas: {', '.join(skills)}. Úsalas si es necesario.\n"
+        prompt += tr("\n### 🛠️ AVAILABLE SKILLS:\n")
+        prompt += tr("You have access to specialized tools: {skills_list}. Use them if needed.\n").format(skills_list=', '.join(skills))
 
     if is_refactor:
-        prompt += "\n## 🎯 OBJETIVO: REFACTORIZACIÓN\n"
+        prompt += tr("\n## 🎯 GOAL: REFACTORING\n")
         prompt += (
-            "1.  **ANÁLISIS**: Lee `business.md` y compara con el código actual.\n"
+            tr("1.  **ANALYSIS**: Read `business.md` and compare it with the current code.\n")
         )
-        prompt += "2.  **DETECCIÓN**: Identifica violaciones a las nuevas reglas.\n"
-        prompt += "3.  **PLAN**: Enumera los cambios antes de ejecutar.\n"
-        prompt += "4.  **ACCIÓN**: Refactoriza priorizando la mantenibilidad y el cumplimiento de normas.\n"
+        prompt += tr("2.  **DETECTION**: Find violations of the new rules.\n")
+        prompt += tr("3.  **PLAN**: List the changes before making them.\n")
+        prompt += tr("4.  **ACTION**: Refactor, putting maintainability and compliance with the rules first.\n")
     else:
-        prompt += "\n## 🚀 OBJETIVO: INICIO DE PROYECTO\n"
+        prompt += tr("\n## 🚀 GOAL: PROJECT START\n")
         if has_specs:
             prompt += (
-                "Implementa la funcionalidad descrita en **SPECS.md** paso a paso.\n"
+                tr("Implement the feature described in **SPECS.md** step by step.\n")
             )
         else:
-            prompt += "Estructura el proyecto inicial siguiendo el `tech-stack.md`.\n"
-        prompt += "- Crea primero la estructura de carpetas.\n"
-        prompt += "- Configura el entorno base.\n"
+            prompt += tr("Lay out the initial project following `tech-stack.md`.\n")
+        prompt += tr("- Create the folder structure first.\n")
+        prompt += tr("- Set up the base environment.\n")
 
     prompt += "\n## 🛡️ REGLAS DE ORO\n"
-    prompt += "1. No inventes reglas que contradigan `business.md`.\n"
-    prompt += "2. Si falta información, PREGUNTA.\n"
-    prompt += "3. Usa Clean Architecture y principios SOLID.\n"
+    prompt += tr("1. Do not invent rules that contradict `business.md`.\n")
+    prompt += tr("2. If information is missing, ASK.\n")
+    prompt += tr("3. Use Clean Architecture and SOLID principles.\n")
 
     print("\n" + "=" * 50)
-    print("✂️  COPIA ESTE PROMPT EN TU AGENTE (CURSOR/CLAUDE)")
+    print(tr("✂️  COPY THIS PROMPT INTO YOUR AGENT (CURSOR/CLAUDE)"))
     print("=" * 50 + "\n")
     print(prompt)
     print("\n" + "=" * 50)
@@ -1696,10 +1709,12 @@ def prototype_command(args):
     if refusal:
         print(refusal, file=sys.stderr)
         sys.exit(1)
-    print("rapid prototype graduate pasa este proyecto a mvp: runs gobernados con tests y aprobación humana. "
-          "La arquitectura sigue por capas (ahora la comprueba gate.architecture), coding-rules.md y security.md "
-          "se regeneran (copias en .rapid-os/backups/) y los documentos omitidos se piden de nuevo.")
-    answer = input("¿Graduar el prototipo? [s/N]: ").strip().lower()
+    print(tr((
+        "rapid prototype graduate moves this project to mvp: governed runs with tests and human approval. The "
+        "architecture stays layered (now checked by gate.architecture), coding-rules.md and security.md are "
+        "regenerated (copies in .rapid-os/backups/) and the skipped documents are asked for again."
+    )))
+    answer = input(tr("Graduate the prototype? [y/N]: ")).strip().lower()
     if answer not in ("s", "si", "sí", "y", "yes"):
         print("Nothing changed.")
         return 0
@@ -1795,19 +1810,22 @@ def _missing_test_command_message():
     if not isinstance(command, list) or not command or _test_command_found(command):
         return None
     message = (
-        f"{TEST_COMMAND_MISSING_CODE} test_command ('{display_command(command)}') no se puede ejecutar: "
-        f"'{command[0]}' no se encuentra en el PATH, así que `rapid task done` y la baseline fallarán con "
-        "«comando no encontrado»."
+        tr((
+            "{TEST_COMMAND_MISSING_CODE} test_command ('{value}') cannot run: '{value2}' is not on the PATH, so "
+            "`rapid task done` and the baseline will fail with \"command not found\"."
+        )).format(TEST_COMMAND_MISSING_CODE=TEST_COMMAND_MISSING_CODE, value=display_command(command), value2=command[0])
     )
     items = _catalog_test_command_items()
     if items:
         per_component = "; ".join(f"{item['component']}: {display_command(item['command'])}" for item in items)
         message += (
-            f" El catálogo propone, para los stacks de este proyecto, {per_component}. "
-            "Aplícalo con `rapid setup set test-command --recommended`."
+            tr((
+                " For this project's stacks the catalog proposes {per_component}. Apply it with `rapid setup set "
+                "test-command --recommended`."
+            )).format(per_component=per_component)
         )
     else:
-        message += " Corrígelo con `rapid setup set test-command '<comando>'`."
+        message += tr(" Fix it with `rapid setup set test-command '<command>'`.")
     return message
 
 
@@ -1852,10 +1870,12 @@ def _mojibake_diagnostics():
                     Diagnostic(
                         WARNING,
                         MOJIBAKE_CODE,
-                        f"La spec '{record.id}' (r{record.current_revision}) contiene «{sample}»: UTF-8 leído como cp1252. "
-                        "Las specs guardadas no se reescriben (el registro tiene huellas): crea una revisión nueva con el "
-                        "texto correcto (`rapid spec revise`). Una revisión corrige el texto pero no el id; si el id también "
-                        "salió alterado, hace falta una spec nueva.",
+                        tr((
+                            "The spec '{id}' (r{current_revision}) contains \"{sample}\": UTF-8 read as cp1252. "
+                            "Stored specs are not rewritten (the registry has fingerprints): create a new revision "
+                            "with the right text (`rapid spec revise`). A revision fixes the text but not the id; if "
+                            "the id came out altered too, a new spec is needed."
+                        )).format(id=record.id, current_revision=record.current_revision, sample=sample),
                         PROJECT_RAPID_DIR / "specs" / record.id,
                     )
                 )
@@ -1876,8 +1896,10 @@ def _mojibake_diagnostics():
                     Diagnostic(
                         WARNING,
                         MOJIBAKE_CODE,
-                        f"{path.name} contiene «{sample}»: UTF-8 leído como cp1252. Reescríbelo con "
-                        "`rapid setup doc <id> --source drafted --replace --file <ruta>` desde un archivo UTF-8.",
+                        tr((
+                            "{name} contains \"{sample}\": UTF-8 read as cp1252. Rewrite it with `rapid setup doc "
+                            "<id> --source drafted --replace --file <path>` from a UTF-8 file."
+                        )).format(name=path.name, sample=sample),
                         path,
                     )
                 )
@@ -1908,15 +1930,20 @@ def _ci_workflow_diagnostics():
         if item["status"] == "outdated":
             found.append(Diagnostic(
                 WARNING, "RAPID1443",
-                f"{item['file']} lo generó una versión anterior de Rapid OS y no audita lo que esta versión audita "
-                "(dependencias en la carpeta de cada componente, escáneres que no se bloquean entre sí).",
-                path, hint=f"Ejecuta '{CI_REGENERATE_COMMAND}': lo reemplaza (copia en .rapid-os/backups/).",
+                tr((
+                    "{file} was generated by an earlier version of Rapid OS and does not audit what this version "
+                    "audits (dependencies in each component's folder, scanners that do not block one another)."
+                )).format(file=item['file']),
+                path, hint=tr("Run '{CI_REGENERATE_COMMAND}': it replaces it (copy in .rapid-os/backups/).").format(CI_REGENERATE_COMMAND=CI_REGENERATE_COMMAND),
             ))
         elif item["status"] == "edited":
             found.append(Diagnostic(
                 INFO, "RAPID1443",
-                f"{item['file']} no coincide con el que genera esta versión de Rapid OS y fue editado.",
-                path, hint=f"'{CI_REGENERATE_COMMAND}' no lo pisa: escribe el nuevo al lado como .new para compararlos.",
+                tr("{file} does not match the one this version of Rapid OS generates, and it was edited.").format(file=item['file']),
+                path, hint=tr((
+                    "'{CI_REGENERATE_COMMAND}' does not overwrite it: it writes the new one next to it as .new so "
+                    "you can compare them."
+                )).format(CI_REGENERATE_COMMAND=CI_REGENERATE_COMMAND),
             ))
     return found
 
@@ -1938,7 +1965,7 @@ def _macos_diagnostics():
         return []
     return [Diagnostic(
         WARNING, MACOS_CODE, note.removeprefix(f"{MACOS_CODE} "), PROJECT_RAPID_DIR / "setup.json",
-        hint="Usa un Mac con Xcode, o un runner de macOS en el CI, para 'swift test' y para compilar la app.",
+        hint=tr("Use a Mac with Xcode, or a macOS runner in CI, for 'swift test' and to build the app."),
     )]
 
 
@@ -1967,36 +1994,52 @@ def _standards_diagnostics():
             # The person still has to decide: until the `.new` is renamed and regenerated, the agent reads the old one.
             found.append(Diagnostic(
                 INFO, STANDARDS_OUTDATED_CODE,
-                f"{item['file']}.new sigue al lado de {item['file']}: compáralo y renómbralo, o bórralo. "
-                "Mientras tanto el agente lee el anterior.",
+                tr((
+                    "{file}.new is still next to {file}: compare it and rename it, or delete it. Meanwhile the agent "
+                    "reads the old one."
+                )).format(file=item['file']),
                 pending_new,
-                hint=f"Después de renombrarlo, ejecuta '{STANDARDS_REGENERATE_COMMAND}' para regenerar AGENTS.md/CLAUDE.md.",
+                hint=tr("After renaming it, run '{STANDARDS_REGENERATE_COMMAND}' to regenerate AGENTS.md/CLAUDE.md.").format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND),
             ))
         if item["status"] == "outdated":
             found.append(Diagnostic(
                 WARNING, STANDARDS_OUTDATED_CODE,
-                f"{item['file']} lo escribió una versión anterior de Rapid OS y esta versión lo escribiría distinto "
-                "(por ejemplo, reglas de cadena de suministro nuevas): el agente no las ve.",
-                path, hint=f"Ejecuta '{STANDARDS_REGENERATE_COMMAND}': lo reemplaza (copia en .rapid-os/backups/) y regenera AGENTS.md/CLAUDE.md.",
+                tr((
+                    "{file} was written by an earlier version of Rapid OS and this version would write it "
+                    "differently (for example, new supply-chain rules): the agent does not see them."
+                )).format(file=item['file']),
+                path, hint=tr((
+                    "Run '{STANDARDS_REGENERATE_COMMAND}': it replaces it (copy in .rapid-os/backups/) and "
+                    "regenerates AGENTS.md/CLAUDE.md."
+                )).format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND),
             ))
         elif item["status"] == "unmarked":
             found.append(Diagnostic(
                 WARNING, STANDARDS_OUTDATED_CODE,
-                f"{item['file']} no coincide con el que escribe esta versión de Rapid OS y no lleva la marca de Rapid OS "
-                "(lo escribió una versión anterior a 3.2.0rc5, o la persona): el agente no ve las reglas nuevas.",
-                path, hint=f"'{STANDARDS_REGENERATE_COMMAND}' no lo pisa: escribe el nuevo al lado como .new para compararlos.",
+                tr((
+                    "{file} does not match the one this version of Rapid OS writes and has no Rapid OS mark (an "
+                    "earlier version than 3.2.0rc5 wrote it, or the person did): the agent does not see the new "
+                    "rules."
+                )).format(file=item['file']),
+                path, hint=tr((
+                    "'{STANDARDS_REGENERATE_COMMAND}' does not overwrite it: it writes the new one next to it as "
+                    ".new so you can compare them."
+                )).format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND),
             ))
         elif item["status"] == "unstamped":
             found.append(Diagnostic(
                 INFO, STANDARDS_OUTDATED_CODE,
-                f"{item['file']} ya es el que escribe esta versión de Rapid OS; solo le falta la marca de Rapid OS.",
-                path, hint=f"'{STANDARDS_REGENERATE_COMMAND}' le añade la marca en su sitio (el contenido no cambia).",
+                tr("{file} is already the one this version of Rapid OS writes; it only lacks the Rapid OS mark.").format(file=item['file']),
+                path, hint=tr("'{STANDARDS_REGENERATE_COMMAND}' adds the mark in place (the content does not change).").format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND),
             ))
         elif item["status"] == "edited":
             found.append(Diagnostic(
                 INFO, STANDARDS_OUTDATED_CODE,
-                f"{item['file']} no coincide con el que escribe esta versión de Rapid OS y fue editado.",
-                path, hint=f"'{STANDARDS_REGENERATE_COMMAND}' no lo pisa: escribe el nuevo al lado como .new para compararlos.",
+                tr("{file} does not match the one this version of Rapid OS writes, and it was edited.").format(file=item['file']),
+                path, hint=tr((
+                    "'{STANDARDS_REGENERATE_COMMAND}' does not overwrite it: it writes the new one next to it as "
+                    ".new so you can compare them."
+                )).format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND),
             ))
     return found
 
@@ -2037,11 +2080,15 @@ def _extras_onboarding_note():
     if not missing:
         return None
     return (
-        f"Tienes {' y '.join(missing)} instalado(s) para tu usuario: 'rapid extras use {' '.join(missing)}' añade sus "
-        "reglas a los archivos del agente de este proyecto (y 'codegraph init' indexa el código)."
+        tr((
+            "You have {missing_list} installed for your user: 'rapid extras use {missing_list2}' adds their rules to "
+            "this project's agent files (and 'codegraph init' indexes the code)."
+        )).format(missing_list=' y '.join(missing), missing_list2=' '.join(missing))
         if "codegraph" in missing else
-        f"Tienes {missing[0]} instalado para tu usuario: 'rapid extras use {missing[0]}' añade su regla a los archivos "
-        "del agente de este proyecto."
+        tr((
+            "You have {value} installed for your user: 'rapid extras use {value}' adds its rule to this project's "
+            "agent files."
+        )).format(value=missing[0])
     )
 
 
@@ -2061,9 +2108,11 @@ def _extras_diagnostics(in_project):
         if state == "outdated":
             diagnostics.append(Diagnostic(
                 WARNING, "RAPID1324",
-                f"ponytail para {harness_id} lo instaló una versión anterior de Rapid OS y difiere de la copia actual "
-                f"(commit {bundle.commit[:12]}).",
-                hint=f"Ejecuta 'rapid extras install ponytail --harness {harness_id}'.",
+                tr((
+                    "ponytail for {harness_id} was installed by an earlier version of Rapid OS and differs from the "
+                    "current copy (commit {value})."
+                )).format(harness_id=harness_id, value=bundle.commit[:12]),
+                hint=tr("Run 'rapid extras install ponytail --harness {harness_id}'.").format(harness_id=harness_id),
             ))
     if not in_project or not CONFIG_FILE.exists():
         return diagnostics
@@ -2074,29 +2123,126 @@ def _extras_diagnostics(in_project):
     if listed is not None and (not isinstance(listed, list) or unknown):
         diagnostics.append(Diagnostic(
             WARNING, "RAPID1323",
-            f"'extras' de .rapid-os/config.json tiene valores que Rapid OS no conoce ({unknown or listed}); se ignoran.",
-            CONFIG_FILE, hint=f"Usa una lista con {', '.join(extras.EXTRAS)} ('rapid extras use <extra>').",
+            tr("'extras' in .rapid-os/config.json has values Rapid OS does not know ({value}); they are ignored.").format(value=unknown or listed),
+            CONFIG_FILE, hint=tr("Use a list with {EXTRAS_list} ('rapid extras use <extra>').").format(EXTRAS_list=', '.join(extras.EXTRAS)),
         ))
     if "ponytail" in used and not any(states.get(h) in ("installed", "outdated", "unmanaged") for h in states):
         diagnostics.append(Diagnostic(
             WARNING, "RAPID1323",
-            "El proyecto usa ponytail (sus reglas están en los archivos del agente) pero la skill no está instalada en tu usuario.",
-            CONFIG_FILE, hint="Ejecuta 'rapid extras install ponytail --harness <id>'.",
+            tr((
+                "The project uses ponytail (its rules are in the agent files) but the skill is not installed for "
+                "your user."
+            )),
+            CONFIG_FILE, hint=tr("Run 'rapid extras install ponytail --harness <id>'."),
         ))
     if "codegraph" in used:
         if extras.resolve_codegraph() is None:
             diagnostics.append(Diagnostic(
                 WARNING, "RAPID1323",
-                "El proyecto usa CodeGraph pero 'codegraph' no está en el PATH.",
-                CONFIG_FILE, hint="Ejecuta 'rapid extras install codegraph --harness <id>'.",
+                tr("The project uses CodeGraph but 'codegraph' is not on the PATH."),
+                CONFIG_FILE, hint=tr("Run 'rapid extras install codegraph --harness <id>'."),
             ))
         if not (CURRENT_DIR / ".codegraph").is_dir():
             diagnostics.append(Diagnostic(
                 INFO, "RAPID1323",
-                "El proyecto usa CodeGraph pero no está indexado (falta .codegraph/).",
-                CURRENT_DIR, hint="Ejecuta 'codegraph init' en la raíz del proyecto.",
+                tr("The project uses CodeGraph but is not indexed (.codegraph/ is missing)."),
+                CURRENT_DIR, hint=tr("Run 'codegraph init' at the root of the project."),
             ))
     return diagnostics
+
+
+LANGUAGE_SOURCE_TEXT = {
+    i18n.SOURCE_ENV: N_("environment variable {variable}"),
+    i18n.SOURCE_PROJECT: N_("project: {path}"),
+    i18n.SOURCE_USER: N_("user configuration: {path}"),
+    i18n.SOURCE_DEFAULT: N_("default"),
+}
+
+
+def _language_source_text(source):
+    path = i18n.project_config_file() if source == i18n.SOURCE_PROJECT else i18n.user_config_file()
+    return tr(LANGUAGE_SOURCE_TEXT[source]).format(variable=i18n.LANGUAGE_ENV, path=path)
+
+
+def _language_diagnostic():
+    language, source = i18n.resolve_language()
+    return Diagnostic(
+        INFO,
+        "RAPID910",
+        tr("Language: {language} ({source})").format(language=language, source=_language_source_text(source)),
+        i18n.project_config_file() if source == i18n.SOURCE_PROJECT else i18n.user_config_file(),
+    )
+
+
+def _write_language(path, language, *, project):
+    data = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(tr("RAPID1413 {path} could not be read ({exc}); nothing was written.").format(path=path, exc=exc),
+                  file=sys.stderr)
+            sys.exit(1)
+        if not isinstance(data, dict):
+            print(tr("RAPID1413 {path} is not a JSON object; nothing was written.").format(path=path), file=sys.stderr)
+            sys.exit(1)
+    data["language"] = language
+    if project:
+        save_project_config(data, PROJECT_RAPID_DIR, path)
+    else:
+        safe_write_text(path, json.dumps(data, indent=2) + "\n", encoding="utf-8", create_parents=True)
+
+
+def config_command(args):
+    """`rapid config language [en|es] [--project] [--json]`: show or store the language of the output."""
+    if getattr(args, "config_action", None) != "language":
+        print(tr("RAPID1413 A config subcommand is required (language)."), file=sys.stderr)
+        sys.exit(1)
+    value = getattr(args, "value", None)
+    if value is not None:
+        language = i18n.normalize_language(value)
+        if language is None:
+            print(
+                tr("RAPID1413 Unsupported language '{value}'. Use one of: {languages}.").format(
+                    value=value, languages=", ".join(i18n.SUPPORTED_LANGUAGES)
+                ),
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if args.project:
+            if not PROJECT_RAPID_DIR.is_dir() or in_rapid_home():
+                print(
+                    tr((
+                        "RAPID1413 --project stores the language in .rapid-os/config.json: run it inside a Rapid OS "
+                        "project."
+                    )),
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            path = i18n.project_config_file()
+        else:
+            path = i18n.user_config_file()
+        _write_language(path, language, project=args.project)
+        i18n.reset_language_cache()
+    elif args.project:
+        print(tr("RAPID1413 --project needs a language: rapid config language es --project."), file=sys.stderr)
+        sys.exit(1)
+    language, source = i18n.resolve_language()
+    if args.json:
+        print(json.dumps({
+            "schema_version": 1,
+            "language": language,
+            "source": source,
+            "user_config": str(i18n.user_config_file()),
+            "project_config": str(i18n.project_config_file()),
+        }, indent=2))
+        return 0
+    if value is not None:
+        print(tr("Language saved in {path}.").format(path=path))
+    print(tr("Language: {language} ({source})").format(language=language, source=_language_source_text(source)))
+    if value is not None and source != (i18n.SOURCE_PROJECT if args.project else i18n.SOURCE_USER):
+        print(tr("It does not apply here: {source} takes precedence.").format(source=_language_source_text(source)))
+    return 0
 
 
 def doctor_command(args):
@@ -2113,6 +2259,7 @@ def doctor_command(args):
             PROJECT_RAPID_DIR,
         ),
         Diagnostic(INFO, "RAPID905", f"Config file: {CONFIG_FILE}", CONFIG_FILE),
+        _language_diagnostic(),
     ]
 
     if CONFIG_FILE.exists() and not not_a_project:
@@ -2141,9 +2288,15 @@ def doctor_command(args):
                 Diagnostic(
                     WARNING,
                     "RAPID1421",
-                    "standards/security.md no menciona OWASP ASVS: el proyecto se inicializó antes de la base de seguridad.",
+                    tr((
+                        "standards/security.md does not mention OWASP ASVS: the project was initialized before the "
+                        "security baseline."
+                    )),
                     security_file,
-                    hint=f"Ejecuta 'rapid setup set archetype {_current_archetype()} --refresh' para regenerar security.md y coding-rules.md (queda copia .bak).",
+                    hint=tr((
+                        "Run 'rapid setup set archetype {value} --refresh' to regenerate security.md and "
+                        "coding-rules.md (a .bak copy is kept)."
+                    )).format(value=_current_archetype()),
                 )
             )
 
@@ -2253,12 +2406,17 @@ def doctor_command(args):
                 Diagnostic(
                     WARNING,
                     "RAPID1436",
-                    f"Este proyecto está en git y falta la regla '{LINE_ENDINGS_RULE}' en .gitattributes: con "
-                    "core.autocrlf git cambia los finales de línea de la evidencia y un clon falla con RAPID1205.",
+                    tr((
+                        "This project is in git and the rule '{LINE_ENDINGS_RULE}' is missing from .gitattributes: "
+                        "with core.autocrlf git changes the line endings of the evidence and a clone fails with "
+                        "RAPID1205."
+                    )).format(LINE_ENDINGS_RULE=LINE_ENDINGS_RULE),
                     CURRENT_DIR / ".gitattributes",
                     hint=(
-                        "Ejecuta 'rapid setup finish' para añadirla (con decisiones abiertas, añade esa línea a "
-                        f".gitattributes a mano). {LINE_ENDINGS_REPAIR}"
+                        tr((
+                            "Run 'rapid setup finish' to add it (with open decisions, add that line to "
+                            ".gitattributes by hand). {LINE_ENDINGS_REPAIR}"
+                        )).format(LINE_ENDINGS_REPAIR=LINE_ENDINGS_REPAIR)
                     ),
                 )
             )
@@ -2324,8 +2482,10 @@ def doctor_command(args):
                 Diagnostic(
                     INFO,
                     "RAPID907",
-                    "No estás en un proyecto: el .rapid-os de este directorio es la instalación de Rapid OS "
-                    f"({RAPID_HOME}). Entra en la carpeta de tu proyecto para diagnosticarlo.",
+                    tr((
+                        "You are not in a project: the .rapid-os of this directory is the Rapid OS installation "
+                        "({RAPID_HOME}). Go to your project's folder to diagnose it."
+                    )).format(RAPID_HOME=RAPID_HOME),
                     PROJECT_RAPID_DIR,
                 ),
             )
@@ -2478,7 +2638,7 @@ def scan_command(args):
         )
     )
     if snapshot_path is not None:
-        print_success(f"Snapshot escrito en: {snapshot_path}")
+        print_success(tr("Snapshot written to: {snapshot_path}").format(snapshot_path=snapshot_path))
     return 0
 
 
@@ -2554,7 +2714,7 @@ def context_command(args):
     except ValueError as exc:
         code = getattr(exc, "code", None) or "RAPID705"
         print(
-            f"{code} Solicitud de contexto invalida: {exc}",
+            tr("{code} Invalid context request: {exc}").format(code=code, exc=exc),
             file=sys.stderr,
         )
         sys.exit(1)
@@ -2566,7 +2726,7 @@ def context_command(args):
         for err in discovery.load_errors:
             err_code = getattr(err, "code", None) or "RAPID704"
             print(
-                f"{err_code} No se pudo leer la fuente de contexto {err.source_id} ({err.path}): {err.message}",
+                tr("{err_code} Could not read the context source {source_id} ({path}): {message}").format(err_code=err_code, source_id=err.source_id, path=err.path, message=err.message),
                 file=sys.stderr,
             )
         sys.exit(1)
@@ -2598,8 +2758,7 @@ def context_command(args):
     # Diagnostics go to stderr so stdout stays machine-readable in --json mode.
     for conflict in compiled.manifest.conflicts:
         print(
-            f"RAPID703 Conflicto de contexto en '{conflict.category}': "
-            f"{', '.join(conflict.sources)} (prevalece {conflict.winner})",
+            tr("RAPID703 Context conflict in '{category}': {sources_list} ({winner} wins)").format(category=conflict.category, sources_list=', '.join(conflict.sources), winner=conflict.winner),
             file=sys.stderr,
         )
 
@@ -2712,11 +2871,11 @@ def _collect_spec_wizard_fields(
     print(" 3) bugfix")
     print(" 4) hardening")
     print(" 5) research")
-    print("Tip: usa comas o punto y coma para respuestas tipo lista.")
+    print(tr("Tip: use commas or semicolons for list answers."))
 
     resolved_id = explicit_id
     if not is_revise and not resolved_id:
-        raw_id = _prompt_with_default("Spec ID (Enter para derivar del nombre): ", "")
+        raw_id = _prompt_with_default(tr("Spec ID (Enter to derive it from the name): "), "")
         if raw_id:
             resolved_id = raw_id
 
@@ -2759,11 +2918,11 @@ def _collect_spec_wizard_fields(
         base_revision.business_rules if base_revision else (),
     )
     technical_constraints = _prompt_list_with_default(
-        "Restricciones técnicas: ",
+        tr("Technical constraints: "),
         base_revision.technical_constraints if base_revision else (),
     )
     affected_paths = _prompt_list_with_default(
-        "Archivos/módulos afectados si se conocen: ",
+        tr("Affected files/modules, if known: "),
         base_revision.affected_paths if base_revision else (),
     )
     data_impact = _prompt_with_default(
@@ -2771,7 +2930,7 @@ def _collect_spec_wizard_fields(
         base_revision.data_impact if base_revision else "",
     )
     acceptance_criteria = _prompt_list_with_default(
-        "Criterios de aceptación: ",
+        tr("Acceptance criteria: "),
         base_revision.acceptance_criteria if base_revision else (),
     )
     testing_strategy = _prompt_list_with_default(
@@ -2779,7 +2938,7 @@ def _collect_spec_wizard_fields(
         base_revision.testing_strategy if base_revision else (),
     )
     implementation_tasks = _prompt_list_with_default(
-        "Tareas de implementación: ",
+        tr("Implementation tasks: "),
         base_revision.implementation_tasks if base_revision else (),
     )
     tags = _prompt_list_with_default(
@@ -2958,10 +3117,10 @@ def spec_command(args):
                 return 0
 
             print_success(
-                f"Spec '{created_record.id}' creada (r{created_record.current_revision}, status={created_record.status.value})"
+                tr("Spec '{id}' created (r{current_revision}, status={value})").format(id=created_record.id, current_revision=created_record.current_revision, value=created_record.status.value)
             )
             for target in written_legacy:
-                print_success(f"{target.name} exportado")
+                print_success(tr("{name} exported").format(name=target.name))
             return 0
 
         if action == "revise":
@@ -2992,7 +3151,7 @@ def spec_command(args):
                 return 0
 
             print_success(
-                f"Spec '{updated_record.id}' actualizada a r{updated_record.current_revision} (status={updated_record.status.value})"
+                tr("Spec '{id}' updated to r{current_revision} (status={value})").format(id=updated_record.id, current_revision=updated_record.current_revision, value=updated_record.status.value)
             )
             return 0
 
@@ -3017,10 +3176,10 @@ def spec_command(args):
                 revision=rev_arg,
             )
             for target in written:
-                print_success(f"{target.name} exportado")
+                print_success(tr("{name} exported").format(name=target.name))
             return 0
 
-        print("RAPID801 Subcomando 'rapid spec' requerido.", file=sys.stderr)
+        print(tr("RAPID801 A 'rapid spec' subcommand is required."), file=sys.stderr)
         sys.exit(1)
     except SpecRegistryError as exc:
         print(f"{exc.code} {exc}", file=sys.stderr)
@@ -3101,10 +3260,10 @@ def policy_command(args):
                 }
                 print(json.dumps(payload, indent=2))
                 return 0
-            print_success(f"Execution policy inicializada en: {written_path}")
+            print_success(tr("Execution policy initialized in: {written_path}").format(written_path=written_path))
             return 0
 
-        print("RAPID1005 Subcomando 'rapid policy' requerido.", file=sys.stderr)
+        print(tr("RAPID1005 A 'rapid policy' subcommand is required."), file=sys.stderr)
         sys.exit(1)
     except ExecutionError as exc:
         print(f"{exc.code} {exc}", file=sys.stderr)
@@ -3319,7 +3478,10 @@ def run_command(args):
                 print(json.dumps(payload, indent=2))
                 return 0
             print_success(
-                f"Run '{record.id}' creado (spec={record.spec_id}@r{record.spec_revision}, status={state.status.value}, class={contract.classification.value}, risk={contract.risk.label})"
+                tr((
+                    "Run '{id}' created (spec={spec_id}@r{spec_revision}, status={value}, class={value2}, "
+                    "risk={label})"
+                )).format(id=record.id, spec_id=record.spec_id, spec_revision=record.spec_revision, value=state.status.value, value2=contract.classification.value, label=contract.risk.label)
             )
             return 0
 
@@ -3384,9 +3546,11 @@ def run_command(args):
             if gate_kind in HUMAN_GATE_KINDS:
                 # A human gate is a person's decision, typed in their own terminal: plumbing cannot make it.
                 print(
-                    f"RAPID1431 '{gate_id}' es un gate humano ({gate_kind.value}): `rapid run gate` no puede "
-                    f"cambiarlo. Una persona lo aprueba con `rapid approve {gate_id}` en su propia terminal "
-                    "(o lo dispensa con `--waive --reason TEXTO`, o lo rechaza con `--reject --reason TEXTO`).",
+                    tr((
+                        "RAPID1431 '{gate_id}' is a human gate ({value}): `rapid run gate` cannot change it. A "
+                        "person approves it with `rapid approve {gate_id}` in their own terminal (or waives it with "
+                        "`--waive --reason TEXT`, or rejects it with `--reject --reason TEXT`)."
+                    )).format(gate_id=gate_id, value=gate_kind.value),
                     file=sys.stderr,
                 )
                 sys.exit(1)
@@ -3411,7 +3575,7 @@ def run_command(args):
             )
             return 0
 
-        print("RAPID1001 Subcomando 'rapid run' requerido.", file=sys.stderr)
+        print(tr("RAPID1001 A 'rapid run' subcommand is required."), file=sys.stderr)
         sys.exit(1)
     except ExecutionError as exc:
         print(f"{exc.code} {exc}", file=sys.stderr)
@@ -3566,7 +3730,7 @@ def harness_command(args):
                 }
                 print(json.dumps(payload, indent=2))
                 return 0
-            print_success(f"Harness profile '{resolved.id}' escrito en: {path}")
+            print_success(tr("Harness profile '{id}' written to: {path}").format(id=resolved.id, path=path))
             return 0
 
         if action == "lock":
@@ -3579,7 +3743,7 @@ def harness_command(args):
                 print(lock_obj.to_json(indent=2))
                 return 0
             print_success(
-                f"Capabilities lock escrito en: {lock_path} ({len(lock_obj.profiles)} profiles)"
+                tr("Capabilities lock written to: {lock_path} ({profiles_count} profiles)").format(lock_path=lock_path, profiles_count=len(lock_obj.profiles))
             )
             return 0
 
@@ -3627,7 +3791,7 @@ def harness_command(args):
             return 0
 
         print(
-            "RAPID1102 Subcomando 'rapid harness' requerido (use: list, show, init, lock, resolve).",
+            tr("RAPID1102 A 'rapid harness' subcommand is required (use: list, show, init, lock, resolve)."),
             file=sys.stderr,
         )
         sys.exit(1)
@@ -3775,7 +3939,7 @@ def evidence_command(args):
                 print(added.to_json(indent=2))
                 return 0
             print_success(
-                f"Evidence '{added.id}' ({added.kind.value}) registrada para run '{added.run_id}'."
+                tr("Evidence '{id}' ({value}) recorded for run '{run_id}'.").format(id=added.id, value=added.kind.value, run_id=added.run_id)
             )
             return 0
 
@@ -3815,7 +3979,7 @@ def evidence_command(args):
             return 0
 
         print(
-            "RAPID1202 Subcomando 'rapid evidence' requerido (use: list, show, add, verify).",
+            tr("RAPID1202 A 'rapid evidence' subcommand is required (use: list, show, add, verify)."),
             file=sys.stderr,
         )
         sys.exit(1)
@@ -3993,7 +4157,7 @@ def eval_command(args):
             return 0
 
         print(
-            "RAPID1221 Subcomando 'rapid eval' requerido (use: run, list, show).",
+            tr("RAPID1221 A 'rapid eval' subcommand is required (use: run, list, show)."),
             file=sys.stderr,
         )
         sys.exit(1)
@@ -4027,10 +4191,10 @@ def _person_acceptance_lines(run_id: str) -> list[str]:
         if ev.kind.value != "review" or not payload.get("accepts"):
             continue
         what = {
-            "reproduction_inconclusive": f"reproducción sin comprobar en el baseline ({', '.join(ev.task_ids)})",
-            "test_command_mismatch": "otro comando de tests que el de la baseline",
+            "reproduction_inconclusive": tr("reproduction not checked at the baseline ({task_ids_list})").format(task_ids_list=', '.join(ev.task_ids)),
+            "test_command_mismatch": tr("a different test command than the baseline's"),
         }.get(str(payload["accepts"]), str(payload["accepts"]))
-        lines.append(f"Aceptado por {payload.get('reviewer')}: {what}, motivo «{payload.get('reason', '')}» ({ev.id})")
+        lines.append(tr("Accepted by {value}: {what}, reason \"{value2}\" ({id})").format(value=payload.get('reviewer'), what=what, value2=payload.get('reason', ''), id=ev.id))
     return lines
 
 
@@ -4058,15 +4222,19 @@ def check_command(args):
         # Without argv Rapid OS runs the configured test_command itself (H-61): the agent quotes nothing.
         if test_cmd is None:
             print(
-                "RAPID1301 `rapid check` sin comando ejecuta el test_command del proyecto, y no hay uno configurado. "
-                f"{TEST_COMMAND_FIX}, o pasa el comando después de `--` (rapid check -- <argv...>).",
+                tr((
+                    "RAPID1301 `rapid check` without a command runs the project's test_command, and none is "
+                    "configured. {TEST_COMMAND_FIX}, or pass the command after `--` (rapid check -- <argv...>)."
+                )).format(TEST_COMMAND_FIX=TEST_COMMAND_FIX),
                 file=sys.stderr,
             )
             sys.exit(1)
         if accept_reason is not None:
             print(
-                "RAPID1440 `--accept-test-command` acepta un comando distinto del test_command: pásalo después de "
-                "`--`. Sin comando, `rapid check` ya ejecuta el configurado.",
+                tr((
+                    "RAPID1440 `--accept-test-command` accepts a command other than test_command: pass it after "
+                    "`--`. Without a command, `rapid check` already runs the configured one."
+                )),
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -4088,8 +4256,7 @@ def check_command(args):
 
     if current_state.status.is_terminal:
         print(
-            f"RAPID1342 El run {run_id} ya terminó ({current_state.status.value}); "
-            "empieza uno nuevo con rapid start.",
+            tr("RAPID1342 The run {run_id} already ended ({value}); start a new one with rapid start.").format(run_id=run_id, value=current_state.status.value),
             file=sys.stderr,
         )
         sys.exit(1)
@@ -4156,11 +4323,13 @@ def check_command(args):
         from rapid_os.orchestration.lifecycle import accept_check_command
 
         if test_cmd is not None and argv == test_cmd:
-            print("El comando es el test_command del proyecto: no hace falta aceptarlo.", file=sys.stderr)
+            print(tr("The command is the project's test_command: there is nothing to accept."), file=sys.stderr)
         elif not set(gate_ids) & test_gate_ids:
             print(
-                "RAPID1440 `--accept-test-command` solo vale para un check de gate.tests o gate.baseline "
-                "(`rapid check --gate gate.tests --accept-test-command \"MOTIVO\" -- <comando>`).",
+                tr((
+                    "RAPID1440 `--accept-test-command` only applies to a check of gate.tests or gate.baseline "
+                    "(`rapid check --gate gate.tests --accept-test-command \"REASON\" -- <command>`)."
+                )),
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -4281,24 +4450,29 @@ def check_command(args):
     print_success(f"Check passed (evidence {res.evidence.id if res.evidence else 'recorded'})")
     if res.not_a_test_run:
         print(
-            "WARNING RAPID1432 `--kind test` no basta: la salida no tenía un resumen de tests (pytest, unittest, "
-            "vitest, jest, cargo test, go test -v) y el comando no es el test_command del proyecto. Se guardó como "
-            "command_result y no satisface gate.tests ni gate.baseline. Ejecuta el comando de test del proyecto "
-            "(`rapid next` lo da).",
+            tr((
+                "WARNING RAPID1432 `--kind test` is not enough: the output had no test summary (pytest, unittest, "
+                "vitest, jest, cargo test, go test -v) and the command is not the project's test_command. It was "
+                "stored as command_result and does not satisfy gate.tests or gate.baseline. Run the project's test "
+                "command (`rapid next` gives it)."
+            )),
             file=sys.stderr,
         )
     elif res.kind == "test_result":
         print(f"Tests: {res.passed} passed, {res.failed} failed, {res.skipped} skipped"
-              + ("" if res.counted else " (sin resumen de tests en la salida; el conteo sale del código de salida)"))
+              + ("" if res.counted else tr(" (no test summary in the output; the count comes from the exit code)")))
         for part in res.components:  # H-66: each component of a combined test command, or each runner
             label = part.get("command") or part.get("runner")
             count = (f"{part['passed']} passed, {part['failed']} failed, {part['skipped']} skipped"
-                     if part.get("counted", True) else "sin resumen de tests")
+                     if part.get("counted", True) else tr("no test summary"))
             print(f"  {label}: {count}")
     elif res.tests_expected:
         print(
-            "WARNING No se pudo leer un conteo de tests en la salida: se guardó como command_result, sin conteo. "
-            "Un refactor compara ese conteo con la baseline; usa el comando de test (`rapid check` sin comando).",
+            tr((
+                "WARNING No test count could be read from the output: it was stored as command_result, without a "
+                "count. A refactor compares that count with the baseline; use the test command (`rapid check` "
+                "without a command)."
+            )),
             file=sys.stderr,
         )
     if strength is not None:
@@ -4309,7 +4483,7 @@ def check_command(args):
             print(strength["refusal"], file=sys.stderr)
             sys.exit(1)
         if strength.get("accepted"):
-            print("Tests aceptados como están; el veredicto del run será como mucho pass_with_waivers.")
+            print(tr("Tests accepted as they are; the run's verdict will be at most pass_with_waivers."))
         elif strength["verdict"] in ("fail", "unverified"):
             print(f"WARNING {strength['reason']}", file=sys.stderr)
     return 0
@@ -4338,14 +4512,16 @@ def _weak_tests_refusal(reason, contract, gate_ids, expect, as_json) -> str | No
 
     tests_gates = {g.id for g in contract.gates if g.kind == GateKind.IMPLEMENTATION_TESTS}
     if contract.test_strength_criteria is None:
-        return "RAPID1467 Este run no comprueba la fuerza de los tests: no hay nada que aceptar."
+        return tr("RAPID1467 This run does not check test strength: there is nothing to accept.")
     if expect == "fail" or not set(gate_ids) & tests_gates:
         return (
-            "RAPID1467 --accept-weak-tests solo vale en el check del gate de tests "
-            f"(`rapid check --gate {sorted(tests_gates)[0] if tests_gates else 'gate.tests'} --accept-weak-tests \"MOTIVO\"`)."
+            tr((
+                "RAPID1467 --accept-weak-tests only applies to the check of the tests gate (`rapid check --gate "
+                "{value} --accept-weak-tests \"REASON\"`)."
+            )).format(value=sorted(tests_gates)[0] if tests_gates else 'gate.tests')
         )
     if as_json:
-        return "RAPID1467 --accept-weak-tests pregunta en la terminal: no se combina con --json."
+        return tr("RAPID1467 --accept-weak-tests asks in the terminal: it cannot be combined with --json.")
     return weak_tests_acceptance_refusal(reason)
 
 
@@ -4369,7 +4545,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
 
     evidence_reg = EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR)
     registry = RunRegistry(CURRENT_DIR, PROJECT_RAPID_DIR)
-    print("Comprobando que los tests del run fallan sin la implementación...", file=sys.stderr)
+    print(tr("Checking that the run's tests fail without the implementation..."), file=sys.stderr)
     outcome = check_test_strength(
         PROJECT_RAPID_DIR, run_id, session, test_cmd, contract.test_strength_criteria,
         cwd=Path(check_cwd) if check_cwd is not None else CURRENT_DIR, timeout=timeout,
@@ -4412,7 +4588,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
             if refusal:
                 result["refusal"] = refusal
         else:
-            result["note"] = "Los tests ya demuestran el cambio: no hace falta aceptarlos."
+            result["note"] = tr("The tests already show the change: there is nothing to accept.")
     return result
 
 
@@ -4423,7 +4599,7 @@ def task_command(args):
 
     action = getattr(args, "task_action", None)
     if not action:
-        print("RAPID1306 Subcomando de tarea requerido (start, done, skip).", file=sys.stderr)
+        print(tr("RAPID1306 A task subcommand is required (start, done, skip)."), file=sys.stderr)
         sys.exit(1)
 
     session = load_session(PROJECT_RAPID_DIR) or finished_run_session(CURRENT_DIR, PROJECT_RAPID_DIR)
@@ -4500,8 +4676,10 @@ def task_command(args):
             fixing = target_task_id == fix_task_id(registry.get_contract(run_id).tasks)
             if fixing and no_check:
                 print(
-                    f"Nota: '{target_task_id}' es la tarea de corrección del bugfix: se ejecutan los tests aunque "
-                    "pases --no-check.",
+                    tr((
+                        "Note: '{target_task_id}' is the bugfix's fix task: the tests run even if you pass "
+                        "--no-check."
+                    )).format(target_task_id=target_task_id),
                     file=sys.stderr,
                 )
                 no_check = False
@@ -4512,12 +4690,12 @@ def task_command(args):
 
             if not fixing:
                 print(
-                    "RAPID1439 --accept-reproduction solo vale para la tarea de corrección de un run bugfix.",
+                    tr("RAPID1439 --accept-reproduction only applies to the fix task of a bugfix run."),
                     file=sys.stderr,
                 )
                 sys.exit(1)
             if not str(reason or "").strip():
-                print("RAPID1439 '--accept-reproduction' necesita un motivo: --reason \"<motivo>\".", file=sys.stderr)
+                print(tr("RAPID1439 '--accept-reproduction' needs a reason: --reason \"<reason>\"."), file=sys.stderr)
                 sys.exit(1)
             refusal = reproduction_acceptance_refusal()
             if refusal:
@@ -4530,8 +4708,8 @@ def task_command(args):
                 for record in evidence_reg.list(run_id)
             )
             research_note = (
-                f"Nota: en research 'task done' no ejecuta test_command; la tarea '{target_task_id}' se cierra "
-                + ("con la evidencia de 'rapid check' que ya tiene." if has_check_evidence else "como con --no-check (UNVERIFIED).")
+                tr("Note: in research 'task done' does not run test_command; the task '{target_task_id}' is closed ").format(target_task_id=target_task_id)
+                + (tr("with the 'rapid check' evidence it already has.") if has_check_evidence else tr("as with --no-check (UNVERIFIED)."))
             )
         if not no_check:
             config = load_project_config(CONFIG_FILE)
@@ -4585,7 +4763,7 @@ def task_command(args):
                     if refused:
                         print(refused, file=sys.stderr)
                         sys.exit(1)
-                    print(f"Reproducción aceptada sin comprobar; {target_task_id} se cierra.")
+                    print(tr("Reproduction accepted without checking; {target_task_id} is closed.").format(target_task_id=target_task_id))
                 elif outcome.status == "holds":
                     evidence_reg.add(
                         run_id,
@@ -4601,12 +4779,15 @@ def task_command(args):
                     print(outcome.message, file=sys.stderr)
                     if outcome.status == "inconclusive":
                         print(
-                            "Si la persona revisa el log y acepta la reproducción sin comprobar, la decide ella en su "
-                            f"terminal: rapid task done {target_task_id} --accept-reproduction --reason \"<motivo>\"",
+                            tr((
+                                "If the person reviews the log and accepts the reproduction without checking, they "
+                                "decide it in their terminal: rapid task done {target_task_id} --accept-reproduction "
+                                "--reason \"<reason>\""
+                            )).format(target_task_id=target_task_id),
                             file=sys.stderr,
                         )
                     elif accept_repro:
-                        print("--accept-reproduction solo vale cuando la comprobación no es concluyente.", file=sys.stderr)
+                        print(tr("--accept-reproduction only applies when the check is inconclusive."), file=sys.stderr)
                     sys.exit(1)
         elif research_note:
             print(research_note, file=sys.stderr)
@@ -4699,7 +4880,7 @@ def _print_unconfirmed_docs(action):
     """One line for the person: what is still an assumption and the command that changes it."""
     if action.unconfirmed_docs:
         documents = ", ".join(f"{doc['id']} ({doc['file']})" for doc in action.unconfirmed_docs)
-        print(f"Borradores sin confirmar: {documents}. Para confirmar uno: rapid setup doc <id> --confirm")
+        print(tr("Unconfirmed drafts: {documents}. To confirm one: rapid setup doc <id> --confirm").format(documents=documents))
 
 
 def _refuse_foreign_worktree() -> None:
@@ -4803,8 +4984,7 @@ def start_command(args):
         elif res.run_id:
             try:
                 _link_run_to_exploration(CURRENT_DIR, PROJECT_RAPID_DIR, res.run_id, exploration["id"])
-                res = dc_replace(res, notes=(*res.notes, f"El run {res.run_id} parte de la exploración "
-                                                         f"{exploration['id']} (nota decision en JOURNAL.md)."))
+                res = dc_replace(res, notes=(*res.notes, tr("The run {run_id} starts from the exploration {id} (decision note in JOURNAL.md).").format(run_id=res.run_id, id=exploration['id'])))
             except ValueError as exc:  # a broken journal does not undo the run
                 print(f"WARNING the run was not linked to {exploration['id']} in the journal: {exc}", file=sys.stderr)
 
@@ -4815,10 +4995,10 @@ def start_command(args):
     cmd_str = f" -> {' '.join(res.command)}" if res.command else ""
     print(f"Next: {res.kind.value}{cmd_str}")
     if res.exploration:
-        print(f"Exploración {res.exploration['id']} ({res.exploration['outcome']}): {res.exploration['hypothesis']}")
+        print(tr("Exploration {id} ({outcome}): {hypothesis}").format(id=res.exploration['id'], outcome=res.exploration['outcome'], hypothesis=res.exploration['hypothesis']))
         print(f"  {res.exploration['guidance']}")
     for note in res.notes:
-        print(f"Nota: {note}")
+        print(tr("Note: {note}").format(note=note))
     _print_unconfirmed_docs(res)
     return 0
 
@@ -4851,7 +5031,7 @@ def _link_run_to_exploration(project_root, rapid_dir, run_id: str, session_id: s
     from rapid_os.orchestration.journal import add_note
 
     return add_note(project_root, rapid_dir, kind="decision",
-                    text=f"El run {run_id} parte de la exploración {session_id}: su código entra por los gates del run.")
+                    text=f"The run {run_id} starts from the exploration {session_id}: its code comes in through the run's gates.")
 
 
 def _load_setup_inputs():
@@ -4940,7 +5120,7 @@ def _format_setup_action(action) -> list[str]:
 
 
 LOCAL_SERVICES_FILES = ("compose.yaml", ".env.example")
-LOCAL_SERVICES_NOTE = "Servicios locales añadidos por Rapid OS: revísalos antes de levantarlos"
+LOCAL_SERVICES_NOTE = tr("Local services added by Rapid OS: review them before starting them")
 LOCAL_SERVICES_PLANNED_NOTE = "Rapid OS lo va a escribir en `setup finish` (servicios @now)"
 
 SETUP_SUBCOMMANDS = "next, show, set, stack, doc, review, research, story, finish, ci, standards"
@@ -5052,8 +5232,10 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             if value is None:
                 raise apply.SetupApplyError(
                     "RAPID1413",
-                    "No hay opción de acceso a datos que recomendar: el componente necesita un stack con 'data_access' "
-                    "y un servicio database decidido.",
+                    tr((
+                        "There is no data access option to recommend: the component needs a stack with 'data_access' "
+                        "and a decided database service."
+                    )),
                 )
         elif recommended:
             if key != "test-command" or value:
@@ -5100,7 +5282,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
         if key == "architecture-style":
             written = apply.rewrite_architecture(PROJECT_RAPID_DIR, TEMPLATES_DIR, new_state)
             if written:
-                summary += " (architecture.md y architecture.json reescritos; copias anteriores como .bak)"
+                summary += tr(" (architecture.md and architecture.json rewritten; previous copies as .bak)")
             from rapid_os.domain.journal import JournalError
             from rapid_os.orchestration.journal import add_note
 
@@ -5110,16 +5292,18 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             except JournalError as exc:
                 print(f"WARNING {exc.code} the decision was not added to the journal: {exc}", file=sys.stderr)
             if new_state.architecture_style == "modular":
-                notes = (*notes, "Siguiente paso: un run `rapid start refactor` (o /rapid-refactor) con la spec "
-                         "«migrar a monolito modular»; su gate.architecture comprueba la regla nueva.")
+                notes = (*notes, tr((
+                    "Next step: a `rapid start refactor` run (or /rapid-refactor) with the spec \"move to a modular "
+                    "monolith\"; its gate.architecture checks the new rule."
+                )))
         if getattr(args, "decided_by", None) == "agent":
-            summary += " (decidido por el agente: la persona delegó)"
+            summary += tr(" (decided by the agent: the person delegated)")
         if refresh:
             for warning in apply.refresh_archetype_files(
                 CURRENT_DIR, PROJECT_RAPID_DIR, CONFIG_FILE, TEMPLATES_DIR, new_state
             ):
                 print(f"WARNING {warning}", file=sys.stderr)
-            summary += " (security.md y coding-rules.md regenerados; copias anteriores como .bak)"
+            summary += tr(" (security.md and coding-rules.md regenerated; previous copies as .bak)")
         return new_state, summary, notes, False
 
     if action_name == "stack":
@@ -5250,8 +5434,7 @@ def arch_command(args):
             # The run needs this gate: with no rule to check, it must not look satisfied.
             fail(RUN_DEMANDS_RULE_MESSAGE)
         warning = (
-            f"No hay {config_path(PROJECT_RAPID_DIR).relative_to(CURRENT_DIR).as_posix()}: "
-            "este proyecto no tiene regla de arquitectura que verificar."
+            tr("There is no {value}: this project has no architecture rule to check.").format(value=config_path(PROJECT_RAPID_DIR).relative_to(CURRENT_DIR).as_posix())
         )
         if as_json:
             print(json.dumps({"schema_version": 1, "ok": True, "warning": warning, "violations": []}, indent=2))
@@ -5309,23 +5492,23 @@ def arch_command(args):
             print(violation.to_line())
         if new_only and previous_violations:
             for violation in previous_violations:
-                print(f"(previa) {violation.to_line()}")
+                print(tr("(previous) {value}").format(value=violation.to_line()))
             print(previous_debt_line(previous_violations, baseline))
         for config, result in delegated:
             if result.output:
                 print(result.output, file=sys.stderr if not result.ok else sys.stdout)
             if result.ok:
-                print(f"Arquitectura OK según {config.delegate}.")
+                print(tr("Architecture OK according to {delegate}.").format(delegate=config.delegate))
         if not blocking and not delegate_failed:
             if checked and new_only and previous_violations:
-                print(f"Sin violaciones nuevas: {checked} archivo(s) en {len(modules)} módulo(s).")
+                print(tr("No new violations: {checked} file(s) in {modules_count} module(s).").format(checked=checked, modules_count=len(modules)))
             elif checked:
-                print(f"Arquitectura OK: {checked} archivo(s) en {len(modules)} módulo(s).")
+                print(tr("Architecture OK: {checked} file(s) in {modules_count} module(s).").format(checked=checked, modules_count=len(modules)))
             elif not delegated:
                 roots = ", ".join(c.modules_root for c in configs)
-                print(f"Sin módulos todavía en {roots}/: nada que verificar.")
+                print(tr("No modules in {roots}/ yet: nothing to check.").format(roots=roots))
         elif blocking:
-            print(f"{len(blocking)} violación(es) de la arquitectura (regla en .rapid-os/standards/architecture.md).")
+            print(tr("{blocking_count} architecture violation(s) (rule in .rapid-os/standards/architecture.md).").format(blocking_count=len(blocking)))
     return 0 if ok else 1
 
 
@@ -5349,9 +5532,9 @@ def _harness_resolution_text(loaded_cfg):
 
 
 CI_STATUS_TEXT = {
-    "current": "al día",
-    "outdated": "generado por una versión anterior de Rapid OS, sin cambios de la persona",
-    "edited": "editado por la persona (o no lo escribió Rapid OS)",
+    "current": tr("up to date"),
+    "outdated": tr("generated by an earlier version of Rapid OS, not changed by the person"),
+    "edited": tr("edited by the person (or not written by Rapid OS)"),
     "missing": "no existe",
 }
 CI_REGENERATE_COMMAND = "rapid setup ci --regenerate"
@@ -5370,32 +5553,37 @@ def _setup_ci_command(state, project_model, as_json, regenerate):
         print(json.dumps({"workflows": items}, indent=2))
         return 0
     if not items:
-        print("El proyecto no tiene workflows de seguridad de Rapid OS (ningún stack con lenguaje de CI).")
+        print(tr("The project has no Rapid OS security workflows (no stack with a CI language)."))
         return 0
     for item in items:
         line = f"{item['file']}: {CI_STATUS_TEXT[item['status']]}"
         action = item.get("action")
         if action == "replaced":
-            line += " -> reemplazado (copia en .rapid-os/backups/)"
+            line += tr(" -> replaced (copy in .rapid-os/backups/)")
         elif action == "written":
-            line += " -> escrito"
+            line += tr(" -> written")
         elif action == "new":
             line += (
-                f" -> no se toca; el nuevo está en {item['written']}: compáralos, lleva tus cambios al nuevo y "
-                "renómbralo al nombre del workflow"
+                tr((
+                    " -> not touched; the new one is in {written}: compare them, carry your changes to the new one "
+                    "and rename it to the workflow's name"
+                )).format(written=item['written'])
             )
         print(line)
     if not regenerate and any(item["status"] != "current" for item in items):
-        print(f"Ejecuta '{CI_REGENERATE_COMMAND}' para regenerarlos (un workflow editado no se pisa: el nuevo queda al lado como .new).")
+        print(tr((
+            "Run '{CI_REGENERATE_COMMAND}' to regenerate them (an edited workflow is not overwritten: the new one is "
+            "left next to it as .new)."
+        )).format(CI_REGENERATE_COMMAND=CI_REGENERATE_COMMAND))
     return 0
 
 
 STANDARD_STATUS_TEXT = {
-    "current": "al día",
-    "outdated": "escrito por una versión anterior de Rapid OS, sin cambios de la persona",
-    "edited": "editado por la persona",
-    "unmarked": "sin la marca de Rapid OS (versión anterior a 3.2.0rc5, o lo escribió la persona)",
-    "unstamped": "igual al de esta versión, solo le falta la marca de Rapid OS",
+    "current": tr("up to date"),
+    "outdated": tr("written by an earlier version of Rapid OS, not changed by the person"),
+    "edited": tr("edited by the person"),
+    "unmarked": tr("without the Rapid OS mark (a version earlier than 3.2.0rc5, or written by the person)"),
+    "unstamped": tr("the same as this version's, it only lacks the Rapid OS mark"),
     "missing": "no existe",
 }
 
@@ -5421,30 +5609,34 @@ def _setup_standards_command(state, as_json, regenerate):
         print(json.dumps({"standards": items}, indent=2))
         return 0
     if not items:
-        print("Sin estándares que regenerar: faltan el stack o el arquetipo (rapid setup).")
+        print(tr("No standards to regenerate: the stack or the archetype is missing (rapid setup)."))
         return 0
     for item in items:
         line = f"{item['file']}: {STANDARD_STATUS_TEXT[item['status']]}"
         action = item.get("action")
         if action == "replaced":
-            line += " -> reemplazado (copia en .rapid-os/backups/)"
+            line += tr(" -> replaced (copy in .rapid-os/backups/)")
         elif action == "written":
-            line += " -> escrito"
+            line += tr(" -> written")
         elif action == "stamped":
-            line += " -> marca añadida (el contenido no cambia)"
+            line += tr(" -> mark added (the content does not change)")
         elif action == "new":
             line += (
-                f" -> no se toca; el nuevo está en {item['written']}: compáralos, lleva tus cambios al nuevo y "
-                "renómbralo al nombre del estándar; después de renombrarlo, vuelve a ejecutar "
-                f"`{STANDARDS_REGENERATE_COMMAND}` para regenerar AGENTS.md/CLAUDE.md"
+                tr((
+                    " -> not touched; the new one is in {written}: compare them, carry your changes to the new one "
+                    "and rename it to the standard's name; after renaming it, run `{STANDARDS_REGENERATE_COMMAND}` "
+                    "again to regenerate AGENTS.md/CLAUDE.md"
+                )).format(written=item['written'], STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND)
             )
         print(line)
     if regenerate and any(item.get("action") in ("replaced", "written") for item in items):
-        print("AGENTS.md / CLAUDE.md regenerados con los estándares nuevos.")
+        print(tr("AGENTS.md / CLAUDE.md regenerated with the new standards."))
     if not regenerate and any(item["status"] != "current" for item in items):
         print(
-            f"Ejecuta '{STANDARDS_REGENERATE_COMMAND}' para regenerarlos (uno editado o sin marca no se pisa: el "
-            "nuevo queda al lado como .new)."
+            tr((
+                "Run '{STANDARDS_REGENERATE_COMMAND}' to regenerate them (an edited one, or one without the mark, is "
+                "not overwritten: the new one is left next to it as .new)."
+            )).format(STANDARDS_REGENERATE_COMMAND=STANDARDS_REGENERATE_COMMAND)
         )
     return 0
 
@@ -5471,18 +5663,18 @@ def _setup_story_command(args):
     try:
         result = apply.reopen_story(CURRENT_DIR, PROJECT_RAPID_DIR, CONFIG_FILE, brief, args.story_id)
     except (OSError, apply.SetupApplyError) as exc:
-        fail(f"RAPID1413 No pude reabrir {args.story_id.upper()} en {brief.file} ({exc})")
+        fail(tr("RAPID1413 I could not reopen {value} in {file} ({exc})").format(value=args.story_id.upper(), file=brief.file, exc=exc))
     shown = result.story_id.upper()
     if result.outcome == "not_found":
-        fail(f"RAPID1413 {args.story_id.upper()} no existe en las historias de {brief.file}; no cambió nada")
+        fail(tr("RAPID1413 {value} does not exist in the stories of {file}; nothing changed").format(value=args.story_id.upper(), file=brief.file))
     if result.outcome == "unmanaged":
         fail(f"RAPID1413 {brief.file} no tiene frontmatter rapid-doc, no lo toco; desmarca {shown} a mano")
     for warning in result.warnings:
         print(f"WARNING {warning}", file=sys.stderr)
     if result.outcome == "marked":
-        message = f"{shown} reabierta en {brief.file} (solo cambió esa línea)"
+        message = tr("{shown} reopened in {file} (only that line changed)").format(shown=shown, file=brief.file)
     else:
-        message = f"{shown} ya estaba sin marcar en {brief.file}; no cambió nada"
+        message = tr("{shown} was already unchecked in {file}; nothing changed").format(shown=shown, file=brief.file)
     if as_json:
         print(json.dumps({"schema_version": 1, "ok": True, "story": shown, "outcome": result.outcome,
                           "file": brief.file}, indent=2))
@@ -5506,7 +5698,7 @@ def setup_command(args):
         print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
         sys.exit(1)
     if not action_name:
-        print(f"RAPID1413 Subcomando de setup requerido ({SETUP_SUBCOMMANDS}).", file=sys.stderr)
+        print(tr("RAPID1413 A setup subcommand is required ({SETUP_SUBCOMMANDS}).").format(SETUP_SUBCOMMANDS=SETUP_SUBCOMMANDS), file=sys.stderr)
         sys.exit(1)
 
     if action_name == "story":
@@ -5798,8 +5990,8 @@ def next_command(args):
         for gate_id in action.gate_ids or action.awaiting_human:
             print(f"Next: await_human_approval -> rapid approve {gate_id}")
         if acceptance is not None:
-            print("Criterios de aceptación (acceptance.md de la revisión del run):")
-            for criterion in acceptance or ["(la spec no tiene criterios de aceptación)"]:
+            print(tr("Acceptance criteria (acceptance.md of the run's revision):"))
+            for criterion in acceptance or [tr("(the spec has no acceptance criteria)")]:
                 print(f"  - {criterion}")
         for line in strength_lines:
             print(line)
@@ -5808,7 +6000,7 @@ def next_command(args):
             print(f"{label}: {item['display']}")
             print(f"  -> {item['consequence']}")
         if findings:
-            print("Hallazgos de hardening:")
+            print(tr("Hardening findings:"))
             for item in findings:
                 print(f"  {item.id}: {item.title} | {item.cwe} | {item.cvss_v4_vector} | {item.severity} | {item.standard_ref}")
         if bugfix is not None:
@@ -5825,7 +6017,7 @@ def next_command(args):
         cmd_str = f" -> {' '.join(action.command)}" if action.command else ""
         print(f"Next: {action.kind.value}{cmd_str}")
     for note in action.notes:
-        print(f"Nota: {note}")
+        print(tr("Note: {note}").format(note=note))
     _print_unconfirmed_docs(action)
     return 0
 
@@ -5855,7 +6047,7 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
     after_approve = (
         "permite `rapid finish`"
         if len(gate_ids) == 1
-        else "permite `rapid finish` cuando estén aprobados todos los gates humanos pendientes"
+        else tr("allows `rapid finish` once every pending human gate is approved")
     )
     commands: list[dict[str, object]] = []
     for gate_id in gate_ids:
@@ -5866,7 +6058,10 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
                 "command": ["rapid", "approve", gate_id],
                 "display": f"rapid approve {gate_id}",
                 "consequence": (
-                    f"Ejecuta `rapid approve {gate_id}` en tu terminal y responde s: aprobar {gate_id} {after_approve}."
+                    tr((
+                        "Run `rapid approve {gate_id}` in your terminal and answer y: approving {gate_id} "
+                        "{after_approve}."
+                    )).format(gate_id=gate_id, after_approve=after_approve)
                 ),
             }
         )
@@ -5877,8 +6072,10 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
                 "command": ["rapid", "approve", gate_id, "--reject", "--reason", REJECT_REASON_PLACEHOLDER],
                 "display": f'rapid approve {gate_id} --reject --reason "{REJECT_REASON_PLACEHOLDER}"',
                 "consequence": (
-                    f"Rechazar deja {gate_id} en FAIL para este run; después toca `rapid abort` y un run nuevo "
-                    "que atienda el motivo."
+                    tr((
+                        "Rejecting leaves {gate_id} in FAIL for this run; then comes `rapid abort` and a new run "
+                        "that addresses the reason."
+                    )).format(gate_id=gate_id)
                 ),
             }
         )
@@ -5886,10 +6083,12 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
 
 
 STORY_TAG_PREFIX = "story:"
-NO_BASELINE_LINE = "Sin baseline: proyecto nuevo"
+NO_BASELINE_LINE = tr("No baseline: new project")
 HOOKS_ADDED_NOTE = (
-    "Rapid OS instaló los hooks de Claude Code (Stop, PreToolUse) en el proyecto; los /rapid-* no se copiaron "
-    "aquí (instálalos una vez para tu usuario con `rapid shortcuts install --global --harness claude`)"
+    tr((
+        "Rapid OS installed the Claude Code hooks (Stop, PreToolUse) in the project; the /rapid-* shortcuts were not "
+        "copied here (install them once for your user with `rapid shortcuts install --global --harness claude`)"
+    ))
 )
 
 
@@ -5897,20 +6096,20 @@ def _hooks_added_note(harness):
     from rapid_os.adapters.agent_hooks import TARGETS
 
     target = TARGETS[harness]
-    note = f"Rapid OS instaló los hooks de {target.label} ({', '.join(target.events)}) en el proyecto"
+    note = tr("Rapid OS installed the {label} hooks ({events_list}) in the project").format(label=target.label, events_list=', '.join(target.events))
     if harness == "codex":
-        note += "; Codex los ejecuta cuando confíes en ellos con /hooks"
+        note += tr("; Codex runs them once you trust them with /hooks")
     elif harness == "vscode":
-        note += "; Copilot los ejecuta en una carpeta de confianza"
+        note += tr("; Copilot runs them in a trusted folder")
     elif harness == "pi":
-        note += "; Pi carga la extensión cuando confías en el proyecto con /trust"
+        note += tr("; Pi loads the extension once you trust the project with /trust")
     elif harness == "opencode":
-        note += "; OpenCode carga el plugin al abrir el proyecto"
+        note += tr("; OpenCode loads the plugin when it opens the project")
     return note
 
 
-NO_COMMIT_LINE = "Rapid OS no hace commit: revisa los cambios y haz commit tú"
-NO_ISOLATION_LINE = "Sin aislamiento: el repositorio aún no tiene commits"
+NO_COMMIT_LINE = tr("Rapid OS does not commit: review the changes and commit them yourself")
+NO_ISOLATION_LINE = tr("No isolation: the repository has no commits yet")
 
 
 def _baseline_waived(run_id):
@@ -5960,24 +6159,24 @@ def _story_lines(run_id, verdict, tick=True):
             try:
                 result = setup_apply.tick_story(CURRENT_DIR, PROJECT_RAPID_DIR, CONFIG_FILE, brief, story_id)
             except (OSError, setup_apply.SetupApplyError) as exc:
-                lines.append(f"No pude marcar {shown} en {brief_file} ({exc}); márcala a mano")
+                lines.append(tr("I could not check {shown} in {brief_file} ({exc}); check it by hand").format(shown=shown, brief_file=brief_file, exc=exc))
                 continue
             for warning in result.warnings:
                 print(f"WARNING {warning}", file=sys.stderr)
             if result.outcome == "marked":
-                lines.append(f"{result.story_id} marcada como hecha en {brief_file}")
+                lines.append(tr("{story_id} checked as done in {brief_file}").format(story_id=result.story_id, brief_file=brief_file))
             elif result.outcome == "already_done":
-                lines.append(f"{result.story_id} ya estaba marcada en {brief_file}; no cambió nada")
+                lines.append(tr("{story_id} was already checked in {brief_file}; nothing changed").format(story_id=result.story_id, brief_file=brief_file))
             elif result.outcome == "not_found":
-                lines.append(f"{shown} no existe en las historias de {brief_file}; no cambió nada")
+                lines.append(tr("{shown} does not exist in the stories of {brief_file}; nothing changed").format(shown=shown, brief_file=brief_file))
             else:
                 lines.append(
                     f"{brief_file} no tiene frontmatter rapid-doc, no lo toco; marca {shown} a mano"
                 )
         elif verdict in ("pass", "pass_with_waivers"):
-            lines.append(f"Marca {shown} como hecha en {brief_file}")
+            lines.append(tr("Check {shown} as done in {brief_file}").format(shown=shown, brief_file=brief_file))
         elif tick:
-            lines.append(f"{shown} se marcará cuando el run pase")
+            lines.append(tr("{shown} will be checked when the run passes").format(shown=shown))
     return lines
 
 
@@ -6009,7 +6208,7 @@ def _client_secret_diagnostics() -> list:
     secrets = scan_project(CURRENT_DIR, stacks)
     if secrets:
         shown = "; ".join(item.message() for item in secrets[:5])
-        more = f" (y {len(secrets) - 5} más)" if len(secrets) > 5 else ""
+        more = tr(" (and {value} more)").format(value=len(secrets) - 5) if len(secrets) > 5 else ""
         found.append(Diagnostic(
             WARNING, CLIENT_SECRET_CODE,
             f"An API key a client can read: {shown}{more}. The code and the public variables of a frontend or an app "
@@ -6271,17 +6470,17 @@ def finish_command(args):
     merge_requested = getattr(args, "merge", False)
     if merge_requested:
         if not sess or not sess.active_run_id or not sess.workspace_path:
-            print("RAPID1341 --merge requiere un run activo con worktree.", file=sys.stderr)
+            print(tr("RAPID1341 --merge requires an active run with a worktree."), file=sys.stderr)
             sys.exit(1)
         if not sys.stdin.isatty():
-            print("RAPID1341 --merge requiere confirmación escrita en una terminal interactiva.", file=sys.stderr)
+            print(tr("RAPID1341 --merge requires a written confirmation in an interactive terminal."), file=sys.stderr)
             sys.exit(1)
         # The same barrier as `rapid approve`: an agent with a pty is refused before anything is evaluated.
         from rapid_os.orchestration.lifecycle import human_terminal_refusal
 
         refusal = human_terminal_refusal(
             dict(os.environ), None, True, "Merging a run (rapid finish --merge)",
-            "El merge debe confirmarlo una persona en su propia terminal.",
+            tr("A person must confirm the merge in their own terminal."),
         )
         if refusal:
             print(refusal, file=sys.stderr)
@@ -6317,7 +6516,7 @@ def finish_command(args):
     if isinstance(result, NextAction):
         if workspace:
             output = sys.stderr if getattr(args, "json", False) else sys.stdout
-            print(f"El trabajo está en {workspace}, rama rapid/{run_id}.", file=output)
+            print(tr("The work is in {workspace}, branch rapid/{run_id}.").format(workspace=workspace, run_id=run_id), file=output)
         if getattr(args, "json", False):
             print(json.dumps(result.to_dict(), indent=2))
             sys.exit(1 if result.kind.value != "done" else code)
@@ -6352,16 +6551,16 @@ def finish_command(args):
         work_status = run_git(workspace, "status", "--short")
         if work_status.returncode:
             merge_failure_reason = (
-                "no se pudo leer el estado del worktree: " + work_status.stderr.strip()
+                tr("the state of the worktree could not be read: ") + work_status.stderr.strip()
             )
         else:
             merge_status_lines = work_status.stdout.splitlines()
-            print(f'Cambios que entrarán al commit (git -C "{workspace}" status --short):', file=output)
+            print(tr("Changes that will go into the commit (git -C \"{workspace}\" status --short):").format(workspace=workspace), file=output)
             if merge_status_lines:
                 for line in merge_status_lines:
                     print(f"  {line}", file=output)
             else:
-                print("  (sin cambios)", file=output)
+                print(tr("  (no changes)"), file=output)
 
             artifact_names = {"__pycache__", "node_modules", ".venv", "dist", "build"}
             has_artifacts = False
@@ -6372,7 +6571,7 @@ def finish_command(args):
                     break
             if has_artifacts:
                 print(
-                    "WARNING: Hay posibles artefactos de build/cache; añádelos a .gitignore antes de confirmar.",
+                    tr("WARNING: There may be build/cache artifacts; add them to .gitignore before confirming."),
                     file=output,
                 )
 
@@ -6381,20 +6580,23 @@ def finish_command(args):
             print(f"Run:   {run_id} (veredicto PASS)", file=output)
             print(f"Spec:  {merge_message}", file=output)
             if merge_criteria:
-                print("Criterios de aceptación:", file=output)
+                print(tr("Acceptance criteria:"), file=output)
                 for criterion in merge_criteria:
                     print(f"  - {criterion}", file=output)
             print(
-                f"Se hará commit de estos cambios en la rama rapid/{run_id} y merge en el checkout de origen.",
+                tr((
+                    "These changes will be committed on the branch rapid/{run_id} and merged into the source "
+                    "checkout."
+                )).format(run_id=run_id),
                 file=output,
             )
             try:
-                answer = input(f"¿Integrar el run {run_id}? [s/N] ")
+                answer = input(tr("Integrate the run {run_id}? [y/N] ").format(run_id=run_id))
             except EOFError:
-                merge_declined_reason = "no se recibió la confirmación"
+                merge_declined_reason = tr("no confirmation was received")
             else:
                 if not is_yes(answer):
-                    merge_declined_reason = "no se confirmó el commit y merge"
+                    merge_declined_reason = tr("the commit and merge were not confirmed")
 
             if merge_declined_reason is None:
                 source = CURRENT_DIR
@@ -6403,7 +6605,7 @@ def finish_command(args):
                     source_branch = run_git(source, "branch", "--show-current")
                     source_status = run_git(source, "status", "--porcelain")
                     if branch.returncode or branch.stdout.strip() != f"rapid/{run_id}":
-                        raise RuntimeError(f"El worktree no está en la rama rapid/{run_id}.")
+                        raise RuntimeError(tr("The worktree is not on the branch rapid/{run_id}.").format(run_id=run_id))
                     source_changes = [
                         line for line in source_status.stdout.splitlines()
                         if not (line.startswith("?? ") and line[3:].replace("\\", "/").startswith(".rapid-os/"))
@@ -6411,8 +6613,10 @@ def finish_command(args):
                     if source_status.returncode or source_changes:
                         dirty = ", ".join(source_changes)
                         raise RuntimeError(
-                            "El checkout de origen tiene cambios sin commit; no se hizo merge. "
-                            f"Resuélvelos primero: {dirty or source_status.stderr.strip()}"
+                            tr((
+                                "The source checkout has uncommitted changes; no merge was done. Resolve them first: "
+                                "{value}"
+                            )).format(value=dirty or source_status.stderr.strip())
                         )
 
                     if merge_status_lines:
@@ -6426,7 +6630,7 @@ def finish_command(args):
 
                     commit_info = run_git(workspace, "log", "-1", "--format=%h%x09%s")
                     if commit_info.returncode:
-                        raise RuntimeError(commit_info.stderr.strip() or "No se pudo leer el commit del run.")
+                        raise RuntimeError(commit_info.stderr.strip() or tr("The run's commit could not be read."))
                     merge_commit_description = commit_info.stdout.strip()
                     merged = run_git(source, "merge", f"rapid/{run_id}")
                     if merged.returncode:
@@ -6435,20 +6639,23 @@ def finish_command(args):
                     short_hash, _, subject = merge_commit_description.partition("\t")
                     if merge_commit_created:
                         print(
-                            f"Commit {short_hash} ({subject}) creado en rapid/{run_id} y mergeado en {source_branch.stdout.strip()}.",
+                            tr("Commit {short_hash} ({subject}) created on rapid/{run_id} and merged into {value}.").format(short_hash=short_hash, subject=subject, run_id=run_id, value=source_branch.stdout.strip()),
                             file=output,
                         )
                     else:
                         print(
-                            f"No se creó un commit nuevo; se mergeó {short_hash} ({subject}) desde rapid/{run_id} en {source_branch.stdout.strip()}.",
+                            tr((
+                                "No new commit was created; {short_hash} ({subject}) was merged from rapid/{run_id} "
+                                "into {value}."
+                            )).format(short_hash=short_hash, subject=subject, run_id=run_id, value=source_branch.stdout.strip()),
                             file=output,
                         )
-                    print("Worktree conservado; todo está integrado, así que puedes retirarlo con:", file=output)
+                    print(tr("Worktree kept; everything is integrated, so you can remove it with:"), file=output)
                     for line in integrated_worktree_removal(workspace, run_id):
                         print(f"  {line}", file=output)
                     merge_succeeded = True
                 except Exception as exc:
-                    merge_failure_reason = str(exc) or "falló el commit o el merge"
+                    merge_failure_reason = str(exc) or tr("the commit or the merge failed")
 
         if not merge_succeeded:
             removal = integrated_worktree_removal(workspace, run_id)
@@ -6459,7 +6666,7 @@ def finish_command(args):
                 ]
             elif merge_status_lines == []:
                 merge_closure_steps = [
-                    "No hay cambios sin commit en el worktree; no hace falta add ni commit.",
+                    tr("There are no uncommitted changes in the worktree; no add or commit is needed."),
                     f'git -C "{CURRENT_DIR}" merge rapid/{run_id}',
                     *removal,
                 ]
@@ -6474,17 +6681,17 @@ def finish_command(args):
     elif workspace and workspace.is_dir():
         if merge_requested and code == 0 and result.verdict.value != "pass":
             print(
-                f"--merge no integró el worktree: el veredicto fue {result.verdict.value.upper()}.",
+                tr("--merge did not integrate the worktree: the verdict was {value}.").format(value=result.verdict.value.upper()),
                 file=output,
             )
-        print(f"El trabajo está en {workspace}, rama rapid/{run_id}.", file=output)
+        print(tr("The work is in {workspace}, branch rapid/{run_id}.").format(workspace=workspace, run_id=run_id), file=output)
         print(UNINTEGRATED_FORCE_WARNING, file=output)
     if workspace and workspace.is_dir() and report_passes and not merge_requested:
         status = run_git(workspace, "status", "--porcelain")
         if status.returncode == 0 and status.stdout.strip():
             manual_message = merge_message or f"Complete run {run_id}"
-            print(f"Worktree con cambios sin commit: {workspace}", file=output)
-            print("Cierre manual del worktree:", file=output)
+            print(tr("Worktree with uncommitted changes: {workspace}").format(workspace=workspace), file=output)
+            print(tr("Closing the worktree by hand:"), file=output)
             print(f'  git -C "{workspace}" add -A', file=output)
             print(f'  git -C "{workspace}" commit -m "{manual_message}"', file=output)
             print(f'  git -C "{CURRENT_DIR}" merge rapid/{run_id}', file=output)
@@ -6515,9 +6722,9 @@ def finish_command(args):
                 f"Evaluation report {revision:04d} for run '{result.run_id}': verdict {result.verdict.value.upper()}",
                 file=sys.stderr,
             )
-            merge_reason = merge_declined_reason or merge_failure_reason or "no se completó el merge"
-            print(f"No se integró: {merge_reason}. El run sí quedó terminado.", file=sys.stderr)
-            print("Cierre manual del worktree:", file=sys.stderr)
+            merge_reason = merge_declined_reason or merge_failure_reason or tr("the merge was not completed")
+            print(tr("Not integrated: {merge_reason}. The run did finish.").format(merge_reason=merge_reason), file=sys.stderr)
+            print(tr("Closing the worktree by hand:"), file=sys.stderr)
             for line in merge_closure_steps:
                 print(f"  {line}" if line.startswith("git ") else line, file=sys.stderr)
         if no_baseline:
@@ -6537,9 +6744,9 @@ def finish_command(args):
     if no_baseline:
         print(NO_BASELINE_LINE)
     if merge_requested and report_passes and not merge_succeeded:
-        merge_reason = merge_declined_reason or merge_failure_reason or "no se completó el merge"
-        print(f"No se integró: {merge_reason}. El run sí quedó terminado.")
-        print("Cierre manual del worktree:")
+        merge_reason = merge_declined_reason or merge_failure_reason or tr("the merge was not completed")
+        print(tr("Not integrated: {merge_reason}. The run did finish.").format(merge_reason=merge_reason))
+        print(tr("Closing the worktree by hand:"))
         for line in merge_closure_steps:
             print(f"  {line}" if line.startswith("git ") else line)
     for line in suggestions:
@@ -6675,7 +6882,7 @@ def status_command(args):
     if contract.baseline_waived is not None:
         print(f"Baseline:      {NO_BASELINE_LINE}")
     if contract.isolation_waived is not None:
-        print(f"Aislamiento:   {NO_ISOLATION_LINE}")
+        print(tr("Isolation:     {NO_ISOLATION_LINE}").format(NO_ISOLATION_LINE=NO_ISOLATION_LINE))
     if strength is not None:
         print(f"Test strength: {_status_strength_line(strength)}")
     if last_verdict:
@@ -6698,11 +6905,11 @@ def _status_strength(run_id, contract):
 
 def _status_strength_line(strength):
     if strength.get("evidence_id") is None:
-        return "sin comprobar todavía (rapid check --gate gate.tests)"
+        return tr("not checked yet (rapid check --gate gate.tests)")
     if strength.get("accepted"):
-        return f"aceptados como están por {strength['accepted'].get('reviewer') or 'la persona'} ({strength['evidence_id']})"
+        return tr("accepted as they are by {value} ({evidence_id})").format(value=strength['accepted'].get('reviewer') or 'la persona', evidence_id=strength['evidence_id'])
     if strength.get("verdict") == "pass":
-        return f"los tests demuestran el cambio ({strength['evidence_id']})"
+        return tr("the tests show the change ({evidence_id})").format(evidence_id=strength['evidence_id'])
     return f"{strength.get('verdict', 'unverified').upper()} ({strength['evidence_id']}): {strength.get('reason', '')}"
 
 
@@ -7013,7 +7220,7 @@ def shortcuts_command(args):
 
     action = getattr(args, "shortcuts_action", None)
     if not action:
-        print("RAPID1318 Subcomando de shortcuts requerido (install, list, remove).", file=sys.stderr)
+        print(tr("RAPID1318 A shortcuts subcommand is required (install, list, remove)."), file=sys.stderr)
         sys.exit(1)
 
     as_json = getattr(args, "json", False)
@@ -7026,9 +7233,11 @@ def shortcuts_command(args):
         if scope == "global" and getattr(args, "hooks", False) and not (PROJECT_RAPID_DIR.is_dir() and not in_rapid_home()):
             raise ShortcutError(
                 "RAPID1413",
-                "--hooks escribe los hooks en el proyecto (.claude/settings.json, .cursor/hooks.json, .codex/hooks.json...): "
-                "ejecuta este comando dentro de un proyecto Rapid OS (la carpeta con .rapid-os/), o quita --hooks para "
-                "instalar solo los skills globales.",
+                tr((
+                    "--hooks writes the hooks into the project (.claude/settings.json, .cursor/hooks.json, "
+                    ".codex/hooks.json...): run this command inside a Rapid OS project (the folder with .rapid-os/), "
+                    "or drop --hooks to install only the global skills."
+                )),
             )
         if scope == "global" and not getattr(args, "harness", None):
             raise ShortcutError("RAPID1413", "--global needs --harness <id>: there is no project config to choose the harnesses from.")
@@ -7082,7 +7291,7 @@ def shortcuts_command(args):
             if not dry_run and any(p.harness == "codex" and p.action in ("create", "update") for p in hooks_plans or ()):
                 print(f"NOTE {CODEX_HOOKS_TRUST_CODE} Codex runs the new hooks once you trust them: open Codex here and run /hooks.", file=sys.stderr)
             changed = sum(1 for f in plan.files if f.action != "unchanged")
-            print(f"{prefix}{changed} archivo(s) a escribir, {len(plan.files) - changed} sin cambios.")
+            print(tr("{prefix}{changed} file(s) to write, {value} unchanged.").format(prefix=prefix, changed=changed, value=len(plan.files) - changed))
             for warning in plan.warnings:
                 print(f"WARNING {warning}", file=sys.stderr)
             return 0
@@ -7109,7 +7318,7 @@ def shortcuts_command(args):
             for e in entries:
                 print(f"{e.state:<10} {e.harness:<12} {_display_shortcut_path(root, e.path, scope)}")
             for s in skipped:
-                print(f"omitido    {s.shortcut}: {s.code} {s.reason}")
+                print(tr("skipped    {shortcut}: {code} {reason}").format(shortcut=s.shortcut, code=s.code, reason=s.reason))
             return 0
 
         # remove
@@ -7149,7 +7358,7 @@ def shortcuts_command(args):
         for hooks_plan in hooks_plans or ():
             if hooks_plan.action != "absent":
                 print(f"{prefix}{hooks_plan.action:<13} {hooks_plan.path.as_posix()} [hooks: {', '.join(hooks_plan.events)}]")
-        print(f"{prefix}{sum(1 for e in entries if e.action == 'remove')} archivo(s) a eliminar.")
+        print(tr("{prefix}{value} file(s) to remove.").format(prefix=prefix, value=sum(1 for e in entries if e.action == 'remove')))
         for warning in warnings:
             print(f"WARNING {warning}", file=sys.stderr)
         return 0
@@ -7182,11 +7391,14 @@ def _extras_install(names, harness_ids, *, dry_run, home, templates_dir, out):
             if extras.codegraph_version(codegraph) == pin.version:
                 # Reinstalling the same version fails on Windows while an agent runs the CodeGraph MCP server
                 # (its files are locked), and changes nothing anyway.
-                print(f"CodeGraph {pin.version} ya está instalado; se omite npm install.", file=out)
+                print(tr("CodeGraph {version} is already installed; npm install is skipped.").format(version=pin.version), file=out)
             else:
                 if npm is None and not dry_run:
                     raise extras.ExtrasError(
-                        "RAPID906", "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando."
+                        "RAPID906", tr((
+                            "CodeGraph is installed with npm and Node.js/npm is not available: install Node.js (LTS) "
+                            "and run the command again."
+                        ))
                     )
                 npm_argv = extras.npm_install_argv(npm or "npm", pin)
                 commands.append(npm_argv)
@@ -7218,7 +7430,7 @@ def extras_command(args):
 
     action = getattr(args, "extras_action", None)
     if not action:
-        print(f"{extras.EXTRA_REQUEST_CODE} Subcomando de extras requerido (list, install, remove, use).", file=sys.stderr)
+        print(tr("{EXTRA_REQUEST_CODE} An extras subcommand is required (list, install, remove, use).").format(EXTRA_REQUEST_CODE=extras.EXTRA_REQUEST_CODE), file=sys.stderr)
         sys.exit(1)
     as_json = getattr(args, "json", False)
     dry_run = getattr(args, "dry_run", False)
@@ -7252,11 +7464,11 @@ def extras_command(args):
                     "entries": rows,
                 }, indent=2, ensure_ascii=False))
                 return 0
-            print(f"ponytail  (copia incluida, commit {bundle.commit[:12]})")
+            print(tr("ponytail  (bundled copy, commit {value})").format(value=bundle.commit[:12]))
             for row in rows:
                 if row["extra"] == "ponytail":
                     print(f"  {row['state']:<11} {row['harness']}")
-            print(f"codegraph (versión fijada {pin.version}; CLI: {cli_state}{f' {version}' if version else ''})")
+            print(tr("codegraph (pinned version {version}; CLI: {cli_state}{value})").format(version=pin.version, cli_state=cli_state, value=f' {version}' if version else ''))
             for row in rows:
                 if row["extra"] == "codegraph":
                     print(f"  {row['state']:<11} {row['harness']}")
@@ -7268,8 +7480,10 @@ def extras_command(args):
             if in_rapid_home() or not CONFIG_FILE.is_file():
                 raise extras.ExtrasError(
                     extras.EXTRA_REQUEST_CODE,
-                    "'rapid extras use' escribe .rapid-os/config.json del proyecto: ejecútalo en un proyecto Rapid OS "
-                    "(después de 'rapid init' o 'rapid setup').",
+                    tr((
+                        "'rapid extras use' writes the project's .rapid-os/config.json: run it in a Rapid OS project "
+                        "(after 'rapid init' or 'rapid setup')."
+                    )),
                 )
             config = load_project_config(CONFIG_FILE, strict=True)
             current = list(extras.project_extras(config))
@@ -7292,18 +7506,20 @@ def extras_command(args):
 
                 # The index is local SQLite rebuilt by `codegraph init`; it never belongs in the repository.
                 if ".codegraph/" in update_gitignore(CURRENT_DIR, [".codegraph/"]):
-                    notes.append("Añadido .codegraph/ a .gitignore.")
+                    notes.append(tr("Added .codegraph/ to .gitignore."))
             if not off and "codegraph" in names and not (CURRENT_DIR / ".codegraph").is_dir():
                 notes.append(
-                    f"{extras.EXTRA_REQUEST_CODE} Este proyecto no está indexado: ejecuta 'codegraph init' en su raíz "
-                    "para que el agente pueda usar codegraph_explore."
+                    tr((
+                        "{EXTRA_REQUEST_CODE} This project is not indexed: run 'codegraph init' at its root so the "
+                        "agent can use codegraph_explore."
+                    )).format(EXTRA_REQUEST_CODE=extras.EXTRA_REQUEST_CODE)
                 )
             if as_json:
                 print(json.dumps({"schema_version": 1, "command": "use", "extras": chosen, "changed": changed,
                                   "notes": notes}, indent=2, ensure_ascii=False))
             else:
-                listed = ", ".join(chosen) if chosen else "ninguno"
-                print(f"Extras del proyecto: {listed}." + (" Archivos de los agentes regenerados." if changed else " Sin cambios."))
+                listed = ", ".join(chosen) if chosen else tr("none")
+                print(tr("Project extras: {listed}.").format(listed=listed) + (tr(" Agent files regenerated.") if changed else tr(" No changes.")))
                 for note in notes:
                     print(note)
             return 0
@@ -7334,9 +7550,15 @@ def extras_command(args):
             for warning in warnings:
                 print(f"WARNING {warning}", file=sys.stderr)
             if "codegraph" in names and not dry_run and commands:
-                print("CodeGraph registrado. Reinicia el agente; en cada proyecto: 'codegraph init' y 'rapid extras use codegraph'.")
+                print(tr((
+                    "CodeGraph registered. Restart the agent; in each project: 'codegraph init' and 'rapid extras "
+                    "use codegraph'."
+                )))
             if "ponytail" in names and not dry_run:
-                print("ponytail instalado. En cada proyecto, 'rapid extras use ponytail' añade la regla a los archivos del agente.")
+                print(tr((
+                    "ponytail installed. In each project, 'rapid extras use ponytail' adds the rule to the agent "
+                    "files."
+                )))
             return 0
 
         # remove
@@ -7377,7 +7599,7 @@ def extras_command(args):
         for argv in commands:
             print(f"{prefix}$ {' '.join(argv)}")
         if "codegraph" in names:
-            print("El paquete npm sigue instalado; para quitarlo: npm uninstall -g @colbymchenry/codegraph")
+            print(tr("The npm package is still installed; to remove it: npm uninstall -g @colbymchenry/codegraph"))
         for warning in warnings:
             print(f"WARNING {warning}", file=sys.stderr)
         return 0
@@ -7887,6 +8109,28 @@ def create_parser():
     )
     doctor.add_argument("--json", action="store_true", help="Emit pure ValidationReport JSON on stdout.")
     doctor.add_argument("--strict", action="store_true", help="Treat warnings as non-zero exit errors.")
+
+    config_parser = subparsers.add_parser(
+        "config",
+        help="Show or set Rapid OS settings: the language of the output (English by default).",
+        description=(
+            "Show or set the language Rapid OS prints in. Resolution order: the RAPID_LANG environment variable, "
+            "'language' in the project's .rapid-os/config.json, 'language' in your user configuration, English."
+        ),
+    )
+    config_subparsers = config_parser.add_subparsers(dest="config_action")
+    config_language = config_subparsers.add_parser(
+        "language",
+        help="Show the language in effect, or set it (en, es).",
+        description="Without a value, show the language in effect and where it comes from. With one, store it.",
+    )
+    config_language.add_argument("value", nargs="?", help="en or es. Omit it to show the language in effect.")
+    config_language.add_argument(
+        "--project",
+        action="store_true",
+        help="Store the language in the project's .rapid-os/config.json (for everyone in the project).",
+    )
+    config_language.add_argument("--json", action="store_true", help="Print the result as JSON.")
 
     inspect_context = subparsers.add_parser(
         "inspect-context",
@@ -8431,9 +8675,10 @@ STATE_WRITING_COMMANDS = frozenset({
 })
 SETUP_READ_ONLY = frozenset({"next", "show"})
 NOT_A_PROJECT_MESSAGE = (
-    "RAPID1417 No estás en un proyecto: el .rapid-os de este directorio ({rapid_dir}) es la instalación de "
-    "Rapid OS, no un proyecto. Entra en la carpeta de tu proyecto y vuelve a ejecutar el comando; esto no "
-    "escribió nada."
+    tr((
+        "RAPID1417 You are not in a project: the .rapid-os of this directory ({rapid_dir}) is the Rapid OS "
+        "installation, not a project. Go to your project's folder and run the command again; nothing was written."
+    ))
 )
 
 
@@ -8541,14 +8786,16 @@ def _dispatch(parser, args):
         validate_command(args)
     elif args.command == "doctor":
         doctor_command(args)
+    elif args.command == "config":
+        sys.exit(config_command(args))
     elif args.command == "signing":
         if getattr(args, "signing_action", None) not in ("setup", "status", "remove"):
-            print("RAPID1453 Subcomando de signing requerido (setup, status, remove).", file=sys.stderr)
+            print(tr("RAPID1453 A signing subcommand is required (setup, status, remove)."), file=sys.stderr)
             sys.exit(1)
         sys.exit(signing_command(args))
     elif args.command == "arch":
         if getattr(args, "arch_action", None) != "check":
-            print("RAPID1420 Subcomando de arch requerido (check).", file=sys.stderr)
+            print(tr("RAPID1420 An arch subcommand is required (check)."), file=sys.stderr)
             sys.exit(1)
         sys.exit(arch_command(args))
     elif args.command == "inspect-context":

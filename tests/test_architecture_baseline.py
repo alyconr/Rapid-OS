@@ -123,7 +123,7 @@ class NewOnlyTests(Project):
         self.assertEqual(gate.returncode, 0, gate.stdout + gate.stderr)
         self.assertIn("2 violaciones previas; no bloquean este run", gate.stdout)
         self.assertIn("/rapid-refactor", gate.stdout)
-        self.assertIn("Sin violaciones nuevas", gate.stdout)
+        self.assertIn("No new violations", gate.stdout)
 
     def test_a_run_that_adds_a_violation_does_not_pass(self):
         self.start()

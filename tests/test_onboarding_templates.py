@@ -87,7 +87,7 @@ class HooksWithoutDuplicatedSkillsTests(Project):
     def test_setup_finish_installs_the_claude_hooks_and_no_skills(self):
         self.decide("backend-only", "python-fastapi")
         output = self.finish_onboarding()
-        self.assertIn("instaló los hooks de Claude Code", output)
+        self.assertIn("installed the Claude Code hooks", output)
         settings = json.loads((self.root / ".claude" / "settings.json").read_text("utf-8"))
         self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "Stop"])
         self.assertFalse((self.root / ".claude" / "skills").exists())
@@ -96,7 +96,7 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         self.decide("backend-only", "python-fastapi", agents="antigravity,vscode,opencode,pi")
         output = self.finish_onboarding()
         for label in ("Antigravity", "VS Code", "OpenCode", "Pi"):
-            self.assertIn(f"instaló los hooks de {label}", output)
+            self.assertIn(f"installed the {label} hooks", output)
         for relative in (".agents/hooks.json", ".github/hooks/rapid-os.json", ".opencode/plugins/rapid-os.js", ".pi/extensions/rapid-os.ts"):
             self.assertTrue((self.root / relative).is_file(), relative)
         self.assertFalse((self.root / ".claude" / "settings.json").exists())
@@ -104,8 +104,8 @@ class HooksWithoutDuplicatedSkillsTests(Project):
     def test_setup_finish_installs_the_cursor_and_codex_hooks(self):
         self.decide("backend-only", "python-fastapi", agents="cursor,codex")
         output = self.finish_onboarding()
-        self.assertIn("instaló los hooks de Cursor", output)
-        self.assertIn("instaló los hooks de Codex", output)
+        self.assertIn("installed the Cursor hooks", output)
+        self.assertIn("installed the Codex hooks", output)
         self.assertIn("/hooks", output)
         cursor = json.loads((self.root / ".cursor" / "hooks.json").read_text("utf-8"))
         self.assertEqual(cursor["version"], 1)
@@ -118,7 +118,7 @@ class HooksWithoutDuplicatedSkillsTests(Project):
         code, _out, err = self.run_text("shortcuts", "install", "--global", "--harness", "claude", "--hooks")
         self.assertEqual(code, 1)
         self.assertIn("RAPID1413", err)
-        self.assertIn("dentro de un proyecto", err)
+        self.assertIn("inside a Rapid OS project", err)
         self.assertFalse((self.home / ".claude").exists())
 
     def test_global_with_hooks_inside_a_project_installs_user_skills_and_project_hooks(self):

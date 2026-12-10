@@ -105,12 +105,12 @@ class DoctorAndRegenerateStandardsTests(GitIsolated):
         self.security.write_text(rc2, encoding="utf-8")
         [diagnostic] = self.doctor_1444()
         self.assertEqual(diagnostic["level"], "warning")
-        self.assertIn("no lleva la marca de Rapid OS", diagnostic["message"])
+        self.assertIn("has no Rapid OS mark", diagnostic["message"])
         text = self.rapid("setup", "standards").stdout
-        self.assertIn(".rapid-os/standards/security.md: sin la marca de Rapid OS", text)
+        self.assertIn(".rapid-os/standards/security.md: without the Rapid OS mark", text)
         self.assertIn("rapid setup standards --regenerate", text)
         text = self.rapid("setup", "standards", "--regenerate").stdout
-        self.assertIn("no se toca; el nuevo está en .rapid-os/standards/security.md.new", text)
+        self.assertIn("not touched; the new one is in .rapid-os/standards/security.md.new", text)
         self.assertEqual(self.security.read_text("utf-8"), rc2)
         self.assertTrue(self.security.with_name("security.md.new").is_file())
 
@@ -121,14 +121,13 @@ class DoctorAndRegenerateStandardsTests(GitIsolated):
         self.rapid("setup", "standards", "--regenerate")  # brings AGENTS.md in line with the rc2 file
         text = self.rapid("setup", "standards", "--regenerate").stdout
         self.assertIn(
-            "después de renombrarlo, vuelve a ejecutar `rapid setup standards --regenerate` para regenerar "
-            "AGENTS.md/CLAUDE.md",
+            "after renaming it, run `rapid setup standards --regenerate` again to regenerate AGENTS.md/CLAUDE.md",
             text,
         )
-        pending = [d for d in self.doctor_1444() if ".new sigue al lado" in d["message"]]
+        pending = [d for d in self.doctor_1444() if ".new is still next to" in d["message"]]
         self.assertEqual(len(pending), 1, self.doctor_1444())
         self.assertEqual(pending[0]["level"], "info")
-        self.assertIn("compáralo y renómbralo, o bórralo", pending[0]["message"])
+        self.assertIn("compare it and rename it, or delete it", pending[0]["message"])
 
         new = self.security.with_name("security.md.new")
         new.replace(self.security)
@@ -149,7 +148,7 @@ class DoctorAndRegenerateStandardsTests(GitIsolated):
                 self.assertEqual(standard_state(rules.read_text("utf-8"), stamped), "unstamped")
                 diagnostics = [d for d in self.doctor_1444() if "coding-rules.md" in d["message"]]
                 self.assertEqual([d["level"] for d in diagnostics], ["info"], diagnostics)
-                self.assertIn("solo le falta la marca", diagnostics[0]["message"])
+                self.assertIn("it only lacks the Rapid OS mark", diagnostics[0]["message"])
                 self.assertEqual(self.standards()[".rapid-os/standards/coding-rules.md"]["status"], "unstamped")
                 item = self.standards("--regenerate")[".rapid-os/standards/coding-rules.md"]
                 self.assertEqual((item["status"], item["action"]), ("unstamped", "stamped"))
