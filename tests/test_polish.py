@@ -118,15 +118,15 @@ class ContractRowTests(unittest.TestCase):
     def test_go_ends_its_table_with_the_public_contract(self):
         text = render_architecture_markdown(self.TEMPLATE, rules_for({"backend": "go"}))
         self.assertIn(
-            "| paquete raíz del módulo (identificadores exportados) | Contrato público del módulo |", text
+            "| root package of the module (exported identifiers) | Public contract of the module |", text
         )
 
     def test_every_stack_with_a_package_contract_has_its_row(self):
         for stack in ("go", "java-spring-boot", "kotlin-spring-boot", "rust-axum", "dotnet-aspnetcore", "php-laravel"):
             text = render_architecture_markdown(self.TEMPLATE, rules_for({"backend": stack}))
-            self.assertIn("| Contrato público del módulo |", text.replace(" | Contrato público del módulo |", " | Contrato público del módulo |") ) if False else None
-            table = text.split("| Nombre en este stack | Responsabilidad canónica |")[1]
-            self.assertIn("| Contrato público del módulo |", table, stack)
+            self.assertIn("| Public contract of the module |", text.replace(" | Public contract of the module |", " | Public contract of the module |") ) if False else None
+            table = text.split("| Name in this stack | Canonical responsibility |")[1]
+            self.assertIn("| Public contract of the module |", table, stack)
 
     def test_rapid1420_shows_a_single_pair_of_parentheses(self):
         config = ArchitectureConfig.from_dict({"schema_version": 1, **default_config("go")})
@@ -134,7 +134,7 @@ class ContractRowTests(unittest.TestCase):
             "internal/pay/app/service.go": 'package app\n\nimport "example.com/app/internal/orders/store"\n',
         })
         (violation,) = report.violations
-        self.assertIn("(paquete raíz del módulo)", violation.message)
+        self.assertIn("(root package of the module)", violation.message)
         self.assertNotIn("((", violation.message)
         self.assertNotIn("))", violation.message)
         python = check_architecture(

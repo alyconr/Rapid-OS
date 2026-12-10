@@ -515,7 +515,7 @@ Your project's business rules live in `docs/BUSINESS_RULES.md`, the equivalent o
 
 - **Provided by you** (`source: provided`): saved as-is and counts as confirmed.
 - **Drafted by the agent** (`source: drafted`): stays as a draft and reaches the context marked as an assumption until you confirm it with `rapid setup doc business --confirm`.
-- **Skipped**: the agent receives the line `Reglas de negocio: sin definir. Pregunta, no inventes.`
+- **Skipped**: the agent receives the line `Business rules: not defined. Ask, do not invent.`
 
 A good document defines: what problem you solve and why people should buy from you, how you acquire, activate and retain customers, and how you generate revenue (SaaS, E-com, etc.).
 

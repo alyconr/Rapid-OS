@@ -124,7 +124,9 @@ NO_RESEARCH_TOOLS = "none"
 NO_TEST_COMMAND = "none"
 AI_ANSWERS = {"yes": True, "y": True, "si": True, "sí": True, "true": True, "no": False, "n": False, "false": False}
 SECURITY_TEMPLATE = ("security", "baseline.md")
-BASELINE_TITLE = "# SEGURIDAD: BASE OBLIGATORIA"
+BASELINE_TITLE = "# SECURITY: MANDATORY BASELINE"
+# The title of the baseline written before it was in English: a security.md that carries it is still Rapid OS's.
+LEGACY_BASELINE_TITLE = "# SEGURIDAD: BASE OBLIGATORIA"
 MINIMAL_SECURITY_TITLE = "SECURITY STANDARD (MINIMAL)"
 GITATTRIBUTES_BEGIN = "# RAPID-OS:BEGIN"
 GITATTRIBUTES_END = "# RAPID-OS:END"
@@ -532,11 +534,11 @@ def unverified_decisions(state: SetupState) -> list[dict[str, str]]:
     ]
 
 
-RESEARCH_SUBJECT_LABEL = {"stack": "stack", "service": "servicio", "data_access": "acceso a datos"}
+RESEARCH_SUBJECT_LABEL = {"stack": "stack", "service": "service", "data_access": "data access"}
 
 
 def render_research_section(state: SetupState, catalog: Catalog) -> str:
-    """`## Verificación` of tech-stack.md: what was checked online, where and when, and what was not."""
+    """`## Verification` of tech-stack.md: what was checked online, where and when, and what was not."""
     lines = []
     for subject, option_id, component in decided_options(state):
         where = f" ({component})" if component and subject != "service" else ""
@@ -544,29 +546,31 @@ def render_research_section(state: SetupState, catalog: Catalog) -> str:
         record = research_for(state, subject, option_id, component)
         if record is None:
             entry = catalog.entry(option_id) if subject == "stack" else None
-            since = f" (catálogo revisado el {entry.checked})" if entry is not None and entry.checked else ""
-            lines.append(f"{label} sin verificar{since}.")
+            since = f" (catalog reviewed on {entry.checked})" if entry is not None and entry.checked else ""
+            lines.append(f"{label} not verified{since}.")
         elif record.result == "matches":
-            lines.append(f"{label} coincide con su fuente oficial ({record.checked}, {record.source}).")
+            lines.append(f"{label} matches its official source ({record.checked}, {record.source}).")
         else:
-            lines.append(f"{label} difiere de su fuente oficial ({record.checked}, {record.source}): {record.note}")
+            lines.append(f"{label} differs from its official source ({record.checked}, {record.source}): {record.note}")
     if not lines:
         return ""
     return (
-        "## Verificación\n"
-        "Lo que el agente comprobó en línea antes de decidir (`rapid setup research`). Lo que dice «sin verificar» "
-        "se apoya solo en el catálogo de Rapid OS.\n" + "\n".join(lines) + "\n"
+        "## Verification\n"
+        "What the agent checked online before deciding (`rapid setup research`). What says «not verified» rests "
+        "only on the Rapid OS catalog.\n" + "\n".join(lines) + "\n"
     )
 
 
-RESEARCH_HEADING = "## Verificación"
-UNVERIFIED_NOTE = (
-    "Decisiones sin verificar en línea (se apoyan solo en el catálogo; regístralas con 'rapid setup research')"
+RESEARCH_HEADING = "## Verification"
+# The heading of the section before tech-stack.md was in English: it is rewritten as the new one.
+LEGACY_RESEARCH_HEADING = "## Verificación"
+UNVERIFIED_NOTE = N_(
+    "Decisions not verified online (they rest only on the catalog; record them with 'rapid setup research')"
 )
 
 
 def refresh_research_section(rapid_dir: Path, state: SetupState, catalog: Catalog) -> bool:
-    """Rewrite only the `## Verificación` section of an existing tech-stack.md (the rest of the file is the
+    """Rewrite only the `## Verification` section of an existing tech-stack.md (the rest of the file is the
     person's and stays as it is). Returns True when the file changed; a missing file is left alone."""
     target = Path(rapid_dir) / "standards" / "tech-stack.md"
     try:
@@ -574,7 +578,9 @@ def refresh_research_section(rapid_dir: Path, state: SetupState, catalog: Catalo
     except (OSError, UnicodeDecodeError):
         return False
     lines = text.replace("\r\n", "\n").split("\n")
-    start = next((i for i, line in enumerate(lines) if line.strip() == RESEARCH_HEADING), None)
+    start = next(
+        (i for i, line in enumerate(lines) if line.strip() in (RESEARCH_HEADING, LEGACY_RESEARCH_HEADING)), None
+    )
     if start is None:
         if not state.research:
             return False  # a file without the section and nothing checked: the person's file stays as it is
@@ -925,7 +931,7 @@ def _copy_template(source: Path, target: Path, label: str) -> None:
     try:
         safe_copy_file(source, target, backup=True)
     except (OSError, ValueError) as exc:
-        raise _fail("RAPID1413", f"No se pudo copiar {label}: {exc}") from exc
+        raise _fail("RAPID1413", tr("Could not copy {label}: {exc}").format(label=label, exc=exc)) from exc
 
 
 ARCHITECTURE_TEMPLATE = "modular-monolith.md"
@@ -984,7 +990,7 @@ def _layout_on_disk(path: Path) -> str:
     if isinstance(data, dict) and isinstance(data.get("rules"), list) and data["rules"]:
         data = data["rules"][0]
     return data.get("layout", "modular") if isinstance(data, dict) else "modular"
-_STACK_SECTION_HEADING = "## Estructura por stack"
+_STACK_SECTION_HEADING = "## Structure per stack"
 
 
 def is_rapid_security(path: Path) -> bool:
@@ -993,7 +999,7 @@ def is_rapid_security(path: Path) -> bool:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return False
-    return BASELINE_TITLE in text or MINIMAL_SECURITY_TITLE in text
+    return any(title in text for title in (BASELINE_TITLE, LEGACY_BASELINE_TITLE, MINIMAL_SECURITY_TITLE))
 
 
 def services_stack_entry(state: SetupState, catalog: Catalog):
@@ -1111,8 +1117,8 @@ def render_tech_stack_file(
             # The person delegated the choice: say so where the agent reads it, and keep it derivable.
             marker += " " + " ".join(f"decided_by.{c}=agent" for c in by_agent)
             block += (
-                f"\n- **Decisión:** el agente eligió `{stack_id}` para {', '.join(by_agent)} porque la persona delegó; "
-                f"no es una decisión confirmada. Se cambia con `rapid setup set stack <id> --component {by_agent[0]}`."
+                f"\n- **Decision:** the agent chose `{stack_id}` for {', '.join(by_agent)} because the person delegated "
+                f"it; it is not a confirmed decision. Change it with `rapid setup set stack <id> --component {by_agent[0]}`."
             )
         blocks.append(f"{block}\n<!-- rapid-stack: {marker} -->")
     research = render_research_section(state, catalog)

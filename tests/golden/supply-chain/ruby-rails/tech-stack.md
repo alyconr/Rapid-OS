@@ -10,6 +10,6 @@
 - **Version Control:** Git.
 <!-- rapid-stack: backend=ruby-rails -->
 
-## Verificación
-Lo que el agente comprobó en línea antes de decidir (`rapid setup research`). Lo que dice «sin verificar» se apoya solo en el catálogo de Rapid OS.
-- `ruby-rails` (backend), stack: sin verificar (catálogo revisado el 2026-12-07).
+## Verification
+What the agent checked online before deciding (`rapid setup research`). What says «not verified» rests only on the Rapid OS catalog.
+- `ruby-rails` (backend), stack: not verified (catalog reviewed on 2026-12-07).

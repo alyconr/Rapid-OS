@@ -319,7 +319,7 @@ def _review_drafts(unconfirmed: list[str], doc_banks: dict[str, SetupDocBank]) -
     return _action(
         SetupActionKind.REVIEW_DRAFTS,
         drafts=[
-            {"doc": doc_id, "file": doc_banks[doc_id].file, "title": doc_banks[doc_id].title}
+            {"doc": doc_id, "file": doc_banks[doc_id].file, "title": tr(doc_banks[doc_id].title)}
             for doc_id in unconfirmed
         ],
         consequences={key: tr(text) for key, text in REVIEW_CONSEQUENCES.items()},

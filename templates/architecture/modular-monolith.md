@@ -1,60 +1,60 @@
-# ARQUITECTURA: MONOLITO MODULAR
+# ARCHITECTURE: MODULAR MONOLITH
 
-Esta es una regla, no una sugerencia. Todo código nuevo la cumple. Rapid OS la verifica en cada run con `rapid arch check` (gate `gate.architecture`).
+This is a rule, not a suggestion. All new code follows it. Rapid OS checks it in every run with `rapid arch check` (gate `gate.architecture`).
 
-Las responsabilidades son las mismas en todos los lenguajes: **entrada** (HTTP, eventos), **aplicación** (casos de uso y puertos), **dominio** (reglas sin framework), **infraestructura** (persistencia y adaptadores) y el **contrato público** del módulo. Lo que cambia es el nombre de la carpeta o del paquete y el mecanismo que hace público el contrato; ambos están en «Estructura por stack», más abajo.
+The responsibilities are the same in every language: **entry** (HTTP, events), **application** (use cases and ports), **domain** (rules without a framework), **infrastructure** (persistence and adapters) and the **public contract** of the module. What changes is the name of the folder or package and the mechanism that makes the contract public; both are in «Structure per stack», below.
 
-## Módulos por capacidad de negocio
+## Modules by business capability
 
-- Organiza el sistema en **módulos por capacidad de negocio** (por ejemplo: citas, pagos, talleres), nunca en capas globales (`controllers/`, `services/`, `models/` en la raíz).
-- Un módulo es una capacidad que el negocio nombraría sin hablar de tecnología. Si dudas entre dos módulos, es uno solo hasta que haya una razón para separarlos.
+- Organize the system in **modules by business capability** (for example: appointments, payments, workshops), never in global layers (`controllers/`, `services/`, `models/` at the root).
+- A module is a capability the business would name without talking about technology. If you hesitate between two modules, it is one until there is a reason to split them.
 
-## Estructura de cada módulo
+## Structure of each module
 
-Cada módulo tiene exactamente estas piezas, con los nombres de tu stack:
+Each module has exactly these pieces, with the names of your stack:
 
-- entrada: HTTP, eventos y esquemas de entrada y salida;
-- aplicación: casos de uso. Aquí viven los puertos (interfaces) si el módulo es hexagonal;
-- dominio: entidades, reglas e invariantes. Sin framework web ni ORM;
-- infraestructura: repositorios, ORM y adaptadores de sistemas externos;
-- un **único punto público**: lo único que otros módulos pueden usar.
+- entry: HTTP, events and input and output schemas;
+- application: use cases. The ports (interfaces) live here if the module is hexagonal;
+- domain: entities, rules and invariants. No web framework or ORM;
+- infrastructure: repositories, ORM and adapters of external systems;
+- a **single public entry**: the only thing other modules may use.
 
-## Dirección de dependencias
+## Direction of dependencies
 
-- entrada -> aplicación -> dominio.
-- infraestructura -> aplicación y dominio (implementa los puertos).
-- El dominio no importa nada de las otras capas ni librerías de framework web, ORM o clientes externos.
-- El punto público expone lo que el módulo ofrece y puede usar las capas de su propio módulo.
+- entry -> application -> domain.
+- infrastructure -> application and domain (it implements the ports).
+- The domain imports nothing from the other layers, and no web framework, ORM or external client library.
+- The public entry exposes what the module offers and may use the layers of its own module.
 
-## Entre módulos
+## Between modules
 
-- Un módulo solo usa el **punto público** de otro módulo. Nunca sus capas.
-- Cada módulo es **dueño de sus tablas**: otro módulo no las lee ni las escribe directamente. Si necesita esos datos, los pide por el punto público.
+- A module uses only the **public entry** of another module. Never its layers.
+- Each module **owns its tables**: another module does not read or write them directly. If it needs that data, it asks through the public entry.
 
 ## shared/
 
-- `shared/` es un núcleo mínimo: configuración, sesión de base de datos y errores base.
-- `shared/` no importa ningún módulo. Si algo de `shared/` empieza a depender de un módulo, ese código pertenece a un módulo.
+- `shared/` is a minimal core: configuration, database session and base errors.
+- `shared/` imports no module. If something in `shared/` starts depending on a module, that code belongs to a module.
 
-## Cuándo un módulo es hexagonal
+## When a module is hexagonal
 
-Usa puertos y adaptadores (los puertos en la capa de aplicación, los adaptadores en la de infraestructura) cuando el módulo:
+Use ports and adapters (the ports in the application layer, the adapters in the infrastructure layer) when the module:
 
-- integra un sistema externo (pagos, mensajería, IA, correo);
-- tiene un dominio con reglas complejas que deben probarse sin infraestructura;
-- o se prevé cambiar de proveedor.
+- integrates an external system (payments, messaging, AI, email);
+- has a domain with complex rules that must be tested without infrastructure;
+- or is expected to change provider.
 
-Un CRUD simple no necesita hexagonal: repositorio directo en infraestructura y casos de uso simples en aplicación.
+A simple CRUD does not need hexagonal: a direct repository in infrastructure and simple use cases in application.
 
-## Por qué esta forma
+## Why this shape
 
-- No se empieza con microservicios: un monolito modular da los mismos límites con un solo despliegue, y un módulo con su punto público y sus tablas propias se extrae después si hace falta.
-- No se usan capas globales: obligan a tocar toda la raíz por cada cambio y la migración posterior a módulos es costosa; empezar por módulos evita esa migración.
+- It does not start with microservices: a modular monolith gives the same boundaries with a single deployment, and a module with its public entry and its own tables can be extracted later if needed.
+- It does not use global layers: they force you to touch the whole root for each change, and the later migration to modules is costly; starting with modules avoids that migration.
 
-## Estructura por stack
+## Structure per stack
 
-## Verificación
+## Verification
 
-- Ejecuta `rapid arch check` antes de dar una tarea por terminada. Informa cada violación con archivo, línea, import y regla.
-- La regla en forma de máquina está en `.rapid-os/standards/architecture.json`. Nunca desactives ni edites `.rapid-os/standards/architecture.json` para que un check pase: cambia el código o pide a la persona que cambie la regla.
-- Un proyecto existente no se migra de golpe: la regla aplica al código nuevo, dentro de la carpeta de módulos. La migración se hace con `/rapid-refactor`.
+- Run `rapid arch check` before you consider a task done. Report each violation with file, line, import and rule.
+- The machine-readable rule is in `.rapid-os/standards/architecture.json`. Never disable or edit `.rapid-os/standards/architecture.json` to make a check pass: change the code or ask the person to change the rule.
+- An existing project is not migrated all at once: the rule applies to new code, inside the modules folder. The migration is done with `/rapid-refactor`.

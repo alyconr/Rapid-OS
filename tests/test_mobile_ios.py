@@ -162,8 +162,8 @@ class SecurityTests(unittest.TestCase):
         self.assertIn('"$RUNNER_TEMP/osv-scanner" scan source "${args[@]}"', text)
         self.assertIn("find . -name Package.resolved -not -path '*/.build/*' -not -path '*/checkouts/*'", text)
         self.assertIn('if [ "$status" -eq 128 ]', text)  # no packages is not a failure
-        self.assertIn("OSV no tiene ecosistema de CocoaPods", text)  # the pods are still reviewed by hand
-        self.assertIn("Falta Podfile.lock", text)  # and the lockfiles must still be committed
+        self.assertIn("OSV has no CocoaPods ecosystem", text)  # the pods are still reviewed by hand
+        self.assertIn("Missing Podfile.lock", text)  # and the lockfiles must still be committed
         dart = (TEMPLATES / "ci" / "dart-security.yml").read_text(encoding="utf-8")
         install = re.search(r"curl -sSfL .*\n.*sha256sum -c -", text).group(0)
         self.assertIn(install, dart)  # the same pinned binary as Dart

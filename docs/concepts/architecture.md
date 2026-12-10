@@ -115,7 +115,7 @@ Only the directories under `modules_root` count as modules. It exits with 1 if t
 
 ### Ruby on Rails
 
-Rails loads code by convention: there are no imports to read. `rapid arch check` runs `bin/packwerk check` and says so. If packwerk is not available, it warns (`RAPID1420 packwerk no está disponible...`) and exits with 1: the gate is not considered satisfied. Install it with `bundle add packwerk --group development && bundle binstub packwerk`.
+Rails loads code by convention: there are no imports to read. `rapid arch check` runs `bin/packwerk check` and says so. If packwerk is not available, it warns (`RAPID1420 packwerk is not available...`) and exits with 1: the gate is not considered satisfied. Install it with `bundle add packwerk --group development && bundle binstub packwerk`.
 
 ### Idiomatic tools as a complementary test
 

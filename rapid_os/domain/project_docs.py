@@ -16,7 +16,7 @@ from rapid_os.core.i18n import N_, tr
 
 DOC_FRONTMATTER_KEY = "rapid-doc"
 DOC_SOURCES = ("provided", "drafted")
-DRAFT_BANNER = "> Supuestos redactados por el agente, no confirmados por la persona."
+DRAFT_BANNER = "> Assumptions drafted by the agent, not confirmed by the person."
 
 _FRONTMATTER_RE = re.compile(r"\A---\n(?:(?P<header>.*?)\n)?---[ \t]*(?:\n|\Z)", re.DOTALL)
 _RAW_FRONTMATTER_RE = re.compile(
@@ -64,7 +64,7 @@ def with_provenance(fields: Mapping[str, str], body: str) -> str:
 
 
 def skipped_line(title: str) -> str:
-    return f"{title}: sin definir. Pregunta, no inventes."
+    return f"{title}: not defined. Ask, do not invent."
 
 
 def normalize_body(text: str) -> str:

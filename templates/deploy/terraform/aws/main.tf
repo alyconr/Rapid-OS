@@ -2,8 +2,8 @@ locals {
   name = "${var.app_name}-${var.environment}"
 }
 
-# Red: la VPC por defecto para empezar. En un despliegue corporate, sustitúyela por una VPC propia con
-# subredes privadas para las tareas y la base de datos.
+# Network: the default VPC to start with. In a corporate deployment, replace it with your own VPC with
+# private subnets for the tasks and the database.
 data "aws_vpc" "default" {
   default = true
 }
@@ -91,7 +91,7 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# HTTP para empezar: añade un listener HTTPS con un certificado de ACM antes de producción.
+# HTTP to start with: add an HTTPS listener with an ACM certificate before production.
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.app.arn
   port              = 80
@@ -192,7 +192,7 @@ resource "aws_ecs_service" "app" {
     container_port   = var.port
   }
 
-  # Si un despliegue no arranca, ECS vuelve a la versión anterior.
+  # If a deployment does not start, ECS goes back to the previous version.
   deployment_circuit_breaker {
     enable   = true
     rollback = true
@@ -201,7 +201,7 @@ resource "aws_ecs_service" "app" {
   depends_on = [aws_lb_listener.http]
 }
 
-# Base de datos (RDS), solo si database_engine no está vacío. La contraseña la gestiona RDS en Secrets Manager.
+# Database (RDS), only if database_engine is not empty. RDS manages the password in Secrets Manager.
 resource "aws_security_group" "db" {
   count  = var.database_engine == "" ? 0 : 1
   name   = "${local.name}-db"
@@ -232,7 +232,7 @@ resource "aws_db_instance" "db" {
   final_snapshot_identifier   = var.environment == "production" ? "${local.name}-final" : null
 }
 
-# Caché (ElastiCache con Valkey), solo si cache_node_type no está vacío.
+# Cache (ElastiCache with Valkey), only if cache_node_type is not empty.
 resource "aws_security_group" "cache" {
   count  = var.cache_node_type == "" ? 0 : 1
   name   = "${local.name}-cache"
@@ -249,7 +249,7 @@ resource "aws_security_group" "cache" {
 resource "aws_elasticache_replication_group" "cache" {
   count                      = var.cache_node_type == "" ? 0 : 1
   replication_group_id       = substr("${local.name}-cache", 0, 40)
-  description                = "Caché de ${local.name}"
+  description                = "Cache of ${local.name}"
   engine                     = "valkey"
   node_type                  = var.cache_node_type
   num_cache_clusters         = 1
@@ -258,8 +258,8 @@ resource "aws_elasticache_replication_group" "cache" {
   security_group_ids         = [aws_security_group.cache[0].id]
 }
 
-# Despliegue desde GitHub Actions sin claves (OIDC), solo para ese repositorio.
-# El proveedor OIDC de GitHub existe una vez por cuenta: el segundo entorno de la misma cuenta lo reutiliza
+# Deployment from GitHub Actions without keys (OIDC), only for that repository.
+# The GitHub OIDC provider exists once per account: the second environment of the same account reuses it
 # (create_github_oidc_provider = false).
 resource "aws_iam_openid_connect_provider" "github" {
   count          = var.github_repository != "" && var.create_github_oidc_provider ? 1 : 0
@@ -272,9 +272,9 @@ data "aws_iam_openid_connect_provider" "github" {
   url   = "https://token.actions.githubusercontent.com"
 }
 
-# Despliegue desde GitLab CI/CD sin claves (OIDC), solo para ese proyecto y su rama protegida. GitLab no pone el
-# entorno en el sub: staging y producción se separan con la rama protegida, las variables con alcance por entorno
-# (AWS_ROLE_ARN) y el entorno protegido production.
+# Deployment from GitLab CI/CD without keys (OIDC), only for that project and its protected branch. GitLab does not put the
+# environment in the sub: staging and production are kept apart by the protected branch, the environment-scoped variables
+# (AWS_ROLE_ARN) and the protected production environment.
 resource "aws_iam_openid_connect_provider" "gitlab" {
   count          = var.gitlab_project_path != "" && var.create_gitlab_oidc_provider ? 1 : 0
   url            = local.gitlab_url
@@ -286,8 +286,8 @@ data "aws_iam_openid_connect_provider" "gitlab" {
   url   = local.gitlab_url
 }
 
-# Despliegue desde Jenkins sin claves (plugin OpenID Connect Provider), solo para el job de jenkins_subject. AWS lee
-# las claves públicas del emisor: Jenkins debe ser accesible por HTTPS o publicarlas en un emisor alternativo.
+# Deployment from Jenkins without keys (OpenID Connect Provider plugin), only for the jenkins_subject job. AWS reads
+# the issuer's public keys: Jenkins must be reachable over HTTPS or publish them on an alternative issuer.
 resource "aws_iam_openid_connect_provider" "jenkins" {
   count          = var.jenkins_subject != "" && var.create_jenkins_oidc_provider ? 1 : 0
   url            = local.jenkins_issuer

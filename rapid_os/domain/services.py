@@ -220,10 +220,10 @@ def data_model(choices: Iterable[ServiceChoice] | None, stacks: "Mapping[str, ob
 
 # --- compose.yaml ---------------------------------------------------------------------------
 
-_COMPOSE_HEADER = """# Entorno local escrito por Rapid OS: un servicio por cada decisión "now" de .rapid-os/setup.json.
-# Copia .env.example a .env para cambiar valores; sin .env se usan los de ejemplo (solo para desarrollo local).
-# Rapid OS añade aquí los servicios que pasan de "later" a "now", pero nunca modifica los que ya están.
-# Los puertos solo se abren en 127.0.0.1. Levanta los servicios con: docker compose up -d
+_COMPOSE_HEADER = """# Local environment written by Rapid OS: one service per "now" decision of .rapid-os/setup.json.
+# Copy .env.example to .env to change values; without .env the example ones are used (local development only).
+# Rapid OS adds here the services that move from "later" to "now", but never changes the ones already here.
+# The ports open only on 127.0.0.1. Start the services with: docker compose up -d
 """
 
 
@@ -368,8 +368,8 @@ def merge_compose(existing: str, choices: Iterable[ServiceChoice], catalog: Cata
 
 # --- .env.example ---------------------------------------------------------------------------
 
-_ENV_HEADER = """# Variables del entorno local. Copia este archivo a .env (que está en .gitignore).
-# Son valores de ejemplo para desarrollo local, nunca secretos reales.
+_ENV_HEADER = """# Local environment variables. Copy this file to .env (which is in .gitignore).
+# They are example values for local development, never real secrets.
 """
 
 
@@ -479,7 +479,7 @@ def render_tech_stack(
     chosen = tuple(choices or ())
     database = next((c for c in chosen if c.role == "database"), None)
     entry = catalog.services.get(database.engine) if database else None
-    when = " (más adelante)" if database and database.when == "later" else ""
+    when = " (later)" if database and database.when == "later" else ""
     driver = driver_for(catalog, entry.id, language, stack) if entry else None
 
     lines = text.split("\n")
@@ -508,7 +508,7 @@ def render_tech_stack(
             continue
         label = _ROLE_LABEL.get(choice.role, choice.role.title())
         package = (driver_for(catalog, service.id, language, stack) or {}).get("package", "")
-        moment = " (más adelante)" if choice.when == "later" else ""
+        moment = " (later)" if choice.when == "later" else ""
         engine = f"{_DISPLAY.get(service.id, service.id)} {service.version}{' LTS' if service.lts else ''}"
         new.append(f"- **{label}:** {engine} + {package}{moment}.".replace(" + .", "."))
     # Right before Version Control when the stack has that line, else at the end.

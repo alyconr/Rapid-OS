@@ -110,7 +110,7 @@ The texts of a profile are written in English: `summary`, `fits`, `avoid_if`, th
 
 Every stack profile except `generic` carries `checked`, the date (`YYYY-MM-DD`) when its version claims (runtime, framework, test tools, toolchains) were last compared with their official sources; a component stack without a valid past date fails to load (`RAPID1401`). A catalog checked on a date can be wrong later: Node.js LTS lines, framework majors and store requirements move.
 
-So the agent can check the options online before the person decides and record what it found with `rapid setup research <id> --source <https-url> --date YYYY-MM-DD --result matches|differs [--note ...]` (see [the CLI reference](../cli.md#onboarding-rapid-setup)). A difference is told to the person and changes nothing on its own. `tech-stack.md` ends with `## Verificación`: each decided stack, service and data access option with its source and date, or `sin verificar` and the catalog date. `rapid setup finish` lists what nobody checked in `unverified[]`; it never blocks.
+So the agent can check the options online before the person decides and record what it found with `rapid setup research <id> --source <https-url> --date YYYY-MM-DD --result matches|differs [--note ...]` (see [the CLI reference](../cli.md#onboarding-rapid-setup)). A difference is told to the person and changes nothing on its own. `tech-stack.md` ends with `## Verification`: each decided stack, service and data access option with its source and date, or `not verified` and the catalog date. `rapid setup finish` lists what nobody checked in `unverified[]`; it never blocks.
 
 ## How the agent recommends a stack
 

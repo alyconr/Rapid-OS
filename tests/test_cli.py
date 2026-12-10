@@ -348,7 +348,7 @@ class CliArchetypeAndHardeningTests(unittest.TestCase):
                 "corporate coding rules",
             )
             security = (standards / "security.md").read_text(encoding="utf-8")
-            self.assertIn("ASVS 5.0.0 nivel L2", security)
+            self.assertIn("ASVS 5.0.0 level L2", security)
             self.assertIn("SLSA 1.2 Build L2", security)
 
     def test_init_honors_archetype_mvp_without_prompting(self):
@@ -382,7 +382,7 @@ class CliArchetypeAndHardeningTests(unittest.TestCase):
                 strip_standard_stamp((standards / "coding-rules.md").read_text(encoding="utf-8")).rstrip("\n"),
                 "mvp coding rules",
             )
-            self.assertIn("ASVS 5.0.0 nivel L1", (standards / "security.md").read_text(encoding="utf-8"))
+            self.assertIn("ASVS 5.0.0 level L1", (standards / "security.md").read_text(encoding="utf-8"))
 
     def test_init_interactive_archetype_fallback_when_flag_omitted(self):
         repo_root = Path(__file__).resolve().parents[1]
@@ -416,7 +416,7 @@ class CliArchetypeAndHardeningTests(unittest.TestCase):
                 strip_standard_stamp((standards / "coding-rules.md").read_text(encoding="utf-8")).rstrip("\n"),
                 "corporate coding rules",
             )
-            self.assertIn("ASVS 5.0.0 nivel L2", (standards / "security.md").read_text(encoding="utf-8"))
+            self.assertIn("ASVS 5.0.0 level L2", (standards / "security.md").read_text(encoding="utf-8"))
 
     def test_init_creates_backups_for_existing_standards_and_deploy_backs_up_deploy_md(self):
         repo_root = Path(__file__).resolve().parents[1]

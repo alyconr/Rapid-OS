@@ -10,6 +10,6 @@
 - **Version Control:** Git.
 <!-- rapid-stack: backend=python-fastapi -->
 
-## Verificación
-Lo que el agente comprobó en línea antes de decidir (`rapid setup research`). Lo que dice «sin verificar» se apoya solo en el catálogo de Rapid OS.
-- `python-fastapi` (backend), stack: sin verificar (catálogo revisado el 2026-12-07).
+## Verification
+What the agent checked online before deciding (`rapid setup research`). What says «not verified» rests only on the Rapid OS catalog.
+- `python-fastapi` (backend), stack: not verified (catalog reviewed on 2026-12-07).

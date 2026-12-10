@@ -568,7 +568,7 @@ class InitSharesTheSetupTests(unittest.TestCase):
             # The database lines follow the services decision (setup) or the template (init).
             if name == "tech-stack.md":
                 # `init` takes one stack: compare the backend's block (Verificación lists every stack decided).
-                text = text.split("\n\n# ")[0].split("\n\n## Verificación")[0]
+                text = text.split("\n\n# ")[0].split("\n\n## Verification")[0]
             return "\n".join(
                 l for l in text.strip().split("\n") if not l.startswith(("- **Database:**", "- **ORM:**"))
             )
@@ -576,7 +576,7 @@ class InitSharesTheSetupTests(unittest.TestCase):
         # The supply chain rules follow the package managers of the stacks decided (H-77). `init` decides one stack
         # (python-ai: uv) and leaves the frontend undecided; setup also decides react-vite (pnpm). Each path writes
         # the rule of its own managers, and the rest of security.md is the same.
-        uv_rule, js_rule = "- uv no resuelve versiones publicadas", "- El gestor de paquetes JavaScript"
+        uv_rule, js_rule = "- uv resolves no version published", "- The JavaScript package manager"
         self.assertNotIn("frontend", self.state().stacks)
         self.assertEqual({c: s.id for c, s in read_setup_file(other / ".rapid-os")[0].stacks.items()},
                          {"backend": "python-fastapi", "frontend": "react-vite"})

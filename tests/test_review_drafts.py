@@ -306,7 +306,7 @@ class EndToEndTests(CliCase):
         self.assertEqual(done["kind"], "done")
         self.assertEqual(done["unconfirmed_docs"], ["business"])
 
-        banner = "> Supuestos redactados por el agente, no confirmados por la persona."
+        banner = "> Assumptions drafted by the agent, not confirmed by the person."
         agent_file = (self.root / "CLAUDE.md").read_text("utf-8")
         self.assertEqual(agent_file.count(banner), 1)  # only the draft carries it
         brief_at = agent_file.index("Listar talleres")
@@ -316,7 +316,7 @@ class EndToEndTests(CliCase):
         # banner, right below its own heading.
         self.assertLess(brief_at, banner_at)
         self.assertLess(banner_at, business_at)
-        self.assertIn("REGLAS DE NEGOCIO\n" + banner, agent_file)
+        self.assertIn("BUSINESS RULES\n" + banner, agent_file)
 
 class ShortcutTemplateTests(unittest.TestCase):
     def test_init_shortcut_explains_the_review(self):

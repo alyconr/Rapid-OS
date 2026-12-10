@@ -79,14 +79,14 @@ class ArchetypeTests(unittest.TestCase):
 class SecurityFloorTests(unittest.TestCase):
     def test_the_floor_replaces_the_asvs_level(self):
         text = render("prototype")
-        self.assertIn("## Piso del prototipo (obligatorio)", text)
+        self.assertIn("## Prototype floor (mandatory)", text)
         self.assertIn("RAPID1463", text)
-        self.assertNotIn("nivel {ASVS_LEVEL}", text)
+        self.assertNotIn("level {ASVS_LEVEL}", text)
         self.assertNotIn("verifica OWASP ASVS 5.0.0 nivel", text)
         self.assertIn("A01 Broken Access Control", text)  # the rest stays as practice
         mvp = render("mvp")
-        self.assertIn("ASVS 5.0.0 nivel L1", mvp)
-        self.assertNotIn("Piso del prototipo", mvp)
+        self.assertIn("ASVS 5.0.0 level L1", mvp)
+        self.assertNotIn("Prototype floor", mvp)
 
     def test_if_not_regions(self):
         text = "a\n<!-- if not prototype -->\nb\n<!-- endif -->\n# if not x\nc\n# endif\n"
@@ -151,7 +151,7 @@ class LayeredArchitectureTests(unittest.TestCase):
         standard = architecture_standard({"backend": "python-fastapi"}, "layered")[0]
         self.assertEqual(standard["layout"], "layered")
         self.assertEqual(standard["layers_root"], "app")
-        self.assertIn("No hay módulos", standard["dependency_rules"][0])
+        self.assertIn("There are no modules", standard["dependency_rules"][0])
 
     def test_an_unknown_layout_is_rejected(self):
         document = dict(architecture_document({"backend": "python-fastapi"}, "layered"), layout="pyramid")
@@ -191,9 +191,9 @@ class PrototypeProjectTests(Project):
         architecture = json.loads((standards / "architecture.json").read_text("utf-8"))
         rule = architecture["rules"][0] if "rules" in architecture else architecture
         self.assertEqual(rule["layout"], "layered")
-        self.assertIn("MONOLITO POR CAPAS", (standards / "architecture.md").read_text("utf-8"))
+        self.assertIn("LAYERED MONOLITH", (standards / "architecture.md").read_text("utf-8"))
         self.assertIn("PROTOTYPE CODING RULES", (standards / "coding-rules.md").read_text("utf-8"))
-        self.assertIn("Piso del prototipo", (standards / "security.md").read_text("utf-8"))
+        self.assertIn("Prototype floor", (standards / "security.md").read_text("utf-8"))
         workflow = self.workflow().read_text("utf-8")
         self.assertIn("continue-on-error: true", workflow)
         self.assertNotIn("semgrep", workflow.split("jobs:", 1)[1].split("dependencies:", 1)[0])

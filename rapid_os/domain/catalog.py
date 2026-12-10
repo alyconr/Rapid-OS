@@ -460,7 +460,7 @@ def _load_stack(path: Path, topologies: dict[str, TopologyEntry], known_topologi
 
 
 # The lines of a stack's Markdown that state versions: what the agent checks in the official sources.
-CLAIM_LABELS = ("Runtime", "Language", "Framework", "Testing", "Backend como servicio")
+CLAIM_LABELS = ("Runtime", "Language", "Framework", "Testing", "Backend as a service")
 _CLAIM_LINE = re.compile(r"^- \*\*(" + "|".join(re.escape(label) for label in CLAIM_LABELS) + r"):\*\* (.+)$")
 
 
@@ -475,7 +475,7 @@ def stack_claims(markdown: Path) -> tuple[str, ...]:
         match = _CLAIM_LINE.match(line.strip())
         if match:
             # `{python_version}` is filled per project when tech-stack.md is written.
-            claims.append(f"{match.group(1)}: {match.group(2)}".replace("{python_version}", "(la del proyecto)"))
+            claims.append(f"{match.group(1)}: {match.group(2)}".replace("{python_version}", "(the project's)"))
     return tuple(claims)
 
 

@@ -65,7 +65,7 @@ class PlaybookExtrasTests(unittest.TestCase):
                 self.assertIn("worktree", text)
                 self.assertIn("projectPath", text)
         rule = (TEMPLATES / "extras" / "codegraph" / "rules.md").read_text(encoding="utf-8")
-        self.assertIn("worktree aislado", rule)
+        self.assertIn("isolated worktree", rule)
 
     def test_malformed_extras_are_refused(self):
         playbook = raw("feature")

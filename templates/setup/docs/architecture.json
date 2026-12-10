@@ -2,109 +2,109 @@
   "schema_version": 1,
   "id": "architecture",
   "file": "docs/ARCHITECTURE.md",
-  "title": "Arquitectura",
+  "title": "Architecture",
   "context_priority": "HIGH",
   "max_chars": 6000,
   "required_sections": [
     {
       "id": "decision",
       "titles": [
-        "Decisión",
-        "Decision"
+        "Decision",
+        "Decisión"
       ]
     },
     {
       "id": "rationale",
       "titles": [
-        "Por qué",
-        "Rationale"
+        "Rationale",
+        "Por qué"
       ]
     },
     {
       "id": "alternatives",
       "titles": [
-        "Alternativas descartadas",
-        "Rejected alternatives"
+        "Rejected alternatives",
+        "Alternativas descartadas"
       ]
     },
     {
       "id": "consequences",
       "titles": [
-        "Consecuencias",
-        "Consequences"
+        "Consequences",
+        "Consecuencias"
       ]
     },
     {
       "id": "modules",
       "titles": [
-        "Módulos",
-        "Modules"
+        "Modules",
+        "Módulos"
       ]
     },
     {
       "id": "dependency_rules",
       "titles": [
-        "Reglas de dependencia",
-        "Dependency rules"
+        "Dependency rules",
+        "Reglas de dependencia"
       ]
     },
     {
       "id": "services",
       "titles": [
-        "Servicios de infraestructura",
-        "Infrastructure services"
+        "Infrastructure services",
+        "Servicios de infraestructura"
       ]
     }
   ],
   "questions": [
     {
       "id": "decision",
-      "text": "¿Qué decisión de arquitectura se tomó?",
+      "text": "What architecture decision was made?",
       "required": true
     },
     {
       "id": "rationale",
-      "text": "¿Por qué se tomó esa decisión?",
+      "text": "Why was that decision made?",
       "required": true
     },
     {
       "id": "alternatives",
-      "text": "¿Qué alternativas se descartaron y por qué?",
+      "text": "Which alternatives were rejected, and why?",
       "required": true
     },
     {
       "id": "consequences",
-      "text": "¿Qué consecuencias tiene la decisión (costos, límites, riesgos)?",
+      "text": "What consequences does the decision have (costs, limits, risks)?",
       "required": true
     },
     {
       "id": "modules",
-      "text": "¿Qué capacidades de negocio tiene el producto? Cada una será un módulo",
+      "text": "What business capabilities does the product have? Each one will be a module",
       "required": true
     },
     {
       "id": "hexagonal",
-      "text": "¿Qué módulos integran sistemas externos o tienen reglas complejas (serán hexagonales)?",
+      "text": "Which modules integrate external systems or have complex rules (they will be hexagonal)?",
       "required": false
     },
     {
       "id": "dependency_rules",
-      "text": "¿Qué reglas de dependencia siguen las capas y los módulos (cita tal cual las de `standard` de esta acción y añade las propias; no inventes otro punto público ni otras capas)?",
+      "text": "What dependency rules do the layers and the modules follow (quote the ones in this action's `standard` as they are and add your own; do not invent another public entry or other layers)?",
       "required": true
     },
     {
       "id": "services",
-      "text": "¿Qué servicios de infraestructura usa el proyecto? Por cada uno de la decisión de servicios: rol, motor, versión, si es para ahora o para después, por qué (cita el brief o las reglas) y qué módulo lo usa",
+      "text": "What infrastructure services does the project use? For each one in the services decision: role, engine, version, whether it is for now or for later, why (cite the brief or the rules) and which module uses it",
       "required": true
     },
     {
       "id": "integrations",
-      "text": "¿Con qué servicios externos se integra?",
+      "text": "Which external services does it integrate with?",
       "required": false
     },
     {
       "id": "provider",
-      "text": "Con un BaaS: ¿qué proveedor es (Supabase o Firebase), qué parte del producto le delega y qué queda en funciones de servidor?",
+      "text": "With a BaaS: which provider is it (Supabase or Firebase), what part of the product does it delegate to it, and what stays in server functions?",
       "required": false
     }
   ],
@@ -112,8 +112,8 @@
     {
       "id": "provider",
       "titles": [
-        "Proveedor BaaS",
-        "BaaS provider"
+        "BaaS provider",
+        "Proveedor BaaS"
       ],
       "when": "stack:baas"
     }

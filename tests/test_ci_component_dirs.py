@@ -132,9 +132,9 @@ class ComponentFoldersTests(unittest.TestCase):
                 if language in ("java", "kotlin"):  # GitHub's dependency graph: the whole repository
                     continue
                 self.assertIn('dir: ["backend"]', text)
-                self.assertIn("::warning title=Nada que auditar::", text)
+                self.assertIn("::warning title=Nothing to audit::", text)
                 self.assertIn('>> "$GITHUB_STEP_SUMMARY"', text)
-                self.assertIn("::error title=Falta", text)
+                self.assertIn("::error title=Missing", text)
 
     def test_each_language_has_its_own_workflow_name(self):
         found = workflows(TALLERES)
@@ -205,32 +205,32 @@ class StepScriptTests(unittest.TestCase):
 
     # Python
     def test_an_empty_repository_warns_and_passes(self):
-        result = self.run_step(self.python, "Comprobar que la carpeta del componente tiene código", "backend")
+        result = self.run_step(self.python, "Check that the component folder has code", "backend")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outputs()["audit"], "false")
-        self.assertIn("::warning title=Nada que auditar::backend no existe", result.stdout)
-        self.assertIn("Nada que auditar: backend", self.summary.read_text("utf-8"))
+        self.assertIn("::warning title=Nothing to audit::backend does not exist", result.stdout)
+        self.assertIn("Nothing to audit: backend", self.summary.read_text("utf-8"))
 
     def test_an_empty_folder_warns_and_passes(self):
         (self.repo / "backend").mkdir()
-        result = self.run_step(self.python, "Comprobar que la carpeta del componente tiene código", "backend")
+        result = self.run_step(self.python, "Check that the component folder has code", "backend")
         self.assertEqual((result.returncode, self.outputs()["audit"]), (0, "false"))
 
     def test_code_without_a_manifest_fails_saying_what_and_where(self):
         self.write("backend/app/main.py")
-        check = self.run_step(self.python, "Comprobar que la carpeta del componente tiene código", "backend")
+        check = self.run_step(self.python, "Check that the component folder has code", "backend")
         self.assertEqual(self.outputs()["audit"], "true", check.stdout)
-        audit = self.run_step(self.python, "Auditar las dependencias declaradas", "backend", cwd=self.repo / "backend")
+        audit = self.run_step(self.python, "Audit the declared dependencies", "backend", cwd=self.repo / "backend")
         self.assertEqual(audit.returncode, 1)
-        self.assertIn("::error title=Faltan las dependencias::backend tiene código Python", audit.stdout)
-        self.assertIn("uv.lock, requirements.txt ni pyproject.toml", audit.stdout)
+        self.assertIn("::error title=Missing dependencies::backend has Python code", audit.stdout)
+        self.assertIn("uv.lock, requirements.txt or pyproject.toml", audit.stdout)
         self.assertEqual(self.calls.read_text("utf-8"), "")  # nothing installed
 
     def test_a_uv_lock_is_exported_and_audited_with_pip_audit(self):
         self.write("backend/app/main.py")
         self.write("backend/pyproject.toml", "[project]\nname = 'x'\n")
         self.write("backend/uv.lock")
-        audit = self.run_step(self.python, "Auditar las dependencias declaradas", "backend", cwd=self.repo / "backend")
+        audit = self.run_step(self.python, "Audit the declared dependencies", "backend", cwd=self.repo / "backend")
         self.assertEqual(audit.returncode, 0, audit.stdout + audit.stderr)
         calls = self.calls.read_text("utf-8").splitlines()
         self.assertEqual(calls[0], "python -m pip install pip-audit==2.10.1 uv==0.13.8")
@@ -250,7 +250,7 @@ class StepScriptTests(unittest.TestCase):
         self.write("backend/app/main.py")
         self.write("backend/pyproject.toml", "[project]\nname = 'x'\n")
         self.write("backend/uv.lock")
-        audit = self.run_step(self.python, "Auditar las dependencias declaradas", "backend", cwd=self.repo / "backend")
+        audit = self.run_step(self.python, "Audit the declared dependencies", "backend", cwd=self.repo / "backend")
         self.assertEqual(audit.returncode, 0, audit.stdout + audit.stderr)
         self.assertNotIn("--hash=sha256", audit.stdout)
 
@@ -264,7 +264,7 @@ class StepScriptTests(unittest.TestCase):
         elif target.exists():
             target.unlink()
         script = self.base / "summary.sh"
-        script.write_text(step_script(self.python, "Avisos de pip-audit (cada uno una vez)"), encoding="utf-8", newline="\n")
+        script.write_text(step_script(self.python, "pip-audit advisories (each one once)"), encoding="utf-8", newline="\n")
         python_dir = str(Path(sys.executable).parent)
         shim = self.base / "realbin"
         shim.mkdir(exist_ok=True)
@@ -283,30 +283,30 @@ class StepScriptTests(unittest.TestCase):
         result = self.summarize(PIP_AUDIT_STARLETTE)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         summary = self.summary.read_text("utf-8")
-        self.assertIn("### pip-audit · backend: 5 avisos distintos", summary)
-        self.assertIn("pip-audit contó 10: el servicio de vulnerabilidades devolvió avisos repetidos; aquí aparece "
-                      "cada uno una vez.", summary)
+        self.assertIn("### pip-audit · backend: 5 distinct advisories", summary)
+        self.assertIn("pip-audit counted 10: the vulnerability service returned repeated advisories; each one appears here "
+                      "once.", summary)
         rows = [line for line in summary.splitlines() if line.startswith("| starlette |")]
         self.assertEqual(len(rows), 5, rows)
         self.assertEqual(len({row.split(" | ")[2] for row in rows}), 5)
         self.assertIn("| starlette | 0.50.0 | PYSEC-2026-161 | CVE-2026-48710, GHSA-86qp-5c8j-p5mr, X41-2026-002 | 1.0.1 |", summary)
-        self.assertIn("5 avisos distintos", result.stdout)
+        self.assertIn("5 distinct advisories", result.stdout)
 
     def test_no_advisories_and_no_report_are_said_plainly(self):
         clean = self.base / "clean.json"
         clean.write_text('{"dependencies": [{"name": "x", "version": "1", "vulns": []}], "fixes": []}', encoding="utf-8")
-        self.assertIn("pip-audit · backend: ningún aviso conocido.", self.summarize(clean).stdout)
-        self.assertIn("no dejó resultados", self.summarize(None).stdout)
+        self.assertIn("pip-audit · backend: no known advisory.", self.summarize(clean).stdout)
+        self.assertIn("left no results", self.summarize(None).stdout)
 
     def test_requirements_txt_is_audited_as_before(self):
         self.write("backend/requirements.txt", "fastapi==0.1\n")
-        audit = self.run_step(self.python, "Auditar las dependencias declaradas", "backend", cwd=self.repo / "backend")
+        audit = self.run_step(self.python, "Audit the declared dependencies", "backend", cwd=self.repo / "backend")
         self.assertEqual(audit.returncode, 0, audit.stdout)
         self.assertIn("pip-audit -r requirements.txt", self.calls.read_text("utf-8"))
 
     # TypeScript
     def detect(self, folder="frontend"):
-        return self.run_step(self.typescript, "Detectar el gestor de paquetes por el lockfile de la carpeta", folder)
+        return self.run_step(self.typescript, "Detect the package manager from the folder's lockfile", folder)
 
     def test_pnpm_in_the_frontend_folder(self):
         self.write("frontend/src/main.ts")
@@ -328,20 +328,20 @@ class StepScriptTests(unittest.TestCase):
         self.write("frontend/package.json", "{}\n")
         result = self.detect()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("::error title=Falta el lockfile::frontend tiene package.json pero ningún lockfile", result.stdout)
+        self.assertIn("::error title=Missing lockfile::frontend has package.json but no lockfile", result.stdout)
 
     def test_code_without_package_json_fails(self):
         self.write("frontend/src/main.ts")
         result = self.detect()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("::error title=Faltan las dependencias::frontend tiene código JavaScript/TypeScript", result.stdout)
+        self.assertIn("::error title=Missing dependencies::frontend has JavaScript/TypeScript code", result.stdout)
 
     def test_a_missing_frontend_folder_warns_and_passes(self):
         result = self.detect()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outputs(), {"manager": "none"})
-        self.assertIn("::warning title=Nada que auditar::frontend no existe", result.stdout)
-        self.assertIn("Nada que auditar: frontend", self.summary.read_text("utf-8"))
+        self.assertIn("::warning title=Nothing to audit::frontend does not exist", result.stdout)
+        self.assertIn("Nothing to audit: frontend", self.summary.read_text("utf-8"))
 
 
 class WorkflowStateTests(unittest.TestCase):

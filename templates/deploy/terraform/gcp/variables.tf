@@ -1,43 +1,43 @@
 variable "project_id" {
-  description = "ID del proyecto de Google Cloud."
+  description = "ID of the Google Cloud project."
   type        = string
 }
 
 variable "region" {
-  description = "Región de Cloud Run, Artifact Registry y Cloud SQL."
+  description = "Region of Cloud Run, Artifact Registry and Cloud SQL."
   type        = string
   default     = "us-central1"
 }
 
 variable "app_name" {
-  description = "Nombre del servicio (minúsculas, números y guiones)."
+  description = "Name of the service (lowercase letters, digits and hyphens)."
   type        = string
 }
 
 variable "environment" {
-  description = "Entorno: staging, production..."
+  description = "Environment: staging, production..."
   type        = string
 }
 
 variable "image" {
-  description = "Imagen a desplegar (la publica el pipeline en Artifact Registry). La primera vez puede ser una imagen de ejemplo."
+  description = "Image to deploy (the pipeline publishes it to Artifact Registry). The first time it can be a sample image."
   type        = string
 }
 
 variable "port" {
-  description = "Puerto en el que escucha la aplicación."
+  description = "Port the application listens on."
   type        = number
   default     = 8080
 }
 
 variable "health_path" {
-  description = "Ruta HTTP que responde 200 cuando la aplicación está sana."
+  description = "HTTP path that answers 200 when the application is healthy."
   type        = string
   default     = "/health"
 }
 
 variable "public" {
-  description = "Si el servicio acepta tráfico sin autenticar."
+  description = "Whether the service accepts unauthenticated traffic."
   type        = bool
   default     = true
 }
@@ -53,13 +53,13 @@ variable "max_instances" {
 }
 
 variable "secret_names" {
-  description = "Secretos de Secret Manager que la aplicación recibe como variables de entorno (el valor se carga fuera de Terraform)."
+  description = "Secret Manager secrets the application receives as environment variables (the value is loaded outside Terraform)."
   type        = list(string)
   default     = []
 }
 
 variable "database_version" {
-  description = "Cloud SQL: POSTGRES_17, MYSQL_8_4... Vacío para no crear base de datos."
+  description = "Cloud SQL: POSTGRES_17, MYSQL_8_4... Empty to create no database."
   type        = string
   default     = ""
 }
@@ -70,43 +70,43 @@ variable "database_tier" {
 }
 
 variable "cache_memory_gb" {
-  description = "Memorystore for Redis: tamaño en GB. 0 para no crear caché."
+  description = "Memorystore for Redis: size in GB. 0 to create no cache."
   type        = number
   default     = 0
 }
 
 variable "github_repository" {
-  description = "owner/repo que puede desplegar con Workload Identity Federation (sin claves). Vacío si el CI no es GitHub Actions."
+  description = "owner/repo that may deploy with Workload Identity Federation (no keys). Empty if the CI is not GitHub Actions."
   type        = string
   default     = ""
 }
 
 variable "gitlab_project_path" {
-  description = "grupo/proyecto de GitLab que puede desplegar con OIDC (sin claves). Vacío si el CI no es GitLab CI/CD."
+  description = "GitLab group/project that may deploy with OIDC (no keys). Empty if the CI is not GitLab CI/CD."
   type        = string
   default     = ""
 }
 
 variable "gitlab_url" {
-  description = "URL de la instancia de GitLab que emite los tokens (gitlab.com o la tuya), sin barra final."
+  description = "URL of the GitLab instance that issues the tokens (gitlab.com or yours), without a trailing slash."
   type        = string
   default     = "https://gitlab.com"
 }
 
 variable "gitlab_ref" {
-  description = "Rama protegida de GitLab que despliega (la rama principal del proyecto)."
+  description = "Protected GitLab branch that deploys (the project's main branch)."
   type        = string
   default     = "main"
 }
 
 variable "jenkins_issuer_url" {
-  description = "Emisor de los tokens del plugin OpenID Connect Provider de Jenkins (https://<jenkins>/oidc o el emisor alternativo), sin barra final. Vacío si Jenkins no usa OIDC."
+  description = "Issuer of the tokens of the Jenkins OpenID Connect Provider plugin (https://<jenkins>/oidc or the alternative issuer), without a trailing slash. Empty if Jenkins does not use OIDC."
   type        = string
   default     = ""
 }
 
 variable "jenkins_subject" {
-  description = "Claim sub exacta de los tokens del job que despliega (por defecto, la URL del job: https://<jenkins>/job/<carpeta>/job/<rama>/). Vacío si Jenkins no usa OIDC."
+  description = "Exact sub claim of the tokens of the job that deploys (by default, the job URL: https://<jenkins>/job/<folder>/job/<branch>/). Empty if Jenkins does not use OIDC."
   type        = string
   default     = ""
 }

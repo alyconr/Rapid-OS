@@ -93,7 +93,7 @@ class ScannersDoNotBlockEachOtherTests(unittest.TestCase):
                 body = jobs(text)[job_id]
                 self.assertIn('dir: ["backend"]', body)
                 self.assertIn("working-directory: ${{ matrix.dir }}", body)
-                self.assertIn("::warning title=Nada que analizar::", body)
+                self.assertIn("::warning title=Nothing to analyze::", body)
 
 
 class SupplyChainSettingsTests(unittest.TestCase):

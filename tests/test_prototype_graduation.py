@@ -202,7 +202,7 @@ class GraduationProjectTests(Project):
         self.assertEqual(state["docs"]["business"]["status"], "pending")
         self.assertEqual(self.rule()["layout"], "layered")
         self.assertNotIn("PROTOTYPE", (self.standards / "coding-rules.md").read_text(encoding="utf-8"))
-        self.assertIn("ASVS 5.0.0 nivel L1", self.security())
+        self.assertIn("ASVS 5.0.0 level L1", self.security())
         self.assertTrue(any((self.root / ".rapid-os" / "backups").iterdir()))
         graduation = (self.root / "GRADUATION.md").read_text(encoding="utf-8")
         self.assertIn("sin validación de entrada", graduation)

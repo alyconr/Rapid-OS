@@ -180,8 +180,8 @@ class ArchitectureStandardInTheDraftTests(Project):
     def test_the_dependency_rules_question_cites_the_standard_of_the_action(self):
         bank = json.loads((TEMPLATES / "setup" / "docs" / "architecture.json").read_text("utf-8"))
         question = next(q for q in bank["questions"] if q["id"] == "dependency_rules")
-        self.assertIn("`standard` de esta acción", question["text"])
-        self.assertNotIn("cita las del estándar de arquitectura", question["text"])
+        self.assertIn("this action's `standard`", question["text"])
+        self.assertNotIn("quote the ones of the architecture standard", question["text"])
 
     def test_no_standard_for_a_stack_without_a_rule(self):
         self.assertEqual(architecture_standard({"docs": "docs-modern"}), [])

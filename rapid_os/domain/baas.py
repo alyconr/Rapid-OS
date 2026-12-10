@@ -33,8 +33,8 @@ CLIENT_ENV_PREFIX: Mapping[str, str] = {
     "angular": "",
 }
 ENV_HEADER = (
-    "# Variables del entorno local del proveedor BaaS, escritas por Rapid OS.\n"
-    "# Valores de desarrollo local, sin secretos reales: copia este archivo a .env y completa lo que falta.\n"
+    "# Local environment variables of the BaaS provider, written by Rapid OS.\n"
+    "# Local development values, no real secrets: copy this file to .env and fill in what is missing.\n"
 )
 
 
@@ -43,20 +43,20 @@ def env_entries(provider: str, frontend: str | None) -> list[tuple[str, str, str
     prefix = CLIENT_ENV_PREFIX.get(frontend or "", "")
     if provider == "supabase":
         return [
-            ("Supabase local (`supabase start`); las claves salen de `supabase status`", f"{prefix}SUPABASE_URL", "http://127.0.0.1:54321"),
-            ("Clave publicable (sb_publishable_...): es pública y puede ir al navegador", f"{prefix}SUPABASE_PUBLISHABLE_KEY", ""),
-            ("Clave secreta (sb_secret_...): solo en servidor o Edge Functions, nunca con prefijo del cliente", "SUPABASE_SECRET_KEY", ""),
-            ("Base de datos local (usuario y clave por defecto del entorno local)", "SUPABASE_DB_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"),
+            ("Local Supabase (`supabase start`); the keys come from `supabase status`", f"{prefix}SUPABASE_URL", "http://127.0.0.1:54321"),
+            ("Publishable key (sb_publishable_...): it is public and may go to the browser", f"{prefix}SUPABASE_PUBLISHABLE_KEY", ""),
+            ("Secret key (sb_secret_...): only on the server or in Edge Functions, never with a client prefix", "SUPABASE_SECRET_KEY", ""),
+            ("Local database (default user and password of the local environment)", "SUPABASE_DB_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"),
         ]
     if provider == "firebase":
         return [
-            ("Configuración web de Firebase (consola de Firebase): identifica el proyecto, no es un secreto", f"{prefix}FIREBASE_API_KEY", ""),
+            ("Firebase web configuration (Firebase console): it identifies the project, it is not a secret", f"{prefix}FIREBASE_API_KEY", ""),
             ("", f"{prefix}FIREBASE_AUTH_DOMAIN", ""),
-            ("Un proyecto `demo-` no toca recursos de producción", f"{prefix}FIREBASE_PROJECT_ID", "demo-local"),
-            ("Conectar la app a los emuladores en desarrollo", f"{prefix}FIREBASE_USE_EMULATORS", "true"),
-            ("Admin SDK contra los emuladores (sin protocolo)", "FIRESTORE_EMULATOR_HOST", "127.0.0.1:8080"),
+            ("A `demo-` project touches no production resources", f"{prefix}FIREBASE_PROJECT_ID", "demo-local"),
+            ("Connect the app to the emulators in development", f"{prefix}FIREBASE_USE_EMULATORS", "true"),
+            ("Admin SDK against the emulators (no protocol)", "FIRESTORE_EMULATOR_HOST", "127.0.0.1:8080"),
             ("", "FIREBASE_AUTH_EMULATOR_HOST", "127.0.0.1:9099"),
-            ("Credenciales de cuenta de servicio: solo en servidor; en entornos de Google usa las credenciales predeterminadas", "GOOGLE_APPLICATION_CREDENTIALS", ""),
+            ("Service account credentials: only on the server; in Google environments use the default credentials", "GOOGLE_APPLICATION_CREDENTIALS", ""),
         ]
     return []
 

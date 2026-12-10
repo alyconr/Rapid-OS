@@ -87,8 +87,8 @@ In Python, pip-audit writes its result as JSON and the next step, `Avisos de pip
 What happens in each folder:
 
 - **The folder has code and its manifest or lockfile:** the audit runs and fails on a vulnerability.
-- **The folder has code but no manifest or lockfile:** the job fails and says what is missing and where, for example `frontend tiene package.json pero ningún lockfile (pnpm-lock.yaml, package-lock.json o yarn.lock)`.
-- **The folder does not exist or has no code of that language yet** (a repository just created): the job passes and writes a warning (`::warning::`) that also appears in the job summary: `Nada que auditar: backend no existe o no tiene código Python todavía`. A green job with that warning audited nothing.
+- **The folder has code but no manifest or lockfile:** the job fails and says what is missing and where, for example `frontend has package.json but no lockfile (pnpm-lock.yaml, package-lock.json or yarn.lock)`.
+- **The folder does not exist or has no code of that language yet** (a repository just created): the job passes and writes a warning (`::warning::`) that also appears in the job summary: `Nothing to audit: backend does not exist or has no Python code yet`. A green job with that warning audited nothing.
 
 Each workflow starts with a line `# rapid-os-ci: <language> sha256=<digest>`: the SHA-256 of the rest of the file as Rapid OS wrote it. It tells a later version whether the workflow was edited.
 

@@ -115,7 +115,7 @@ class HardeningSecurityStandardTests(ProjectCase):
     def test_corporate_archetype_gets_the_baseline_at_level_l2(self):
         self.assertEqual(self.rapid("init", "--yes", "--archetype", "corporate").returncode, 0)
         text = (self.root / ".rapid-os" / "standards" / "security.md").read_text(encoding="utf-8")
-        self.assertIn("ASVS 5.0.0 nivel L2", text)
+        self.assertIn("ASVS 5.0.0 level L2", text)
         self.assertIn("SLSA 1.2 Build L2", text)
 
     def test_missing_security_standard_names_the_file_and_how_to_create_it(self):

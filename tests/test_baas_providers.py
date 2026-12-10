@@ -91,7 +91,7 @@ class CatalogTests(unittest.TestCase):
         for provider in PROVIDERS:
             text = (TEMPLATES / "stacks" / "baas" / f"{provider}.md").read_text(encoding="utf-8")
             with self.subTest(provider=provider):
-                self.assertIn("<!-- Fuentes", text)
+                self.assertIn("<!-- Sources", text)
                 self.assertRegex(text, r"https://(supabase\.com|firebase\.google\.com)/docs")
 
 
@@ -354,7 +354,7 @@ class SecurityTests(unittest.TestCase):
 
     def test_supabase_gets_rls_policies_tests_and_key_rules(self):
         text = self.render("react-vite", "supabase")
-        self.assertIn("## Backend como servicio: Supabase", text)
+        self.assertIn("## Backend as a service: Supabase", text)
         for needle in ("enable row level security", "supabase test db", "service_role", "sb_secret_", "auth.uid()", "OWASP ASVS V8"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
@@ -362,15 +362,15 @@ class SecurityTests(unittest.TestCase):
 
     def test_firebase_gets_deny_by_default_rules_app_check_and_server_credentials(self):
         text = self.render("react-vite", "firebase")
-        self.assertIn("## Backend como servicio: Firebase", text)
-        for needle in ("allow read, write: if false;", "@firebase/rules-unit-testing", "App Check", "apiKey", "cuenta de servicio", "OWASP ASVS V13"):
+        self.assertIn("## Backend as a service: Firebase", text)
+        for needle in ("allow read, write: if false;", "@firebase/rules-unit-testing", "App Check", "apiKey", "Service account credentials", "OWASP ASVS V13"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
         self.assertNotIn("Supabase", text)
 
     def test_other_projects_keep_the_baseline_without_the_provider_sections(self):
         text = self.render("python-fastapi", "react-vite")
-        self.assertNotIn("Backend como servicio", text)
+        self.assertNotIn("Backend as a service", text)
 
     def test_a_baas_exposes_an_api_and_its_workflow_is_typescript(self):
         for provider in PROVIDERS:
@@ -414,7 +414,7 @@ class SecurityTests(unittest.TestCase):
     def test_every_standard_reference_of_the_provider_sections_is_a_full_citation(self):
         for provider in PROVIDERS:
             text = self.render("react-vite", provider)
-            section = text.split(f"## Backend como servicio: {provider.capitalize()}")[1].split("\n## ")[0]
+            section = text.split(f"## Backend as a service: {provider.capitalize()}")[1].split("\n## ")[0]
             for group in re.findall(r"\[([^\]]+)\]", section):
                 for item in (part.strip() for part in group.split(",")):
                     self.assertTrue(item.startswith(("OWASP", "CWE")), item)
@@ -425,7 +425,7 @@ class SecurityTests(unittest.TestCase):
             self.BASELINE, archetype="mvp", stack_id=["python-fastapi"], ai=False, engines=["mongodb"]
         )
         for text in (firestore, mongodb):
-            section = text.split("## Bases de datos de documentos (Firestore, MongoDB)")[1].split("\n## ")[0]
+            section = text.split("## Document databases (Firestore, MongoDB)")[1].split("\n## ")[0]
             for needle in ("CWE-943", "OWASP A05:2025", "$where", "$gt", "OWASP ASVS V1"):
                 with self.subTest(needle=needle):
                     self.assertIn(needle, section)
@@ -495,12 +495,12 @@ class DocumentBankTests(unittest.TestCase):
         by_condition = {}
         for section in banks["data-model"].conditional_sections:
             by_condition.setdefault(section.when, []).append(section.titles[0])
-        self.assertEqual(by_condition["model:relational"], ["Tablas", "Migraciones"])
-        self.assertEqual(by_condition["model:documents"], ["Colecciones y documentos", "Índices", "Validación del esquema"])
-        self.assertEqual(by_condition["stack:supabase"], ["Políticas RLS"])
-        self.assertEqual(by_condition["stack:firebase"], ["Reglas de seguridad"])
+        self.assertEqual(by_condition["model:relational"], ["Tables", "Migrations"])
+        self.assertEqual(by_condition["model:documents"], ["Collections and documents", "Indexes", "Schema validation"])
+        self.assertEqual(by_condition["stack:supabase"], ["RLS policies"])
+        self.assertEqual(by_condition["stack:firebase"], ["Security rules"])
         for doc in ("architecture", "deployment"):
-            self.assertEqual([s.titles[0] for s in banks[doc].conditional_sections if s.when == "stack:baas"], ["Proveedor BaaS"])
+            self.assertEqual([s.titles[0] for s in banks[doc].conditional_sections if s.when == "stack:baas"], ["BaaS provider"])
 
     def test_the_data_model_follows_the_store_not_only_the_baas(self):
         from rapid_os.domain.services import active_conditions, data_model
@@ -693,19 +693,19 @@ class RehearsalTests(Project):
         tech_stack = (standards / "tech-stack.md").read_text(encoding="utf-8")
         self.assertIn(f"baas={provider}", tech_stack)
         self.assertEqual("decided_by.baas=agent" in tech_stack, delegate)
-        self.assertEqual("porque la persona delegó" in tech_stack, delegate)
+        self.assertEqual("because the person delegated it" in tech_stack, delegate)
         topology = (standards / "topology.md").read_text(encoding="utf-8")
         self.assertIn("ONLY barrier" if frontend in SPA else "runs the mutations", topology)
         rules = json.loads((standards / "architecture.json").read_text(encoding="utf-8"))
         self.assertEqual([r["component"] for r in rules["rules"]], ["frontend", "baas"])
         self.assertEqual(rules["rules"][0]["restricted_imports"][0]["provider"], provider)
         security = (standards / "security.md").read_text(encoding="utf-8")
-        self.assertIn(f"Backend como servicio: {provider.capitalize()}", security)
+        self.assertIn(f"Backend as a service: {provider.capitalize()}", security)
         # Firestore is a document store: NoSQL injection; Supabase is Postgres: not.
         self.assertEqual("CWE-943" in security, provider == "firebase")
         data_model = (self.root / "docs" / "DATA_MODEL.md").read_text(encoding="utf-8")
-        for title in (("Colecciones y documentos", "Índices", "Validación del esquema") if provider == "firebase"
-                      else ("Tablas", "Migraciones", "Políticas RLS")):
+        for title in (("Collections and documents", "Indexes", "Schema validation") if provider == "firebase"
+                      else ("Tables", "Migrations", "RLS policies")):
             self.assertIn(f"## {title}", data_model)
         env = (self.root / ".env.example").read_text(encoding="utf-8")
         self.assertIsNone(SECRET_SHAPES.search(env))

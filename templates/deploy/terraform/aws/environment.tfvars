@@ -1,4 +1,4 @@
-# Valores del entorno <<ENVIRONMENT>>. Sin secretos: los valores de los secretos se cargan en Secrets Manager.
+# Values of the <<ENVIRONMENT>> environment. No secrets: the secret values are loaded into Secrets Manager.
 region          = "<<REGION>>"
 app_name        = "<<APP_NAME>>"
 environment     = "<<ENVIRONMENT>>"
