@@ -11,6 +11,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Mapping, Sequence
 
+from rapid_os.core.i18n import tr
+
 EXPLORE_SCHEMA_VERSION = 1
 EXPLORE_SESSION_CODE = "RAPID1460"
 ARCHETYPE_MISMATCH_CODE = "RAPID1461"
@@ -192,9 +194,9 @@ def remaining(session: ExploreSession, now: datetime) -> timedelta | None:
 
 def describe_remaining(left: timedelta | None) -> str:
     if left is None:
-        return "sin timebox"
+        return tr("no timebox")
     if left.total_seconds() <= 0:
-        return "timebox vencido"
+        return tr("timebox expired")
     minutes = int(left.total_seconds() // 60)
     days, rest = divmod(minutes, 24 * 60)
     hours, minutes = divmod(rest, 60)
@@ -202,14 +204,14 @@ def describe_remaining(left: timedelta | None) -> str:
     if hours or days:
         parts.append(f"{hours}h")
     parts.append(f"{minutes}m")
-    return " ".join(parts) + " restantes"
+    return tr("{time} left").format(time=" ".join(parts))
 
 
 def conclusion_note(session: ExploreSession) -> str:
-    """The `learning` note `rapid explore end` adds to the journal."""
-    words = {"validated": "validada", "refuted": "refutada", "open": "sin resolver"}
-    text = f"Hipótesis {words[session.outcome]}: {session.hypothesis}"
-    return f"{text} Conclusión: {session.conclusion}" if session.conclusion else text
+    """The `learning` note `rapid explore end` adds to the journal (in English: the journal is a record)."""
+    words = {"validated": "validated", "refuted": "refuted", "open": "unresolved"}
+    text = f"Hypothesis {words[session.outcome]}: {session.hypothesis}"
+    return f"{text} Conclusion: {session.conclusion}" if session.conclusion else text
 
 
 @dataclass(frozen=True)
@@ -229,40 +231,40 @@ class ExploreView:
 
     def instructions(self) -> str:
         if self.session is None:
-            return (
-                "No hay sesión de exploración activa. Arranca una con una hipótesis que se pueda contestar: "
-                "rapid explore start \"<hipótesis>\" [--timebox 48h]."
-            )
-        lines = [f"Explora la hipótesis de {self.session.id}: {self.session.hypothesis}"]
+            return tr("There is no active exploration session. Start one with a hypothesis that can be answered: "
+                      "rapid explore start \"<hypothesis>\" [--timebox 48h].")
+        lines = [tr("Explore the hypothesis of {id}: {hypothesis}").format(id=self.session.id,
+                                                                       hypothesis=self.session.hypothesis)]
         if self.session.workspace_path:
             lines.append(
-                f"Escribe el código solo en el worktree de la exploración, {self.session.workspace_path} (rama "
-                f"{self.session.branch}); sigue ejecutando rapid desde el checkout de la persona, que no cambia. "
-                "Ese código no pasa a main tal cual: entra con un run."
+                tr("Write the code only in the exploration worktree, {path} (branch {branch}); keep running rapid "
+                   "from the person's checkout, which does not change. That code does not go to main as it is: it "
+                   "comes in with a run.").format(path=self.session.workspace_path, branch=self.session.branch)
             )
         if self.expired:
             lines.append(
-                "El timebox venció: propón a la persona resumir con `rapid prototype summary` (DEMO.md), cerrar "
-                "con `rapid explore end --outcome validated|refuted|open --conclusion \"...\"` o ampliarlo con "
-                "`rapid explore extend <duración>`."
+                tr("The timebox expired: suggest to the person to summarize with `rapid prototype summary` "
+                   "(DEMO.md), close with `rapid explore end --outcome validated|refuted|open --conclusion \"...\"` "
+                   "or extend it with `rapid explore extend <duration>`.")
             )
         if self.unnoted_files:
             lines.append(
-                "Hay cambios sin nota desde la última: registra lo decidido o aprendido con "
-                "`rapid note <decision|learning|dead-end|debt|question> \"...\"`."
+                tr("There are changes without a note since the last one: record what was decided or learned with "
+                   "`rapid note <decision|learning|dead-end|debt|question> \"...\"`.")
             )
         if self.new_violations:
             lines.append(
-                "Hay violaciones nuevas de la arquitectura por capas: corrígelas o anótalas como `decision` o `debt`."
+                tr("There are new violations of the layered architecture: fix them or note them as `decision` or "
+                   "`debt`.")
             )
         if self.client_secrets:
-            lines.append("Hay una clave de API que el cliente puede leer (RAPID1463): muévela al backend.")
+            lines.append(tr("There is an API key the client can read (RAPID1463): move it to the backend."))
         return " ".join(lines)
 
     def to_dict(self) -> dict:
         left = remaining(self.session, self.now) if self.session else None
         command = (
-            ["rapid", "explore", "start", "<hipótesis>"] if self.session is None
+            ["rapid", "explore", "start", tr("<hypothesis>")] if self.session is None
             else (["rapid", "explore", "end", "--outcome", "<validated|refuted|open>"] if self.expired else None)
         )
         return {
@@ -284,27 +286,29 @@ class ExploreView:
 
     def lines(self) -> list[str]:
         if self.session is None:
-            return ["Next: explore -> rapid explore start \"<hipótesis>\" [--timebox 48h]"]
+            return ["Next: explore -> rapid explore start \"" + tr("<hypothesis>") + "\" [--timebox 48h]"]
         left = remaining(self.session, self.now)
         out = [
-            f"Sesión {self.session.id}: {self.session.hypothesis}",
-            f"Tiempo: {describe_remaining(left)}"
-            + (f" (hasta {self.session.deadline})" if self.session.deadline else ""),
+            tr("Session {id}: {hypothesis}").format(id=self.session.id, hypothesis=self.session.hypothesis),
+            tr("Time: {remaining}").format(remaining=describe_remaining(left))
+            + (" " + tr("(until {deadline})").format(deadline=self.session.deadline) if self.session.deadline else ""),
         ]
         if self.session.workspace_path:
-            out.append(f"Worktree: {self.session.workspace_path} (rama {self.session.branch})")
+            out.append(tr("Worktree: {path} (branch {branch})").format(path=self.session.workspace_path,
+                                                                     branch=self.session.branch))
         if self.expired:
-            out.append("Next: explore -> rapid prototype summary, rapid explore end --outcome validated|refuted|open "
-                       "(o rapid explore extend <duración>)")
+            out.append("Next: explore -> " + tr("rapid prototype summary, rapid explore end --outcome "
+                                                "validated|refuted|open (or rapid explore extend <duration>)"))
         else:
-            out.append("Next: explore -> construye y registra con rapid note")
+            out.append("Next: explore -> " + tr("build and record with rapid note"))
         if self.unnoted_files:
-            out.append(f"Cambios sin nota: {', '.join(self.unnoted_files[:10])}"
-                       + (f" (y {len(self.unnoted_files) - 10} más)" if len(self.unnoted_files) > 10 else ""))
+            out.append(tr("Changes without a note: {files}").format(files=", ".join(self.unnoted_files[:10]))
+                       + (" " + tr("(and {count} more)").format(count=len(self.unnoted_files) - 10)
+                          if len(self.unnoted_files) > 10 else ""))
         for line in self.new_violations:
-            out.append(f"Aviso de arquitectura: {line}")
+            out.append(tr("Architecture warning: {line}").format(line=line))
         for line in self.client_secrets:
-            out.append(f"Aviso RAPID1463: {line}")
+            out.append(tr("RAPID1463 warning: {line}").format(line=line))
         return out
 
 
@@ -316,14 +320,15 @@ def stop_reminder(view: ExploreView) -> str | None:
     if view.unnoted_files:
         shown = ", ".join(view.unnoted_files[:5]) + ("…" if len(view.unnoted_files) > 5 else "")
         parts.append(
-            f"Rapid OS: en la sesión de exploración {view.session.id} hay cambios sin nota ({shown}). Antes de "
-            "terminar, registra lo decidido, aprendido o descartado con `rapid note "
-            "<decision|learning|dead-end|debt|question> \"...\"` (una frase basta)."
+            tr("Rapid OS: in the exploration session {id} there are changes without a note ({shown}). Before "
+               "finishing, record what was decided, learned or discarded with `rapid note "
+               "<decision|learning|dead-end|debt|question> \"...\"` (one sentence is enough).").format(
+                id=view.session.id, shown=shown)
         )
     if view.new_violations:
         parts.append(
-            "Violaciones nuevas de la arquitectura por capas: " + "; ".join(view.new_violations[:3])
-            + ". Corrígelas o anótalas como `decision` o `debt`."
+            tr("New violations of the layered architecture: {violations}. Fix them or note them as `decision` "
+               "or `debt`.").format(violations="; ".join(view.new_violations[:3]))
         )
     return " ".join(parts)
 

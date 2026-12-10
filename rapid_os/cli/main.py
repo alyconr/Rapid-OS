@@ -332,19 +332,19 @@ PI_TRUST_CODE = "RAPID1456"
 # (https://developers.openai.com/codex/hooks, "Review and trust hooks").
 CODEX_HOOKS_TRUST_CODE = "RAPID1457"
 
-INIT_DOCS_PENDING_MESSAGE = tr("Complete the documentation with /rapid-init or rapid setup next")
+INIT_DOCS_PENDING_MESSAGE = N_("Complete the documentation with /rapid-init or rapid setup next")
 
 
 def _init_pending_message(selected_tools):
     """Codex invokes skills with `$`, every other harness with `/`."""
     others = [tool for tool in selected_tools if tool in DEFAULT_AGENT_REGISTRY.ids() and tool != "codex"]
     if "codex" not in selected_tools:
-        return INIT_DOCS_PENDING_MESSAGE
+        return tr(INIT_DOCS_PENDING_MESSAGE)
     if not others:
-        return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", "$rapid-init")
-    return INIT_DOCS_PENDING_MESSAGE.replace("/rapid-init", tr("/rapid-init (or $rapid-init in Codex)"))
+        return tr(INIT_DOCS_PENDING_MESSAGE).replace("/rapid-init", "$rapid-init")
+    return tr(INIT_DOCS_PENDING_MESSAGE).replace("/rapid-init", tr("/rapid-init (or $rapid-init in Codex)"))
 RAPID_NOT_ON_PATH_MESSAGE = (
-    tr((
+    N_((
         "RAPID1414 The shortcuts and hooks run rapid from the agent's shell, and rapid is not on the PATH. Install "
         "it with the installer or with pipx."
     ))
@@ -354,7 +354,7 @@ RAPID_NOT_ON_PATH_MESSAGE = (
 def _warn_if_rapid_not_on_path():
     """RAPID1414: shortcuts and hooks run `rapid` from the agent's shell. Warning only."""
     if shutil.which("rapid") is None:
-        print_warning(RAPID_NOT_ON_PATH_MESSAGE)
+        print_warning(tr(RAPID_NOT_ON_PATH_MESSAGE))
         return True
     return False
 
@@ -764,7 +764,7 @@ def init_project(args):
 
     _ensure_git_repository_for_setup(_setup_apply)
     if _setup_apply.update_gitattributes(CURRENT_DIR):
-        print(f"{_setup_apply.GITATTRIBUTES_NOTE}: .gitattributes")
+        print(f"{tr(_setup_apply.GITATTRIBUTES_NOTE)}: .gitattributes")
 
     # Update .gitignore if present in project root
     gitignore_path = CURRENT_DIR / ".gitignore"
@@ -1209,7 +1209,7 @@ def deploy_action(action, args):
                     print(line)
             return 0
         if in_rapid_home():
-            print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
+            print(tr(NOT_A_PROJECT_MESSAGE).format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
             sys.exit(1)
         run = deploy_artifacts.active_deploy_run(CURRENT_DIR, PROJECT_RAPID_DIR)
         if action == "scaffold":
@@ -1222,7 +1222,7 @@ def deploy_action(action, args):
             exit_code = 0 if result["passed"] else 1
             for item in result["checks"]:
                 if item["status"] == "SKIPPED":
-                    print(f"WARNING {item['detail']} ({item['check']})", file=sys.stderr)
+                    print(f"WARNING {item['detail']} ({tr(item['check'])})", file=sys.stderr)
     except deploy.DeployError as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
@@ -2399,7 +2399,7 @@ def doctor_command(args):
         diagnostics.extend(_layered_mvp_diagnostics())
         diagnostics.extend(_expired_timebox_diagnostics())
 
-        from rapid_os.orchestration.git import LINE_ENDINGS_REPAIR, LINE_ENDINGS_RULE, line_endings_rule_missing
+        from rapid_os.orchestration.git import LINE_ENDINGS_RULE, line_endings_repair, line_endings_rule_missing
 
         if PROJECT_RAPID_DIR.exists() and line_endings_rule_missing(CURRENT_DIR):
             diagnostics.append(
@@ -2416,7 +2416,7 @@ def doctor_command(args):
                         tr((
                             "Run 'rapid setup finish' to add it (with open decisions, add that line to "
                             ".gitattributes by hand). {LINE_ENDINGS_REPAIR}"
-                        )).format(LINE_ENDINGS_REPAIR=LINE_ENDINGS_REPAIR)
+                        )).format(LINE_ENDINGS_REPAIR=line_endings_repair())
                     ),
                 )
             )
@@ -2457,7 +2457,7 @@ def doctor_command(args):
             Diagnostic(
                 WARNING,
                 "RAPID1414",
-                RAPID_NOT_ON_PATH_MESSAGE.removeprefix("RAPID1414 "),
+                tr(RAPID_NOT_ON_PATH_MESSAGE).removeprefix("RAPID1414 "),
                 CURRENT_DIR,
                 hint="Install Rapid OS with the installer or with 'pipx install git+https://github.com/alyconr/Rapid-OS.git'.",
             )
@@ -5121,7 +5121,7 @@ def _format_setup_action(action) -> list[str]:
 
 
 LOCAL_SERVICES_FILES = ("compose.yaml", ".env.example")
-LOCAL_SERVICES_NOTE = tr("Local services added by Rapid OS: review them before starting them")
+LOCAL_SERVICES_NOTE = N_("Local services added by Rapid OS: review them before starting them")
 LOCAL_SERVICES_PLANNED_NOTE = N_("Rapid OS will write it at `setup finish` (services @now)")
 
 SETUP_SUBCOMMANDS = "next, show, set, stack, doc, review, research, story, finish, ci, standards"
@@ -5289,7 +5289,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
 
             try:
                 add_note(CURRENT_DIR, PROJECT_RAPID_DIR, kind="decision",
-                         text=f"La arquitectura pasa a {new_state.architecture_style} (rapid setup set architecture-style).")
+                         text=f"The architecture moves to {new_state.architecture_style} (rapid setup set architecture-style).")
             except JournalError as exc:
                 print(f"WARNING {exc.code} the decision was not added to the journal: {exc}", file=sys.stderr)
             if new_state.architecture_style == "modular":
@@ -5324,7 +5324,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             )
         if not apply.has_unconfirmed_drafts(state):
             # Everything was confirmed (or there was never a draft): succeed, change nothing.
-            return state, apply.REVIEW_NOTHING_LEFT, (), False
+            return state, tr(apply.REVIEW_NOTHING_LEFT), (), False
         new_state = apply.mark_drafts_reviewed(state)
         write_setup(PROJECT_RAPID_DIR, new_state)
         return new_state, "Setup: drafts reviewed (what was not confirmed stays a draft)", (), False
@@ -5371,7 +5371,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             text = _read_setup_input(args.file)
             if args.source == "provided" and has_lost_characters(text):
                 # What a person pastes is stored as is; they are only told.
-                print(f"WARNING RAPID1415 {LOST_CHARACTERS_MESSAGE}.", file=sys.stderr)
+                print(f"WARNING RAPID1415 {tr(LOST_CHARACTERS_MESSAGE)}.", file=sys.stderr)
             new_state = apply.write_doc(
                 CURRENT_DIR, state, bank, source=args.source, text=text, replace_existing=replace_existing
             )
@@ -5433,7 +5433,7 @@ def arch_command(args):
     if not configs:
         if rule.run_demands_gate:
             # The run needs this gate: with no rule to check, it must not look satisfied.
-            fail(RUN_DEMANDS_RULE_MESSAGE)
+            fail(tr(RUN_DEMANDS_RULE_MESSAGE))
         warning = (
             tr("There is no {value}: this project has no architecture rule to check.").format(value=config_path(PROJECT_RAPID_DIR).relative_to(CURRENT_DIR).as_posix())
         )
@@ -5533,9 +5533,9 @@ def _harness_resolution_text(loaded_cfg):
 
 
 CI_STATUS_TEXT = {
-    "current": tr("up to date"),
-    "outdated": tr("generated by an earlier version of Rapid OS, not changed by the person"),
-    "edited": tr("edited by the person (or not written by Rapid OS)"),
+    "current": N_("up to date"),
+    "outdated": N_("generated by an earlier version of Rapid OS, not changed by the person"),
+    "edited": N_("edited by the person (or not written by Rapid OS)"),
     "missing": "no existe",
 }
 CI_REGENERATE_COMMAND = "rapid setup ci --regenerate"
@@ -5557,7 +5557,7 @@ def _setup_ci_command(state, project_model, as_json, regenerate):
         print(tr("The project has no Rapid OS security workflows (no stack with a CI language)."))
         return 0
     for item in items:
-        line = f"{item['file']}: {CI_STATUS_TEXT[item['status']]}"
+        line = f"{item['file']}: {tr(CI_STATUS_TEXT[item['status']])}"
         action = item.get("action")
         if action == "replaced":
             line += tr(" -> replaced (copy in .rapid-os/backups/)")
@@ -5580,11 +5580,11 @@ def _setup_ci_command(state, project_model, as_json, regenerate):
 
 
 STANDARD_STATUS_TEXT = {
-    "current": tr("up to date"),
-    "outdated": tr("written by an earlier version of Rapid OS, not changed by the person"),
-    "edited": tr("edited by the person"),
-    "unmarked": tr("without the Rapid OS mark (a version earlier than 3.2.0rc5, or written by the person)"),
-    "unstamped": tr("the same as this version's, it only lacks the Rapid OS mark"),
+    "current": N_("up to date"),
+    "outdated": N_("written by an earlier version of Rapid OS, not changed by the person"),
+    "edited": N_("edited by the person"),
+    "unmarked": N_("without the Rapid OS mark (a version earlier than 3.2.0rc5, or written by the person)"),
+    "unstamped": N_("the same as this version's, it only lacks the Rapid OS mark"),
     "missing": "no existe",
 }
 
@@ -5613,7 +5613,7 @@ def _setup_standards_command(state, as_json, regenerate):
         print(tr("No standards to regenerate: the stack or the archetype is missing (rapid setup)."))
         return 0
     for item in items:
-        line = f"{item['file']}: {STANDARD_STATUS_TEXT[item['status']]}"
+        line = f"{item['file']}: {tr(STANDARD_STATUS_TEXT[item['status']])}"
         action = item.get("action")
         if action == "replaced":
             line += tr(" -> replaced (copy in .rapid-os/backups/)")
@@ -5696,7 +5696,7 @@ def setup_command(args):
 
     action_name = getattr(args, "setup_action", None)
     if action_name == "next" and in_rapid_home():
-        print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
+        print(tr(NOT_A_PROJECT_MESSAGE).format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
         sys.exit(1)
     if not action_name:
         print(tr("RAPID1413 A setup subcommand is required ({SETUP_SUBCOMMANDS}).").format(SETUP_SUBCOMMANDS=SETUP_SUBCOMMANDS), file=sys.stderr)
@@ -5764,12 +5764,12 @@ def setup_command(args):
         """Files Rapid OS wrote on its own (not the agent): the person should look at them."""
         for workflow in result.written:
             if workflow.startswith(CI_WORKFLOW_PREFIX):
-                added_files.append({"file": workflow, "note": CI_ADDED_NOTE})
-                print(f"{CI_ADDED_NOTE}: {workflow}")
+                added_files.append({"file": workflow, "note": tr(CI_ADDED_NOTE)})
+                print(f"{tr(CI_ADDED_NOTE)}: {workflow}")
         for name in result.written:
             if name in LOCAL_SERVICES_FILES or name.endswith(".yaml") and name.startswith(("compose", "docker-compose")):
-                added_files.append({"file": name, "note": LOCAL_SERVICES_NOTE})
-                print(f"{LOCAL_SERVICES_NOTE}: {name}")
+                added_files.append({"file": name, "note": tr(LOCAL_SERVICES_NOTE)})
+                print(f"{tr(LOCAL_SERVICES_NOTE)}: {name}")
 
     def install_agent_hooks(final_state):
         """Each chosen agent with hooks (Claude Code, Cursor, Codex) gets them in the project.
@@ -5788,7 +5788,7 @@ def setup_command(args):
             except ShortcutError as exc:
                 print(f"WARNING {exc}", file=sys.stderr)
                 continue
-            note = HOOKS_ADDED_NOTE if harness == "claude" else _hooks_added_note(harness)
+            note = tr(HOOKS_ADDED_NOTE) if harness == "claude" else _hooks_added_note(harness)
             added_files.append({"file": plan.path.as_posix(), "note": note})
             print(f"{note}: {plan.path.as_posix()}")
 
@@ -5802,8 +5802,8 @@ def setup_command(args):
             _ensure_git_repository_for_setup(apply)
             # Also every `finish`: it is what RAPID1436 tells the person to run in a project without the rule.
             if apply.update_gitattributes(CURRENT_DIR):
-                added_files.append({"file": ".gitattributes", "note": apply.GITATTRIBUTES_NOTE})
-                print(f"{apply.GITATTRIBUTES_NOTE}: .gitattributes")
+                added_files.append({"file": ".gitattributes", "note": tr(apply.GITATTRIBUTES_NOTE)})
+                print(f"{tr(apply.GITATTRIBUTES_NOTE)}: .gitattributes")
             if not state.finished:
                 result = apply.apply_setup(
                     CURRENT_DIR,
@@ -5878,7 +5878,7 @@ def setup_command(args):
         if action.kind != SetupActionKind.REVIEW_DRAFTS or current_state.stack is None:
             return []
         planned = [
-            {"file": path, "note": CI_PLANNED_NOTE}
+            {"file": path, "note": tr(CI_PLANNED_NOTE)}
             for path, _language in apply.planned_ci_workflows(CURRENT_DIR, current_state.stack_ids, project_model)
         ]
         for name in apply.planned_local_environment(CURRENT_DIR, current_state, catalog, project_model):
@@ -6084,9 +6084,9 @@ def approval_commands(gate_ids) -> list[dict[str, object]]:
 
 
 STORY_TAG_PREFIX = "story:"
-NO_BASELINE_LINE = tr("No baseline: new project")
+NO_BASELINE_LINE = N_("No baseline: new project")
 HOOKS_ADDED_NOTE = (
-    tr((
+    N_((
         "Rapid OS installed the Claude Code hooks (Stop, PreToolUse) in the project; the /rapid-* shortcuts were not "
         "copied here (install them once for your user with `rapid shortcuts install --global --harness claude`)"
     ))
@@ -6109,8 +6109,8 @@ def _hooks_added_note(harness):
     return note
 
 
-NO_COMMIT_LINE = tr("Rapid OS does not commit: review the changes and commit them yourself")
-NO_ISOLATION_LINE = tr("No isolation: the repository has no commits yet")
+NO_COMMIT_LINE = N_("Rapid OS does not commit: review the changes and commit them yourself")
+NO_ISOLATION_LINE = N_("No isolation: the repository has no commits yet")
 
 
 def _baseline_waived(run_id):
@@ -6678,7 +6678,7 @@ def finish_command(args):
                     f'git -C "{CURRENT_DIR}" merge rapid/{run_id}',
                     *removal,
                 ]
-            merge_closure_steps.append(FORCE_BEFORE_MERGE_WARNING)
+            merge_closure_steps.append(tr(FORCE_BEFORE_MERGE_WARNING))
     elif workspace and workspace.is_dir():
         if merge_requested and code == 0 and result.verdict.value != "pass":
             print(
@@ -6686,7 +6686,7 @@ def finish_command(args):
                 file=output,
             )
         print(tr("The work is in {workspace}, branch rapid/{run_id}.").format(workspace=workspace, run_id=run_id), file=output)
-        print(UNINTEGRATED_FORCE_WARNING, file=output)
+        print(tr(UNINTEGRATED_FORCE_WARNING), file=output)
     if workspace and workspace.is_dir() and report_passes and not merge_requested:
         status = run_git(workspace, "status", "--porcelain")
         if status.returncode == 0 and status.stdout.strip():
@@ -6698,7 +6698,7 @@ def finish_command(args):
             print(f'  git -C "{CURRENT_DIR}" merge rapid/{run_id}', file=output)
             for line in integrated_worktree_removal(workspace, run_id):
                 print(f"  {line}", file=output)
-            print(FORCE_BEFORE_MERGE_WARNING, file=output)
+            print(tr(FORCE_BEFORE_MERGE_WARNING), file=output)
 
     quiet = contextlib.redirect_stdout(sys.stderr) if getattr(args, "json", False) else contextlib.nullcontext()
     with quiet:
@@ -6729,11 +6729,11 @@ def finish_command(args):
             for line in merge_closure_steps:
                 print(f"  {line}" if line.startswith("git ") else line, file=sys.stderr)
         if no_baseline:
-            print(NO_BASELINE_LINE, file=sys.stderr)
+            print(tr(NO_BASELINE_LINE), file=sys.stderr)
         for line in suggestions:
             print(line, file=sys.stderr)
         if not merge_succeeded and not merge_requested:
-            print(NO_COMMIT_LINE, file=sys.stderr)
+            print(tr(NO_COMMIT_LINE), file=sys.stderr)
         sys.exit(1 if merge_failure_reason or merge_declined_reason else code)
 
     print(
@@ -6743,7 +6743,7 @@ def finish_command(args):
     if reason:
         print(reason)
     if no_baseline:
-        print(NO_BASELINE_LINE)
+        print(tr(NO_BASELINE_LINE))
     if merge_requested and report_passes and not merge_succeeded:
         merge_reason = merge_declined_reason or merge_failure_reason or tr("the merge was not completed")
         print(tr("Not integrated: {merge_reason}. The run did finish.").format(merge_reason=merge_reason))
@@ -6753,7 +6753,7 @@ def finish_command(args):
     for line in suggestions:
         print(line)
     if not merge_succeeded and not merge_requested:
-        print(NO_COMMIT_LINE)
+        print(tr(NO_COMMIT_LINE))
     # A declined merge is a cancellation: the run is finished, but what was asked (--merge) was not done.
     sys.exit(1 if merge_failure_reason or merge_declined_reason else code)
 
@@ -6881,9 +6881,9 @@ def status_command(args):
     for line in progress_lines(progress):
         print(line)
     if contract.baseline_waived is not None:
-        print(f"Baseline:      {NO_BASELINE_LINE}")
+        print(f"Baseline:      {tr(NO_BASELINE_LINE)}")
     if contract.isolation_waived is not None:
-        print(tr("Isolation:     {NO_ISOLATION_LINE}").format(NO_ISOLATION_LINE=NO_ISOLATION_LINE))
+        print(tr("Isolation:     {NO_ISOLATION_LINE}").format(NO_ISOLATION_LINE=tr(NO_ISOLATION_LINE)))
     if strength is not None:
         print(f"Test strength: {_status_strength_line(strength)}")
     if last_verdict:
@@ -8391,7 +8391,7 @@ def create_parser():
         "--decided-by",
         dest="decided_by",
         choices=["person", "agent"],
-        help="With 'stack <id>' or 'data-access': who took the decision. 'agent' when the person delegated it ('decide tú'); default person.",
+        help="With 'stack <id>' or 'data-access': who took the decision. 'agent' when the person delegated it ('you decide'); default person.",
     )
     _sp.add_argument(
         "--refresh",
@@ -8676,7 +8676,7 @@ STATE_WRITING_COMMANDS = frozenset({
 })
 SETUP_READ_ONLY = frozenset({"next", "show"})
 NOT_A_PROJECT_MESSAGE = (
-    tr((
+    N_((
         "RAPID1417 You are not in a project: the .rapid-os of this directory ({rapid_dir}) is the Rapid OS "
         "installation, not a project. Go to your project's folder and run the command again; nothing was written."
     ))
@@ -8701,7 +8701,7 @@ def main(argv=None):
         and not (args.command == "setup" and getattr(args, "setup_action", None) in SETUP_READ_ONLY)
         and in_rapid_home()
     ):
-        print(NOT_A_PROJECT_MESSAGE.format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
+        print(tr(NOT_A_PROJECT_MESSAGE).format(rapid_dir=PROJECT_RAPID_DIR), file=sys.stderr)
         sys.exit(1)
 
     try:

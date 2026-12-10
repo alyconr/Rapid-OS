@@ -83,10 +83,10 @@ class JournalDomainTests(unittest.TestCase):
         entries = _entries("uno", "dos")
         first = render_journal(entries, "demo")
         self.assertEqual(first, render_journal(entries, "demo"))
-        self.assertIn("# Diario del proyecto demo", first)
+        self.assertIn("# Project journal demo", first)
         self.assertIn("**N001**", first)
         self.assertIn("**N002**", first)
-        self.assertIn("Todavía no hay notas", render_journal([], "demo"))
+        self.assertIn("No notes yet", render_journal([], "demo"))
 
     def test_an_entry_round_trips_through_its_dict(self):
         entry = _entries("uno")[0]
@@ -169,7 +169,7 @@ class JournalFilesTests(unittest.TestCase):
     def test_journal_md_is_the_same_for_the_same_entries(self):
         self._add()
         first = (self.root / JOURNAL_MD).read_text(encoding="utf-8")
-        self.assertIn("# Diario del proyecto demo", first)
+        self.assertIn("# Project journal demo", first)
         self.assertEqual(first, render_journal(read_entries(self.rapid), "demo") + "\n")
 
 

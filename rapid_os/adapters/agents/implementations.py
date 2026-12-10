@@ -9,6 +9,7 @@ from rapid_os.adapters.agents.shortcut_render import (
     skill_frontmatter,
     yaml_string,
 )
+from rapid_os.core.i18n import N_
 from rapid_os.domain.shortcuts import ShortcutTemplate
 
 
@@ -22,7 +23,7 @@ class CursorAdapter(AgentAdapter):
     global_docs_url = "https://cursor.com/docs/context/skills"
     metadata = {"activation": "Project root .cursorrules"}
     outputs = (
-        AgentOutput(Path(".cursorrules"), "Generado: .cursorrules"),
+        AgentOutput(Path(".cursorrules"), N_("Generated: .cursorrules")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
@@ -54,7 +55,7 @@ class ClaudeAdapter(AgentAdapter):
     global_docs_url = "https://code.claude.com/docs/en/skills"
     metadata = {"activation": "Project root CLAUDE.md"}
     outputs = (
-        AgentOutput(Path("CLAUDE.md"), "Generado: CLAUDE.md"),
+        AgentOutput(Path("CLAUDE.md"), N_("Generated: CLAUDE.md")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
@@ -103,7 +104,7 @@ class AntigravityAdapter(AgentAdapter):
     outputs = (
         AgentOutput(
             Path(".agent") / "rules" / "constitution.md",
-            "Generado: .agent/rules/constitution.md",
+            N_("Generated: .agent/rules/constitution.md"),
         ),
     )
 
@@ -140,7 +141,7 @@ class VSCodeAdapter(AgentAdapter):
     global_docs_url = "https://code.visualstudio.com/docs/copilot/customization/prompt-files"
     metadata = {"activation": "Project root INSTRUCTIONS.md"}
     outputs = (
-        AgentOutput(Path("INSTRUCTIONS.md"), "Generado: INSTRUCTIONS.md"),
+        AgentOutput(Path("INSTRUCTIONS.md"), N_("Generated: INSTRUCTIONS.md")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
@@ -186,7 +187,7 @@ class CodexAdapter(AgentAdapter):
         "agent": "Codex",
     }
     outputs = (
-        AgentOutput(Path("AGENTS.md"), "Generado: AGENTS.md"),
+        AgentOutput(Path("AGENTS.md"), N_("Generated: AGENTS.md")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
@@ -224,7 +225,7 @@ class OpenCodeAdapter(AgentAdapter):
     global_skill_folder = (".config", "opencode", "skills")
     metadata = {"activation": "Project root AGENTS.md"}
     outputs = (
-        AgentOutput(Path("AGENTS.md"), "Generado: AGENTS.md"),
+        AgentOutput(Path("AGENTS.md"), N_("Generated: AGENTS.md")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:
@@ -262,7 +263,7 @@ class PiAdapter(AgentAdapter):
     global_skill_folder = (".pi", "agent", "skills")
     metadata = {"activation": "Project root AGENTS.md"}
     outputs = (
-        AgentOutput(Path("AGENTS.md"), "Generado: AGENTS.md"),
+        AgentOutput(Path("AGENTS.md"), N_("Generated: AGENTS.md")),
     )
 
     def render(self, context: str) -> Mapping[Path, str]:

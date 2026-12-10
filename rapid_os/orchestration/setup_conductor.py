@@ -41,7 +41,7 @@ from rapid_os.domain.setup import (
     SetupActionKind,
     SetupState,
 )
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 LANGUAGE_MATCH_SCORE = 10
 FRAMEWORK_MATCH_SCORE = 20
@@ -49,33 +49,36 @@ DOC_CHOICES = ("provided", "drafted", "skip")
 DOC_COMMAND = ("rapid", "setup", "doc", "<id>", "--source", "<provided|drafted>", "--file", "-")
 STACK_COMMAND = ("rapid", "setup", "set", "stack", "<id>")
 VERIFY_INSTRUCTION = (
-    tr((
+    N_((
         "Before the person decides, check online the versions and claims of the recommended option and of the "
         "alternative in their official sources (your harness's web tools or Context7), cite the URL and the date and "
         "record it with `rapid setup research`; if something differs from the catalog, tell the person and do not "
         "change the recommendation on your own. Without web access, say so and go on."
     ))
 )
-STACK_INSTRUCTION = (
-    tr((
+
+
+def stack_instruction() -> str:
+    return tr((
         "Ask the questions the brief does not answer. Recommend one option and one alternative, and explain the "
         "difference with the catalog's factors applied to this product (e.g. memory use and concurrency against "
         "development speed). "
-    )) + VERIFY_INSTRUCTION + " " + tr("The person decides.")
-)
+    )) + tr(VERIFY_INSTRUCTION) + " " + tr("The person decides.")
+
+
 RESEARCH_COMMAND = (
     "rapid", "setup", "research", "<id>", "--source", "<https-url>", "--date", "<YYYY-MM-DD>",
     "--result", "<matches|differs>",
 )
 VERIFY_DETAIL = (
-    tr((
+    N_((
         "Check the `claims` of each option (or, without them, what the catalog says about its version) in the "
         "official sources; `checked` is the date the catalog was reviewed. Record each checked option with "
         "`command`; with `differs`, add `--note` with what the source says. Recording decides nothing."
     ))
 )
 DELEGATION_INSTRUCTION = (
-    tr((
+    N_((
         "If the person delegates the decision (\"you decide\"), choose with the catalog's reasons, tell them which "
         "one you chose and why, and record the decision as taken by the agent with `--decided-by agent` (it is added "
         "to the command). A decision of the person goes without that flag. Never mark as decided by the person one "
@@ -89,11 +92,11 @@ ARCHETYPE_COMMAND = ("rapid", "setup", "set", "archetype", "<id>")
 AGENTS_COMMAND = ("rapid", "setup", "set", "agents", "<id,id>")
 RESEARCH_TOOLS_COMMAND = ("rapid", "setup", "set", "research-tools", "<id,id|none>")
 RESEARCH_TOOL_SUMMARIES = {
-    "context7": tr("Up-to-date documentation of libraries, frameworks and SDKs (needs CONTEXT7_API_KEY)"),
-    "firecrawl": tr("Web crawling and data extraction from pages (needs FIRECRAWL_API_KEY)"),
+    "context7": N_("Up-to-date documentation of libraries, frameworks and SDKs (needs CONTEXT7_API_KEY)"),
+    "firecrawl": N_("Web crawling and data extraction from pages (needs FIRECRAWL_API_KEY)"),
 }
 RESEARCH_TOOLS_NOTE = (
-    tr((
+    N_((
         "Optional: it does not block rapid setup finish. Ask it together with the agents; without tools, the value "
         "is none. Then the person runs rapid mcp --ide all in their terminal: it writes these servers, and the "
         "database ones, in the format of each agent of the project, with the API keys as placeholders they fill in "
@@ -106,13 +109,13 @@ REVIEW_DONE_COMMAND = ("rapid", "setup", "review", "--done")
 CONFIRM_DOC_COMMAND = ("rapid", "setup", "doc", "<id>", "--confirm")
 REVIEW_CONSEQUENCES = {
     "confirm": (
-        tr((
+        N_((
             "It becomes a project rule: the agent follows it in every run without questioning it. You can turn it "
             "back into a draft with rapid setup doc <id> --reopen."
         ))
     ),
     "keep_draft": (
-        tr((
+        N_((
             "It stays as an assumption: the agent receives it under the notice 'Assumptions drafted by the agent, "
             "not confirmed by the person', may question it, warns you at the start of each run and asks you before "
             "implementing something that depends on it. rapid start and rapid next list it as unconfirmed, and rapid "
@@ -131,13 +134,13 @@ ARCHETYPE_SUMMARIES = {
 }
 # A `prototype` asks for less: the brief is the hypothesis and the test command is optional.
 PROTOTYPE_BRIEF_FOCUS = (
-    tr((
+    N_((
         "This is a prototype: the brief is the hypothesis. Ask only what the person wants to test, how they will "
         "know it worked and what is left out; a few lines are enough."
     ))
 )
 PROTOTYPE_TEST_NOTE = (
-    tr((
+    N_((
         "In a prototype the test command is optional: propose the stack's, and if the person does not want tests "
         "yet, set it to none."
     ))
@@ -147,7 +150,7 @@ SERVICES_COMMAND = ("rapid", "setup", "set", "services", "<role>:<engine>[@now|@
 # The documents that come after the services decision (the agent needs the product first).
 AFTER_SERVICES_DOCS = ("data-model", "architecture", "deployment")
 SERVICES_INSTRUCTION = (
-    tr((
+    N_((
         "Propose the services from the brief and the business rules, with a one-line reason for each. Check online "
         "the version of each engine you propose (`image` and `sources` in the catalog) and record it with "
         "`verify.command`. Start with the minimum: a database. Propose cache, queues or streaming only if the brief "
@@ -158,7 +161,7 @@ SERVICES_INSTRUCTION = (
 )
 # With a BaaS provider: it already brings the database, the auth and the storage.
 BAAS_SERVICES_INSTRUCTION = (
-    tr((
+    N_((
         "The BaaS provider already gives the database, authentication and storage: do not propose the database role "
         "(if the person asks for it, warn them that they would have two data sources and that the provider is the "
         "app's). Propose cache, queues or streaming only if the brief justifies them, with a one-line reason for "
@@ -167,7 +170,7 @@ BAAS_SERVICES_INSTRUCTION = (
     ))
 )
 STANDARD_INSTRUCTION = (
-    tr((
+    N_((
         "`standard` is the structure .rapid-os/standards/architecture.md will set when the onboarding finishes (it "
         "does not exist yet). Quote its folders, its public entry point (`public_entry`), its layers and its "
         "dependency rules as they are; do not invent another public entry point or other layers. The product's own "
@@ -175,7 +178,7 @@ STANDARD_INSTRUCTION = (
     ))
 )
 AI_QUESTION = (
-    tr("Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?")
+    N_("Will the product use AI models or agents (for example, an assistant that answers on WhatsApp)?")
 )
 
 
@@ -220,7 +223,7 @@ def next_setup_action(
         # (`python-ai` and `nodejs-ai`, the ids of before the component catalog, set `ai` themselves.)
         return _action(
             SetupActionKind.CHOOSE_AI,
-            question=AI_QUESTION,
+            question=tr(AI_QUESTION),
             options=[{"id": "yes"}, {"id": "no"}],
             recommended=None,
             command=list(AI_COMMAND),
@@ -245,12 +248,12 @@ def next_setup_action(
         if per_component:
             extra["components"] = per_component
         if state.archetype == "prototype":
-            extra["note"] = PROTOTYPE_TEST_NOTE
+            extra["note"] = tr(PROTOTYPE_TEST_NOTE)
         provider = state.stacks.get("baas")
         if provider is not None and provider.id in BAAS_PROVIDERS:
             extra["rules_test"] = {
                 "command": rules_test_command(provider.id, recommended),
-                "note": RULES_TEST_NOTE,
+                "note": tr(RULES_TEST_NOTE),
             }
         return _action(
             SetupActionKind.SET_TEST_COMMAND,
@@ -300,9 +303,9 @@ def _research_tools_offer(state: SetupState) -> dict:
         return {}
     return {
         "research_tools": {
-            "options": [{"id": tool, "summary": RESEARCH_TOOL_SUMMARIES[tool]} for tool in RESEARCH_TOOLS],
+            "options": [{"id": tool, "summary": tr(RESEARCH_TOOL_SUMMARIES[tool])} for tool in RESEARCH_TOOLS],
             "command": list(RESEARCH_TOOLS_COMMAND),
-            "note": RESEARCH_TOOLS_NOTE,
+            "note": tr(RESEARCH_TOOLS_NOTE),
         }
     }
 
@@ -319,7 +322,7 @@ def _review_drafts(unconfirmed: list[str], doc_banks: dict[str, SetupDocBank]) -
             {"doc": doc_id, "file": doc_banks[doc_id].file, "title": doc_banks[doc_id].title}
             for doc_id in unconfirmed
         ],
-        consequences=dict(REVIEW_CONSEQUENCES),
+        consequences={key: tr(text) for key, text in REVIEW_CONSEQUENCES.items()},
         commands={"confirm": list(CONFIRM_DOC_COMMAND), "done": list(REVIEW_DONE_COMMAND)},
         command=list(REVIEW_DONE_COMMAND),
     )
@@ -425,7 +428,7 @@ def _choose_stack(
         options=options,
         recommended=recommended,
         questions=[_question(q) for q in questions],
-        instruction=STACK_INSTRUCTION,
+        instruction=stack_instruction(),
         command=command,
         alt_command=list(STACK_CUSTOM_COMMAND),
         verify=verify_payload("stack", component),
@@ -435,7 +438,7 @@ def _choose_stack(
         payload.pop("alt_command")
         # The provider is chosen like any other stack; the agent recommends one and the person may delegate.
         payload["delegation"] = {
-            "instruction": DELEGATION_INSTRUCTION,
+            "instruction": tr(DELEGATION_INSTRUCTION),
             "command": [*command, *DECIDED_BY_AGENT_FLAGS],
         }
     if component:
@@ -454,7 +457,7 @@ def verify_payload(subject: str, component: str | None = None) -> dict:
         command += ["--subject", subject]
     if component:
         command += ["--component", component]
-    return {"instruction": VERIFY_DETAIL, "command": command}
+    return {"instruction": tr(VERIFY_DETAIL), "command": command}
 
 
 def _question(question: SetupQuestion) -> dict:
@@ -534,7 +537,7 @@ def _choose_services(state: SetupState, catalog: Catalog) -> SetupAction:
         suggested_services=suggested,
         suggestion_note=note,
         when_values=list(SERVICE_WHEN),
-        instruction=BAAS_SERVICES_INSTRUCTION if provider is not None else SERVICES_INSTRUCTION,
+        instruction=tr(BAAS_SERVICES_INSTRUCTION) if provider is not None else tr(SERVICES_INSTRUCTION),
         verify=verify_payload("service"),
         command=list(SERVICES_COMMAND),
     )
@@ -615,7 +618,7 @@ def _resolve_doc(
     command = [doc_id if token == "<id>" else token for token in DOC_COMMAND]
     extra = {"legacy_source": legacy_business} if doc_id == "business" and legacy_business else {}
     if doc_id == "brief" and state is not None and state.archetype == "prototype":
-        extra["focus"] = PROTOTYPE_BRIEF_FOCUS
+        extra["focus"] = tr(PROTOTYPE_BRIEF_FOCUS)
     conditions = active_conditions(state.services, state.stacks) if state is not None else frozenset()
     if doc_id in ("data-model", "architecture", "deployment") and state is not None and catalog is not None:
         # Only the decided services: the document describes them and invents no others.
@@ -642,7 +645,7 @@ def _resolve_doc(
         if standard:
             # `standards/architecture.md` is only written by `finish`: the draft cites this, not an invention.
             extra["standard"] = standard
-            extra["standard_instruction"] = STANDARD_INSTRUCTION
+            extra["standard_instruction"] = tr(STANDARD_INSTRUCTION)
     return _action(
         SetupActionKind.RESOLVE_DOC,
         doc=doc_id,

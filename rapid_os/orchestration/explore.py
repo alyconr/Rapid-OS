@@ -16,6 +16,7 @@ from typing import Callable, Mapping
 
 from rapid_os.core.ancestry import AncestryResult
 from rapid_os.core.filesystem import safe_write_text
+from rapid_os.core.i18n import tr
 from rapid_os.domain.explore import (
     ExploreError,
     ExploreSession,
@@ -126,9 +127,11 @@ def exploration_context(project_root: Path, rapid_dir: Path, session_id: str) ->
         proc = run_git(Path(project_root), "log", "--oneline", "--no-decorate", f"{session.start_head}..{ref}")
         if proc.returncode == 0:
             commits = [line for line in proc.stdout.splitlines() if line.strip()]
-    where = (f"La rama {session.branch} es solo referencia: el run parte de main y su código pasa por los gates; "
-             "puedes leerla (git show / git diff) y reescribir lo que sirva, con sus tests.") if session.branch \
-        else "El código de la exploración está en el checkout: el run lo revisa y lo completa bajo sus gates."
+    where = tr("The branch {branch} is only a reference: the run starts from main and its code goes through the "
+               "gates; you can read it (git show / git diff) and rewrite what is useful, with its tests.").format(
+        branch=session.branch) if session.branch \
+        else tr("The code of the exploration is in the checkout: the run reviews it and completes it under its "
+                "gates.")
     return {
         "id": session.id,
         "hypothesis": session.hypothesis,
@@ -137,10 +140,10 @@ def exploration_context(project_root: Path, rapid_dir: Path, session_id: str) ->
         "branch": session.branch,
         "commits": commits,
         **grouped,
-        "guidance": (
-            f"{where} Escribe la spec a partir de esta exploración: el problema sale de la hipótesis, los criterios "
-            "de aceptación de la conclusión y las decisiones, y la deuda y las preguntas abiertas son tareas o "
-            "riesgos que la spec debe cubrir o descartar con la persona. No repitas los callejones sin salida."
+        "guidance": where + " " + tr(
+            "Write the spec from this exploration: the problem comes from the hypothesis, the acceptance criteria "
+            "from the conclusion and the decisions, and the debt and the open questions are tasks or risks the "
+            "spec must cover or rule out with the person. Do not repeat the dead ends."
         ),
     }
 
@@ -171,14 +174,15 @@ def clean_exploration(project_root: Path, rapid_dir: Path, session_id: str, *, f
         removed = _git(root, "worktree", "remove", *(["--force"] if force else []), str(workspace))
         if removed.returncode != 0:
             raise ExploreError(f"git worktree remove failed: {(removed.stderr or removed.stdout).strip()}")
-        done.append(f"Worktree {workspace} retirado.")
+        done.append(tr("Worktree {path} removed.").format(path=workspace))
     _git(root, "worktree", "prune")
     if delete_branch:
         deleted = _git(root, "branch", "-D", session.branch)
         if deleted.returncode == 0:
-            done.append(f"Rama {session.branch} borrada.")
+            done.append(tr("Branch {branch} deleted.").format(branch=session.branch))
     else:
-        done.append(f"La rama {session.branch} se conserva como referencia (bórrala con --delete-branch).")
+        done.append(tr("The branch {branch} is kept as a reference (delete it with --delete-branch).").format(
+            branch=session.branch))
     return done
 
 

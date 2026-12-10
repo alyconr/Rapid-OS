@@ -84,13 +84,13 @@ class Graduation:
 def _missing_for_mvp(state: SetupState) -> tuple[str, ...]:
     missing = []
     if not state.test_command:
-        missing.append("Un comando de test: `rapid setup set test-command --recommended` (los runs de mvp lo exigen).")
+        missing.append("A test command: `rapid setup set test-command --recommended` (mvp runs require it).")
     missing += [
-        "La línea base de seguridad OWASP ASVS 5.0.0 L1: `security.md` ya se regeneró para mvp; revisa la deuda "
-        "de seguridad que dejó el prototipo.",
-        "El CI de seguridad completo: `rapid setup ci --regenerate` reescribe los workflows del prototipo "
-        "(sus hallazgos de dependencias ya bloquean).",
-        "Tests para lo que el prototipo validó: el primer run (`/rapid-feature`) los escribe.",
+        "The OWASP ASVS 5.0.0 L1 security baseline: `security.md` was already regenerated for mvp; review the "
+        "security debt the prototype left.",
+        "The full security CI: `rapid setup ci --regenerate` rewrites the workflows of the prototype (their "
+        "dependency findings now block).",
+        "Tests for what the prototype validated: the first run (`/rapid-feature`) writes them.",
     ]
     return tuple(missing)
 
@@ -146,8 +146,8 @@ def graduate(
     safe_write_text(path, render_graduation(facts), encoding="utf-8", backup=path.exists())
     written.append(GRADUATION_FILE)
 
-    outcomes = ", ".join(f"{s.id} {s.outcome or 'sin cerrar'}" for s in facts.sessions) or "sin sesiones"
+    outcomes = ", ".join(f"{s.id} {s.outcome or 'not closed'}" for s in facts.sessions) or "no sessions"
     note = add_note(project_root, rapid_dir, kind="decision",
-                    text=f"El prototipo pasa a mvp ({outcomes}); sigue como monolito por capas. Ver GRADUATION.md.",
+                    text=f"The prototype moves to mvp ({outcomes}); it stays a layered monolith. See GRADUATION.md.",
                     env=env, ancestry=ancestry)
     return Graduation(graduated, reopened, tuple(written), tuple(warnings), note.id)

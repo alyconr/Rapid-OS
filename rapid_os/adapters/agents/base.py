@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from rapid_os.core.filesystem import resolve_child_path, safe_write_text
+from rapid_os.core.i18n import tr
 from rapid_os.core.output import print_success
 from rapid_os.domain.shortcuts import ShortcutTemplate
 
@@ -121,9 +122,11 @@ class AgentAdapter(ABC):
                 existing_bytes = target.read_bytes()
                 if _sha256(existing_bytes) != manifest[key] and existing_bytes.replace(b"\r\n", b"\n") != new_bytes:
                     print(
-                        f"WARNING {HAND_EDITED_CODE} {key} tiene cambios hechos a mano (difiere de lo último que generó "
-                        f"Rapid OS) y se va a sobrescribir; la versión anterior queda en {AGENT_BACKUP_DIR.as_posix()}/. "
-                        "Pasa lo que quieras conservar a los estándares de .rapid-os/standards/, que son la fuente.",
+                        f"WARNING {HAND_EDITED_CODE} "
+                        + tr("{path} has changes made by hand (it differs from what Rapid OS generated last) and "
+                             "will be overwritten; the previous version stays in {backups}/. Move what you want to "
+                             "keep to the standards in .rapid-os/standards/, which are the source.").format(
+                            path=key, backups=AGENT_BACKUP_DIR.as_posix()),
                         file=sys.stderr,
                     )
             # Regenerated on every change of the standards: the backups live in
@@ -142,6 +145,6 @@ class AgentAdapter(ABC):
             if manifest.get(key) != written:
                 manifest[key] = written
                 manifest_changed = True
-            print_success(output.success_message)
+            print_success(tr(output.success_message))
         if manifest_changed:
             write_generated_manifest(current_dir, manifest)

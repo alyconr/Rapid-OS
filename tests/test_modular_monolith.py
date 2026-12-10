@@ -286,13 +286,13 @@ class WorktreeTests(Project):
             with self.subTest(cwd=cwd.name):
                 result = self.arch(cwd=cwd)
                 self.assertEqual(result.returncode, 1)
-                self.assertIn("RAPID1420 el run exige gate.architecture y no hay architecture.json", result.stderr)
+                self.assertIn("RAPID1420 the run demands gate.architecture and there is no architecture.json", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
         as_json = self.arch("--json")
         self.assertEqual(as_json.returncode, 1)
         report = json.loads(as_json.stdout)
         self.assertFalse(report["ok"])
-        self.assertIn("el run exige gate.architecture", report["error"])
+        self.assertIn("the run demands gate.architecture", report["error"])
 
     def test_outside_a_run_a_missing_rule_is_still_only_a_warning(self):
         self.assertEqual(self.rapid("abort").returncode, 0)

@@ -21,7 +21,7 @@ from rapid_os.domain.execution import TEST_COMMAND_FIX
 from rapid_os.domain.security import ci_workflow_path, render_ci_workflow
 from rapid_os.domain.services import render_compose, render_tech_stack
 from rapid_os.domain.setup import DocState, ServiceChoice, SetupActionKind, SetupState
-from rapid_os.orchestration.conductor import NO_TEST_COMMAND_NOTICE
+from rapid_os.orchestration.conductor import no_test_command_notice
 from rapid_os.orchestration.setup_conductor import next_setup_action
 from tests.stack_helpers import complete_stacks
 from tests.test_no_git import GitIsolated
@@ -223,15 +223,16 @@ class ServicesPolishTests(unittest.TestCase):
 class TestCommandNoticeTests(unittest.TestCase):
     def test_the_five_messages_of_the_conductor_share_one_text(self):
         source = (ROOT / "rapid_os" / "orchestration" / "conductor.py").read_text(encoding="utf-8")
-        self.assertEqual(source.count("{NO_TEST_COMMAND_NOTICE}"), 5)
+        self.assertEqual(source.count("{no_test_command_notice()}"), 5)
         self.assertNotIn("configure test_command in .rapid-os/config.json", source)
         self.assertNotIn("pass --test-command", source)
 
     def test_the_text_sends_to_rapid_setup_set_test_command(self):
-        self.assertIn("rapid setup set test-command <cmd>", NO_TEST_COMMAND_NOTICE)
-        self.assertIn("RAPID1301", NO_TEST_COMMAND_NOTICE)
-        self.assertTrue(NO_TEST_COMMAND_NOTICE.startswith("No test_command configured (RAPID1301). Set the command"))
-        self.assertIn(TEST_COMMAND_FIX, NO_TEST_COMMAND_NOTICE)
+        notice = no_test_command_notice()
+        self.assertIn("rapid setup set test-command <cmd>", notice)
+        self.assertIn("RAPID1301", notice)
+        self.assertTrue(notice.startswith("No test_command configured (RAPID1301). Set the command"))
+        self.assertIn(TEST_COMMAND_FIX, notice)
 
 
 if __name__ == "__main__":

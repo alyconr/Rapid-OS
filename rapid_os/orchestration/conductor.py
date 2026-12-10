@@ -24,7 +24,9 @@ from rapid_os.orchestration.playbooks import Playbook
 from rapid_os.orchestration.reproduction import reproduction_task_id
 from rapid_os.core.i18n import tr
 
-NO_TEST_COMMAND_NOTICE = tr("No test_command configured (RAPID1301). {fix}.").format(fix=tr(TEST_COMMAND_FIX))
+
+def no_test_command_notice() -> str:
+    return tr("No test_command configured (RAPID1301). {fix}.").format(fix=tr(TEST_COMMAND_FIX))
 
 
 HUMAN_GATE_KINDS = frozenset(
@@ -498,7 +500,7 @@ def next_action(
                     else:
                         cmd = None
                         instr = (
-                            f"{playbook.get_instruction(ActionKind.RUN_BASELINE)} {NO_TEST_COMMAND_NOTICE}"
+                            f"{playbook.get_instruction(ActionKind.RUN_BASELINE)} {no_test_command_notice()}"
                         )
                     return NextAction(
                         schema_version=1,
@@ -612,7 +614,7 @@ def next_action(
                     )
                 else:
                     instructions = (
-                        f"{instructions} {NO_TEST_COMMAND_NOTICE}"
+                        f"{instructions} {no_test_command_notice()}"
                     )
             # research: spike without mandatory tests; findings are attached as evidence.
             if mode == "research" and target_task.status == TaskStatus.IN_PROGRESS:
@@ -705,7 +707,7 @@ def next_action(
         else:
             cmd = None
             instr = (
-                f"{playbook.get_instruction(ActionKind.VERIFY)} {NO_TEST_COMMAND_NOTICE}"
+                f"{playbook.get_instruction(ActionKind.VERIFY)} {no_test_command_notice()}"
             )
         return NextAction(
             schema_version=1,
@@ -772,7 +774,7 @@ def next_action(
             else:
                 cmd = None
                 instr = (
-                    f"{playbook.get_instruction(ActionKind.VERIFY)} {NO_TEST_COMMAND_NOTICE}"
+                    f"{playbook.get_instruction(ActionKind.VERIFY)} {no_test_command_notice()}"
                 )
         elif gate_kind == GateKind.ARCHITECTURE_CHECK:
             # `--new-only`: the violations the project had when the run started are debt, not this run's failure.
@@ -864,7 +866,7 @@ def next_action(
             else:
                 cmd = None
                 instr = (
-                    f"{playbook.get_instruction(ActionKind.VERIFY)} {NO_TEST_COMMAND_NOTICE}"
+                    f"{playbook.get_instruction(ActionKind.VERIFY)} {no_test_command_notice()}"
                 )
             return NextAction(
                 schema_version=1,

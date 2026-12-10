@@ -13,6 +13,7 @@ from unittest import mock
 
 from rapid_os.core import i18n
 from rapid_os.i18n.es import MESSAGES
+from rapid_os.orchestration.deploy import DEPLOY_TEXT_KEYS
 from rapid_os.orchestration.playbooks import UNTRANSLATED_SPEC_KEYS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +43,8 @@ def catalog_msgids():
 
 def template_msgids():
     """The catalog texts that are shown through tr(): the stack questions, the descriptions of the stacks and
-    the texts of the mode playbooks (except the values under UNTRANSLATED_SPEC_KEYS).
+    the texts of the mode playbooks (except the values under UNTRANSLATED_SPEC_KEYS) and the texts of the deploy
+    data (the values under DEPLOY_TEXT_KEYS and the labels of the needs).
 
     Of a stack: `summary`, `fits`, `avoid_if`, every factor except `hosting_fit` (values the code reads) and
     the `notes` and `schema_validation` of its data access options. Names are not translated."""
@@ -75,6 +77,103 @@ def template_msgids():
                 pending.extend((key, item) for item in node)
             elif isinstance(node, dict):
                 pending.extend(node.items())
+    for name in ("profiles.json", "free-tiers.json"):
+        data = json.loads((templates / "deploy" / name).read_text(encoding="utf-8"))
+        where = f"templates/deploy/{name}"
+        pending = [("", data)] + [("note", label) for label in (data.get("needs") or {}).values()]
+        while pending:
+            key, node = pending.pop()
+            if isinstance(node, str) and key in DEPLOY_TEXT_KEYS:
+                found.setdefault(node, where)
+            elif isinstance(node, list):
+                pending.extend((key, item) for item in node)
+            elif isinstance(node, dict):
+                pending.extend(node.items())
+    return found
+
+
+SPANISH_CHARACTERS = re.compile(r"[áéíóúñÁÉÍÓÚÑ¿¡]")
+# Spanish words that are not English words; the short ones that are (no, un, la...) count from three on.
+SPANISH_WORDS = re.compile(
+    r"\b(que|los|las|del|para|una|unos|unas|sin|cada|persona|archivo|archivos|debe|hay|tiene|falta|puede|ejecuta|"
+    r"usa|por|con|este|esta|esto|ese|esa|aquí|ahora|todavía|ya|también|pero|porque|cuando|donde|después|antes|"
+    r"nunca|siempre|nada|ninguna|ninguno|otra|otro|sus|desde|hasta|entre|sobre|según|cambios|proyecto|comando|"
+    r"agente|ruta|rama|sesión|nota|notas|borrador|decisión|aviso|error|el|la|lo|le|se|es|son|no|un|en|de|y|o)\b",
+    re.IGNORECASE,
+)
+WEAK_SPANISH_WORDS = frozenset({
+    "no", "un", "en", "de", "y", "o", "el", "la", "lo", "le", "se", "es", "son", "con", "error", "nota", "notas",
+    "ruta", "este", "esta", "ese", "esa", "para", "sin", "ya", "por", "del", "una", "los", "las", "que",
+})
+# Spanish that stays in the package on purpose, by file: a substring of each literal allowed. An entry that no
+# longer matches anything fails the test, so the list only shrinks.
+SPANISH_ALLOWED = {
+    # Texts of the generated documents (architecture.md, tech-stack.md, the .env and compose comments, the draft
+    # notice, the agent rules): they move to English with the document templates.
+    "rapid_os/domain/architecture_profiles.py": ("",),
+    "rapid_os/domain/architecture.py": (
+        "Las capas viven", "No hay módulos", "puede importar", "ninguna otra capa", "no importa ninguna capa",
+        "Cada módulo vive", "con las capas", "Un módulo solo importa", "nunca una de sus capas",
+        "no importa ningún módulo", "Nombre en este stack", "Un único punto público", "lo único que otros módulos",
+        "Módulos en `", "contrato público", "una sola vez y sin módulos", "Cada módulo tiene", "## Verificación",
+    ),
+    "rapid_os/orchestration/setup_apply.py": (
+        "## Verificación", "Decisiones sin verificar", "catálogo revisado", "**Decisión:**", "porque la persona delegó",
+        "sí",
+    ),
+    "rapid_os/domain/baas.py": (
+        "# Variables del entorno local", "Clave publicable", "Clave secreta", "Base de datos local",
+        "Configuración web de Firebase", "Un proyecto `demo-`", "Conectar la app", "Credenciales de cuenta",
+    ),
+    "rapid_os/domain/services.py": ("# Entorno local escrito", "# Variables del entorno local", " (más adelante)"),
+    "rapid_os/domain/catalog.py": ("(la del proyecto)",),
+    "rapid_os/domain/project_docs.py": ("> Supuestos redactados", "¿", "ñ turned into"),
+    "rapid_os/adapters/extras.py": ("HERRAMIENTAS DEL AGENTE",),
+    "rapid_os/cli/main.py": ("sí", "## Verificación"),
+    # The shortcuts: they get an English version of their own.
+    "rapid_os/adapters/shortcut_installer.py": ("",),
+    "rapid_os/adapters/agents/shortcut_render.py": ("",),
+    "rapid_os/adapters/agents/implementations.py": ("Lo que escribió la persona",),
+    # Answers and texts written before the output was in English, still accepted when read back.
+    "rapid_os/orchestration/lifecycle.py": ("sí", "Scaffold mínimo con un test que pase", "¡?¿"),
+    "rapid_os/domain/evals.py": ("La fuerza de los tests no se comprobó",),
+    "rapid_os/domain/specs.py": ("El estado de cada tarea vive en el run", "ñ turned into"),
+}
+
+
+def literals_outside_docstrings(tree):
+    """The string literals of a module that are not docstrings."""
+    docstrings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                docstrings.add(id(first.value))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            yield node
+
+
+def looks_spanish(text):
+    if SPANISH_CHARACTERS.search(text):
+        return True
+    words = {word.lower() for word in SPANISH_WORDS.findall(text)}
+    return bool(words - WEAK_SPANISH_WORDS) or len(words) >= 3
+
+
+def import_time_tr_calls(tree):
+    """The tr() calls that run when the module is imported (outside every function and lambda)."""
+    found = []
+
+    def visit(node, inside):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            inside = True
+        if not inside and isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "tr":
+            found.append(node.lineno)
+        for child in ast.iter_child_nodes(node):
+            visit(child, inside)
+
+    visit(tree, False)
     return found
 
 
@@ -168,6 +267,36 @@ class CatalogTests(unittest.TestCase):
             code = re.match(r"(WARNING )?RAPID\d+", msgid)
             if code:
                 self.assertTrue(translation.startswith(code.group(0)), msgid)
+
+
+    def test_no_tr_call_runs_when_a_module_is_imported(self):
+        # The language is resolved on the first tr(): a constant translated at import keeps the language of
+        # whatever imported it first. Constants are marked with N_() and translated where they are shown.
+        found = []
+        for path in sorted(PACKAGE.rglob("*.py")):
+            for line in import_time_tr_calls(ast.parse(path.read_text(encoding="utf-8"))):
+                found.append(f"{path.relative_to(ROOT).as_posix()}:{line}")
+        self.assertEqual(found, [], "tr() at import time: use N_() for the constant and tr() where it is shown")
+
+    def test_no_spanish_is_left_outside_the_catalog(self):
+        left, used = [], set()
+        for path in sorted(PACKAGE.rglob("*.py")):
+            name = path.relative_to(ROOT).as_posix()
+            if name == "rapid_os/i18n/es.py":
+                continue
+            allowed = SPANISH_ALLOWED.get(name, ())
+            for node in literals_outside_docstrings(ast.parse(path.read_text(encoding="utf-8"))):
+                if not looks_spanish(node.value):
+                    continue
+                match = next((entry for entry in allowed if entry in node.value), None)
+                if match is None:
+                    left.append(f"{name}:{node.lineno}: {node.value[:80]!r}")
+                else:
+                    used.add((name, match))
+        self.assertEqual(left, [], "Spanish text outside rapid_os/i18n/es.py: write it in English with tr()")
+        stale = [f"{name}: {entry!r}" for name, entries in SPANISH_ALLOWED.items() for entry in entries
+                 if (name, entry) not in used]
+        self.assertEqual(stale, [], "SPANISH_ALLOWED entries that no longer match anything: remove them")
 
 
 class ConfigLanguageCommandTests(unittest.TestCase):

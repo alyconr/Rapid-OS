@@ -11,11 +11,11 @@ from typing import Mapping
 
 from rapid_os.domain.catalog import ENGINE_DATA_MODEL, Catalog, DataAccessOption, StackEntry
 from rapid_os.domain.setup import DataAccessChoice, SetupState
-from rapid_os.core.i18n import tr
+from rapid_os.core.i18n import N_, tr
 
 BACKEND = "backend"
 DATA_ACCESS_INSTRUCTION = (
-    tr((
+    N_((
         "Recommend `recommended` and an alternative, with the `notes` of each option applied to this product. Before "
         "the person decides, check online what the catalog states about both in their official `sources`, cite URL "
         "and date and record it with `verify.command`; if something differs, tell the person and do not change the "
@@ -23,25 +23,25 @@ DATA_ACCESS_INSTRUCTION = (
     ))
 )
 DATA_ACCESS_DELEGATION = (
-    tr((
+    N_((
         "If the person delegates the decision (\"you decide\"), choose with those reasons, tell them which one you "
         "chose and why, and record it with `--decided-by agent`."
     ))
 )
 MIGRATIONS_INSTRUCTION = (
-    tr((
+    N_((
         "The migrations section names this tool and these commands as they are; replace only what is between `<` and "
         "`>`. `generate` set to null means the migrations are written by hand."
     ))
 )
 NO_MIGRATIONS_TOOL_INSTRUCTION = (
-    tr((
+    N_((
         "This option brings no migrations tool: the migrations section says which one the project uses, without "
         "taking it for granted."
     ))
 )
 SCHEMA_VALIDATION_INSTRUCTION = (
-    tr((
+    N_((
         "The schema validation section starts from `schema_validation`: it is how the shape of each document is "
         "validated with this option."
     ))
@@ -52,18 +52,23 @@ PYTHON_WORKERS_URL = "https://developers.cloudflare.com/hyperdrive/examples/pyth
 CONTAINERS_URL = "https://developers.cloudflare.com/containers/"
 # What Cloudflare offers instead of each engine of the catalog that does not run from Workers. The one source of the
 # `deployment` note, of `service_alternatives` in `hono.json` and of `templates/deploy/cloudflare.md` (a test compares).
-QUEUES_ALTERNATIVE = (
-    "Cloudflare Queues, con otra semántica: entrega al menos una vez, en lotes y con reintentos; el consumidor debe "
-    "ser idempotente."
+# In English, translated where the note is shown.
+QUEUES_ALTERNATIVE = N_(
+    "Cloudflare Queues, with other semantics: at-least-once delivery, in batches and with retries; the consumer "
+    "must be idempotent."
 )
-KV_ALTERNATIVE = "Workers KV para clave-valor de lectura frecuente: consistencia eventual y sin operaciones atómicas; no es Redis."
+KV_ALTERNATIVE = N_(
+    "Workers KV for frequently read key-value data: eventual consistency and no atomic operations; it is not Redis."
+)
 CLOUDFLARE_SERVICE_ALTERNATIVES = {
     "rabbitmq": QUEUES_ALTERNATIVE,
     "kafka": QUEUES_ALTERNATIVE,
     "redis": KV_ALTERNATIVE,
     "valkey": KV_ALTERNATIVE,
-    "mongodb": "Cloudflare no tiene servicio propio de MongoDB documentado y Hyperdrive solo conecta PostgreSQL y MySQL: fuera de Cloudflare.",
-    "mariadb": "Hyperdrive admite MariaDB, pero ninguna opción de acceso a datos de este catálogo la cita desde Workers: usa mysql o postgresql.",
+    "mongodb": N_("Cloudflare has no documented MongoDB service of its own and Hyperdrive only connects PostgreSQL and "
+                  "MySQL: outside Cloudflare."),
+    "mariadb": N_("Hyperdrive supports MariaDB, but no data access option of this catalog cites it from Workers: use "
+                  "mysql or postgresql."),
 }
 CLOUDFLARE_SERVICE_SOURCES = {
     "rabbitmq": "https://developers.cloudflare.com/queues/reference/delivery-guarantees/",
@@ -144,8 +149,8 @@ def data_access_action_payload(state: SetupState, catalog: Catalog) -> dict:
         "model": ENGINE_DATA_MODEL[engine],
         "options": [option.to_dict() for option in entry.data_access.for_engine(engine)],
         "recommended": recommended_option(entry, engine).id,
-        "instruction": DATA_ACCESS_INSTRUCTION,
-        "delegation": {"instruction": DATA_ACCESS_DELEGATION, "command": [*command, "--decided-by", "agent"]},
+        "instruction": tr(DATA_ACCESS_INSTRUCTION),
+        "delegation": {"instruction": tr(DATA_ACCESS_DELEGATION), "command": [*command, "--decided-by", "agent"]},
         "command": command,
         "alt_command": ["rapid", "setup", "set", "data-access", "--recommended", "--component", BACKEND],
     }
@@ -205,11 +210,11 @@ def data_access_doc_payload(state: SetupState, catalog: Catalog) -> dict | None:
         return None
     instructions = []
     if option.migrations is not None:
-        instructions.append(MIGRATIONS_INSTRUCTION)
+        instructions.append(tr(MIGRATIONS_INSTRUCTION))
     elif "relational" in option.models:
-        instructions.append(NO_MIGRATIONS_TOOL_INSTRUCTION)
+        instructions.append(tr(NO_MIGRATIONS_TOOL_INSTRUCTION))
     if option.schema_validation:
-        instructions.append(SCHEMA_VALIDATION_INSTRUCTION)
+        instructions.append(tr(SCHEMA_VALIDATION_INSTRUCTION))
     return {
         "id": option.id,
         "name": option.name,
@@ -245,15 +250,15 @@ def _cloudflare_backend_line(state: SetupState, catalog: Catalog) -> tuple[str, 
         return None
     if option is not None and option.id == ASYNC_SQLALCHEMY:
         return (
-            f"{entry.id} + {option.name} no corre en Python Workers: Cloudflare solo admite ORMs síncronos de "
-            "SQLAlchemy, por falta de greenlet. Usa la variante síncrona "
-            f"(`rapid setup set data-access {SYNC_SQLALCHEMY}`) o aloja la API fuera de Workers.",
+            tr("{stack} + {option} does not run in Python Workers: Cloudflare only supports synchronous SQLAlchemy "
+               "ORMs, for lack of greenlet. Use the synchronous variant (`rapid setup set data-access {sync}`) or "
+               "host the API outside Workers.").format(stack=entry.id, option=option.name, sync=SYNC_SQLALCHEMY),
             PYTHON_WORKERS_URL,
         )
     shown = f"{entry.id} + {option.name}" if option is not None else entry.id
     return (
-        f"Este catálogo no documenta {shown} en Workers: aloja la API en otra plataforma o en Cloudflare "
-        "Containers, y deja el frontend en Cloudflare.",
+        tr("This catalog does not document {shown} on Workers: host the API on another platform or on Cloudflare "
+           "Containers, and keep the frontend on Cloudflare.").format(shown=shown),
         CONTAINERS_URL,
     )
 
@@ -273,7 +278,8 @@ def _cloudflare_note(state: SetupState, catalog: Catalog) -> dict | None:
         if alternative is None or choice.engine in seen:
             continue
         seen.add(choice.engine)
-        lines.append(f"{choice.role}:{choice.engine}@{choice.when} no corre en Workers. Alternativa: {alternative}")
+        lines.append(tr("{service} does not run in Workers. Alternative: {alternative}").format(
+            service=f"{choice.role}:{choice.engine}@{choice.when}", alternative=tr(alternative)))
         if CLOUDFLARE_SERVICE_SOURCES[choice.engine] not in sources:
             sources.append(CLOUDFLARE_SERVICE_SOURCES[choice.engine])
     if not lines:

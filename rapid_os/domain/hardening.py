@@ -61,7 +61,7 @@ def validate_hardening_findings(
             return invalid(tr("id must be a short identifier (letters, numbers, dot, hyphen or underscore)"))
         for key in ("title", "standard_ref"):
             if not isinstance(finding.get(key), str) or not str(finding[key]).strip():
-                return invalid(f"{key} es obligatorio")
+                return invalid(tr("{key} is required").format(key=key))
         cwe = str(finding.get("cwe", ""))
         if not _CWE.fullmatch(cwe):
             return invalid(tr("cwe must have the format CWE-<n>"))

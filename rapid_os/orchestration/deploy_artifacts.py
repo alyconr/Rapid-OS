@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from rapid_os.core.i18n import N_, tr
 from rapid_os.domain import deploy_checks
 from rapid_os.domain.deploy_plan import STORE_PLATFORMS, TERRAFORM_PLATFORMS, DeployPlan
 from rapid_os.domain.security import render_conditionals
@@ -86,18 +87,19 @@ def active_deploy_run(current_dir: Path, project_rapid_dir: Path) -> DeployRun:
     project_root = rapid_dir.parent
     session = load_session(rapid_dir)
     if session is None or not session.active_run_id:
-        raise DeployError(SCAFFOLD_CODE, "No hay un run activo. Empieza uno con `rapid start deploy \"<objetivo>\"`.")
+        raise DeployError(SCAFFOLD_CODE, tr("No active run. Start one with `rapid start deploy \"<goal>\"`."))
     try:
         contract = RunRegistry(project_root, rapid_dir).get_contract(session.active_run_id)
         revision = SpecRegistry(project_root, rapid_dir).get_revision(contract.spec_id, contract.spec_revision)
     except Exception as exc:
-        raise DeployError(SCAFFOLD_CODE, f"No se pudo leer la spec del run {session.active_run_id}: {exc}") from exc
+        raise DeployError(SCAFFOLD_CODE, tr("Could not read the spec of run {run_id}: {exc}").format(
+            run_id=session.active_run_id, exc=exc)) from exc
     plan = getattr(revision, "deploy_plan", None)
     if plan is None:
         raise DeployError(
             SCAFFOLD_CODE,
-            f"El run {session.active_run_id} no tiene deploy_plan: es un run de modo "
-            f"{getattr(revision.mode, 'value', revision.mode)}. Usa un run de modo deploy (/rapid-deploy).",
+            tr("Run {run_id} has no deploy_plan: it is a {mode} mode run. Use a deploy mode run "
+               "(/rapid-deploy).").format(run_id=session.active_run_id, mode=getattr(revision.mode, 'value', revision.mode)),
         )
     workspace = Path(session.workspace_path) if session.workspace_path else project_root
     return DeployRun(session.active_run_id, plan, workspace, project_root)
@@ -206,9 +208,10 @@ def scaffold_items(
                 items.append(ScaffoldItem(fastlane_dir / name, _in_app(app_folder, target), regions=regions))
         else:
             notes.append(
-                "No hay plantilla de Fastfile para " + (stack or "esta app") + ": una app Expo se publica con "
-                "eas; con fastlane, genera antes sus carpetas nativas (`npx expo prebuild`) y escribe el Fastfile "
-                "con las lanes beta y release a partir de la guía (`rapid deploy --target fastlane`)."
+                tr("There is no Fastfile template for {stack}: an Expo app is published with eas; with fastlane, "
+                   "first generate its native folders (`npx expo prebuild`) and write the Fastfile with the beta "
+                   "and release lanes from the guide (`rapid deploy --target fastlane`).").format(
+                    stack=stack or tr("this app"))
             )
     if plan.iac == "terraform":
         tf_dir = deploy_dir / "terraform" / plan.platform
@@ -229,30 +232,32 @@ def scaffold_items(
                     regions=regions,
                 ))
                 if plan.ci == "gitlab-ci":
-                    stages = "mobile-build y mobile-release" if plan.platform == "eas" else "mobile-release"
-                    notes.append(f"Incluye {target} desde .gitlab-ci.yml (include: local) y añade sus stages "
-                                 f"{stages}.")
+                    stages = tr("mobile-build and mobile-release") if plan.platform == "eas" else "mobile-release"
+                    notes.append(tr("Include {target} from .gitlab-ci.yml (include: local) and add its stages "
+                                    "{stages}.").format(target=target, stages=stages))
                 elif plan.ci == "jenkins":
-                    notes.append(f"Crea en Jenkins un pipeline con Script Path {target}.")
+                    notes.append(tr("Create a pipeline in Jenkins with Script Path {target}.").format(target=target))
             else:
                 items.append(ScaffoldItem(source, target, regions=ci_regions(plan)))
                 if plan.ci == "jenkins" and plan.platform in TERRAFORM_PLATFORMS and plan.ci_auth == "oidc":
                     notes.append(
-                        "Lo hace la persona en Jenkins: instalar el plugin OpenID Connect Provider, comprobar que la "
-                        "nube puede leer su emisor (HTTPS accesible o un emisor alternativo), crear las credenciales "
-                        "que lista la cabecera del Jenkinsfile y rellenar jenkins_issuer_url y jenkins_subject (la "
-                        "claim sub del job) en cada .tfvars."
+                        tr("The person does this in Jenkins: install the OpenID Connect Provider plugin, check that "
+                           "the cloud can read its issuer (reachable HTTPS or an alternative issuer), create the "
+                           "credentials the Jenkinsfile header lists and fill in jenkins_issuer_url and "
+                           "jenkins_subject (the sub claim of the job) in each .tfvars.")
                     )
                 elif plan.ci == "jenkins" and plan.platform in TERRAFORM_PLATFORMS:
                     notes.append(
-                        "El Jenkinsfile lee claves de larga duración del almacén de credenciales de Jenkins "
-                        "(ci_auth store): dales permisos solo sobre ese entorno, rótalas y dilo en la entrega. Con el "
-                        "plugin OpenID Connect Provider y un emisor que la nube pueda leer, usa ci_auth oidc."
+                        tr("The Jenkinsfile reads long-lived keys from the Jenkins credential store (ci_auth "
+                           "store): give them permissions on that environment only, rotate them and say so in the "
+                           "handoff. With the OpenID Connect Provider plugin and an issuer the cloud can read, use "
+                           "ci_auth oidc.")
                     )
         else:
             notes.append(
-                f"No hay plantilla de {plan.ci} para {plan.platform}: escribe el pipeline a partir de la guía "
-                f"(`rapid deploy --target {plan.platform}`) o usa la integración con git de la plataforma."
+                tr("There is no {ci} template for {platform}: write the pipeline from the guide "
+                   "(`rapid deploy --target {platform}`) or use the platform's git integration.").format(
+                    ci=plan.ci, platform=plan.platform)
             )
     if needs_image(plan):
         template = DOCKER_LANGUAGES.get(language or "")
@@ -261,8 +266,9 @@ def scaffold_items(
                                       reuse_existing=True))
         else:
             notes.append(
-                f"No hay plantilla de Dockerfile para {language or 'el lenguaje del proyecto'}: escríbelo multi-stage, "
-                "con un USER sin privilegios y un HEALTHCHECK (verify lo comprueba)."
+                tr("There is no Dockerfile template for {language}: write it multi-stage, with an unprivileged "
+                   "USER and a HEALTHCHECK (verify checks them).").format(
+                    language=language or tr("the project's language"))
             )
     if plan.platform == "cloudflare" and plan.iac == "native":
         items.append(ScaffoldItem(deploy_dir / "native" / "cloudflare" / "wrangler.toml", "wrangler.toml",
@@ -308,8 +314,9 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
         target.write_text(text, encoding="utf-8", newline="\n")
     if beside:
         notes.append(
-            "Ya existían: " + ", ".join(path[: -len(".new")] for path in beside)
-            + ". Rapid OS no los sobrescribe: integra cada `.new` en su archivo y bórralo (verify falla mientras exista)."
+            tr("Already there: {paths}. Rapid OS does not overwrite them: merge each `.new` into its file and "
+               "delete it (verify fails while it exists).").format(
+                paths=", ".join(path[: -len(".new")] for path in beside))
         )
     return {
         "run_id": run.run_id,
@@ -319,8 +326,8 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
         "beside": beside,
         "reused": reused,
         "notes": notes,
-        "next": "Rellena los <<…>> fuera de los comentarios y ejecuta "
-                "`rapid check --gate gate.deploy-verification -- rapid deploy verify`.",
+        "next": tr("Fill in the <<…>> outside the comments and run "
+                   "`rapid check --gate gate.deploy-verification -- rapid deploy verify`."),
     }
 
 
@@ -344,7 +351,7 @@ def expected_artifacts(run: DeployRun, templates_dir: Path) -> list[str]:
     return paths
 
 
-Check = dict  # {"check", "status": PASS|FAIL|SKIPPED, "detail"}
+Check = dict  # {"check", "status": PASS|FAIL|SKIPPED, "detail"}; "check" is an English name, translated at display
 
 
 def _check(name: str, problems: Sequence[str], ok: str = "") -> Check:
@@ -354,7 +361,7 @@ def _check(name: str, problems: Sequence[str], ok: str = "") -> Check:
 
 
 def _skipped(name: str, tool: str) -> Check:
-    return {"check": name, "status": "SKIPPED", "detail": f"{TOOL_MISSING_CODE} {tool} no está en el PATH."}
+    return {"check": name, "status": "SKIPPED", "detail": f"{TOOL_MISSING_CODE} " + tr("{tool} is not on the PATH.").format(tool=tool)}
 
 
 def _run_tool(name: str, argv: Sequence[str], cwd: Path, runner: Callable, timeout: int) -> Check:
@@ -362,13 +369,13 @@ def _run_tool(name: str, argv: Sequence[str], cwd: Path, runner: Callable, timeo
         proc = runner(list(argv), cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                       text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
-        return {"check": name, "status": "FAIL", "detail": f"superó {timeout} s"}
+        return {"check": name, "status": "FAIL", "detail": tr("took longer than {timeout} s").format(timeout=timeout)}
     except OSError as exc:
         return {"check": name, "status": "FAIL", "detail": str(exc)}
     if proc.returncode == 0:
         return {"check": name, "status": "PASS", "detail": ""}
     output = (proc.stdout or "").strip().splitlines()
-    return {"check": name, "status": "FAIL", "detail": " | ".join(output[-5:]) or f"salió con {proc.returncode}"}
+    return {"check": name, "status": "FAIL", "detail": " | ".join(output[-5:]) or tr("exited with {code}").format(code=proc.returncode)}
 
 
 def _docker_os_type(cwd: Path, runner: Callable) -> str | None:
@@ -403,44 +410,45 @@ def verify(
     paths = expected_artifacts(run, templates_dir)
     present = [path for path in paths if (workspace / path).is_file()]
     missing = [path for path in paths if path not in present]
-    checks.append(_check("artefactos", [f"falta {path}" for path in missing], f"{len(present)} archivos"))
+    checks.append(_check(N_("artifacts"), [tr("missing {path}").format(path=path) for path in missing],
+                         tr("{count} files").format(count=len(present))))
     pending = [path for path in (f"{p}.new" for p in paths) if (workspace / path).is_file()]
-    checks.append(_check("sin .new pendientes", [f"integra y borra {path}" for path in pending]))
+    checks.append(_check(N_("no pending .new files"), [tr("merge and delete {path}").format(path=path) for path in pending]))
 
     texts = {path: (workspace / path).read_text(encoding="utf-8", errors="replace") for path in present}
     placeholders = [f"{path} {problem}" for path, text in texts.items()
                     for problem in deploy_checks.leftover_placeholders(text)]
-    checks.append(_check("sin marcadores <<…>>", placeholders))
+    checks.append(_check(N_("no <<…>> placeholders"), placeholders))
     secrets = [f"{path} {problem}" for path, text in texts.items() for problem in deploy_checks.secret_literals(text)]
-    checks.append(_check("sin secretos en claro", secrets))
+    checks.append(_check(N_("no plain-text secrets"), secrets))
 
     dockerfiles = [path for path in present if Path(path).name == "Dockerfile" or path.endswith(".Dockerfile")]
     if dockerfiles:
-        checks.append(_check("Dockerfile: USER y HEALTHCHECK", [
+        checks.append(_check(N_("Dockerfile: USER and HEALTHCHECK"), [
             f"{path}: {problem}" for path in dockerfiles for problem in deploy_checks.dockerfile_problems(texts[path])
         ]))
     workflows = [path for path in present if path.startswith(".github/workflows/")]
     if workflows:
-        checks.append(_check("acciones fijadas por SHA", [
+        checks.append(_check(N_("actions pinned by SHA"), [
             f"{path}: {problem}" for path in workflows for problem in deploy_checks.unpinned_actions(texts[path])
         ]))
     ci_file = ci_target(plan)
     store = plan.platform in STORE_PLATFORMS
     if store and ci_file and ci_file in texts:
-        checks.append(_check("subidas a las tiendas con aprobación manual",
+        checks.append(_check(N_("store uploads with a manual approval"),
                              deploy_checks.store_release_without_approval(plan.ci, texts[ci_file])))
         if "app-store" in plan.stores:
-            checks.append(_check("iOS en macOS", deploy_checks.ios_job_without_macos(plan.ci, texts[ci_file])))
+            checks.append(_check(N_("iOS on macOS"), deploy_checks.ios_job_without_macos(plan.ci, texts[ci_file])))
     elif ci_file and "production" in plan.environments and ci_file in texts:
-        checks.append(_check("aprobación manual de producción",
+        checks.append(_check(N_("manual production approval"),
                              deploy_checks.missing_production_approval(plan.ci, texts[ci_file])))
     if ci_file in texts and plan.platform in TERRAFORM_PLATFORMS and plan.keyless:
-        checks.append(_check("CI sin claves de larga duración", [
+        checks.append(_check(N_("CI without long-lived keys"), [
             f"{ci_file} {problem}" for problem in deploy_checks.static_cloud_credentials(texts[ci_file])
         ]))
     tomls = [path for path in present if path.endswith(".toml")]
     if tomls:
-        checks.append(_check("TOML válido", [
+        checks.append(_check(N_("valid TOML"), [
             f"{path}: {problem}" for path in tomls for problem in deploy_checks.toml_problems(texts[path])
         ]))
 
@@ -464,12 +472,12 @@ def verify(
             checks.append(_skipped("docker build", "docker"))
         elif (os_type := _docker_os_type(workspace, runner)) is None:
             checks.append({"check": "docker build", "status": "SKIPPED",
-                           "detail": f"{TOOL_MISSING_CODE} docker está instalado pero su daemon no responde."})
+                           "detail": f"{TOOL_MISSING_CODE} " + tr("docker is installed but its daemon does not answer.")})
         elif os_type == "windows":
             # A daemon in Windows-container mode cannot build the Linux images the templates describe.
             checks.append({"check": "docker build", "status": "SKIPPED",
-                           "detail": f"{TOOL_MISSING_CODE} el daemon de docker usa contenedores Windows; "
-                                     "el Dockerfile es de Linux."})
+                           "detail": f"{TOOL_MISSING_CODE} " + tr("the docker daemon uses Windows containers; the Dockerfile is "
+                                                             "for Linux.")})
         else:
             checks.append(_run_tool("docker build", ["docker", "build", "-f", "Dockerfile", "."], workspace, runner,
                                     DOCKER_BUILD_TIMEOUT))
@@ -484,7 +492,7 @@ def verify(
                                     workspace, runner, TOOL_TIMEOUT))
         else:
             checks.append({"check": "wrangler deploy --dry-run", "status": "SKIPPED",
-                           "detail": f"{TOOL_MISSING_CODE} hace falta npx y wrangler en las dependencias del proyecto."})
+                           "detail": f"{TOOL_MISSING_CODE} " + tr("it needs npx, and wrangler in the project's dependencies.")})
 
     failed = [item for item in checks if item["status"] == "FAIL"]
     skipped = [item for item in checks if item["status"] == "SKIPPED"]
@@ -495,8 +503,8 @@ def verify(
         "checks": checks,
         "skipped": [item["check"] for item in skipped],
         "person_commands": store_person_commands(plan) if store else terraform_plan_commands(plan),
-        "note": ("Rapid OS no construye, no firma ni publica la app en las tiendas." if store
-                 else "Rapid OS no ejecuta terraform plan/apply ni el despliegue."),
+        "note": (tr("Rapid OS does not build, sign or publish the app to the stores.") if store
+                 else tr("Rapid OS does not run terraform plan/apply or the deployment.")),
     }
 
 
@@ -507,22 +515,24 @@ def _store_checks(run: DeployRun, texts: Mapping[str, str], which: Callable, run
     checks: list[Check] = []
     eas_file = _in_app(folder, "eas.json")
     if plan.platform == "eas" and eas_file in texts:
-        checks.append(_check("eas.json: builds y submit por pista",
+        checks.append(_check(N_("eas.json: builds and submit per track"),
                              deploy_checks.eas_json_problems(texts[eas_file], plan.stores, plan.environments)))
     git = which("git")
     tracked = _git_files(git, workspace, runner) if git else None
     if tracked is None:
-        checks.append({"check": "material de firma fuera de git", "status": "SKIPPED",
-                       "detail": f"{TOOL_MISSING_CODE} git no está en el PATH o el workspace no es un repositorio."})
+        checks.append({"check": N_("signing material outside git"), "status": "SKIPPED",
+                       "detail": f"{TOOL_MISSING_CODE} "
+                                 + tr("git is not on the PATH or the workspace is not a repository.")})
     else:
-        checks.append(_check("material de firma fuera de git", deploy_checks.tracked_signing_material(tracked)))
+        checks.append(_check(N_("signing material outside git"), deploy_checks.tracked_signing_material(tracked)))
     ignores = [workspace / _in_app(f, ".gitignore") for f in dict.fromkeys(("", folder))]
     ignore_texts = [path.read_text(encoding="utf-8", errors="replace") for path in ignores if path.is_file()]
-    checks.append(_check(".gitignore cubre el material de firma", deploy_checks.gitignore_signing_gaps(ignore_texts)))
+    checks.append(_check(N_(".gitignore covers the signing material"),
+                         deploy_checks.gitignore_signing_gaps(ignore_texts)))
     app = workspace / folder if folder else workspace
     gradle_files = [name for name in GRADLE_BUILD_FILES if (app / name).is_file()]
     if "google-play" in plan.stores and gradle_files:
-        checks.append(_check("Gradle: sin contraseñas de firma", [
+        checks.append(_check(N_("Gradle: no signing passwords"), [
             f"{_in_app(folder, name)}: {problem}" for name in gradle_files
             for problem in deploy_checks.gradle_signing_literals(
                 (app / name).read_text(encoding="utf-8", errors="replace"))
@@ -530,7 +540,7 @@ def _store_checks(run: DeployRun, texts: Mapping[str, str], which: Callable, run
     if plan.platform == "fastlane":
         fastfile = _in_app(folder, "fastlane/Fastfile")
         if fastfile in texts:
-            checks.append(_check("Fastfile: lanes beta y release por plataforma",
+            checks.append(_check(N_("Fastfile: beta and release lanes per platform"),
                                  deploy_checks.fastfile_problems(texts[fastfile], plan.stores)))
         bundle = which("bundle")
         if bundle and (app / "Gemfile.lock").is_file() and (app / "fastlane" / "Fastfile").is_file():
@@ -538,15 +548,15 @@ def _store_checks(run: DeployRun, texts: Mapping[str, str], which: Callable, run
                                     TOOL_TIMEOUT))
         else:
             checks.append({"check": "fastlane lanes", "status": "SKIPPED",
-                           "detail": f"{TOOL_MISSING_CODE} hace falta bundle, el Fastfile y Gemfile.lock "
-                                     "(bundle install) en la app."})
+                           "detail": f"{TOOL_MISSING_CODE} " + tr("it needs bundle, the Fastfile and Gemfile.lock "
+                                                             "(bundle install) in the app.")})
     if plan.platform == "eas":
         npx = which("npx")
         if npx and (app / "node_modules" / "expo").is_dir():
             checks.append(_run_tool("expo config", [npx, "expo", "config", "--json"], app, runner, TOOL_TIMEOUT))
         else:
             checks.append({"check": "expo config", "status": "SKIPPED",
-                           "detail": f"{TOOL_MISSING_CODE} hace falta npx y expo instalado en la app (npm ci)."})
+                           "detail": f"{TOOL_MISSING_CODE} " + tr("it needs npx, and expo installed in the app (npm ci).")})
     return checks
 
 
@@ -565,24 +575,25 @@ def verify_lines(result: Mapping) -> list[str]:
     lines = [f"rapid deploy verify ({result.get('workspace')})"]
     for item in result.get("checks", []):
         detail = f" — {item['detail']}" if item.get("detail") else ""
-        lines.append(f"  {item['status']:<7} {item['check']}{detail}")
+        lines.append(f"  {item['status']:<7} {tr(item['check'])}{detail}")
     if result.get("skipped"):
-        lines.append("Comprobaciones omitidas (díselas a la persona en la aprobación): " + ", ".join(result["skipped"]))
+        lines.append(tr("Skipped checks (tell the person at the approval): {checks}").format(
+            checks=", ".join(tr(check) for check in result["skipped"])))
     commands = result.get("person_commands") or []
     if commands:
-        lines.append("La persona ejecuta con sus credenciales (Rapid OS no lo hace):")
+        lines.append(tr("The person runs, with their credentials (Rapid OS does not):"))
         lines.extend(f"  {command}" for command in commands)
     lines.append(str(result.get("note", "")))
     if not result.get("passed"):
-        lines.append(f"{VERIFY_CODE} La verificación del despliegue falló: corrige los FAIL y vuelve a ejecutarla.")
+        lines.append(f"{VERIFY_CODE} " + tr("The deployment verification failed: fix the FAIL items and run it again."))
     return lines
 
 
 def scaffold_lines(result: Mapping) -> list[str]:
     lines = [f"rapid deploy scaffold ({result.get('workspace')})"]
-    for label, key in (("Escrito", "written"), ("Junto al existente", "beside"), ("Reutilizado", "reused")):
+    for label, key in ((N_("Written"), "written"), (N_("Beside the existing file"), "beside"), (N_("Reused"), "reused")):
         for path in result.get(key, []):
-            lines.append(f"  {label}: {path}")
-    lines.extend(f"  Nota: {note}" for note in result.get("notes", []))
+            lines.append(f"  {tr(label)}: {path}")
+    lines.extend("  " + tr("Note: {note}").format(note=note) for note in result.get("notes", []))
     lines.append(str(result.get("next", "")))
     return lines

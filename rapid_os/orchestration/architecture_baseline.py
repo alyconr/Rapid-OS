@@ -22,6 +22,7 @@ from typing import Iterable, Sequence
 
 from rapid_os.adapters.architecture_files import collect_sources
 from rapid_os.adapters.run_registry import RunRegistry
+from rapid_os.core.i18n import tr
 from rapid_os.domain.architecture import ArchitectureConfigError, Violation, check_architecture
 from rapid_os.orchestration.architecture_rule import main_project_rapid_dir, resolve_architecture_rule
 from rapid_os.orchestration.session import load_session, observed_changes
@@ -137,9 +138,15 @@ def classify(
 def previous_debt_line(previous: Sequence[Violation], baseline: RunBaseline | None) -> str:
     """The sentence that says how many violations are old debt and what to do about them."""
     count = len(previous)
-    noun = "violación previa" if count == 1 else "violaciones previas"
-    return (
-        f"{count} {noun}; no bloquean este run (son deuda anterior a él: corrígelas con /rapid-refactor"
-        + (", que no deja un archivo tocado violando" if baseline is not None and baseline.mode == REFACTOR_MODE else "")
-        + ")."
-    )
+    refactor = baseline is not None and baseline.mode == REFACTOR_MODE
+    if count == 1:
+        if refactor:
+            return tr("1 earlier violation; it does not block this run (it is debt from before it: fix it with "
+                      "/rapid-refactor, which leaves no touched file in violation).")
+        return tr("1 earlier violation; it does not block this run (it is debt from before it: fix it with "
+                  "/rapid-refactor).")
+    if refactor:
+        return tr("{count} earlier violations; they do not block this run (they are debt from before it: fix them "
+                  "with /rapid-refactor, which leaves no touched file in violation).").format(count=count)
+    return tr("{count} earlier violations; they do not block this run (they are debt from before it: fix them with "
+              "/rapid-refactor).").format(count=count)
