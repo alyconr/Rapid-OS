@@ -14,24 +14,24 @@ If you installed Rapid OS with the official script in `$HOME/.rapid-os`:
 ### Windows (PowerShell)
 Run the official installer again. It detects the existing directory and updates the Git tags:
 ```powershell
-irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.10.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.11.0/install.ps1 | iex
 ```
 
 Or update manually from the installation directory:
 ```powershell
 git -C "$HOME\.rapid-os" fetch --tags --force origin
-git -C "$HOME\.rapid-os" checkout --detach v3.10.0
+git -C "$HOME\.rapid-os" checkout --detach v3.11.0
 ```
 
 ### Linux and macOS (Bash/Zsh)
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.10.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.11.0/install.sh | bash
 ```
 
 Or update manually:
 ```bash
 git -C "$HOME/.rapid-os" fetch --tags --force origin
-git -C "$HOME/.rapid-os" checkout --detach v3.10.0
+git -C "$HOME/.rapid-os" checkout --detach v3.11.0
 ```
 
 ## 2. Upgrade with `pip`
@@ -43,7 +43,7 @@ If Rapid OS is installed in a virtual environment:
 source .venv/bin/activate  # or .venv\Scripts\Activate.ps1 on Windows
 
 # Upgrade from the desired tag
-python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.10.0
+python -m pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.11.0
 ```
 
 ## 3. Upgrade a development installation
@@ -96,7 +96,7 @@ See the [Rapid OS v3.1.1 release notes](../release-v3.1.1.md) for details and kn
 
 ## 6. From 3.1 to 3.2
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. In each project, run `rapid doctor` and follow what it reports. A project initialized with 3.1 has no archetype recorded: start with `rapid setup set archetype <mvp|corporate> --refresh`, which brings `security.md` and `coding-rules.md` up to date (`RAPID1421`).
 3. Then:
    ```bash
@@ -112,7 +112,7 @@ The 3.2.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 7. From 3.2 to 3.3
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way): `/rapid-deploy` now prepares store releases and says that it never publishes to the stores.
 3. Projects without a mobile app need nothing else.
 4. A mobile project that used the `generic` stack can now choose a mobile topology and stack: run `/rapid-init` again, or `rapid setup set topology <mobile-only|mobile-backend|mobile-baas|web-mobile-backend|web-mobile-baas>` and `rapid setup set stack <expo|flutter|android-kotlin|ios-swift> --component mobile`, and answer what `rapid setup` asks next until `rapid setup finish`. Then run `rapid setup ci --regenerate` to get the Dart or Swift security workflow. With an app and other code, each component gets its own folder (`mobile/`, `backend/`, `frontend/` or `web/`); see [Mobile apps](../guides/mobile.md).
@@ -121,7 +121,7 @@ The 3.3.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 8. From 3.3 to 3.4
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way): `/rapid-init` now checks the recommended option and the alternative online before you decide, and records it with `rapid setup research`.
 3. Nothing else is needed for the onboarding: a `setup.json` written by 3.3 loads as it is.
 4. A project with a Swift app: run `rapid setup ci --regenerate` to get the dependency audit (OSV-Scanner over `Package.resolved`).
@@ -132,7 +132,7 @@ The 3.4.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 9. From 3.4 to 3.5
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. In each project, run `rapid shortcuts install --harness <id> --hooks` for each agent you use: every harness now has Rapid OS hooks (see [Shortcuts](../guides/shortcuts.md)). Run `rapid shortcuts install --global` again if you installed the shortcuts that way.
 3. Codex runs the new hooks only after you trust them in `/hooks`; VS Code needs a trusted workspace; Pi loads the extension once you trust the project (`/trust`).
 4. A `corporate` project: each person who approves runs `rapid signing setup` once, in their own terminal, and commits `.rapid-os/allowed_signers`. Until then `rapid approve` fails with `RAPID1453`. See [Signed approvals](../guides/signed-approvals.md).
@@ -142,7 +142,7 @@ The 3.5.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 10. From 3.5 to 3.6
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). This adds `/rapid-explore` and updates `/rapid-next` and `/rapid-init`.
 3. Nothing else is required: `mvp` and `corporate` projects do not change, and a `setup.json` written by 3.5 loads as it is.
 4. `rapid doctor` now warns, in every archetype, when git tracks an `.env` file or would not ignore one (`RAPID1458`), and when a client can read an API key (`RAPID1463`). Follow its hint: move the key to the backend and rotate it.
@@ -156,7 +156,7 @@ The 3.6.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 11. From 3.6 to 3.7
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). This updates `/rapid-explore` and `/rapid-feature`.
 3. Nothing else is required: the journal format does not change, and prototypes keep exploring in their checkout.
 4. An `mvp` or `corporate` project can now explore an idea without a separate prototype. `rapid explore start` creates the worktree `../<repo>-explore-<id>`; when the session ends, the code enters through `rapid start <mode> --from-exploration <id>`, and you remove the worktree with `rapid explore clean <id>`. See [Prototypes and hackathons](../guides/prototype.md#exploring-in-an-mvp-or-corporate-project).
@@ -166,7 +166,7 @@ The 3.7.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 12. From 3.7 to 3.8
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). This updates `/rapid-feature`, `/rapid-bugfix`, `/rapid-hardening` and `/rapid-next`: the agent names the criterion each test covers (`AC1`, `AC2`...) and writes tests that fail without the implementation.
 3. Nothing else is required. A run started before keeps its ruleset and is evaluated as before.
 4. New `feature`, `bugfix` and `hardening` runs check the strength of their tests (`RAPID1467`). To turn it off for a project, set `"test_strength": false` in `.rapid-os/config.json`. See [Test strength](../guides/test-strength.md).
@@ -175,7 +175,7 @@ The 3.8.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 13. From 3.8 to 3.9
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). The shortcuts already tell the agent not to weaken the tests that already existed; reinstalling keeps them in step with the CLI.
 3. Nothing else is required. A run started with 3.8.0 keeps ruleset 5: weakened tests stay warnings there.
 4. New `feature`, `bugfix` and `hardening` runs record ruleset 6: an existing test that lost assertions, had a comparing assertion turned into a truth check, is gone or got skipped, or a deleted test file, blocks the run (`RAPID1467`) until the agent gives the tests back what it removed or you accept them in your terminal (`rapid check --gate gate.tests --accept-weak-tests "<reason>"`). See [Test strength](../guides/test-strength.md#tests-that-already-existed).
@@ -184,10 +184,19 @@ The 3.9.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main
 
 ## 14. From 3.9 to 3.10
 
-1. Reinstall with the official installer from the tag `v3.10.0` (section 1) and check that `rapid --version` says `Rapid OS 3.10.0`.
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
 2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). The shortcuts now tell the agent not to start the next story in the conversation of the finished one.
 3. Nothing else is required. The hooks you installed already call `rapid hook`, so they get the new check without reinstalling them. Runs created before keep their context.
 4. After `rapid finish`, commit and clear the context window before the next story (`/clear` in Claude Code, `/new` in Codex, OpenCode and Pi, a new chat in Cursor, VS Code and Antigravity); with the hooks installed, the session that finished the run cannot start the next one (`RAPID1468`). To turn it off, set `"hooks": {"fresh_session": false}` in `.rapid-os/config.json`. See [Shortcuts](../guides/shortcuts.md#a-clean-context-window-for-each-story).
 5. New runs compile a context budgeted from their essential sources (spec, criteria, tasks, tech stack, security rules) plus 20%, instead of 24,000 characters: fewer optional documents may enter. The run's `context-manifest.json` lists what was left out.
 
 The 3.10.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.10 brings and the known issues.
+
+## 15. From 3.10 to 3.11
+
+1. Reinstall with the official installer from the tag `v3.11.0` (section 1) and check that `rapid --version` says `Rapid OS 3.11.0`.
+2. Run `rapid shortcuts install` again (with `--global` if you installed them that way). `/rapid-init` now asks whether the project uses Context7 or Firecrawl.
+3. Nothing else is required. A `setup.json` written by 3.10 loads as it is, and a project that never answered keeps the tools in its `.rapid-os/config.json`.
+4. To add the research servers to a finished onboarding, run `rapid setup set research-tools context7,firecrawl` (or `none`). Then `rapid mcp --ide all` writes them, with the database servers, for every agent of the project that takes MCP servers; fill in the API keys it leaves as placeholders. See the [CLI reference](../cli.md).
+
+The 3.11.0 entry of the [CHANGELOG](https://github.com/alyconr/Rapid-OS/blob/main/CHANGELOG.md) lists what 3.11 brings and the known issues.
