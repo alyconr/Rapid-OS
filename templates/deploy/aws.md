@@ -1,30 +1,30 @@
-# Despliegue en AWS
+# Deployment on AWS
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- Contenedores en **Amazon ECS con AWS Fargate** (cómputo sin servidores que gestionar). Imagen en Amazon ECR.
-- **AWS App Runner ya no está abierto a clientes nuevos**; AWS recomienda ECS Express Mode a quien no sea cliente. No lo elijas para un proyecto nuevo.
-- Infraestructura como código (Terraform o CloudFormation) y CI/CD desde GitHub Actions o GitLab CI/CD sin claves (OIDC): build, push a ECR, actualización del servicio.
+## Target
+- Containers on **Amazon ECS with AWS Fargate** (compute without servers to manage). Store the image in Amazon ECR.
+- **AWS App Runner is no longer open to new customers**; AWS recommends ECS Express Mode for customers who are not already using it. Do not choose App Runner for a new project.
+- Use infrastructure as code (Terraform or CloudFormation) and CI/CD from GitHub Actions or GitLab CI/CD without long-lived keys (OIDC): build, push to ECR, then update the service.
 
-## Configuración y secretos
-- Una configuración por entorno (dev, staging, producción) en variables de la definición de tarea.
-- Secretos en **AWS Secrets Manager** (credenciales de base de datos, claves de API, tokens); la tarea los lee en el arranque. Nunca en el repositorio ni en `.env` versionado.
+## Configuration and secrets
+- Keep one configuration per environment (dev, staging, production) in the task definition variables.
+- Store secrets in **AWS Secrets Manager** (database credentials, API keys, tokens); the task reads them at startup. Never put them in the repository or a versioned .env file.
 
-## Servicios gestionados
-| Rol | Servicio de AWS |
+## Managed services
+| Role | AWS service |
 |---|---|
 | database (postgresql, mysql, mariadb) | Amazon RDS |
-| database (mongodb) | Amazon DocumentDB (compatible con MongoDB, no es MongoDB) |
-| cache (redis, valkey) | Amazon ElastiCache (motores Valkey y Redis OSS) |
+| database (mongodb) | Amazon DocumentDB (MongoDB-compatible; it is not MongoDB) |
+| cache (redis, valkey) | Amazon ElastiCache (Valkey and Redis OSS engines) |
 | queue (rabbitmq) | Amazon MQ (RabbitMQ) |
 | stream (kafka) | Amazon MSK (Apache Kafka) |
 
-## Verificación y reversión
-- Healthcheck del contenedor y del balanceador antes de dirigir tráfico; revisar logs y métricas tras el despliegue.
-- Reversión: volver a la revisión anterior de la definición de tarea (imagen anterior en ECR); las migraciones de datos deben ser compatibles hacia atrás.
+## Verification and rollback
+- Check the container and load balancer healthchecks before routing traffic; review logs and metrics after deployment.
+- Rollback: return to the previous task-definition revision (the earlier image in ECR). Database migrations must remain backward-compatible.
 
-## Fuentes oficiales
+## Official sources
 - https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html
 - https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html
 - https://docs.aws.amazon.com/apprunner/latest/dg/what-is-apprunner.html

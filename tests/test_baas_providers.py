@@ -618,10 +618,10 @@ class McpAndDeployTests(unittest.TestCase):
         for platform in ("netlify", "firebase-hosting", "vercel"):
             text = (TEMPLATES / "deploy" / f"{platform}.md").read_text(encoding="utf-8")
             with self.subTest(platform=platform):
-                self.assertIn("## Fuentes oficiales", text)
-                for section in ("Destino", "Configuración y secretos", "Servicios gestionados", "Verificación y reversión"):
+                self.assertIn("## Official sources", text)
+                for section in ("Target", "Configuration and secrets", "Managed services", "Verification and rollback"):
                     self.assertIn(f"## {section}", text)
-        self.assertIn("## Con Supabase", (TEMPLATES / "deploy" / "vercel.md").read_text(encoding="utf-8"))
+        self.assertIn("## With Supabase", (TEMPLATES / "deploy" / "vercel.md").read_text(encoding="utf-8"))
         self.assertIn("Supabase", (TEMPLATES / "deploy" / "netlify.md").read_text(encoding="utf-8"))
         hosting = (TEMPLATES / "deploy" / "firebase-hosting.md").read_text(encoding="utf-8")
         self.assertIn("firebase deploy --only hosting", hosting)

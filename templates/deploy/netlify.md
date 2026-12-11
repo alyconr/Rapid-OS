@@ -1,29 +1,31 @@
-# Despliegue en Netlify
+# Deployment on Netlify
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Frontend**: Netlify construye el sitio con el comando `command` y publica la carpeta `publish`, ambos bajo `[build]` en `netlify.toml` (la ruta de `publish` es relativa a la carpeta base, la raíz por defecto). La configuración del archivo anula la de la interfaz.
-- **Con un BaaS** (Supabase): el frontend es un SPA o un sitio estático que habla con el proveedor desde el navegador; lo privilegiado vive en las Edge Functions de Supabase, no en Netlify. Cada deploy es atómico y los Deploy Previews dejan revisar un cambio antes de publicarlo.
+## Target
+- **Frontend**: Netlify builds the site with the command and publishes the directory configured under [build] in netlify.toml. The publish path is relative to the base directory (the repository root by default). Settings in the file override the UI.
+- **With a BaaS** (Supabase): the frontend is an SPA or static site that talks to the provider from the browser; privileged work belongs in Supabase Edge Functions, not Netlify. Each deploy is atomic, and Deploy Previews let you review a change before publishing it.
 
-## Configuración y secretos
-- Variables de entorno en la interfaz, la CLI o la API de Netlify, o por contexto de despliegue en `netlify.toml` (`[context.production]`, `[context.deploy-preview.environment]`, `[context.branch-deploy.environment]`). Netlify recomienda poner los valores sensibles en la interfaz, la CLI o la API, porque `netlify.toml` está en el repositorio, y avisa de que las variables definidas en `netlify.toml` no están disponibles en el entorno del deploy.
-- Para un frontend con Supabase, define en el sitio solo las variables públicas del cliente (la URL del proyecto y la clave publicable, con el prefijo que exija tu framework, por ejemplo `VITE_`). La clave secreta (`sb_secret_...`) no va en Netlify ni en el repositorio.
+## Configuration and secrets
+- Set environment variables in the UI, CLI, or API, or by deploy context in netlify.toml ([context.production], [context.deploy-preview.environment], [context.branch-deploy.environment]). Netlify recommends keeping sensitive values in the UI, CLI, or API because netlify.toml is in the repository. Variables defined in netlify.toml are not available to the deploy environment.
+- For a Supabase frontend, define only the client's public variables in the site (the project URL and publishable key, with the prefix required by your framework, such as VITE_). The secret key (sb_secret_...) must not be in Netlify or the repository.
 
-## Servicios gestionados
-| Rol | Opción |
+## Managed services
+| Role | Option |
 |---|---|
-| database, auth, storage, realtime (Supabase) | El proyecto de Supabase en su plataforma; Netlify solo aloja el frontend |
-| database (otros), cache, queue, stream | Sin servicio gestionado documentado en esta guía: fuera de Netlify |
+| database (postgresql) | Netlify Database (managed Postgres on credit-based plans) or a Supabase project |
+| auth, storage, realtime (Supabase) | The Supabase project on its platform; Netlify hosts the frontend |
+| other database, cache, queue, stream | No other managed service documented in this guide: host them outside Netlify |
 
-Las migraciones y las Edge Functions de Supabase se despliegan desde CI con la CLI de Supabase: `supabase link --project-ref <id>`, `supabase db push` y `supabase functions deploy`, con `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD` como secretos del CI (no del sitio de Netlify).
+Deploy Supabase migrations and Edge Functions from CI with the Supabase CLI: supabase link --project-ref <id>, supabase db push, and supabase functions deploy. Store SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD as CI secrets (not Netlify site variables).
 
-## Verificación y reversión
-- Revisar el Deploy Preview antes de fusionar; comprobar el sitio publicado tras el despliegue.
-- Reversión: publicar un deploy anterior con **Publish Deploy** (instantáneo, no lanza un deploy nuevo). Con la publicación automática activa, el siguiente deploy por Git sobrescribe el rollback: bloquea el deploy desactivando la publicación automática.
+## Verification and rollback
+- Review the Deploy Preview before merging; check the published site after deployment.
+- Rollback: publish an earlier deploy with **Publish Deploy** (immediate; it does not start a new deploy). With automatic publishing on, the next Git deploy overwrites the rollback; pause deploys by disabling automatic publishing.
 
-## Fuentes oficiales
+## Official sources
 - https://docs.netlify.com/build/configure-builds/overview/
+- https://docs.netlify.com/build/data-and-storage/netlify-database/
 - https://docs.netlify.com/build/environment-variables/get-started/
 - https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/
 - https://supabase.com/docs/guides/functions/deploy

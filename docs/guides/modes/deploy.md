@@ -115,6 +115,8 @@ It reads the active run's plan and writes into its workspace. It never overwrite
 | `platform: fastlane` (Flutter, Android, iOS) | `fastlane/Fastfile`, `fastlane/Appfile` and `Gemfile` in the app's folder: per platform, a `beta` lane (`track:internal` or `track:beta`; TestFlight for iOS) and a `release` lane (Google Play `production` with a staged rollout at 10 %; the App Store with phased release, without submitting for review). The build is the stack's own (`flutter build`, `gradle bundle`, `build_app` with `match`), and the keys come from environment variables. An Expo app gets a note instead: release it with `eas`, or run `npx expo prebuild` and write the Fastfile from the guide. |
 | `platform: fastlane` with a CI | The same pipeline file: one job per platform and track, each behind an approval, iOS on macOS (`macos-latest`; a placeholder for the GitLab runner tag or the Jenkins agent label). The Android job decodes the upload keystore from a base64 secret. |
 
+After configuring the backend, run `terraform init` from `infra/terraform` through the official Terraform Registry and commit the generated `.terraform.lock.hcl`. The generated provider constraints are exact. While HashiCorp's [HCSEC-2026-64 investigation](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844) remains open, do not run `terraform init -upgrade`; review the advisory before changing provider pins.
+
 Pipelines are generated for `aws`, `azure`, `gcp`, `cloudflare`, `eas` and `fastlane`. On the other platforms their own git integration deploys, and `scaffold` says so.
 
 ### Keyless GitLab CI/CD

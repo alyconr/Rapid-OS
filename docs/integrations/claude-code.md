@@ -95,7 +95,7 @@ rapid run create --spec spec-feature --harness claude
 ```
 
 2. **Verify and Record the Baseline:**
-Run the baseline test suite, saving the authentic log as an artifact (`base.log`), record the baseline evidence (following the structure of [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-record-baseline-evidence-and-acknowledge-gatebaseline)), and acknowledge the gate before activating the run:
+Run the baseline test suite, saving the authentic log as an artifact (`base.log`), record the baseline evidence (following the structure of [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results)), and acknowledge the gate before activating the run:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -110,11 +110,11 @@ Ask Claude Code in the terminal:
 Claude Code edits the files and runs `python -m unittest`.
 
 5. **Evidence Capture and Ingestion:**
-The developer, or Claude Code itself, invokes the RAPID OS CLI to record progress (see the canonical structure of each file in the [Under the hood lab](../tutorials/first-governed-project.md#7-evidence-collection)):
-- [`evidence_files.json`](../tutorials/first-governed-project.md#3-record-code-change-evidence-file_change): file modification evidence (`file_change`).
-- [`evidence_tests.json`](../tutorials/first-governed-project.md#4-record-passing-test-evidence-test_result): passing test results with their attached log file (`test_result`).
-- [`evidence_workspace.json`](../tutorials/first-governed-project.md#5-record-workspace-evidence-workspace): current workspace verification (`workspace`).
-- [`evidence_review.json`](../tutorials/first-governed-project.md#6-record-final-review-evidence-review): approved contractual review (`review`).
+The developer, or Claude Code itself, invokes the RAPID OS CLI to record progress (see the canonical structure of each file in the [Under the hood lab](../cookbooks/evidence-engine.md)):
+- [`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-repository-file-changes): file modification evidence (`file_change`).
+- [`evidence_tests.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results): passing test results with their attached log file (`test_result`).
+- [`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-workspace-mode-and-isolation): current workspace verification (`workspace`).
+- [`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-formal-peer-or-security-reviews): approved contractual review (`review`).
 
 ```bash
 rapid run status <run-id> active

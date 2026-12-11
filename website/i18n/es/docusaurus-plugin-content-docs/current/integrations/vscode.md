@@ -99,7 +99,7 @@ rapid run create --spec <spec-id> --harness vscode
 ```
 
 2. **Verificar Baseline:**
-Ejecuta las pruebas iniciales guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-registrar-evidencia-de-baseline-y-acreditar-gatebaseline)) y reconoce `gate.baseline` antes de activar el run:
+Ejecuta las pruebas iniciales guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas)) y reconoce `gate.baseline` antes de activar el run:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -115,11 +115,11 @@ En Copilot Chat, usa `#file:.rapid-os/runs/<run-id>/contract.json` para enfocar 
 Ejecuta la suite de pruebas desde la terminal o mediante el panel de testing de VS Code.
 
 5. **Registro de Evidencias:**
-Usa el CLI de RAPID OS en la terminal para registrar el progreso (ver detalles y esquemas en el [laboratorio Bajo el capó](../tutorials/first-governed-project.md#7-evidence-collection)):
-- [`evidence_files.json`](../tutorials/first-governed-project.md#3-registrar-evidencia-de-cambios-en-el-código-file_change): modificación de archivos (`file_change`).
-- [`evidence_test_result.json`](../tutorials/first-governed-project.md#4-registrar-evidencia-de-pruebas-aprobadas-test_result): resultado de pruebas con artefacto de log (`test_result`).
-- [`evidence_workspace.json`](../tutorials/first-governed-project.md#5-registrar-evidencia-de-espacio-de-trabajo-workspace): espacio de trabajo actual (`workspace.current`).
-- [`evidence_review.json`](../tutorials/first-governed-project.md#6-registrar-evidencia-de-revisión-final-review): revisión final contractual aprobada (`review`).
+Usa el CLI de RAPID OS en la terminal para registrar el progreso (ver detalles y esquemas en el [laboratorio Bajo el capó](../cookbooks/evidence-engine.md)):
+- [`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-modificación-de-archivos-del-repositorio): modificación de archivos (`file_change`).
+- [`evidence_test_result.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas): resultado de pruebas con artefacto de log (`test_result`).
+- [`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-modo-y-aislamiento-del-espacio-de-trabajo): espacio de trabajo actual (`workspace.current`).
+- [`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-revisiones-formales-por-pares-o-seguridad): revisión final contractual aprobada (`review`).
 
 ```bash
 rapid evidence add --run <run-id> --input evidence_files.json

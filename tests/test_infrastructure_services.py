@@ -339,10 +339,10 @@ class DeployCommandTests(Project):
         for platform in ("aws", "azure", "gcp", "vercel", "netlify", "firebase-hosting", "render", "railway", "dokploy"):
             text = (TEMPLATES / "deploy" / f"{platform}.md").read_text(encoding="utf-8")
             with self.subTest(platform=platform):
-                self.assertIn("## Fuentes oficiales", text)
+                self.assertIn("## Official sources", text)
                 self.assertIn("https://", text)
-                for section in ("Destino", "Configuración y secretos", "Servicios gestionados",
-                                "Verificación y reversión"):
+                for section in ("Target", "Configuration and secrets", "Managed services",
+                                "Verification and rollback"):
                     self.assertIn(f"## {section}", text)
 
     def test_unknown_target_is_rapid1413(self):

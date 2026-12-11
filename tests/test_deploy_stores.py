@@ -114,8 +114,8 @@ class StorePlanTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 self.assertIn(platform, guides)
                 text = (TEMPLATES / "deploy" / f"{platform}.md").read_text(encoding="utf-8")
-                self.assertIn("## Fuentes oficiales", text)
-                self.assertIn("no construye, no firma ni publica", text)
+                self.assertIn("## Official sources", text)
+                self.assertIn("does not build, sign, or publish", text)
                 for track in STORE_TRACKS:
                     self.assertIn(f"| {track} |", text)
 

@@ -1,44 +1,44 @@
-# Publicación en las tiendas con EAS (Expo)
+# Store releases with EAS (Expo)
 
-Plantilla de partida para `docs/DEPLOYMENT.md` de una app Expo. Rapid OS no construye, no firma ni publica la app: lo hacen el pipeline o la persona.
+Starting point for docs/DEPLOYMENT.md for an Expo app. Rapid OS does not build, sign, or publish the app; the pipeline or a person does.
 
-## Destino
-- **EAS Build** construye la app en los servidores de Expo, también la de iOS: no hace falta un Mac ni un runner macOS.
-- **EAS Submit** sube el build a la App Store (App Store Connect y TestFlight) y a Google Play.
-- Todo se declara en `eas.json`, en la carpeta de la app:
-  - perfiles de `build`: `distribution: "internal"` da un APK o un IPA que se instala desde un enlace (pista internal); `distribution: "store"` da el build para las tiendas;
-  - perfiles de `submit`: a qué tienda y a qué pista sube cada uno.
+## Target
+- **EAS Build** builds the app on Expo's servers, including iOS apps; no Mac or macOS runner is needed.
+- **EAS Submit** uploads a build to the App Store (App Store Connect and TestFlight) and Google Play.
+- Declare everything in eas.json in the app directory:
+  - build profiles: distribution: "internal" creates an APK or IPA that can be installed from a link (internal track); distribution: "store" creates the store build;
+  - submit profiles: which store and track each profile uploads to.
 
-## Pistas (`environments` del plan)
-| Pista | Google Play | App Store |
+## Tracks (the plan's environments)
+| Track | Google Play | App Store |
 |---|---|---|
-| internal | `track: "internal"` (el valor por defecto de EAS Submit) | TestFlight, testers internos |
-| beta | `track: "beta"`, las pruebas abiertas; para unas pruebas cerradas, el nombre de esa pista | TestFlight, testers externos |
-| production | `track: "production"`; con `releaseStatus: "inProgress"` y `rollout` (0–1) sale por fases | Versión en la App Store; la publicación por fases se elige en App Store Connect |
+| internal | track: "internal" (EAS Submit default) | TestFlight, internal testers |
+| beta | track: "beta" for open testing; use the track name for closed testing | TestFlight, external testers |
+| production | track: "production"; releaseStatus: "inProgress" with rollout (0–1) enables a staged rollout | App Store version; choose phased release in App Store Connect |
 
-`releaseStatus` admite `completed` (por defecto), `draft`, `halted` e `inProgress`; `rollout` solo se acepta con `inProgress`.
+releaseStatus accepts completed (default), draft, halted, and inProgress; rollout is accepted only with inProgress.
 
-## Configuración y secretos
-- CI sin sesión: la variable `EXPO_TOKEN` (un token de acceso de Expo) en el gestor de secretos del CI. Nunca en el repositorio.
-- Firma: las credenciales que gestiona EAS (`eas credentials`) o las que la persona sube allí. El keystore de Android, los certificados y los perfiles de aprovisionamiento no se versionan (`*.jks`, `*.keystore`, `*.p12`, `*.mobileprovision` en `.gitignore`).
-- App Store: una clave de la API de App Store Connect (`ascApiKeyId`, `ascApiKeyIssuerId` y el archivo `.p8`), o la que guarda `eas credentials`; `ascAppId` identifica la app.
-- Google Play: la clave JSON de una cuenta de servicio con acceso a la app (`serviceAccountKeyPath`), como secreto del CI.
+## Configuration and secrets
+- CI without an interactive session: store the Expo access token in the CI secret manager as EXPO_TOKEN. Never put it in the repository.
+- Signing: use credentials managed by EAS (eas credentials) or ones uploaded by the person. Do not version the Android keystore, certificates, or provisioning profiles (add *.jks, *.keystore, *.p12, and *.mobileprovision to .gitignore).
+- App Store: use an App Store Connect API key (ascApiKeyId, ascApiKeyIssuerId, and a .p8 file), or the key stored by eas credentials; ascAppId identifies the app.
+- Google Play: store the JSON key for a service account with access to the app as a CI secret (serviceAccountKeyPath).
 
-## Lo que la persona ejecuta (Rapid OS nunca lo hace)
-- `eas credentials`: preparar la firma.
-- `eas build --profile preview`: el primer build interno, para comprobar que instala y abre.
-- `eas submit` lo ejecuta el pipeline tras el merge, y la subida a producción solo tras una aprobación manual.
+## Commands a person runs (Rapid OS never runs these)
+- eas credentials: prepare signing.
+- eas build --profile preview: create the first internal build and check that it installs and opens.
+- The pipeline runs eas submit after the merge; upload to production happens only after manual approval.
 
-## Verificación y reversión
-- Comprobación tras publicar: el build de la pista internal se instala y abre en un dispositivo real.
-- Reversión en Google Play: detener el despliegue por fases (Halt rollout en Play Console); quien ya actualizó se queda en esa versión. Una corrección es un build nuevo.
-- Reversión en la App Store: pausar la publicación por fases (dura 7 días; se puede pausar hasta 30 días en total). Una corrección es una versión nueva.
+## Verification and rollback
+- After publishing, install and open the internal-track build on a real device.
+- Google Play rollback: halt the staged rollout in Play Console; users who already updated stay on that version. A fix requires a new build.
+- App Store rollback: pause the phased release (it lasts 7 days and can be paused for up to 30 days total). A fix requires a new version.
 
-## Costes
-- Plan Free de EAS: 15 builds de Android y 15 de iOS al mes, en cola de baja prioridad (https://expo.dev/pricing).
-- Cuentas de las tiendas: Apple Developer Program, 99 USD al año; Google Play, 25 USD una vez.
+## Costs
+- EAS Free plan: 15 Android builds and 15 iOS builds per month, in a low-priority queue (https://expo.dev/pricing).
+- Store accounts: Apple Developer Program, USD 99 per year; Google Play, USD 25 once.
 
-## Fuentes oficiales
+## Official sources
 - https://expo.dev/pricing
 - https://docs.expo.dev/build/internal-distribution/
 - https://docs.expo.dev/accounts/programmatic-access/

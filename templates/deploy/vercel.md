@@ -1,35 +1,37 @@
-# Despliegue en Vercel
+# Deployment on Vercel
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Frontend y funciones**: Vercel sirve el frontend y ejecuta Vercel Functions (una invocación por petición, escala sola y a cero).
-- **No es el destino de una API con conexiones persistentes** (WebSockets, procesos largos, workers): las funciones tienen duración máxima (300 s por defecto; hasta 800 s en Pro, según la documentación consultada) y límite de 4,5 MB por cuerpo. Esa API va en otra plataforma (aws, azure, render, railway o dokploy) y el frontend en Vercel.
+## Target
+- **Frontend and functions**: Vercel serves the frontend and runs Vercel Functions (one invocation per request, scaling automatically and to zero).
+- **Do not use it for an API that needs persistent WebSocket connections or a continuously running worker.** Function limits depend on runtime, plan, and Fluid Compute: Node.js and Python functions default to 300 seconds, with up to 30 minutes on Pro and Enterprise when Fluid Compute is enabled (durations above 800 seconds are in beta). Request and response payloads are generally limited to 4.5 MB; an opt-in public beta raises request bodies to 20 MiB for supported runtimes when using 4 GB memory. Check the current limits before choosing Vercel for a backend. Run persistent services on another platform (aws, azure, render, railway, or dokploy) and the frontend on Vercel.
 
-## Configuración y secretos
-- Variables de entorno por entorno: Production, Preview y Development (`vercel env pull` las baja a `.env` local).
-- Las variables marcadas como secretas son de solo escritura tras guardarlas. Un cambio aplica solo a despliegues nuevos. Nunca en el repositorio.
+## Configuration and secrets
+- Set environment variables per environment: Production, Preview, and Development (vercel env pull downloads them to a local .env file).
+- Variables marked as secrets are write-only after saving. Changes apply only to new deployments. Never put them in the repository.
 
-## Servicios gestionados
-Vercel no aloja bases de datos propias en esta guía: se conectan por el Marketplace de integraciones.
-| Rol | Opción |
+## Managed services
+Vercel does not host its own databases in this guide; connect them through Marketplace integrations.
+| Role | Option |
 |---|---|
-| database (postgresql) | Integraciones del Marketplace (Neon, Supabase, Prisma Postgres, entre otras) |
+| database (postgresql) | Marketplace integrations (Neon, Supabase, Prisma Postgres, among others) |
 | database (mongodb) | MongoDB Atlas (Marketplace) |
-| cache (redis) | Upstash for Redis o Redis Cloud (Marketplace) |
-| mysql, mariadb, queue, stream | Sin servicio gestionado documentado: fuera de Vercel |
+| cache (redis) | Upstash for Redis or Redis Cloud (Marketplace) |
+| mysql, mariadb, queue, stream | No managed service documented: host them outside Vercel |
 
-## Con Supabase
-- La integración de Supabase del Marketplace sincroniza las variables del proyecto con Vercel (entre ellas `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para el navegador, y `SUPABASE_SECRET_KEY` solo para el servidor); el prefijo del navegador puede cambiarse en el panel de Supabase. Un SPA solo recibe las variables públicas; la clave secreta (`sb_secret_...`) nunca va a una variable expuesta al navegador.
-- Las migraciones y las Edge Functions no se despliegan con Vercel: desde CI con la CLI de Supabase (`supabase link --project-ref <id>`, `supabase db push`, `supabase functions deploy`), con `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD` como secretos del CI.
+## With Supabase
+- The Supabase Marketplace integration syncs project variables to Vercel (including NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for the browser, and SUPABASE_SECRET_KEY for the server); change the browser prefix in the Supabase dashboard if needed. An SPA receives only public variables; never expose the secret key (sb_secret_...) to the browser.
+- Do not deploy migrations or Edge Functions with Vercel. From CI, use the Supabase CLI (supabase link --project-ref <id>, supabase db push, supabase functions deploy) and store SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD as CI secrets.
 
-## Verificación y reversión
-- Revisar el despliegue de Preview antes de promoverlo; comprobar logs tras producción.
-- Reversión: Instant Rollback desde el panel (no cambia las variables de entorno); `vercel promote` deshace el rollback.
+## Verification and rollback
+- Review the Preview deployment before promotion; check logs after production deployment.
+- Rollback: use Instant Rollback in the dashboard (it does not change environment variables); vercel promote undoes the rollback.
 
-## Fuentes oficiales
+## Official sources
 - https://vercel.com/docs/functions
 - https://vercel.com/docs/functions/limitations
+- https://vercel.com/changelog/vercel-functions-can-now-run-up-to-30-minutes
+- https://vercel.com/changelog/vercel-functions-now-support-request-bodies-up-to-20mib
 - https://vercel.com/docs/environment-variables
 - https://vercel.com/marketplace
 - https://vercel.com/marketplace/supabase

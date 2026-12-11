@@ -19,7 +19,7 @@ rapid deploy --target railway       # imprime la plantilla de la plataforma (no 
 rapid setup doc deployment --reopen # reabre el documento del proyecto
 ```
 
-`rapid deploy` ya no escribe `DEPLOY.md`: imprime `templates/deploy/<plataforma>.md` y el comando para reabrir el documento. Una plataforma desconocida es `RAPID1413`.
+`rapid deploy` ya no escribe `DEPLOY.md`: imprime la guía de la plataforma en el idioma en vigor y el comando para reabrir el documento. Las guías inglesas están en `templates/deploy/<plataforma>.md`; las españolas, en `templates/deploy/<plataforma>.es.md`. Una plataforma desconocida es `RAPID1413`.
 
 ## Plataformas y servicios
 

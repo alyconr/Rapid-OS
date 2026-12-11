@@ -1169,14 +1169,19 @@ def deploy_assistant(args):
     `recommend`, `scaffold` and `verify` are the deploy run's subcommands (/rapid-deploy)."""
     if getattr(args, "target", None) in DEPLOY_ACTIONS and not getattr(args, "target_option", None):
         return deploy_action(args.target, args)
-    available = sorted(p.stem for p in (TEMPLATES_DIR / "deploy").glob("*.md"))
+    deploy_dir = TEMPLATES_DIR / "deploy"
+    available = sorted({p.stem.removesuffix(".es") for p in deploy_dir.glob("*.md")})
     raw_target = getattr(args, "target_option", None) or getattr(args, "target", None)
     if not raw_target:
         print(tr("RAPID1413 Give the platform with --target. Available: {available_list}.").format(available_list=', '.join(available)), file=sys.stderr)
         sys.exit(1)
     try:
         target = validate_identifier(raw_target, "deploy target")
-        tpl = resolve_child_path(TEMPLATES_DIR / "deploy", f"{target}.md", single_segment=True)
+        language = i18n.current_language()
+        template_name = f"{target}.es.md" if language == "es" else f"{target}.md"
+        tpl = resolve_child_path(deploy_dir, template_name, single_segment=True)
+        if language == "es" and not tpl.is_file():
+            tpl = resolve_child_path(deploy_dir, f"{target}.md", single_segment=True)
     except ValueError as exc:
         print_error(str(exc))
         return
@@ -8067,7 +8072,7 @@ def create_parser():
         "deploy",
         help="Deployment: platform templates, and recommend/scaffold/verify for a deploy run. Never deploys.",
         description=(
-            "rapid deploy <target> prints templates/deploy/<target>.md (read-only). "
+            "rapid deploy <target> prints the platform guide in the language in effect (read-only). "
             "rapid deploy recommend ranks deployment options for this repository (read-only). "
             "rapid deploy scaffold writes the deploy run's files into its workspace, never overwriting one. "
             "rapid deploy verify checks them (exit 1 when a check fails). Rapid OS never deploys."

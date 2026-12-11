@@ -117,7 +117,7 @@ El harness debe ceñirse a:
 - Los archivos autorizados en el alcance (`paths`).
 - Las compuertas declaradas en la política.
 
-Antes de comenzar la ejecución externa, captura el log de baseline como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-registrar-evidencia-de-baseline-y-acreditar-gatebaseline)) y reconoce `gate.baseline`:
+Antes de comenzar la ejecución externa, captura el log de baseline como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas)) y reconoce `gate.baseline`:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -130,19 +130,19 @@ rapid run task <run-id> T001 in_progress
 
 ## 6. Registro de Resultados y Evidencia
 
-Una vez que Codex aplique los cambios y ejecute las pruebas en la terminal externa (consulta la definición canónica de cada evidencia en el [laboratorio Bajo el capó](../tutorials/first-governed-project.md#7-evidence-collection)):
+Una vez que Codex aplique los cambios y ejecute las pruebas en la terminal externa (consulta la definición canónica de cada evidencia en el [laboratorio Bajo el capó](../cookbooks/evidence-engine.md)):
 
-1. Ingerir evidencia de los archivos modificados ([`evidence_files.json`](../tutorials/first-governed-project.md#3-registrar-evidencia-de-cambios-en-el-código-file_change)):
+1. Ingerir evidencia de los archivos modificados ([`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-modificación-de-archivos-del-repositorio)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_files.json
 ```
 
-2. Ingerir evidencia del resultado de las pruebas con log adjunto ([`evidence_tests.json`](../tutorials/first-governed-project.md#4-registrar-evidencia-de-pruebas-aprobadas-test_result)):
+2. Ingerir evidencia del resultado de las pruebas con log adjunto ([`evidence_tests.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_tests.json
 ```
 
-3. Ingerir evidencia de espacio de trabajo ([`evidence_workspace.json`](../tutorials/first-governed-project.md#5-registrar-evidencia-de-espacio-de-trabajo-workspace)) y revisión final ([`evidence_review.json`](../tutorials/first-governed-project.md#6-registrar-evidencia-de-revisión-final-review)):
+3. Ingerir evidencia de espacio de trabajo ([`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-modo-y-aislamiento-del-espacio-de-trabajo)) y revisión final ([`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-revisiones-formales-por-pares-o-seguridad)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_workspace.json
 rapid evidence add --run <run-id> --input evidence_review.json

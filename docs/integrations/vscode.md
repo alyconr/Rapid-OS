@@ -99,7 +99,7 @@ rapid run create --spec <spec-id> --harness vscode
 ```
 
 2. **Verify the Baseline:**
-Run the initial tests, saving the authentic log as an artifact (`base.log`), record the baseline evidence (as in [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-record-baseline-evidence-and-acknowledge-gatebaseline)), and acknowledge `gate.baseline` before activating the run:
+Run the initial tests, saving the authentic log as an artifact (`base.log`), record the baseline evidence (as in [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results)), and acknowledge `gate.baseline` before activating the run:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -115,11 +115,11 @@ In Copilot Chat, use `#file:.rapid-os/runs/<run-id>/contract.json` to focus the 
 Run the test suite from the terminal or through VS Code's testing panel.
 
 5. **Recording Evidence:**
-Use the RAPID OS CLI in the terminal to record progress (see details and schemas in the [Under the Hood lab](../tutorials/first-governed-project.md#7-evidence-collection)):
-- [`evidence_files.json`](../tutorials/first-governed-project.md#3-record-code-change-evidence-file_change): file modification (`file_change`).
-- [`evidence_test_result.json`](../tutorials/first-governed-project.md#4-record-passing-test-evidence-test_result): test result with a log artifact (`test_result`).
-- [`evidence_workspace.json`](../tutorials/first-governed-project.md#5-record-workspace-evidence-workspace): current workspace (`workspace.current`).
-- [`evidence_review.json`](../tutorials/first-governed-project.md#6-record-final-review-evidence-review): approved final contractual review (`review`).
+Use the RAPID OS CLI in the terminal to record progress (see details and schemas in the [Under the Hood lab](../cookbooks/evidence-engine.md)):
+- [`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-repository-file-changes): file modification (`file_change`).
+- [`evidence_test_result.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results): test result with a log artifact (`test_result`).
+- [`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-workspace-mode-and-isolation): current workspace (`workspace.current`).
+- [`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-formal-peer-or-security-reviews): approved final contractual review (`review`).
 
 ```bash
 rapid evidence add --run <run-id> --input evidence_files.json

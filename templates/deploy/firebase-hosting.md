@@ -1,30 +1,30 @@
-# Despliegue en Firebase Hosting
+# Deployment on Firebase Hosting
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Frontend estático o SPA**: `firebase init hosting` (desde la raíz del proyecto) y `firebase deploy --only hosting`. La carpeta que se despliega es `public` en `firebase.json` (por defecto se llama `public`; para un SPA con Vite pon la carpeta de salida del build). Un SPA necesita la reescritura `"rewrites": [{"source": "**", "destination": "/index.html"}]`, que sirve `index.html` para las rutas que no existen.
-- **Funciones**: `firebase deploy --only functions` despliega las Cloud Functions de `functions/`; las reglas, `firebase deploy --only firestore`.
-- **Aplicaciones con renderizado en servidor** (Next.js o Angular con SSR): Firebase recomienda App Hosting para las aplicaciones full-stack; Hosting clásico es para contenido estático.
+## Target
+- **Static frontend or SPA**: run firebase init hosting from the project root, then firebase deploy --only hosting. The deployed directory is public in firebase.json (public by default; for a Vite SPA, use the build output directory). A SPA needs this rewrite so nonexistent routes serve index.html: {"rewrites": [{"source": "**", "destination": "/index.html"}]}.
+- **Functions**: firebase deploy --only functions deploys Cloud Functions from functions/; for rules, run firebase deploy --only firestore.
+- **Server-rendered applications** (Next.js or Angular with SSR): Firebase recommends App Hosting for full-stack apps; classic Hosting is for static content.
 
-## Configuración y secretos
-- La configuración web de Firebase (incluida su `apiKey`) identifica el proyecto y no es un secreto: la protección son las reglas de seguridad y App Check. Puede ir en la configuración del frontend.
-- Las credenciales de cuenta de servicio y el Admin SDK son solo del servidor: en entornos de Google usa las credenciales predeterminadas de la aplicación; si usas un archivo de clave, `GOOGLE_APPLICATION_CREDENTIALS` y guárdalo de forma segura, fuera del repositorio.
-- Despliegue desde GitHub: `firebase init hosting:github` crea la cuenta de servicio, cifra su clave y la sube como secreto del repositorio.
+## Configuration and secrets
+- Firebase web configuration (including apiKey) identifies the project and is not a secret; security rules and App Check provide protection. It can be included in frontend configuration.
+- Service-account credentials and the Admin SDK are server-only. In Google environments, use Application Default Credentials. If using a key file, set GOOGLE_APPLICATION_CREDENTIALS and store the file securely outside the repository.
+- For GitHub deployment, firebase init hosting:github creates a service account, encrypts its key, and uploads it as a repository secret.
 
-## Servicios gestionados
-| Rol | Opción |
+## Managed services
+| Role | Option |
 |---|---|
-| database | Cloud Firestore (documentos) |
+| database | Cloud Firestore (documents) |
 | auth | Firebase Authentication |
 | storage | Cloud Storage for Firebase |
-| cache, queue, stream | Sin servicio gestionado documentado en esta guía: fuera de Firebase |
+| cache, queue, stream | No managed service documented in this guide: host them outside Firebase |
 
-## Verificación y reversión
-- Antes de producir, prueba reglas y funciones en el Emulator Suite (`firebase emulators:start`); los emuladores no son para producción.
-- Comprueba el sitio y las reglas tras el despliegue. Reversión: vuelve a desplegar la versión anterior del contenido y de los archivos de reglas desde el repositorio.
+## Verification and rollback
+- Before production, test rules and functions in the Emulator Suite (firebase emulators:start); emulators are not for production.
+- Check the site and rules after deployment. Rollback: redeploy the previous content and rules files from the repository.
 
-## Fuentes oficiales
+## Official sources
 - https://firebase.google.com/docs/hosting/quickstart
 - https://firebase.google.com/docs/hosting/full-config
 - https://firebase.google.com/docs/hosting/github-integration

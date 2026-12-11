@@ -1,48 +1,48 @@
-# Publicación en las tiendas con fastlane
+# Store releases with fastlane
 
-Plantilla de partida para `docs/DEPLOYMENT.md` de una app Expo, Flutter, Android (Kotlin) o iOS (Swift). Rapid OS no construye, no firma ni publica la app: lo hacen el pipeline o la persona.
+Starting point for docs/DEPLOYMENT.md for an Expo, Flutter, Android (Kotlin), or iOS (Swift) app. Rapid OS does not build, sign, or publish the app; the pipeline or a person does.
 
-## Destino
-- **fastlane** corre en tu CI o en la máquina de la persona y automatiza la subida a las tiendas. Se configura en `fastlane/Fastfile` (lanes) y `fastlane/Appfile`, dentro de la carpeta de la app; un `Gemfile` fija su versión (`bundle exec fastlane ...`).
-- Una lane `beta` y una `release` por plataforma:
-  - Google Play: `upload_to_play_store` (alias `supply`) sube el AAB a una pista;
-  - App Store: `upload_to_testflight` (alias `pilot`) sube a TestFlight y `upload_to_app_store` (alias `deliver`) prepara la versión de la App Store.
-- El build de iOS necesita macOS: en el CI, un runner macOS. El de Android corre en Linux.
+## Target
+- **fastlane** runs in CI or on a person's machine and automates store uploads. Configure it in fastlane/Fastfile (lanes) and fastlane/Appfile inside the app directory; use a Gemfile to pin its version (bundle exec fastlane ...).
+- Create a beta and a release lane for each platform:
+  - Google Play: upload_to_play_store (alias supply) uploads the AAB to a track;
+  - App Store: upload_to_testflight (alias pilot) uploads to TestFlight, and upload_to_app_store (alias deliver) prepares the App Store version.
+- iOS builds need macOS, so use a macOS CI runner. Android builds run on Linux.
 
-## Pistas (`environments` del plan)
-| Pista | Google Play (`upload_to_play_store`) | App Store |
+## Tracks (the plan's environments)
+| Track | Google Play (upload_to_play_store) | App Store |
 |---|---|---|
-| internal | `track: "internal"` | `upload_to_testflight`, testers internos |
-| beta | `track: "beta"`, las pruebas abiertas; para unas pruebas cerradas, el nombre de esa pista | `upload_to_testflight`, testers externos |
-| production | `track: "production"`; con `rollout` (0–1) sale por fases | `upload_to_app_store` con `phased_release: true` |
+| internal | track: "internal" | upload_to_testflight, internal testers |
+| beta | track: "beta" for open testing; use the track name for closed testing | upload_to_testflight, external testers |
+| production | track: "production"; rollout (0–1) enables a staged rollout | upload_to_app_store with phased_release: true |
 
-Ojo: `upload_to_play_store` usa `track: "production"` por defecto; la lane `beta` debe nombrar su pista. `release_status` admite `completed`, `draft`, `halted` e `inProgress`.
+Note: upload_to_play_store defaults to track: "production"; the beta lane must set its track. release_status accepts completed, draft, halted, and inProgress.
 
-## Configuración y secretos
-- App Store: una clave de la API de App Store Connect, cargada con `app_store_connect_api_key(key_id:, issuer_id:, key_content:)` desde variables del CI (por ejemplo `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`). El `.p8` nunca en el repositorio.
-- Google Play: la clave JSON de una cuenta de servicio con acceso a la app, como secreto del CI (`json_key_data` lee su contenido sin escribirla en disco).
-- Firma de Android: el keystore de subida como secreto en base64 que el CI decodifica antes del build; ni el `.jks` ni `key.properties` se versionan.
-- Firma de iOS: certificados y perfiles de aprovisionamiento fuera del repositorio (`*.p12`, `*.mobileprovision`, `*.p8` en `.gitignore`).
+## Configuration and secrets
+- App Store: load an App Store Connect API key with app_store_connect_api_key(key_id:, issuer_id:, key_content:) from CI variables (for example ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_CONTENT). Never put the .p8 file in the repository.
+- Google Play: store the JSON key for a service account with access to the app as a CI secret (json_key_data reads its contents without writing it to disk).
+- Android signing: store the upload keystore as a base64 CI secret and decode it before the build; do not version the .jks file or key.properties.
+- iOS signing: keep certificates and provisioning profiles outside the repository (add *.p12, *.mobileprovision, and *.p8 to .gitignore).
 
-## Lo que genera `rapid deploy scaffold`
-- `fastlane/Fastfile`, `fastlane/Appfile` y `Gemfile` en la carpeta de la app (Flutter, Android o iOS). Una app Expo no recibe Fastfile: se publica con eas, o genera antes sus carpetas nativas con `npx expo prebuild`.
-- iOS firma con `match` (`setup_ci` crea un llavero temporal en el CI y `match` corre en modo `readonly`): la persona crea antes los certificados con `bundle exec fastlane match appstore`.
-- La configuración de firma de Gradle lee `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD` del entorno; en Flutter, el pipeline escribe `android/key.properties`.
+## Files generated by rapid deploy scaffold
+- fastlane/Fastfile, fastlane/Appfile, and Gemfile in the app directory (Flutter, Android, or iOS). Expo apps do not get a Fastfile: publish them with EAS, or first generate their native folders with npx expo prebuild.
+- iOS signing uses match (setup_ci creates a temporary keychain in CI and match runs in readonly mode). A person must create the certificates first with bundle exec fastlane match appstore.
+- Gradle signing reads ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD from the environment; for Flutter, the pipeline writes android/key.properties.
 
-## Lo que la persona ejecuta (Rapid OS nunca lo hace)
-- `bundle exec fastlane android beta` y `bundle exec fastlane ios beta`: el primer build de prueba, con sus credenciales.
-- Las lanes `release` las ejecuta el pipeline tras el merge, solo después de una aprobación manual.
+## Commands a person runs (Rapid OS never runs these)
+- bundle exec fastlane android beta and bundle exec fastlane ios beta: first test builds, run with the person's credentials.
+- The pipeline runs release lanes after merge, only after manual approval.
 
-## Verificación y reversión
-- Comprobación tras publicar: el build de la pista internal se instala y abre en un dispositivo real.
-- Reversión en Google Play: detener el despliegue por fases (Halt rollout en Play Console, o `release_status: "halted"`); quien ya actualizó se queda en esa versión. Una corrección es un build nuevo.
-- Reversión en la App Store: pausar la publicación por fases (dura 7 días; se puede pausar hasta 30 días en total). Una corrección es una versión nueva.
+## Verification and rollback
+- After publishing, install and open the internal-track build on a real device.
+- Google Play rollback: halt the staged rollout in Play Console (Halt rollout or release_status: "halted"); users who already updated stay on that version. A fix requires a new build.
+- App Store rollback: pause the phased release (it lasts 7 days and can be paused for up to 30 days total). A fix requires a new version.
 
-## Costes
-- fastlane es gratuito y de código abierto; el coste es el del CI (los runners macOS cuestan más que los Linux).
-- Cuentas de las tiendas: Apple Developer Program, 99 USD al año; Google Play, 25 USD una vez.
+## Costs
+- fastlane is free and open source; CI is the cost (macOS runners cost more than Linux runners).
+- Store accounts: Apple Developer Program, USD 99 per year; Google Play, USD 25 once.
 
-## Fuentes oficiales
+## Official sources
 - https://docs.fastlane.tools/actions/upload_to_play_store/
 - https://docs.fastlane.tools/actions/upload_to_testflight/
 - https://docs.fastlane.tools/actions/upload_to_app_store/

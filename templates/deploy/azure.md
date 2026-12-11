@@ -1,32 +1,32 @@
-# Despliegue en Azure
+# Deployment on Azure
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- Contenedores en **Azure Container Apps** (plataforma sin servidores para contenedores) o **Azure App Service** para aplicaciones web y APIs. Imagen en Azure Container Registry.
-- CI/CD desde GitHub Actions o GitLab CI/CD sin claves (credencial federada); infraestructura como código (Bicep o Terraform).
+## Target
+- Run containers on **Azure Container Apps** (a serverless container platform) or web apps and APIs on **Azure App Service**. Store images in Azure Container Registry.
+- Use GitHub Actions or GitLab CI/CD with federated credentials, and infrastructure as code (Bicep or Terraform).
 
-## Configuración y secretos
-- Una configuración por entorno en variables de la aplicación.
-- Secretos en **Azure Key Vault**; nunca en el repositorio.
+## Configuration and secrets
+- Keep one configuration per environment in the application variables.
+- Store secrets in **Azure Key Vault**; never put them in the repository.
 
-## Servicios gestionados
-| Rol | Servicio de Azure |
+## Managed services
+| Role | Azure service |
 |---|---|
 | database (postgresql) | Azure Database for PostgreSQL |
 | database (mysql) | Azure Database for MySQL flexible server |
-| database (mongodb) | Azure Cosmos DB for MongoDB (compatible; Microsoft no ejecuta MongoDB) |
+| database (mongodb) | Azure Cosmos DB for MongoDB (compatible; Microsoft does not run MongoDB) |
 | cache (redis) | Azure Managed Redis |
-| queue | Azure Service Bus (cola o tema propio de Azure, no es RabbitMQ) |
-| stream (kafka) | Azure Event Hubs con endpoint Kafka (niveles standard, premium y dedicated) |
-| database (mariadb) | Azure Database for MariaDB se retiró el 19 de septiembre de 2025 (así lo anunció Microsoft; la página oficial de Learn que sigue disponible lo llama «on the retirement path» y recomienda migrar a Azure Database for MySQL): usa MySQL flexible server, o MariaDB en un contenedor en Azure Container Apps |
-| cache (valkey), queue (rabbitmq) | Sin servicio gestionado documentado: contenedor en Azure Container Apps |
+| queue | Azure Service Bus (Azure's own queue or topic service, not RabbitMQ) |
+| stream (kafka) | Azure Event Hubs with a Kafka endpoint (standard, premium, and dedicated tiers) |
+| database (mariadb) | Azure Database for MariaDB reached end of support on September 19, 2025; Microsoft's lifecycle table lists September 20, 2025 (PT): use MySQL flexible server or run MariaDB in a container on Azure Container Apps |
+| cache (valkey), queue (rabbitmq) | No documented managed service: run a container on Azure Container Apps |
 
-## Verificación y reversión
-- Sondas de salud y revisiones de la aplicación; comprobar logs y métricas tras desplegar.
-- Reversión: activar la revisión anterior (Container Apps) o el slot anterior (App Service); las migraciones deben ser compatibles hacia atrás.
+## Verification and rollback
+- Check health probes and application revisions; review logs and metrics after deployment.
+- Rollback: activate the previous revision (Container Apps) or slot (App Service). Database migrations must remain backward-compatible.
 
-## Fuentes oficiales
+## Official sources
 - https://learn.microsoft.com/en-us/azure/container-apps/overview
 - https://learn.microsoft.com/en-us/azure/app-service/overview
 - https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/overview
@@ -36,5 +36,6 @@ Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces 
 - https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview
 - https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-apache-kafka-overview
 - https://learn.microsoft.com/en-us/azure/key-vault/general/overview
-- https://learn.microsoft.com/en-us/azure/mariadb/overview (página oficial de Learn: «on the retirement path», recomienda Azure Database for MySQL; no trae la fecha)
-- https://techcommunity.microsoft.com/t5/azure-database-for-mysql-blog/azure-database-for-mariadb-is-being-retired-on-19-september-2025/ba-p/3935681 (anuncio de Microsoft con la fecha, 19 de septiembre de 2025; no se pudo abrir desde el entorno de verificación: la fecha consta en el título de su URL y en https://petri.com/microsoft-sunsetting-azure-database-for-mariadb/)
+- https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2025 (lists Azure Database for MariaDB end of support as September 19, 2025)
+- https://learn.microsoft.com/lifecycle/products/azure-database-for-mariadb (lifecycle table lists retirement as September 20, 2025; dates are shown in Pacific Time)
+- https://learn.microsoft.com/en-us/azure/mariadb/overview

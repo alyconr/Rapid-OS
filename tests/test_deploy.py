@@ -354,11 +354,18 @@ class TemplateContractTests(unittest.TestCase):
                                   main)
 
     def test_every_terraform_module_pins_its_providers(self):
+        providers = {
+            "aws": {"aws": "6.75.0"},
+            "azure": {"azurerm": "5.16.0", "random": "3.9.1"},
+            "gcp": {"google": "8.12.0", "random": "3.9.1"},
+        }
         for platform in TERRAFORM_PLATFORMS:
             text = (DEPLOY / "terraform" / platform / "versions.tf").read_text(encoding="utf-8")
             with self.subTest(platform=platform):
                 self.assertIn("required_providers", text)
-                self.assertRegex(text, r'version\s*=\s*"~>\s*\d+')
+                for provider, version in providers[platform].items():
+                    self.assertIn(f'source  = "hashicorp/{provider}"\n      version = "= {version}"', text)
+                self.assertNotIn("~>", text)
                 self.assertRegex(text, r"required_version")
                 self.assertTrue((DEPLOY / "terraform" / platform / "environment.tfvars").is_file())
 

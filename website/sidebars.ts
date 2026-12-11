@@ -160,6 +160,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Operations and Releases',
       items: [
+        'release-v3.12.0',
         'release-v3.0.0',
         'release-v3.1.1',
         'release-v3.1.0',

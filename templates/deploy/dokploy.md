@@ -1,31 +1,32 @@
-# Despliegue en Dokploy
+# Deployment on Dokploy
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Dokploy** es una alternativa de código abierto y autoalojada a Heroku, Vercel y Netlify, basada en Docker y Traefik. Tú pones y mantienes el servidor.
-- Aplicaciones desde Git o imagen, o un `compose.yaml` completo (modo Docker Compose o Stack con Swarm).
+## Target
+- **Dokploy** is an open-source, self-hosted alternative to Heroku, Vercel, and Netlify, based on Docker and Traefik. You provide and maintain the server.
+- Deploy applications from Git or an image, or use a complete compose.yaml (Docker Compose or Swarm Stack mode).
 
-## Configuración y secretos
-- Variables a nivel de proyecto, entorno o servicio. En modo Compose se guardan en un `.env` junto al compose y hay que referenciarlas (`env_file` o `${VAR}`).
-- Los secretos pueden venir de un gestor externo (HashiCorp Vault, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault) sin guardarse en Dokploy. Nunca en el repositorio.
+## Configuration and secrets
+- Set variables at the project, environment, or service level. Compose mode stores them in a .env file beside the compose file; reference them with env_file or ${VAR}.
+- Secrets can come from an external manager (HashiCorp Vault, Infisical, AWS Secrets Manager, Doppler, Azure Key Vault) without being stored in Dokploy. Never put them in the repository.
 
-## Servicios gestionados
-| Rol | Opción en Dokploy |
+## Managed services
+| Role | Dokploy option |
 |---|---|
-| database (postgresql, mysql, mariadb, mongodb) | Bases de datos de Dokploy, con copias automáticas a S3 |
-| cache (redis) | Redis de Dokploy |
-| valkey, rabbitmq, kafka | Sin servicio gestionado documentado: se despliegan con compose |
+| database (postgresql, mysql, mariadb, mongodb) | Dokploy databases; scheduled backups can be configured to an S3 bucket |
+| cache (redis) | Dokploy Redis |
+| valkey, rabbitmq, kafka | No documented managed service: deploy them with Compose |
 
-Como el servidor es tuyo, las actualizaciones, el disco y las copias son responsabilidad del equipo.
+Because you own the server, the team is responsible for updates, disk, and backups.
 
-## Verificación y reversión
-- Comprobar logs y el endpoint de salud tras el despliegue.
-- Reversión: Rollback basado en registro (imagen por despliegue) o rollback automático de Swarm si fallan los healthchecks (necesita `/health` y `curl` en el contenedor).
+## Verification and rollback
+- Check logs and the health endpoint after deployment.
+- Rollback: registry-based rollback (an image per deployment) or automatic Swarm rollback when healthchecks fail (requires /health and curl in the container).
 
-## Fuentes oficiales
+## Official sources
 - https://docs.dokploy.com/docs/core
 - https://docs.dokploy.com/docs/core/databases
+- https://docs.dokploy.com/docs/core/databases/backups
 - https://docs.dokploy.com/docs/core/docker-compose
 - https://docs.dokploy.com/docs/core/variables
 - https://docs.dokploy.com/docs/core/applications/rollbacks
