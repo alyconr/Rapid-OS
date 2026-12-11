@@ -1,6 +1,6 @@
 # Procedimiento de Despliegue de Documentación
 
-Este runbook describe el procedimiento formal, seguro y determinista para publicar el portal de documentación de **RAPID OS v3** en GitHub Pages.
+Este runbook describe el procedimiento formal, seguro y determinista para publicar el portal de documentación de **Rapid OS** en GitHub Pages.
 
 ---
 

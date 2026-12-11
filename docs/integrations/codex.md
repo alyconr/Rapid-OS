@@ -1,6 +1,6 @@
 # OpenAI Codex / CLI Integration
 
-Technical guide to governing tasks assisted by code models in the command line and in headless environments with **RAPID OS v3**.
+Technical guide to governing tasks assisted by code models in the command line and in headless environments with **Rapid OS**.
 
 ---
 

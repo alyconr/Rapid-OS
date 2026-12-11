@@ -5,7 +5,7 @@ description: Step-by-step guide to installing and configuring Rapid OS on Window
 
 # Install on Windows
 
-This guide covers installing Rapid OS v3 on Windows 10 and Windows 11 with PowerShell.
+This guide covers installing Rapid OS on Windows 10 and Windows 11 with PowerShell.
 
 ## 1. Windows prerequisites
 

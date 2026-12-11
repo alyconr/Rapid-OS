@@ -1,11 +1,11 @@
 ---
 title: Documentation Maintenance and Operations
-description: Ongoing maintenance guidelines for the accuracy, security, and health of the Rapid OS v3 documentation site.
+description: Ongoing maintenance guidelines for the accuracy, security, and health of the Rapid OS documentation site.
 ---
 
 # Documentation Maintenance and Operations
 
-This document sets operating guidelines to keep the **Rapid OS v3** documentation site technically healthy, secure, accurate, and current.
+This document sets operating guidelines to keep the **Rapid OS** documentation site technically healthy, secure, accurate, and current.
 
 ## 1. Maintenance schedule
 

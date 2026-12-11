@@ -5,7 +5,7 @@ description: Cookbook para configurar perfiles de coding harness, resolver compa
 
 # Perfiles y Capabilities del Harness
 
-En el ecosistema de ingeniería asistida por agentes, distintos editores y asistentes (Cursor, Claude Code, GitHub Copilot, Codex, Antigravity) ofrecen diferentes conjuntos de herramientas e integraciones.
+En el ecosistema de ingeniería asistida por agentes, distintos editores y asistentes (Cursor, Claude Code, GitHub Copilot, Codex, Antigravity, OpenCode, Pi) ofrecen diferentes conjuntos de herramientas e integraciones.
 
 RAPID OS no asume que todos los entornos pueden ejecutar las mismas acciones. Mediante el **Harness Capability Registry**, declara, versiona y audita qué capacidades declara soportar cada asistente.
 

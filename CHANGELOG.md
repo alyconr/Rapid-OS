@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Documentation
+- **Sweep for stale pre-3.12 content, expanded use cases, and 7-harness comparison (EN and ES).**
+  - [Use Cases](docs/guides/use-cases.md) now covers the 3.3–3.12 workflows (mixed-agent teams across all 7 harnesses, prototypes that graduate to MVP, preparing deployments without deploying, and mobile apps), each linked to its lab or guide.
+  - [Coding Harness Integrations](docs/integrations/index.md) opens with a 7-harness comparison table (shortcut folder, prefix, hooks, stop hook, trust step) linking to [The trust model](docs/concepts/trust-model.md).
+  - Updated stale 5-agent lists, shortcut counts (11 including `rapid-explore`), inline context-command and `--hooks` notes, `RAPID1310`/`RAPID1311`/`RAPID1321` diagnostics, dynamic `--spec` context budget notes, and "Rapid OS v3" current-product intros across `docs/` and its Spanish mirror, leaving historical release notes and audits untouched.
 - **Four labs that show the pains Rapid OS solves.** Each one has the pain it shows, the shortcut route, and checkpoints with the output and the `RAPID` codes the person should see. Each was reproduced through the CLI before it was written:
   - [Catch the Agent](docs/tutorials/catch-the-agent-lab.md): the person plays a lazy agent. A hollow test and a weakened test block the run (`RAPID1467`), the agent's own approval is refused (`RAPID1310`), and an edited evidence record is caught (`RAPID1202`).
   - [Adopt Rapid OS in an Existing Project](docs/tutorials/existing-project-lab.md): `rapid scan` reads without writing, onboarding leaves the business code untouched, and a reported bug is fixed with a test that reproduces it.

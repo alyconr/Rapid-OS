@@ -1,6 +1,6 @@
 # Integración con Visual Studio Code
 
-Guía técnica para gobernar entornos de desarrollo en **Visual Studio Code** y GitHub Copilot con **RAPID OS v3**.
+Guía técnica para gobernar entornos de desarrollo en **Visual Studio Code** y GitHub Copilot con **Rapid OS**.
 
 ---
 

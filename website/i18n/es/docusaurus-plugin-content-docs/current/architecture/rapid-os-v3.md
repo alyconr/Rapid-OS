@@ -174,7 +174,7 @@ Immutable, validated units of context with stable public identifiers (`task.cons
 - Project Intelligence distinguishes snapshot provenance (`snapshot:.rapid-os/project.json`) from live scan provenance (`scan:live`), and fails explicitly with `RAPID704` if `.rapid-os/project.json` exists on disk but is corrupt or invalid (never silently falling back to a live scan).
 
 #### `ContextRequest` & `ContextPolicy`
-`ContextRequest` captures task intent (`mode`, `harness`, `objective`, `affected_paths`, `tags`, `max_chars`, `constraints`, `spec_id`, `spec_revision`). `ContextPolicy` (`DEFAULT_CONTEXT_POLICY`, `max_chars = 24000`) governs required kinds, mode preferences, priorities, and precedence order.
+`ContextRequest` captures task intent (`mode`, `harness`, `objective`, `affected_paths`, `tags`, `max_chars`, `constraints`, `spec_id`, `spec_revision`). `ContextPolicy` (`DEFAULT_CONTEXT_POLICY`, `max_chars = 24000` for spec-less calls; since 3.10, runs with `--spec` budget from essential sources × 1.2 between 2,000 and 400,000 chars unless `--max-chars` is given) governs required kinds, mode preferences, priorities, and precedence order.
 
 #### Budget Enforcement, Required Sources & Non-Truncation Guarantee
 - Budget (`max_chars`) is enforced against the final compiled Markdown output (`len(compiled.content) <= max_chars`).
@@ -201,7 +201,7 @@ Detects structural contradictions across **effectively selected** fragments and 
 
 - `rapid context` (or `rapid context compile`): Compiles and prints the task-relevant context in read-only mode (never writes files, never prompts, never makes network calls).
 - `rapid context --mode <mode>`: Selects task mode (`feature`, `bugfix`, `refactor`, `hardening`, `research`, `general`).
-- `rapid context --harness <harness>`: Selects target harness (`validate_harness_id`: built-ins `cursor`, `claude`, `codex`, `vscode`, `antigravity`, or any syntactically valid custom `harness_id` matching `^[a-z0-9][a-z0-9-]{0,62}$`, while keeping the Context Compiler pure with respect to the Harness Registry).
+- `rapid context --harness <harness>`: Selects target harness (`validate_harness_id`: built-ins `antigravity`, `claude`, `codex`, `cursor`, `opencode`, `pi`, `vscode`, or any syntactically valid custom `harness_id` matching `^[a-z0-9][a-z0-9-]{0,62}$`, while keeping the Context Compiler pure with respect to the Harness Registry).
 - `rapid context --objective "..."`: Provides task objective for relevance scoring and task header rendering.
 - `rapid context --spec <spec-id> [--spec-revision <n>]`: Injects a `ready` spec (current or pinned revision) from `.rapid-os/specs/<spec-id>/` into the Context Compiler and suppresses root singleton `SPECS.md` / `TASKS.md` / `ACCEPTANCE.md` files to prevent ambiguity.
 - `rapid context --max-chars <n>`: Sets explicit character budget.
@@ -473,7 +473,7 @@ Phase 5 does **not** manage:
 #### Harness Identity (`validate_harness_id`)
 - Validated by `HARNESS_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")`.
 - Rejects uppercase characters, whitespace, null bytes, path separators, traversal segments (`..`), and Windows drive prefixes (`RAPID1104`, `HarnessIdentityError`).
-- Built-in harness IDs: `codex`, `claude`, `cursor`, `vscode`, `antigravity`.
+- Built-in harness IDs: `antigravity`, `claude`, `codex`, `cursor`, `opencode`, `pi`, `vscode`.
 - `ContextRequest`, `ContextManifest`, and `ExecutionContract` (`EXECUTION_CONTRACT_SCHEMA_VERSION = 1` unchanged) accept any syntactically valid `harness_id`. The Context Compiler remains pure with respect to the Harness Registry.
 - `ExecutionContract.harness` is the single source of truth for capability resolution (`profile.id == contract.harness`); the harness is selected when creating a Run (`rapid run create --harness <id>`).
 

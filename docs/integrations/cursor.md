@@ -1,6 +1,6 @@
 # Cursor IDE Integration
 
-Learn how to integrate **Cursor** (Composer and workspace rules) with the deterministic architecture of **RAPID OS v3**.
+Learn how to integrate **Cursor** (Composer and workspace rules) with the deterministic architecture of **Rapid OS**.
 
 ---
 

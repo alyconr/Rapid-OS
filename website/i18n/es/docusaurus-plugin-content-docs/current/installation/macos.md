@@ -5,7 +5,7 @@ description: Guía paso a paso para instalar y configurar Rapid OS en macOS con 
 
 # Instalación en macOS
 
-Esta guía cubre la instalación de Rapid OS v3 en macOS (Sonoma, Ventura, Monterey o superior), tanto para arquitectura Apple Silicon (M1/M2/M3/M4) como procesadores Intel.
+Esta guía cubre la instalación de Rapid OS en macOS (Sonoma, Ventura, Monterey o superior), tanto para arquitectura Apple Silicon (M1/M2/M3/M4) como procesadores Intel.
 
 ---
 

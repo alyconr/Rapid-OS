@@ -1,6 +1,6 @@
 # Troubleshooting en Laboratorios y Tutoriales
 
-Guía de resolución de problemas e incidencias comunes al ejecutar los laboratorios prácticos de **RAPID OS v3**.
+Guía de resolución de problemas e incidencias comunes al ejecutar los laboratorios prácticos de **Rapid OS**.
 
 ---
 
@@ -21,11 +21,11 @@ Errores típicos al trabajar con `/rapid-*`. La guía completa está en [Shortcu
 - **Solución:** continúa con `rapid next`, usa `rapid start <modo> --resume`, o abandona el run con `rapid abort`.
 
 ### `RAPID1310`: `rapid approve` se niega
-- **Causa:** no hay terminal interactiva, la sesión es de un agente (`CLAUDE_CODE_CHILD_SESSION=1`) o un ancestro del proceso es Claude Code (por ejemplo, el modo `!`).
+- **Causa:** no hay terminal interactiva, la sesión es de un agente (`CLAUDE_CODE_CHILD_SESSION=1`) o un ancestro del proceso es un harness de agente reconocido (Claude Code, Codex, OpenCode o Pi).
 - **Solución:** ejecuta `rapid approve <gate>` tú, en tu propia terminal (sirve la terminal integrada del editor). Un shortcut nunca aprueba gates humanos.
 
 ### `RAPID1321`: aviso de carpetas solapadas
-- **Causa:** seleccionaste Cursor o VS Code junto con Claude, Codex o Antigravity, y el mismo `/rapid-*` queda en dos carpetas que esa herramienta lee.
+- **Causa:** seleccionaste Cursor, VS Code, OpenCode o Pi junto con Claude, Codex o Antigravity, y el mismo `/rapid-*` queda en dos carpetas que esa herramienta lee.
 - **Solución:** es solo un aviso. Para evitarlo, instala un único harness que cubra ambas herramientas; ver [Si combinas harnesses](../guides/shortcuts.md#si-combinas-harnesses).
 
 ### `RAPID1415`: la spec perdió las tildes (`rapid start`, `rapid spec create`, `rapid spec revise`)

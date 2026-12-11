@@ -1,6 +1,6 @@
 # Integración con Anthropic Claude Code
 
-Guía técnica para gobernar flujos interactivos y de terminal con **Claude Code** utilizando **RAPID OS v3**.
+Guía técnica para gobernar flujos interactivos y de terminal con **Claude Code** utilizando **Rapid OS**.
 
 ---
 

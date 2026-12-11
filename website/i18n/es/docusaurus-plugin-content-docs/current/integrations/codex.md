@@ -1,6 +1,6 @@
 # Integración con OpenAI Codex / CLI
 
-Guía técnica para gobernar tareas asistidas por modelos de código en línea de comandos y entornos headless mediante **RAPID OS v3**.
+Guía técnica para gobernar tareas asistidas por modelos de código en línea de comandos y entornos headless mediante **Rapid OS**.
 
 ---
 

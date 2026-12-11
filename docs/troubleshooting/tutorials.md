@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting Labs and Tutorials
-description: Resolve common problems when running Rapid OS v3 hands-on labs.
+description: Resolve common problems when running Rapid OS hands-on labs.
 ---
 
 # Troubleshooting Labs and Tutorials
@@ -26,12 +26,12 @@ Common errors when working with `/rapid-*`. See the complete [Shortcuts by Harne
 
 ### `RAPID1310`: `rapid approve` is refused
 
-- **Cause:** There is no interactive terminal, the session belongs to an agent (`CLAUDE_CODE_CHILD_SESSION=1`), or a parent process is Claude Code (for example, `!` mode).
+- **Cause:** There is no interactive terminal, the session belongs to an agent (`CLAUDE_CODE_CHILD_SESSION=1`), or a parent process is a recognized agent harness (Claude Code, Codex, OpenCode, or Pi).
 - **Fix:** Run `rapid approve <gate>` yourself in your terminal (an editor's integrated terminal is fine). A shortcut never approves human gates.
 
 ### `RAPID1321`: overlapping harness directories
 
-- **Cause:** You selected Cursor or VS Code together with Claude, Codex, or Antigravity, and the same `/rapid-*` shortcut is written to two directories that the tool reads.
+- **Cause:** You selected Cursor, VS Code, OpenCode, or Pi together with Claude, Codex, or Antigravity, and the same `/rapid-*` shortcut is written to two directories that the tool reads.
 - **Fix:** This is only a warning. To avoid it, install one harness that covers both tools; see [Combining Harnesses](../guides/shortcuts.md#if-you-combine-harnesses).
 
 ### `RAPID1415`: the spec lost its accents (`rapid start`, `rapid spec create`, `rapid spec revise`)

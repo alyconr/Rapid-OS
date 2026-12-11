@@ -77,9 +77,9 @@ flowchart LR
 | :--- | :--- | :--- |
 | `--mode` | string | Modo de tarea: `feature`, `bugfix`, `refactor`, `hardening`, `research` o `general`. |
 | `--spec` | string | Identificador de una especificación en estado `ready` a incluir. |
-| `--harness` | string | Identificador del harness destino (ej. `codex`, `claude`, `cursor`, `vscode`, `antigravity`). |
+| `--harness` | string | Identificador del harness destino (ej. `claude`, `codex`, `cursor`, `vscode`, `antigravity`, `opencode`, `pi`). |
 | `--objective` | string | Objetivo explícito para refinamiento de relevancia. |
-| `--max-chars` | entero | Presupuesto máximo de caracteres en el Markdown resultante. |
+| `--max-chars` | entero | Presupuesto explícito de caracteres en el Markdown resultante. Sin él, `--spec` calcula el presupuesto desde las fuentes esenciales × 1.2 (2 000–400 000 caracteres); las llamadas sin spec usan 24 000 caracteres por defecto. |
 | `--manifest` | flag | Imprime un resumen legible de procedencia (`ContextManifest`). |
 | `--json` | flag | Emite el objeto estructurado `CompiledContext` en formato JSON. |
 
@@ -106,7 +106,7 @@ El comando emite en `stdout` un documento Markdown estructurado listo para ser p
 
    Mode: general
    Harness: cursor
-   Budget: 17550 / 24000 chars
+   Budget: 17550 / 18720 chars (esenciales 15600 × 1.2)
 
    SELECTED
      standard.security      critical  9450 chars   relevant to general mode

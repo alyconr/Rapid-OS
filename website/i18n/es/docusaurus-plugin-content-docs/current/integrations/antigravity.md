@@ -1,6 +1,6 @@
 # Integración con Google Antigravity
 
-Guía técnica para gobernar entornos de agentes autónomos y multi-agente en **Google Antigravity** con **RAPID OS v3**.
+Guía técnica para gobernar entornos de agentes autónomos y multi-agente en **Google Antigravity** con **Rapid OS**.
 
 ---
 

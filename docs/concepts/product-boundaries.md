@@ -1,6 +1,6 @@
 ---
 title: Product Limits and Boundaries
-description: What Rapid OS v3 does and does NOT do. Strict separation of responsibilities.
+description: What Rapid OS does and does NOT do. Strict separation of responsibilities.
 ---
 
 # Product Limits and Boundaries
