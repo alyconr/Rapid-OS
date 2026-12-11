@@ -18,10 +18,10 @@ from rapid_os.cli.main import create_parser
 from rapid_os.core.paths import resolve_paths
 from rapid_os.domain.validation import validate_project
 
-VERSION = "3.11.0"  # latest stable release: README and installation docs
-PACKAGE_VERSION = "3.11.0"  # rapid_os.__version__
-INSTALLER_TAG = "v3.11.0"  # tag the installers pin
-NOTES_VERSION = "3.1.1"  # last release with its own notes page and checklist in docs/; 3.2.0's notes are its CHANGELOG entry
+VERSION = "3.12.0"  # latest stable release: README and installation docs
+PACKAGE_VERSION = "3.12.0"  # rapid_os.__version__
+INSTALLER_TAG = "v3.12.0"  # tag the installers pin
+NOTES_VERSION = "3.12.0"  # current release notes and checklist in docs/
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

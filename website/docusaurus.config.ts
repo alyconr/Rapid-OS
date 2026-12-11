@@ -105,7 +105,7 @@ const config: Config = {
             {label: 'RAPIDxxx Diagnostics', to: '/troubleshooting/diagnostics'},
             {label: 'v3 Architecture', to: '/architecture/rapid-os-v3'},
             {label: 'Orchestration Architecture', to: '/architecture/orchestration'},
-            {label: 'Release v3.1.1', to: '/release-v3.1.1'},
+            {label: 'Release v3.12.0', to: '/release-v3.12.0'},
           ],
         },
         {

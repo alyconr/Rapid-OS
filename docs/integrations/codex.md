@@ -117,7 +117,7 @@ The harness must adhere to:
 - The files authorized in the scope (`paths`).
 - The gates declared in the policy.
 
-Before starting external execution, capture the baseline log as an artifact (`base.log`), record the baseline evidence (according to [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-record-baseline-evidence-and-acknowledge-gatebaseline)), and acknowledge `gate.baseline`:
+Before starting external execution, capture the baseline log as an artifact (`base.log`), record the baseline evidence (according to [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results)), and acknowledge `gate.baseline`:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -130,19 +130,19 @@ rapid run task <run-id> T001 in_progress
 
 ## 6. Recording Results and Evidence
 
-Once Codex applies the changes and runs the tests in the external terminal (see the canonical definition of each piece of evidence in the [Under the hood lab](../tutorials/first-governed-project.md#7-evidence-collection)):
+Once Codex applies the changes and runs the tests in the external terminal (see the canonical definition of each piece of evidence in the [Under the hood lab](../cookbooks/evidence-engine.md)):
 
-1. Ingest evidence of the modified files ([`evidence_files.json`](../tutorials/first-governed-project.md#3-record-code-change-evidence-file_change)):
+1. Ingest evidence of the modified files ([`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-repository-file-changes)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_files.json
 ```
 
-2. Ingest evidence of the test result with the attached log ([`evidence_tests.json`](../tutorials/first-governed-project.md#4-record-passing-test-evidence-test_result)):
+2. Ingest evidence of the test result with the attached log ([`evidence_tests.json`](../cookbooks/evidence-engine.md#1-test_result-automated-test-results)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_tests.json
 ```
 
-3. Ingest workspace evidence ([`evidence_workspace.json`](../tutorials/first-governed-project.md#5-record-workspace-evidence-workspace)) and final review evidence ([`evidence_review.json`](../tutorials/first-governed-project.md#6-record-final-review-evidence-review)):
+3. Ingest workspace evidence ([`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-workspace-mode-and-isolation)) and final review evidence ([`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-formal-peer-or-security-reviews)):
 ```bash
 rapid evidence add --run <run-id> --input evidence_workspace.json
 rapid evidence add --run <run-id> --input evidence_review.json

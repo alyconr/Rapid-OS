@@ -215,9 +215,9 @@ class ServicesPolishTests(unittest.TestCase):
 
     def test_azure_template_says_when_mariadb_was_retired(self):
         text = (TEMPLATES / "deploy" / "azure.md").read_text(encoding="utf-8")
-        self.assertIn("19 de septiembre de 2025", text)
+        self.assertIn("reached end of support on September 19, 2025", text)
         self.assertIn("learn.microsoft.com/en-us/azure/mariadb/overview", text)
-        self.assertIn("azure-database-for-mariadb-is-being-retired-on-19-september-2025", text)
+        self.assertIn("learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2025", text)
 
 
 class TestCommandNoticeTests(unittest.TestCase):

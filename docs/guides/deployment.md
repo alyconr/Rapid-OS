@@ -24,7 +24,7 @@ rapid deploy --target railway       # prints the platform template; writes nothi
 rapid setup doc deployment --reopen # reopens the project document
 ```
 
-`rapid deploy` no longer writes `DEPLOY.md`: it prints `templates/deploy/<platform>.md` and the command to reopen the document. An unknown platform returns `RAPID1413`.
+`rapid deploy` no longer writes `DEPLOY.md`: it prints the platform guide in the language in effect and the command to reopen the document. English guides are in `templates/deploy/<platform>.md`; Spanish guides are in the matching `templates/deploy/<platform>.es.md`. An unknown platform returns `RAPID1413`.
 
 ## Platforms and services
 

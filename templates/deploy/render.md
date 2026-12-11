@@ -1,29 +1,29 @@
-# Despliegue en Render
+# Deployment on Render
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Web service** con runtime Docker (o nativo): Render construye en cada push a la rama enlazada. Debe escuchar en `0.0.0.0` y en el puerto de la variable `PORT`.
-- Servicios internos como **private services** (sin acceso desde internet). Infraestructura declarada en `render.yaml` (Blueprint).
+## Target
+- Use a **Web Service** with the Docker or native runtime. Render builds on every push to the connected branch. The app must listen on 0.0.0.0 and the port in the PORT variable.
+- Run internal services as **Private Services** (not accessible from the internet). Declare infrastructure in render.yaml (Blueprint).
 
-## Configuración y secretos
-- Variables en el panel o en `render.yaml`; grupos de variables compartidos entre servicios. Los secretos con `sync: false` se piden al crear; nunca valores secretos en el repositorio.
+## Configuration and secrets
+- Set variables in the dashboard or render.yaml; variable groups can be shared between services. Values with sync: false are requested during creation. Never commit secret values.
 
-## Servicios gestionados
-| Rol | Servicio de Render |
+## Managed services
+| Role | Render service |
 |---|---|
-| database (postgresql) | Render Postgres (gestionado) |
-| cache (redis, valkey) | Render Key Value (ejecuta Valkey) |
-| database (mysql, mariadb, mongodb) | Render solo gestiona Postgres: private service con Docker y disco persistente |
-| queue (rabbitmq), stream (kafka) | Sin servicio gestionado: private service con Docker y disco persistente |
+| database (postgresql) | Render Postgres (managed) |
+| cache (redis, valkey) | Render Key Value (runs Valkey) |
+| database (mysql, mariadb, mongodb) | Render manages only Postgres: use a private service with Docker and a persistent disk |
+| queue (rabbitmq), stream (kafka) | No managed service: use a private service with Docker and a persistent disk |
 
-Un disco persistente impide los despliegues sin caída y el escalado del servicio.
+A persistent disk prevents zero-downtime deploys and service scaling.
 
-## Verificación y reversión
-- Healthcheck del web service; revisar logs tras el despliegue.
-- Reversión: Rollback desde la página Deploys (reutiliza el artefacto de build mientras se conserve); no revierte discos. Desactiva los autodeploys.
+## Verification and rollback
+- Check the web service healthcheck and review logs after deployment.
+- Rollback: use the Deploys page to return to an earlier deploy (the build artifact must still be retained); this does not roll back disks. Disable autodeploys.
 
-## Fuentes oficiales
+## Official sources
 - https://render.com/docs/web-services
 - https://render.com/docs/postgresql
 - https://render.com/docs/key-value

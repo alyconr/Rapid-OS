@@ -102,7 +102,7 @@ rapid run create --spec <spec-id> --harness cursor
 ```
 
 2. **Verificar Baseline:**
-Ejecuta las pruebas base guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-registrar-evidencia-de-baseline-y-acreditar-gatebaseline)) y reconoce `gate.baseline` antes de activar el run:
+Ejecuta las pruebas base guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas)) y reconoce `gate.baseline` antes de activar el run:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json
@@ -119,11 +119,11 @@ En la ventana de Composer de Cursor, referencia el archivo generado:
 Comprueba que los tests pasen en la terminal integrada de Cursor.
 
 5. **Registrar Evidencia:**
-Ingiere los resultados mediante `rapid evidence add` (ver estructuras en el [laboratorio Bajo el capó](../tutorials/first-governed-project.md#7-evidence-collection)):
-- [`evidence_files.json`](../tutorials/first-governed-project.md#3-registrar-evidencia-de-cambios-en-el-código-file_change): evidencia de modificación de archivos.
-- [`evidence_tests.json`](../tutorials/first-governed-project.md#4-registrar-evidencia-de-pruebas-aprobadas-test_result): resultado de pruebas con log adjunto.
-- [`evidence_workspace.json`](../tutorials/first-governed-project.md#5-registrar-evidencia-de-espacio-de-trabajo-workspace): espacio de trabajo actual (`workspace.current`).
-- [`evidence_review.json`](../tutorials/first-governed-project.md#6-registrar-evidencia-de-revisión-final-review): revisión contractual aprobada.
+Ingiere los resultados mediante `rapid evidence add` (ver estructuras en el [laboratorio Bajo el capó](../cookbooks/evidence-engine.md)):
+- [`evidence_files.json`](../cookbooks/evidence-engine.md#3-file_change-modificación-de-archivos-del-repositorio): evidencia de modificación de archivos.
+- [`evidence_tests.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas): resultado de pruebas con log adjunto.
+- [`evidence_workspace.json`](../cookbooks/evidence-engine.md#5-workspace-modo-y-aislamiento-del-espacio-de-trabajo): espacio de trabajo actual (`workspace.current`).
+- [`evidence_review.json`](../cookbooks/evidence-engine.md#6-review-revisiones-formales-por-pares-o-seguridad): revisión contractual aprobada.
 
 ```bash
 rapid evidence add --run <run-id> --input evidence_files.json

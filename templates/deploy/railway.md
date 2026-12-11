@@ -1,29 +1,32 @@
-# Despliegue en Railway
+# Deployment on Railway
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- Un **proyecto** con un **servicio** por componente (código o imagen Docker). Los servicios de un proyecto comparten una red privada: se alcanzan en `<servicio>.railway.internal`.
-- Healthcheck: ruta configurada en el servicio (p. ej. `/health`); el despliegue nuevo solo se activa cuando responde 2xx.
+## Target
+- Use one **project** with one **service** per component (source code or Docker image). Services in a project share a private network and can reach each other at <service>.railway.internal.
+- Healthcheck: set a route on the service (for example, /health); a new deployment activates only after it returns 2xx.
 
-## Configuración y secretos
-- Variables por servicio y entorno; referencias entre servicios con `${{Servicio.VARIABLE}}`. Nunca secretos en el repositorio.
+## Configuration and secrets
+- Set variables per service and environment. Reference another service's variables with the syntax `${{Service.VARIABLE}}`. Never put secrets in the repository.
 
-## Servicios gestionados
-| Rol | Opción en Railway |
+## Managed services
+| Role | Railway option |
 |---|---|
-| database (postgresql) | Plantilla de PostgreSQL: un solo nodo que Railway mantiene; la alta disponibilidad y las copias se activan aparte |
-| mysql, mariadb, mongodb, redis, valkey, rabbitmq, kafka | Sin servicio gestionado documentado: servicio con la imagen oficial y un volumen |
+| database (postgresql) | Railway-maintained PostgreSQL template: one node; configure high availability, backups, and point-in-time recovery separately |
+| database (mysql, mongodb), cache (redis) | Railway-maintained templates; configure high availability and backups for your needs |
+| mariadb, valkey, rabbitmq, kafka | No Railway-maintained database service documented: run a service with an image and a volume |
 
-Un servicio solo puede tener un volumen y los servicios con volumen no admiten réplicas.
+A service can have only one volume, and services with a volume do not support replicas.
 
-## Verificación y reversión
-- Revisar el healthcheck y los logs del despliegue.
-- Reversión: Rollback sobre un despliegue anterior (no disponible más allá de la retención de imágenes del plan).
+## Verification and rollback
+- Check the healthcheck and deployment logs.
+- Rollback: return to an earlier deployment (not available beyond the plan's image retention period).
 
-## Fuentes oficiales
+## Official sources
 - https://docs.railway.com/overview/the-basics
-- https://docs.railway.com/guides/postgresql
+- https://docs.railway.com/databases
+- https://docs.railway.com/databases/postgresql
+- https://docs.railway.com/databases/postgresql-ha
 - https://docs.railway.com/databases/build-a-database-service
 - https://docs.railway.com/reference/variables
 - https://docs.railway.com/reference/volumes

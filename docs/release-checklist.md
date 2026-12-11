@@ -1,108 +1,72 @@
-# Rapid OS v3.1.1 Release Checklist
+# Rapid OS v3.12.0 Release Checklist
 
-This checklist documents the exact verification and release procedure for cutting the `v3.1.1` release once the release-readiness Pull Request is merged into `main`.
+Run this checklist after the release-preparation PR is merged into main. Do not tag or publish until every pre-tag gate passes.
 
----
+## 1. Pre-tag gates on main
 
-## 1. Mandatory Pre-Tag Verification Gates on `main`
+- [ ] main is up to date and the working tree is clean.
+- [ ] python rapid.py --version prints Rapid OS 3.12.0.
+- [ ] python scripts/test.py --all passes.
+- [ ] cd website && npm run build succeeds.
+- [ ] python -m build creates dist/rapid_os-3.12.0-py3-none-any.whl and dist/rapid_os-3.12.0.tar.gz.
+- [ ] clean wheel installation succeeds outside repository checkout: confirm rapid --version, rapid --help, and rapid deploy --target cloudflare work.
+- [ ] From the installed wheel, confirm the deployment guide is English by default and Spanish with RAPID_LANG=es; confirm both language variants are included in the wheel.
+- [ ] Tests workflow is green: declared Python versions (`3.10`, `3.11`, `3.12`, `3.13`) are green in CI, including wheel and sdist installation.
+- [ ] stable installer resolves exact `v3.12.0` tag (`install.sh` and `install.ps1`); stable installation docs do not track `main`.
+- [ ] README, installation pages, and the upgrade guide point to v3.12.0.
+- [ ] SECURITY.md lists the supported line as 3.12.x.
+- [ ] Review deployment-template sources and pinned actions, providers, and images before release.
 
-All of the following gates MUST be checked before creating tag `v3.1.1`:
+### Verification commands
 
-- [ ] `python -m build` succeeds
-- [ ] wheel exists (`dist/rapid_os-3.1.1-py3-none-any.whl`)
-- [ ] sdist exists (`dist/rapid_os-3.1.1.tar.gz`)
-- [ ] clean wheel installation succeeds outside repository checkout
-- [ ] declared Python versions (`3.10`, `3.11`, `3.12`, `3.13`) are green in CI
-- [ ] stable installer resolves exact `v3.1.1` tag (`install.sh` and `install.ps1`)
-- [ ] stable installation docs do not track `main`
-- [ ] `templates/deploy/free-tiers.json` reviewed: each entry's limits still match its `source`, with `checked` updated
-- [ ] the pinned versions of `templates/deploy/` are current (Dependabot does not scan `templates/`): action SHAs in `ci/github_actions/*.yml`, provider versions in `terraform/*/versions.tf`, image tags in `ci/gitlab_ci/*.yml` and `docker/*.Dockerfile`
+Run from a clean checkout of main:
 
-### Step-by-Step Verification Commands
+    git checkout main
+    git pull --ff-only origin main
+    git status --short --branch
+    python rapid.py --version
+    python scripts/test.py --all
+    cd website
+    npm run build
+    cd ..
+    python -m build
 
-1. Checkout `main` and pull the merged release-readiness commit:
-   ```bash
-   git checkout main
-   git pull --ff-only origin main
-   git status
-   ```
-2. Verify clean working tree (`nothing to commit, working tree clean`).
-3. Verify version output:
-   ```bash
-   python rapid.py --version
-   # Expected: Rapid OS 3.1.1
-   ```
-4. Verify bytecode compilation and full test suite:
-   ```bash
-   python -m compileall -q rapid.py rapid_os tests
-   python -m unittest discover -v
-   ```
-5. Build distribution artifacts (`wheel` + `sdist`) and verify both exist:
-   ```bash
-   python -m pip install --upgrade pip build
-   python -m build
-   test -f dist/rapid_os-3.1.1-py3-none-any.whl
-   test -f dist/rapid_os-3.1.1.tar.gz
-   ```
-6. Verify clean wheel installation in an isolated virtual environment outside the checkout:
-   ```bash
-   python -m venv /tmp/rapid-wheel-check
-   /tmp/rapid-wheel-check/bin/pip install dist/rapid_os-3.1.1-py3-none-any.whl
-   (cd /tmp && /tmp/rapid-wheel-check/bin/rapid --version)
-   (cd /tmp && /tmp/rapid-wheel-check/bin/rapid --help)
-   (cd /tmp && /tmp/rapid-wheel-check/bin/rapid guide)
-   (cd /tmp && /tmp/rapid-wheel-check/bin/rapid doctor)
-   ```
-7. Smoke test with the wheel installed outside the checkout, in a temporary git project:
-   ```bash
-   python -m venv /tmp/rapid-smoke-venv
-   /tmp/rapid-smoke-venv/bin/pip install dist/rapid_os-3.1.1-py3-none-any.whl
-   mkdir /tmp/rapid-smoke && cd /tmp/rapid-smoke && git init -q
-   echo "print('hello')" > app.py
-   /tmp/rapid-smoke-venv/bin/rapid init --yes --test-command "python -m unittest discover"
-   /tmp/rapid-smoke-venv/bin/rapid shortcuts install --harness claude --dry-run --json
-   # Expected: 8 files, no RAPID1315 in "warnings"
-   echo '{"title":"Smoke","business_objective":"Smoke test","problem_statement":"None","acceptance_criteria":["It runs"],"tasks":["T001: Smoke task"]}' \
-     | /tmp/rapid-smoke-venv/bin/rapid start feature --spec-file - --json
-   # Expected: exit code 0
-   ```
-8. Confirm GitHub Actions CI (`Tests` workflow across Python `3.10`, `3.11`, `3.12`, and `3.13`) is green on `main`.
+For the deployment-guide locale smoke check, use the built wheel from a temporary directory:
 
----
+    RAPID_LANG=en rapid deploy --target cloudflare
+    RAPID_LANG=es rapid deploy --target cloudflare
 
-## 2. Tagging `v3.1.1`
+Confirm the first output contains ## Target and the second contains ## Destino.
 
-Once `main` is verified and green:
+Run the installed-wheel smoke checks in a temporary Git project:
 
-```bash
-git checkout main
-git pull --ff-only origin main
-git tag -a v3.1.1 -m "Rapid OS v3.1.1"
-git push origin v3.1.1
-```
+    rapid init --yes --test-command "python -m unittest discover"
+    rapid shortcuts install --harness claude --dry-run --json
+    rapid start feature --spec-file - --json
 
----
+The shortcuts output must not contain `RAPID1315` in its warnings. The final command accepts a JSON feature spec on stdin and should return exit code 0.
 
-## 3. Publishing the GitHub Release
+A complete Linux wheel check can use:
 
-Create the GitHub Release for tag `v3.1.1` using `docs/release-v3.1.1.md`:
+    python -m venv /tmp/rapid-wheel-check
+    /tmp/rapid-wheel-check/bin/pip install dist/rapid_os-3.12.0-py3-none-any.whl
+    (cd /tmp && /tmp/rapid-wheel-check/bin/rapid --version)
+    (cd /tmp && /tmp/rapid-wheel-check/bin/rapid deploy --target cloudflare)
+    (cd /tmp && RAPID_LANG=es /tmp/rapid-wheel-check/bin/rapid deploy --target cloudflare)
 
-```bash
-gh release create v3.1.1 \
-  --title "Rapid OS v3.1.1" \
-  --notes-file docs/release-v3.1.1.md
-```
+## 2. Tag v3.12.0
 
----
+After the pre-tag gates pass on main:
 
-## 4. Publishing the documentation portal (after the release)
+    git checkout main
+    git pull --ff-only origin main
+    git tag -a v3.12.0 -m "Rapid OS v3.12.0"
+    git push origin v3.12.0
 
-The portal is published automatically when the release is published on GitHub (not a prerelease): `.github/workflows/docs-deploy.yml` listens to `release: published` and starts itself on `main`. Merging to `main` or pushing the tag alone does not update https://alyconr.github.io/Rapid-OS/. Check the run after publishing the release, and run it by hand only if it did not start or failed:
+## 3. Publish the GitHub release
 
-```bash
-gh run list --workflow docs-deploy.yml --limit 2
-gh workflow run docs-deploy.yml --ref main   # only if needed
-```
+    gh release create v3.12.0 --title "Rapid OS v3.12.0" --notes-file docs/release-v3.12.0.md
 
-- [ ] `Deploy Documentation` finished with `build`, `deploy` and `smoke-test` green
-- [ ] the live portal shows the new release page (see [documentation deployment](./operations/documentation-deployment.md))
+## 4. Confirm the documentation deployment
+
+The portal is published automatically when the release is published on GitHub (not a prerelease): `.github/workflows/docs-deploy.yml` runs on `main`. A merge to `main` or a pushed tag alone does not publish the portal. Confirm the workflow finishes with build, deploy, and smoke-test green, and that the live portal shows the 3.12.0 documentation.

@@ -383,11 +383,11 @@ class CloudflareTests(Project):
 
     def test_the_stack_and_the_template_say_the_same_as_the_note(self):
         hono = CATALOG.stacks["hono"].service_alternatives
-        template = (TEMPLATES / "deploy" / "cloudflare.md").read_text(encoding="utf-8")
+        template = (TEMPLATES / "deploy" / "cloudflare.es.md").read_text(encoding="utf-8")
         self.assertEqual(set(hono), set(CLOUDFLARE_SERVICE_ALTERNATIVES))
         for engine, alternative in CLOUDFLARE_SERVICE_ALTERNATIVES.items():
             self.assertTrue(hono[engine].startswith(alternative), engine)
-            # The deploy guides are still in Spanish: they hold the Spanish text of the note.
+            # The Spanish deploy guide keeps the Spanish text of the note.
             self.assertIn(MESSAGES[alternative].rstrip("."), template, engine)
         engines = [s for s in CATALOG.services if CATALOG.services[s].role != "database" or s in ("mongodb", "mariadb")]
         self.assertEqual(set(engines), set(CLOUDFLARE_SERVICE_ALTERNATIVES))
@@ -409,6 +409,14 @@ class CloudflareTests(Project):
 
     def test_rapid_deploy_prints_the_template(self):
         result = self.rapid("deploy", "--target", "cloudflare")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for section in ("## Target", "## Configuration and secrets", "## Managed services", "## With Supabase",
+                        "## Verification and rollback", "## Official sources"):
+            self.assertIn(section, result.stdout)
+        self.assertIn("Hyperdrive", result.stdout)
+
+    def test_rapid_deploy_uses_the_selected_spanish_template(self):
+        result = self.rapid("deploy", "--target", "cloudflare", env={**self.env, "RAPID_LANG": "es"})
         self.assertEqual(result.returncode, 0, result.stderr)
         for section in ("## Destino", "## Configuración y secretos", "## Servicios gestionados", "## Con Supabase",
                         "## Verificación y reversión", "## Fuentes oficiales"):

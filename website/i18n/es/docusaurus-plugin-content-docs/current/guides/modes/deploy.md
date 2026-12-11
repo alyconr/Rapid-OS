@@ -115,6 +115,8 @@ Lee el plan del run activo y escribe en su workspace. Nunca sobrescribe: si un a
 | `platform: fastlane` (Flutter, Android, iOS) | `fastlane/Fastfile`, `fastlane/Appfile` y `Gemfile` en la carpeta de la app: por plataforma, una lane `beta` (`track:internal` o `track:beta`; TestFlight en iOS) y una `release` (`production` de Google Play con un despliegue por fases al 10 %; la App Store con publicación por fases, sin enviarla a revisión). El build es el del stack (`flutter build`, `gradle bundle`, `build_app` con `match`), y las claves llegan por variables de entorno. Una app Expo recibe una nota en su lugar: publícala con `eas`, o ejecuta `npx expo prebuild` y escribe el Fastfile a partir de la guía. |
 | `platform: fastlane` con CI | El mismo archivo de pipeline: un job por plataforma y pista, cada uno tras una aprobación, iOS en macOS (`macos-latest`; un marcador para la etiqueta del runner de GitLab o la del agente de Jenkins). El job de Android decodifica el keystore de subida desde un secreto en base64. |
 
+Después de configurar el backend, ejecuta `terraform init` desde `infra/terraform` usando el Terraform Registry oficial y confirma el `.terraform.lock.hcl` generado. Las restricciones de proveedor generadas son exactas. Mientras siga abierta la investigación [HCSEC-2026-64 de HashiCorp](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), no ejecutes `terraform init -upgrade`; revisa el aviso antes de cambiar los pins de proveedores.
+
 Se generan pipelines para `aws`, `azure`, `gcp`, `cloudflare`, `eas` y `fastlane`. En las demás plataformas despliega su propia integración con git, y `scaffold` lo dice.
 
 ### GitLab CI/CD sin claves

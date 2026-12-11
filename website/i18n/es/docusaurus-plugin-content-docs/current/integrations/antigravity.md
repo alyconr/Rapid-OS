@@ -103,7 +103,7 @@ rapid run create --spec spec-complex-refactor --harness antigravity
 ```
 
 2. **Verificar Baseline:**
-Ejecuta las pruebas iniciales guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../tutorials/first-governed-project.md#1-registrar-evidencia-de-baseline-y-acreditar-gatebaseline)) y reconoce `gate.baseline` antes de activar el run:
+Ejecuta las pruebas iniciales guardando el log auténtico como artefacto (`base.log`), registra la evidencia de baseline (conforme a [`evidence_baseline.json`](../cookbooks/evidence-engine.md#1-test_result-resultados-de-pruebas-automatizadas)) y reconoce `gate.baseline` antes de activar el run:
 ```bash
 python -m unittest discover -s tests -t . > base.log 2>&1
 rapid evidence add --run <run-id> --input evidence_baseline.json

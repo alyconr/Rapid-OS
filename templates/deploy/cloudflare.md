@@ -1,41 +1,41 @@
-# Despliegue en Cloudflare
+# Deployment on Cloudflare
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- **Frontend estático o SSR**: Workers con Static Assets, la vía que Cloudflare recomienda para proyectos nuevos. Pages sigue funcionando y es la opción de un proyecto que ya está allí, pero Cloudflare indica empezar los nuevos en Workers.
-- **API en Workers**: Hono es el encaje natural (stack `hono`). Un Worker no es un proceso persistente: se ejecuta por petición en un isolate de V8, con un límite de 128 MB de memoria y de CPU por petición (10 ms en Free; hasta 5 min en Paid).
-- **FastAPI en Python Workers**: con `asgi.entrypoint` y `pywrangler`, y solo con acceso a datos síncrono: Cloudflare no admite SQLAlchemy async, por falta de greenlet. Con Hyperdrive exige `compatibility_date` 2026-09-08 o posterior.
-- **Stacks que necesitan un proceso persistente**: la API va en otra plataforma (aws, azure, render, railway o dokploy) y el frontend en Cloudflare. Cloudflare Containers es la otra salida: ejecuta imágenes de contenedor controladas desde un Worker, en el plan Workers Paid.
+## Target
+- **Static or SSR frontend**: Workers with Static Assets, Cloudflare's recommended path for new projects. Pages remains available and is suitable for an existing project already there; Cloudflare recommends Workers for new projects.
+- **API on Workers**: Hono is a natural fit (stack hono). A Worker is not a persistent process: it runs per request in a V8 isolate, with a 128 MB memory limit and per-request CPU limits (10 ms on Free; up to 5 minutes on Paid).
+- **FastAPI on Python Workers**: use asgi.entrypoint and pywrangler, and synchronous data access only: Cloudflare does not support async SQLAlchemy because greenlet is unavailable. Hyperdrive requires compatibility_date 2026-09-08 or later.
+- **Stacks that need a persistent process**: run the API on another platform (aws, azure, render, railway, or dokploy) and the frontend on Cloudflare. Cloudflare Containers are another option: they run container images controlled by a Worker on the Workers Paid plan.
 
-## Configuración y secretos
-- `wrangler.jsonc` es el formato que Cloudflare recomienda para proyectos nuevos: `vars`, bindings, entornos (`env.<nombre>`), `compatibility_date` y `compatibility_flags`. `vars` y los bindings no se heredan: se declaran en cada entorno.
-- Desde la `compatibility_date` 2026-08-04, Node.js compatibility viene activa sin flag; antes hay que añadir `nodejs_compat`, que los drivers de base de datos necesitan.
-- Secretos: `wrangler secret put <NOMBRE>`; nunca en `wrangler.jsonc` ni en el código.
-- En local: `.dev.vars` o `.env`, uno de los dos, junto a la configuración de Wrangler. `.dev.vars*` y `.env*` van en `.gitignore`: nunca en el repositorio.
+## Configuration and secrets
+- Cloudflare recommends wrangler.jsonc for new projects: vars, bindings, environments (env.<name>), compatibility_date, and compatibility_flags. vars and bindings are not inherited; declare them in each environment.
+- Starting with compatibility_date 2026-08-04, Node.js compatibility is enabled without a flag. Earlier dates need nodejs_compat, which database drivers require.
+- Add secrets with wrangler secret put <NAME>; never put them in wrangler.jsonc or code.
+- Locally, use either .dev.vars or .env alongside the Wrangler configuration. Add .dev.vars* and .env* to .gitignore; never commit them.
 
-## Servicios gestionados
-| Rol | Opción |
+## Managed services
+| Role | Option |
 |---|---|
-| database (postgresql, mysql) | Hyperdrive hacia una base externa (Supabase, Neon...), con conexiones en pool. Desde JS/TS: `pg` ≥ 8.16.3 (recomendado) o `postgres` ≥ 3.4.5; `mysql2` ≥ 3.13.0 |
-| database (mariadb) | Hyperdrive admite MariaDB, pero ninguna opción de acceso a datos de este catálogo la cita desde Workers: usa mysql o postgresql |
-| database (sqlite) | D1, con semántica de SQLite y sus propias migraciones (`wrangler d1 migrations`) |
-| queue (rabbitmq), stream (kafka) | Cloudflare Queues, con otra semántica: entrega al menos una vez, en lotes y con reintentos; el consumidor debe ser idempotente |
+| database (postgresql, mysql) | Hyperdrive to an external database (Supabase, Neon, etc.) with pooled connections. From JS/TS: pg >= 8.16.3 (recommended) or postgres >= 3.4.5; mysql2 >= 3.13.0 |
+| database (mariadb) | Hyperdrive supports MariaDB, but no data-access option in this catalog documents it from Workers: use MySQL or PostgreSQL |
+| database (sqlite) | D1, with SQLite semantics and its own migrations (wrangler d1 migrations) |
+| queue (rabbitmq), stream (kafka) | Cloudflare Queues, with different semantics: at-least-once delivery, batches, and retries; consumers must be idempotent |
 | object-storage | R2 |
-| cache (redis, valkey), clave-valor | Workers KV para clave-valor de lectura frecuente: consistencia eventual y sin operaciones atómicas; no es Redis (un cambio puede tardar 60 s o más en otras ubicaciones) |
-| tiempo real, WebSockets | Durable Objects, con la API de hibernación de WebSockets |
-| database (mongodb) | Cloudflare no tiene servicio propio de MongoDB documentado y Hyperdrive solo conecta PostgreSQL y MySQL: fuera de Cloudflare |
+| cache (redis, valkey), key-value | Workers KV for frequently read key-value data: eventual consistency and no atomic operations; it is not Redis (a change can take 60 seconds or more to reach other locations) |
+| realtime, WebSockets | Durable Objects with the WebSocket hibernation API |
+| database (mongodb) | Cloudflare has no documented MongoDB service, and Hyperdrive connects only to PostgreSQL and MySQL: host it outside Cloudflare |
 
-## Con Supabase
-- Crea la configuración de Hyperdrive con la cadena **Direct connection** de Supabase, no con las de pool: Hyperdrive ya gestiona el pool. Desde el Worker conecta con `pg` o Postgres.js, no con el cliente JavaScript de Supabase.
-- Realtime se usa desde el cliente, con el SDK de Supabase en el navegador.
-- Las migraciones y las Edge Functions no se despliegan con Wrangler: desde CI con la CLI de Supabase (`supabase link --project-ref <id>`, `supabase db push`, `supabase functions deploy`), con `SUPABASE_ACCESS_TOKEN` y `SUPABASE_DB_PASSWORD` como secretos del CI.
+## With Supabase
+- Create the Hyperdrive configuration with Supabase's **Direct connection** string, not a pooler string: Hyperdrive manages the pool. Connect from the Worker with pg or Postgres.js, not the Supabase JavaScript client.
+- Use Realtime from the client with the Supabase SDK in the browser.
+- Do not deploy migrations or Edge Functions with Wrangler. From CI, use the Supabase CLI (supabase link --project-ref <id>, supabase db push, supabase functions deploy), with SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD stored as CI secrets.
 
-## Verificación y reversión
-- Despliegue gradual: `wrangler versions upload` sube una versión sin desplegarla y `wrangler versions deploy` reparte el tráfico por porcentajes entre dos versiones. `wrangler deploy` manda la nueva versión al 100 %.
-- Reversión: `wrangler rollback` (o el panel) devuelve el 100 % del tráfico a una versión anterior. No cambia los recursos conectados: si la estructura de los datos cambió entre versiones, el código anterior puede fallar.
+## Verification and rollback
+- For a gradual deployment, wrangler versions upload uploads a version without deploying it, then wrangler versions deploy distributes traffic by percentages between two versions. wrangler deploy sends the new version to 100%.
+- Rollback: wrangler rollback (or the dashboard) returns 100% of traffic to an earlier version. It does not change connected resources; if the data schema changed between versions, the earlier code may fail.
 
-## Fuentes oficiales
+## Official sources
 - https://developers.cloudflare.com/workers/best-practices/workers-best-practices/
 - https://developers.cloudflare.com/workers/static-assets/
 - https://developers.cloudflare.com/pages/

@@ -1,33 +1,33 @@
-# Despliegue en Google Cloud
+# Deployment on Google Cloud
 
-Plantilla de partida para `docs/DEPLOYMENT.md`. Rapid OS no despliega: lo haces tú.
+Starting point for docs/DEPLOYMENT.md. Rapid OS does not deploy; you do.
 
-## Destino
-- Contenedores en **Cloud Run** (servicio gestionado, escala a cero). Imagen en **Artifact Registry**.
-- Prototipo: `gcloud run deploy --source .` construye y despliega desde el código, sin Dockerfile ni Terraform.
-- MVP y corporativo: infraestructura con Terraform (`rapid deploy scaffold` genera `infra/terraform`) y CI/CD que construye, publica en Artifact Registry y despliega una revisión nueva.
+## Target
+- Run containers on **Cloud Run** (a managed service that scales to zero). Store images in **Artifact Registry**.
+- Prototype: gcloud run deploy --source . builds and deploys from source, without a Dockerfile or Terraform.
+- MVP and corporate: use Terraform (rapid deploy scaffold generates infra/terraform) and CI/CD that builds, publishes to Artifact Registry, and deploys a new revision.
 
-## Configuración y secretos
-- Una configuración por entorno (staging, producción): un servicio de Cloud Run por entorno, con sus variables.
-- Secretos en **Secret Manager**, montados como variables de entorno del servicio; la cuenta de servicio del runtime solo puede leer los suyos. Nunca en el repositorio ni en `.env` versionado.
-- Despliegue desde CI sin claves: **Workload Identity Federation** con GitHub Actions o GitLab CI/CD.
+## Configuration and secrets
+- Keep one configuration per environment (staging, production): one Cloud Run service per environment, with its own variables.
+- Store secrets in **Secret Manager**, mounted as service environment variables; the runtime service account should only read its own secrets. Never put them in the repository or a versioned .env file.
+- Deploy from CI without keys using **Workload Identity Federation** with GitHub Actions or GitLab CI/CD.
 
-## Servicios gestionados
-| Rol | Servicio de Google Cloud |
+## Managed services
+| Role | Google Cloud service |
 |---|---|
 | database (postgresql, mysql) | Cloud SQL |
-| database (documentos) | Firestore |
+| database (documents) | Firestore |
 | cache (redis, valkey) | Memorystore |
-| queue | Pub/Sub o Cloud Tasks |
+| queue | Pub/Sub or Cloud Tasks |
 | storage | Cloud Storage |
 | registry | Artifact Registry |
 | secrets | Secret Manager |
 
-## Verificación y reversión
-- Sondas de arranque y de vida de Cloud Run sobre la ruta de salud; revisar logs y métricas tras el despliegue.
-- Reversión: dirigir el tráfico a la revisión anterior (`gcloud run services update-traffic <servicio> --to-revisions <revisión>=100`); las migraciones de datos deben ser compatibles hacia atrás.
+## Verification and rollback
+- Configure Cloud Run startup and liveness probes for the health path; review logs and metrics after deployment.
+- Rollback: route traffic to the previous revision (gcloud run services update-traffic <service> --to-revisions <revision>=100). Database migrations must remain backward-compatible.
 
-## Fuentes oficiales
+## Official sources
 - https://cloud.google.com/run/docs/overview/what-is-cloud-run
 - https://cloud.google.com/run/docs/deploying-source-code
 - https://cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration

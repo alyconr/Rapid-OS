@@ -79,9 +79,9 @@
     "message": "Arquitectura de orquestación",
     "description": "The label of footer link with label=Arquitectura de orquestación linking to /architecture/orchestration"
   },
-  "link.item.label.Release v3.1.1": {
-    "message": "Release v3.1.1",
-    "description": "The label of footer link with label=Release v3.1.1 linking to /release-v3.1.1"
+  "link.item.label.Release v3.12.0": {
+    "message": "Release v3.12.0",
+    "description": "The label of footer link with label=Release v3.12.0 linking to /release-v3.12.0"
   },
   "link.item.label.Repository": {
     "message": "Repositorio",
