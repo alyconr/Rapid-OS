@@ -97,24 +97,29 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
     <p><Link to="/tutorials/feature-lab">Feature lab →</Link></p>
   </div>
   <div className="rapid-card">
+    <h3>I don't trust my agent's "done"</h3>
+    <p>Play a lazy agent on purpose: hollow tests, weakened tests, self-approval. See each one refused.</p>
+    <p><Link to="/tutorials/catch-the-agent-lab">Catch the Agent lab →</Link></p>
+  </div>
+  <div className="rapid-card">
     <h3>I have an existing repository</h3>
     <p>Set up Rapid OS without touching your business code, then run your first governed change.</p>
-    <p><Link to="/getting-started/existing-project">An existing project →</Link></p>
+    <p><Link to="/tutorials/existing-project-lab">Existing Project lab →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>I lead a team</h3>
     <p>Hooks for every agent, signed approvals, CI and the <code>corporate</code> archetype.</p>
-    <p><Link to="/getting-started/next-steps">Next steps →</Link></p>
+    <p><Link to="/getting-started/next-steps">Adoption path →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>I'm prototyping</h3>
     <p>A short onboarding, a hypothesis, a journal and a demo, then graduation to <code>mvp</code>.</p>
-    <p><Link to="/guides/prototype">Prototypes and hackathons →</Link></p>
+    <p><Link to="/tutorials/prototype-lab">From Prototype to MVP lab →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>I need to deploy</h3>
     <p>Platform, IaC and CI/CD agreed with you, generated and verified. You or the pipeline deploy.</p>
-    <p><Link to="/guides/modes/deploy">Deploy mode →</Link></p>
+    <p><Link to="/tutorials/deploy-lab">Prepare a Deployment lab →</Link></p>
   </div>
 </div>
 

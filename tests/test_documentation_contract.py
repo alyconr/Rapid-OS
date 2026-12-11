@@ -947,6 +947,34 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("--worktree", route)
         self.assertIn("gate.review", route)
 
+    # The labs that show a pain: the shortcut route, the pain, and checkpoints with what the person should see.
+    PAIN_LABS = {
+        "catch-the-agent": ("/rapid-feature", "RAPID1467", "RAPID1310", "rapid approve"),
+        "existing-project": ("rapid scan", "/rapid-bugfix", "RAPID1439", "rapid approve"),
+        "prototype": ("/rapid-explore", "RAPID1461", "rapid prototype graduate", "rapid note"),
+        "deploy": ("/rapid-deploy", "rapid deploy recommend", "RAPID1446", "never deploys", "rapid approve"),
+    }
+
+    def test_pain_labs_show_the_pain_and_checkpoints_on_the_shortcut_route(self):
+        index = (DOCS / "tutorials" / "index.md").read_text(encoding="utf-8")
+        for lab, needles in self.PAIN_LABS.items():
+            text = (DOCS / "tutorials" / f"{lab}-lab.md").read_text(encoding="utf-8")
+            with self.subTest(lab=lab):
+                self.assertIn(f"{lab}-lab.md", index)
+                for section in ("## The pain this lab shows", "## With shortcuts", "### Checkpoints",
+                                "## Advanced mode"):
+                    self.assertIn(section, text)
+                route = text[text.index("## With shortcuts"):text.index("## Advanced mode")]
+                for needle in (f"examples/{lab}-lab/starter", "/rapid-init", "rapid shortcuts install --global",
+                               "rapid init --shortcuts", *needles):
+                    self.assertIn(needle, route)
+                self.assertIn("first-governed-project.md", text[text.index("## Advanced mode"):])
+                self.assertNotIn("rapid run create", text)
+        next_steps = (DOCS / "getting-started" / "next-steps.md").read_text(encoding="utf-8")
+        route = next_steps[:next_steps.index("## Advanced mode")]
+        for lab in self.PAIN_LABS:
+            self.assertIn(f"tutorials/{lab}-lab.md", route)
+
     # Beginner routes: the commands a person types are short. The machinery stays folded in
     # <details> or under "Advanced mode"; a command with more than two flags does not belong here.
     LIGHT_ROUTES = {
@@ -960,6 +988,10 @@ class DocumentationContractTests(unittest.TestCase):
         "tutorials/refactor-lab.md": "## Advanced mode",
         "tutorials/hardening-lab.md": "## Advanced mode",
         "tutorials/research-lab.md": "## Advanced mode",
+        "tutorials/catch-the-agent-lab.md": "## Advanced mode",
+        "tutorials/existing-project-lab.md": "## Advanced mode",
+        "tutorials/prototype-lab.md": "## Advanced mode",
+        "tutorials/deploy-lab.md": "## Advanced mode",
         "getting-started/when-the-agent-stops.md": None,
         "getting-started/first-spec.md": "## Advanced mode",
         "getting-started/first-context.md": "## Advanced mode",
@@ -1007,7 +1039,9 @@ class DocumentationContractTests(unittest.TestCase):
         labs_block = sidebars[sidebars.index("label: 'Hands-on Labs'"):]
         labs_block = labs_block[:labs_block.index("],")]
         labs = [lab for lab in re.findall(r"'tutorials/([a-z-]+)'", labs_block) if lab != "index"]
-        self.assertEqual(labs, ["feature-lab", "bugfix-lab", "refactor-lab", "hardening-lab", "research-lab"])
+        # The mode labs first, then the labs that show a pain (they are not numbered: the adoption path orders them).
+        self.assertEqual(labs, ["feature-lab", "bugfix-lab", "refactor-lab", "hardening-lab", "research-lab",
+                                "catch-the-agent-lab", "existing-project-lab", "prototype-lab", "deploy-lab"])
         how_it_works = sidebars[sidebars.index("label: 'Reference and Advanced Mode'"):]
         how_it_works = how_it_works[:how_it_works.index("],")]
         self.assertIn("'tutorials/first-governed-project'", how_it_works)

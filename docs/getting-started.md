@@ -70,7 +70,7 @@ Read these pages in order; each takes a few minutes.
 | [3. When the Agent Stops](./getting-started/when-the-agent-stops.md) | Approve, reject, check progress, cancel, and read the verdict. |
 | [4. Writing the Spec](./getting-started/first-spec.md) | What the agent asks to draft a spec and how to make a good request. |
 | [5. What the Agent Knows About Your Project](./getting-started/first-context.md) | Where its rules come from, drafts versus confirmed content, and how to change them. |
-| [6. Next Steps](./getting-started/next-steps.md) | Labs, choosing a mode, teamwork, and troubleshooting. |
+| [6. Adoption Path](./getting-started/next-steps.md) | What comes next: a first day with the labs, a first week on your repository, a team rollout, prototypes and deployments. |
 
 Also see the [shortcuts guide](./guides/shortcuts.md), [hands-on labs](./tutorials/index.md), [CLI reference](./cli.md), and [diagnostics](./troubleshooting/diagnostics.md).
 
