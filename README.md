@@ -207,11 +207,11 @@ What to run in your projects after each upgrade: [Upgrade](https://alyconr.githu
 
 | Step | Where | What you get |
 | :-- | :-- | :-- |
-| **Day 1** | [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started) and the [Feature lab](https://alyconr.github.io/Rapid-OS/tutorials/feature-lab) | Your first governed run on a small example, from `/rapid-init` to a `pass` verdict. |
-| **Your repository** | [An existing project](https://alyconr.github.io/Rapid-OS/getting-started/existing-project) | Rapid OS set up without touching your business code, and a first governed change. |
+| **Day 1** | [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started), the [Feature lab](https://alyconr.github.io/Rapid-OS/tutorials/feature-lab) and the [Catch the Agent lab](https://alyconr.github.io/Rapid-OS/tutorials/catch-the-agent-lab) | Your first governed run, from `/rapid-init` to a `pass` verdict. Then you play a lazy agent and watch Rapid OS refuse hollow tests, weakened tests and self-approval. |
+| **Your repository** | The [Existing Project lab](https://alyconr.github.io/Rapid-OS/tutorials/existing-project-lab), then [An existing project](https://alyconr.github.io/Rapid-OS/getting-started/existing-project) | Rapid OS set up without touching your business code, and a reported bug fixed with a test that reproduces it. |
 | **Each mode** | [Hands-on labs](https://alyconr.github.io/Rapid-OS/tutorials) | Feature, bugfix, refactor, hardening and research, each on a dependency-free Python example with a reference solution. |
-| **Your team** | [Next steps](https://alyconr.github.io/Rapid-OS/getting-started/next-steps), [Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals), [CI/CD integration](https://alyconr.github.io/Rapid-OS/guides/ci-cd-integration) | Hooks for every agent, signed approvals, CI and the `corporate` archetype. |
-| **Special tracks** | [Prototypes and hackathons](https://alyconr.github.io/Rapid-OS/guides/prototype), [Deploy mode](https://alyconr.github.io/Rapid-OS/guides/modes/deploy), [Mobile apps](https://alyconr.github.io/Rapid-OS/guides/mobile) | Explore and graduate; prepare deployments and store releases without Rapid OS deploying anything. |
+| **Your team** | [Adoption path](https://alyconr.github.io/Rapid-OS/getting-started/next-steps), [Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals), [CI/CD integration](https://alyconr.github.io/Rapid-OS/guides/ci-cd-integration) | Hooks for every agent, signed approvals, CI and the `corporate` archetype. |
+| **Special tracks** | The [From Prototype to MVP lab](https://alyconr.github.io/Rapid-OS/tutorials/prototype-lab), the [Prepare a Deployment lab](https://alyconr.github.io/Rapid-OS/tutorials/deploy-lab), [Mobile apps](https://alyconr.github.io/Rapid-OS/guides/mobile) | Explore and graduate; prepare deployments and store releases without Rapid OS deploying anything. |
 
 The example projects are in [`examples/`](examples/README.md).
 

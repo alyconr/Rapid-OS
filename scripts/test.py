@@ -31,6 +31,7 @@ SLOW_MODULES: set[str] = {
     "test_architecture_baseline",
     "test_brief_seed",
     "test_bugfix_root_cause",
+    "test_catch_the_agent_lab",
     "test_f5_e2e_codex",
     "test_foreign_worktree",
     "test_git_sandbox",

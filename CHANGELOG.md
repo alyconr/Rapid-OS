@@ -9,6 +9,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Documentation
+- **Four labs that show the pains Rapid OS solves.** Each one has the pain it shows, the shortcut route, and checkpoints with the output and the `RAPID` codes the person should see. Each was reproduced through the CLI before it was written:
+  - [Catch the Agent](docs/tutorials/catch-the-agent-lab.md): the person plays a lazy agent. A hollow test and a weakened test block the run (`RAPID1467`), the agent's own approval is refused (`RAPID1310`), and an edited evidence record is caught (`RAPID1202`).
+  - [Adopt Rapid OS in an Existing Project](docs/tutorials/existing-project-lab.md): `rapid scan` reads without writing, onboarding leaves the business code untouched, and a reported bug is fixed with a test that reproduces it.
+  - [From Prototype to MVP](docs/tutorials/prototype-lab.md): explore a hypothesis, keep the journal, write `DEMO.md`, and graduate the project in your own terminal.
+  - [Prepare a Deployment](docs/tutorials/deploy-lab.md): `rapid deploy recommend`, then a verified `Dockerfile` and a keyless pipeline with an approval before production. Nothing is deployed.
+- The examples are in `examples/{catch-the-agent,existing-project,prototype,deploy}-lab`, Python standard library only. Installations of 3.12.0 do not have them yet; each lab says how to get them from the repository.
+- `tests/test_catch_the_agent_lab.py` drives the Catch the Agent starter through the CLI and checks every checkpoint of the lab.
+- **Adoption path.** [Next steps](docs/getting-started/next-steps.md) becomes the adoption path. It has a first day alone, a first week on your own repository, a team rollout and special tracks, and each step says what you should see.
+- The labs index groups the labs in two tracks: the five mode labs, and the four labs that show a pain. The README "Learn" table and the portal home link the new labs.
 - **The conceptual architecture in one page.** New [How Rapid OS works](docs/concepts/how-it-works.md):
   - who does what (you, your agent, Rapid OS);
   - the three layers: shortcuts and hooks, porcelain, plumbing;

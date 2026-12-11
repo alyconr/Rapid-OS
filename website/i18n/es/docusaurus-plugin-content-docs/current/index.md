@@ -97,24 +97,29 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
     <p><Link to="/tutorials/feature-lab">Laboratorio de feature →</Link></p>
   </div>
   <div className="rapid-card">
+    <h3>No me fío del "hecho" de mi agente</h3>
+    <p>Haz de agente perezoso a propósito: tests huecos, tests debilitados, autoaprobación. Mira cómo se rechaza cada uno.</p>
+    <p><Link to="/tutorials/catch-the-agent-lab">Laboratorio Atrapa al agente →</Link></p>
+  </div>
+  <div className="rapid-card">
     <h3>Tengo un repositorio existente</h3>
     <p>Configura Rapid OS sin tocar tu código de negocio y haz tu primer cambio gobernado.</p>
-    <p><Link to="/getting-started/existing-project">Un proyecto que ya existe →</Link></p>
+    <p><Link to="/tutorials/existing-project-lab">Laboratorio de proyecto existente →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>Dirijo un equipo</h3>
     <p>Hooks para cada agente, aprobaciones firmadas, CI y el arquetipo <code>corporate</code>.</p>
-    <p><Link to="/getting-started/next-steps">Siguientes pasos →</Link></p>
+    <p><Link to="/getting-started/next-steps">Ruta de adopción →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>Estoy prototipando</h3>
     <p>Un onboarding corto, una hipótesis, un diario y una demo; después, la graduación a <code>mvp</code>.</p>
-    <p><Link to="/guides/prototype">Prototipos y hackathons →</Link></p>
+    <p><Link to="/tutorials/prototype-lab">Laboratorio De prototipo a MVP →</Link></p>
   </div>
   <div className="rapid-card">
     <h3>Necesito desplegar</h3>
     <p>Plataforma, IaC y CI/CD acordadas contigo, generadas y verificadas. Despliegas tú o el pipeline.</p>
-    <p><Link to="/guides/modes/deploy">Modo deploy →</Link></p>
+    <p><Link to="/tutorials/deploy-lab">Laboratorio Prepara un despliegue →</Link></p>
   </div>
 </div>
 

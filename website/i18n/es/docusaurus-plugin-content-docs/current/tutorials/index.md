@@ -1,17 +1,21 @@
 # Laboratorios prácticos de RAPID OS
 
-Cada laboratorio es un proyecto de ejemplo pequeño (Python, sin dependencias) y un modo de ingeniería. Todos se hacen igual, en cuatro pasos:
+Cada laboratorio es un proyecto de ejemplo pequeño (Python, sin dependencias). Todos se hacen igual:
 
 1. **Prepara el ejemplo**: copias la carpeta `starter` y haces un commit.
 2. **`/rapid-init`** en tu agente: acepta lo que propone.
-3. **`/rapid-<modo>`** con el objetivo del laboratorio: el agente hace el trabajo.
+3. Pide el trabajo con un shortcut (`/rapid-<modo>`): el agente lo hace.
 4. **`rapid approve`** en tu terminal cuando el agente te lo pida, y `/rapid-next` para cerrar.
 
 No necesitas aprender ningún otro comando. Si aún no tienes los shortcuts, una sola vez: `rapid shortcuts install --global --harness claude` (cambia `claude` por tu agente). Detalle en la [guía de shortcuts](../guides/shortcuts.md).
 
+¿No sabes por dónde empezar? La [ruta de adopción](../getting-started/next-steps.md) ordena estos laboratorios para un primer día, una primera semana en tu propio repositorio y la adopción en un equipo.
+
 ---
 
-## Elige un laboratorio
+## Aprende los modos
+
+Un laboratorio por modo de ingeniería. Empieza por Feature.
 
 | Laboratorio | Shortcut | Qué practicas |
 |---|---|---|
@@ -21,7 +25,18 @@ No necesitas aprender ningún otro comando. Si aún no tienes los shortcuts, una
 | [4. Hardening](hardening-lab.md) | `/rapid-hardening` | Endurecer seguridad en una copia aislada del repositorio, con revisión humana. |
 | [5. Research](research-lab.md) | `/rapid-research` | Un spike que compara opciones y deja los hallazgos registrados. |
 
-Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (con el instalador, en `~/.rapid-os/examples/`). Cada uno trae `starter/` (el punto de partida) y `solution/` (una solución de referencia).
+## Mira los dolores que resuelve
+
+Cuatro laboratorios construidos alrededor de un dolor. Cada uno tiene puntos de control: la salida exacta y los códigos `RAPID` que deberías ver.
+
+| Laboratorio | Shortcuts | El dolor que muestra |
+|---|---|---|
+| [Atrapa al agente](catch-the-agent-lab.md) | `/rapid-feature` | Un agente dice "hecho" con tests huecos o debilitados, o se aprueba a sí mismo. Tú haces de ese agente y ves cómo se rechaza cada atajo. |
+| [Proyecto existente](existing-project-lab.md) | `/rapid-init`, `/rapid-bugfix` | Adoptar una herramienta en un repositorio real sin tocar su código, y corregir un bug reportado con un test que lo reproduce. |
+| [De prototipo a MVP](prototype-lab.md) | `/rapid-explore` | Prototipos que no dejan registro y llegan a producción con deuda sin escribir. Explora, lleva un diario, escribe la demo y gradúa. |
+| [Prepara un despliegue](deploy-lab.md) | `/rapid-deploy` | Un agente que despliega con tus claves, o escribe un pipeline con secretos de larga duración. El plan se acuerda y los archivos se verifican; no se despliega nada. |
+
+Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (con el instalador, en `~/.rapid-os/examples/`). Cada uno trae `starter/` (el punto de partida) y `solution/` (una solución de referencia). Los cuatro laboratorios de la segunda tabla llegaron después de 3.12.0: si tu instalación todavía no los tiene, cada laboratorio explica cómo traerlos del repositorio.
 
 ---
 
@@ -34,6 +49,6 @@ Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/ma
 
 ## Modo avanzado
 
-Los laboratorios no usan los comandos v3. Si necesitas hacer el trabajo a mano (para CI, auditoría o para entender qué registra Rapid OS en cada paso), sigue el [recorrido manual (Bajo el capó)](first-governed-project.md), en la sección **Cómo funciona**.
+Los laboratorios no usan los comandos v3. Si necesitas hacer el trabajo a mano (para CI, auditoría o para entender qué registra Rapid OS en cada paso), sigue el [recorrido manual (Bajo el capó)](first-governed-project.md), en la sección **Referencia y modo avanzado**.
 
 Si algo falla, revisa la [guía de problemas en los laboratorios](../troubleshooting/tutorials.md).

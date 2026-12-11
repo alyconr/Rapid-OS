@@ -74,7 +74,7 @@ Léela en este orden; cada página toma unos minutos.
 | [3. Cuando el agente se detiene](./getting-started/when-the-agent-stops.md) | Aprobar, rechazar, ver en qué va, cancelar y leer el veredicto. |
 | [4. Cómo se escribe la spec](./getting-started/first-spec.md) | Qué pide el agente para redactar la spec y cómo hacer un buen pedido. |
 | [5. Qué sabe el agente de tu proyecto](./getting-started/first-context.md) | De dónde salen sus reglas, borradores frente a confirmados y cómo cambiarlos. |
-| [6. Próximos pasos](./getting-started/next-steps.md) | Laboratorios, qué modo usar, trabajo en equipo y qué hacer si algo falla. |
+| [6. Ruta de adopción](./getting-started/next-steps.md) | Lo que sigue: un primer día con los laboratorios, una primera semana en tu repositorio, la adopción en un equipo, prototipos y despliegues. |
 
 Fuera de esta sección:
 

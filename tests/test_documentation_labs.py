@@ -52,6 +52,10 @@ class Sprint4DocumentationLabsTests(unittest.TestCase):
             DOCS / "tutorials" / "refactor-lab.md",
             DOCS / "tutorials" / "hardening-lab.md",
             DOCS / "tutorials" / "research-lab.md",
+            DOCS / "tutorials" / "catch-the-agent-lab.md",
+            DOCS / "tutorials" / "existing-project-lab.md",
+            DOCS / "tutorials" / "prototype-lab.md",
+            DOCS / "tutorials" / "deploy-lab.md",
             DOCS / "troubleshooting" / "tutorials.md",
             DOCS / "integrations" / "index.md",
             DOCS / "integrations" / "codex.md",
@@ -79,7 +83,8 @@ class Sprint4DocumentationLabsTests(unittest.TestCase):
             "Assessment",
         ):
             self.assertIn(section, manual, f"first-governed-project.md is missing mandatory section: {section}")
-        for lab in ("feature", "bugfix", "refactor", "hardening", "research"):
+        for lab in ("feature", "bugfix", "refactor", "hardening", "research",
+                    "catch-the-agent", "existing-project", "prototype", "deploy"):
             content = (DOCS / "tutorials" / f"{lab}-lab.md").read_text(encoding="utf-8")
             for section in ("## With shortcuts", "### Starting state", "### Requirements", "## Advanced mode",
                             "first-governed-project.md"):
@@ -99,6 +104,10 @@ class Sprint4DocumentationLabsTests(unittest.TestCase):
             "refactor-lab",
             "hardening-lab",
             "research-lab",
+            "catch-the-agent-lab",
+            "existing-project-lab",
+            "prototype-lab",
+            "deploy-lab",
         ]
         for lab in labs:
             for variant in ("starter", "solution"):

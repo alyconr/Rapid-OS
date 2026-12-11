@@ -1,33 +1,63 @@
 ---
-title: Next steps
-description: What to do after your first job with Rapid OS; practice with the labs, pick the right mode, work as a team and, if you want, understand what happens underneath.
+title: Adoption path
+description: What to do after your first job with Rapid OS. A first day alone with the labs, a first week on your own repository, a team rollout, and special tracks for prototypes and deployments. Each step says what you should see.
 ---
 
-# Next steps
+# Adoption path
 
-You already know the essentials: `/rapid-init` once per project, `/rapid-<mode>` for each job and `rapid approve` when the agent asks you to. From here, choose where to go next.
+You already know the essentials: `/rapid-init` once per project, `/rapid-<mode>` for each job and `rapid approve` when the agent asks you to. This page orders what comes next. Each step says what you should see when it worked.
 
-## Practice with the labs
+## Day 1: alone, about 30 minutes
 
-Five small projects, one per mode, with the same four-step walkthrough. Start with [Feature](../tutorials/feature-lab.md) and continue with [Bugfix](../tutorials/bugfix-lab.md). They are all in [Labs](../tutorials/index.md).
+| Step | Do | You should see |
+| :--- | :--- | :--- |
+| 1 | [Install Rapid OS](../installation/index.md) and its shortcuts for your agent | `rapid doctor` with no errors; `/rapid-init` in your agent |
+| 2 | [Feature lab](../tutorials/feature-lab.md) | A run that stops for your approval and ends with a `pass` verdict |
+| 3 | [Catch the Agent lab](../tutorials/catch-the-agent-lab.md) | A hollow test and a weakened test blocked with `RAPID1467`; the agent's own approval refused with `RAPID1310` |
 
-## Pick the right mode
+After Day 1 you know the loop, and you know that an agent's "done" is checked, not taken on trust.
+
+## Week 1: your own repository
+
+| Step | Do | You should see |
+| :--- | :--- | :--- |
+| 4 | [Existing Project lab](../tutorials/existing-project-lab.md), then the same steps on your repository ([guide](existing-project.md)) | `rapid scan` reads without writing; after `/rapid-init` only Rapid OS files change |
+| 5 | A real bug with `/rapid-bugfix` ([lab](../tutorials/bugfix-lab.md)) | The fix task closes only when a test fails on the old code and passes now |
+| 6 | A real change with `/rapid-feature` or `/rapid-refactor` ([lab](../tutorials/refactor-lab.md)) | The test strength block (`[ok]` per criterion) before you approve |
+| 7 | Read [When the agent stops](when-the-agent-stops.md) | You know how to approve, reject, waive and abort |
+
+Choose the mode by the job:
 
 | If you are going to… | Use | What Rapid OS requires |
 | :--- | :--- | :--- |
-| Build something new | `/rapid-feature` | Passing tests and your final approval |
-| Fix a bug | `/rapid-bugfix` | A test that reproduces the bug before fixing it |
-| Reorganize code without changing what it does | `/rapid-refactor` | That the tests that were passing do not regress |
-| Improve security | `/rapid-hardening` | Work in an isolated copy and a human review |
+| Build something new | `/rapid-feature` | Tests that fail without the change, and your final approval |
+| Fix a bug | `/rapid-bugfix` | The root cause, and a test that reproduces the bug before the fix |
+| Reorganize code without changing what it does | `/rapid-refactor` | The tests that were passing do not regress |
+| Improve security | `/rapid-hardening` | An isolated copy and a human review |
 | Investigate or compare options | `/rapid-research` | Findings recorded; no tests required |
+| Prepare a deployment | `/rapid-deploy` | An agreed plan and verified artifacts; it never deploys |
 
 Each mode has its guide in [Engineering modes](../guides/modes/index.md).
 
-## Work as a team
+## Team rollout
 
-- **Version the shortcuts with the repository** so everyone uses the same workflow: `rapid init --shortcuts` at the project root leaves them in each agent's folder (`.claude/skills/`, `.agents/skills/`…).
-- **After updating Rapid OS**, repeat the command you used to install the shortcuts (`rapid shortcuts install --global --harness <agent>`, or `rapid shortcuts install` inside the project) to refresh the ones that changed.
-- **In CI**, the advanced mode commands verify the work without an agent: see [CI/CD integration](../guides/ci-cd-integration.md).
+| Step | Do | Why |
+| :--- | :--- | :--- |
+| 8 | Choose the `corporate` archetype for governed products (`/rapid-init`, or `rapid setup set archetype corporate`) | Approvals must be signed: `rapid approve` refuses until you run `rapid signing setup` (`RAPID1453`) |
+| 9 | Version the shortcuts with the repository: `rapid init --shortcuts` at the project root | Everyone uses the same workflow, whatever their agent |
+| 10 | Install the hooks of each agent the team uses: `rapid shortcuts install --harness claude --hooks` (one per agent) | The agent is stopped before it runs a command reserved for a person. What each agent enforces is in [the trust model](../concepts/trust-model.md) |
+| 11 | Each approver runs `rapid signing setup` once and commits their line of `.rapid-os/allowed_signers` | Approvals are signed with SSH keys, and `rapid finish` checks them: [Signed approvals](../guides/signed-approvals.md) |
+| 12 | `rapid setup ci`, then [CI/CD integration](../guides/ci-cd-integration.md) | The security workflows run on every change, and CI checks the runs without an agent |
+| 13 | Each person picks the language of the messages and shortcuts: `rapid config language es` (or `en`) | Spanish and English speakers share one project |
+| 14 | Optional: `rapid mcp --ide all` | It writes the MCP server configuration for every agent of the project that takes one ([CLI reference](../cli.md)) |
+
+After updating Rapid OS, repeat the command you used to install the shortcuts to refresh the ones that changed.
+
+## Special tracks
+
+- **Hackathons and proofs of concept:** the [From Prototype to MVP lab](../tutorials/prototype-lab.md), then the [prototypes guide](../guides/prototype.md). You should see a journal of decisions and dead ends, a `DEMO.md`, and a project that only you can graduate.
+- **Shipping:** the [Prepare a Deployment lab](../tutorials/deploy-lab.md), then [Deploy mode](../guides/modes/deploy.md). You should see a verified `Dockerfile` and pipeline, an approval before production, and nothing deployed by Rapid OS.
+- **Mobile apps:** [Mobile](../guides/mobile.md) covers the stacks, the MASVS baseline and the store releases.
 
 ## If something fails
 
@@ -44,16 +74,14 @@ You do not need it to work with shortcuts. If you want to understand what Rapid 
 
 ## The full 8-phase cycle
 
-```mermaid
-flowchart TD
-    A[1. rapid scan] --> B[2. rapid spec]
-    B --> C[3. rapid context]
-    C --> D[4. rapid policy / run]
-    D --> E[5. rapid harness resolve]
-    E --> F[6. External Harness Execution]
-    F --> G[7. rapid evidence add]
-    G --> H[8. rapid eval run + validate]
-```
+1. `rapid scan`: what the repository contains.
+2. `rapid spec`: the contract of the work.
+3. `rapid context`: the context the agent receives.
+4. `rapid policy` and `rapid run`: the rules and the run.
+5. `rapid harness resolve`: whether the agent can do what the run needs.
+6. The agent works, outside Rapid OS.
+7. `rapid evidence add`: what ran, recorded.
+8. `rapid eval run` and `rapid validate`: the verdict.
 
 ---
 
@@ -69,21 +97,19 @@ Create a run with `rapid run create --spec <spec-id> --harness <harness-id>`. Th
 Use `rapid harness resolve` to check whether the selected agent's profile declares support for the operations the contract requires. If the contract requires modifying files and the harness does not declare `repository.write`, the process flags the incompatibility before starting.
 
 ### 4. Physical evidence ingestion (`rapid evidence`)
-When the agent's work ends, collect the execution results (command logs, test reports, Git diffs) with `rapid evidence add`. The files are copied to `.rapid-os/evidence/<run-id>/artifacts/` with their size and immutable SHA-256 hash.
+When the agent's work ends, collect the execution results (command logs, test reports, Git diffs) with `rapid evidence add`. The files are copied to `.rapid-os/evidence/<run-id>/artifacts/` with their size and immutable SHA-256 hash. The plumbing alone never satisfies a test gate or a human gate: only the daily commands do.
 
 ### 5. Deterministic behavioral evaluations (`rapid eval`)
-Run `rapid eval run --run <run-id>`. The evaluation engine analyzes the collected physical evidence and issues a mathematical verdict (`PASS`, `PASS_WITH_WAIVERS`, `UNVERIFIED` or `FAIL`), guaranteeing that no task is considered complete without demonstrable proof.
+Run `rapid eval run --run <run-id>`. The evaluation engine analyzes the collected evidence and issues a verdict (`PASS`, `PASS_WITH_WAIVERS`, `UNVERIFIED` or `FAIL`), so that no task counts as complete without proof.
 
 ---
 
 ## Recommended resources
 
-To go deeper into each of these technical areas, see:
-
-- **[Detailed v3 governance loop](../governance-loop.md):** In-depth explanation of state transitions, cross hashes and logical rules.
-- **[Harness capabilities and permissions](../guides/permissions-capabilities.md):** Canonical catalog of capabilities and AI tool profiles.
-- **[File structure and boundaries](../guides/project-layout.md):** Which directories Rapid OS creates and which are immutable.
-- **[Full CLI reference](../cli.md):** All the commands, arguments, options and exit codes of the `rapid` executable.
-- **[Rapid OS v3 architecture](../architecture/rapid-os-v3.md):** Technical specification for architects and integrators.
+- **[How Rapid OS works](../concepts/how-it-works.md):** the layers, a run step by step and the trust chain.
+- **[Detailed v3 governance loop](../governance-loop.md):** state transitions, cross hashes and logical rules.
+- **[Harness capabilities and permissions](../guides/permissions-capabilities.md):** canonical catalog of capabilities and AI tool profiles.
+- **[File structure and boundaries](../guides/project-layout.md):** which directories Rapid OS creates and which are immutable.
+- **[Full CLI reference](../cli.md):** all the commands, arguments, options and exit codes of the `rapid` executable.
 
 </details>
