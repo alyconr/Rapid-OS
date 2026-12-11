@@ -7,6 +7,8 @@ description: Guide to the concepts, models, and entities of the Rapid OS v3 gove
 
 Rapid OS organizes engineering governance around structured entities, immutable contracts, and SHA-256 cryptographic digests. The system's central concepts are presented below.
 
+This page is the reference for the data models. For the picture first (who does what, the three layers, a run step by step, and why a verdict can be trusted), read [How Rapid OS works](how-it-works.md).
+
 ---
 
 ## 1. Project Intelligence (`ProjectModel`)

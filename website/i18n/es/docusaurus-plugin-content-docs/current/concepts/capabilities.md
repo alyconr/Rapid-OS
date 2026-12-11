@@ -35,7 +35,7 @@ Cada gate humano lo decide una persona en su propia terminal.
 | Aprobaciones firmadas con la clave SSH de la persona | `rapid signing setup` una vez; `rapid approve` firma; `rapid finish` verifica. Obligatorias en proyectos `corporate` | 3.5 | `RAPID1453`–`RAPID1455` |
 | Un comando de tests distinto del de la línea base necesita a la persona | `rapid finish` se detiene hasta que lo aceptes en tu terminal | 3.2 | `RAPID1435` |
 
-Detalle: [Aprobaciones firmadas](../guides/signed-approvals.md) y [Qué garantiza cada harness](https://github.com/alyconr/Rapid-OS#harness-guarantees).
+Detalle: [Aprobaciones firmadas](../guides/signed-approvals.md) y [El modelo de confianza](trust-model.md).
 
 ## Registros que se pueden reescribir
 

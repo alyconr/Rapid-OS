@@ -48,7 +48,7 @@ Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un
   </div>
 </div>
 
-Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.12](./concepts/capabilities.md).
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.12](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
 
 ## Empieza en 3 pasos
 
