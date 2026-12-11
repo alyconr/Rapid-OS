@@ -9,6 +9,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Documentation
+- **The conceptual architecture in one page.** New [How Rapid OS works](docs/concepts/how-it-works.md):
+  - who does what (you, your agent, Rapid OS);
+  - the three layers: shortcuts and hooks, porcelain, plumbing;
+  - a run step by step;
+  - the chain of checks behind a verdict;
+  - where the state lives;
+  - what runs where.
+
+  The diagrams are text, like the rest of the portal.
+- **The trust model in one page.** New [The trust model](docs/concepts/trust-model.md):
+  - what each of the seven harnesses enforces (the table of the README);
+  - the three layers of `SECURITY.md`, each with what it does not protect;
+  - what a team should set up.
+
+  The README and "What Rapid OS 3.12 does" link to it.
+- **A sidebar organized by what a reader needs next.** "Start Here", "Installation", "Getting Started" and "Hands-on Labs" stay open. "Work With Your Agent", "Concepts in Depth", "Guides for Teams" and "Reference and Advanced Mode" are collapsed, and the release notes, audits and documentation runbooks moved to "Project History". No page changed its URL.
+- "What is Rapid OS", "Core concepts" and "Getting Started" name the seven harnesses and point to the new pages.
 - **The README and the portal say what Rapid OS 3.12 solves.** The README led with a v3.1.0 status table, the v2 diagram, the legacy commands (`rapid scope`, `rapid refine`, `rapid vision`) and a copy of the CLI reference. It is now about a quarter of the length:
   - the problems Rapid OS solves, each with what you see when it acts;
   - a diagram of who does what (you, the agent, Rapid OS, `.rapid-os/` and Git);

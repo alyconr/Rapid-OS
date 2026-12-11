@@ -10,7 +10,7 @@ Evidence it runs itself and your approval, before any work counts as finished.
 
 Works with Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode and Pi ([what each one guarantees](#harness-guarantees)).
 
-**[Documentation](https://alyconr.github.io/Rapid-OS/)** · **[Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os)** · **[Hands-on labs](https://alyconr.github.io/Rapid-OS/tutorials)** · **[Documentación en español](https://alyconr.github.io/Rapid-OS/es/)**
+**[Documentation](https://alyconr.github.io/Rapid-OS/)** · **[Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os)** · **[How it works](https://alyconr.github.io/Rapid-OS/concepts/how-it-works)** · **[Hands-on labs](https://alyconr.github.io/Rapid-OS/tutorials)** · **[Documentación en español](https://alyconr.github.io/Rapid-OS/es/)**
 
 </div>
 
@@ -73,7 +73,7 @@ Rapid OS runs on the same machine and with the same permissions as your agent, s
 
 - **Plumbing, the same in all seven.** Test gates count only evidence produced by `rapid check` from a counted test summary or the exact `test_command`. `rapid evidence add` refuses the producers and review fields only Rapid OS writes (`RAPID1430`), and `rapid run gate` refuses human gates (`RAPID1431`).
 - **Hooks.** `rapid setup finish` installs them for each chosen agent (or `rapid shortcuts install --hooks`). Codex runs them once you trust them in `/hooks`, and Pi once you trust the project. Without them, `.rapid-os/` is not protected, and `rapid doctor` warns when `rapid` is not on the `PATH` (`RAPID1339`).
-- **What this does not cover.** Evidence is chained (`RAPID1452`) and approvals can be signed with the person's SSH key, required in `corporate` projects ([Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals)). A key without a passphrase can be used by an agent that runs as you, and test strength judges each test file, not each test ([Test strength](https://alyconr.github.io/Rapid-OS/guides/test-strength)). Your review is still what catches a looser assertion. The full threat model is in [SECURITY.md](SECURITY.md) and [Product Limits and Boundaries](https://alyconr.github.io/Rapid-OS/concepts/product-boundaries).
+- **What this does not cover.** Evidence is chained (`RAPID1452`) and approvals can be signed with the person's SSH key, required in `corporate` projects ([Signed approvals](https://alyconr.github.io/Rapid-OS/guides/signed-approvals)). A key without a passphrase can be used by an agent that runs as you, and test strength judges each test file, not each test ([Test strength](https://alyconr.github.io/Rapid-OS/guides/test-strength)). Your review is still what catches a looser assertion. The three layers of protection, and what each one does not cover: [The trust model](https://alyconr.github.io/Rapid-OS/concepts/trust-model) and [SECURITY.md](SECURITY.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -115,7 +115,7 @@ flowchart LR
 4. **The agent stops when a person is needed.** You approve (or reject) in your own terminal.
 5. **`/rapid-next` closes the run** with a verdict. You review the diff and commit. The next story starts in a clean session.
 
-The state of every run lives in `.rapid-os/` and Git, not in the chat. More in [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started) and the [orchestration architecture](https://alyconr.github.io/Rapid-OS/architecture/orchestration).
+The state of every run lives in `.rapid-os/` and Git, not in the chat. More in [How Rapid OS works](https://alyconr.github.io/Rapid-OS/concepts/how-it-works), [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started) and the [orchestration architecture](https://alyconr.github.io/Rapid-OS/architecture/orchestration).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -247,7 +247,7 @@ For CI, debugging and auditing: `rapid scan`, `rapid spec`, `rapid context`, `ra
 
 The documentation portal is **[alyconr.github.io/Rapid-OS](https://alyconr.github.io/Rapid-OS/)**, in English and [Spanish](https://alyconr.github.io/Rapid-OS/es/).
 
-- **Start here:** [Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os) · [What 3.12 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities) · [Use cases](https://alyconr.github.io/Rapid-OS/guides/use-cases)
+- **Start here:** [Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os) · [What 3.12 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities) · [How it works](https://alyconr.github.io/Rapid-OS/concepts/how-it-works) · [The trust model](https://alyconr.github.io/Rapid-OS/concepts/trust-model) · [Use cases](https://alyconr.github.io/Rapid-OS/guides/use-cases)
 - **Install and get started:** [Installation](https://alyconr.github.io/Rapid-OS/installation) · [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started) · [When the agent stops](https://alyconr.github.io/Rapid-OS/getting-started/when-the-agent-stops)
 - **Work with your agent:** [Shortcuts](https://alyconr.github.io/Rapid-OS/guides/shortcuts) · [Engineering modes](https://alyconr.github.io/Rapid-OS/guides/modes) · [Integrations](https://alyconr.github.io/Rapid-OS/integrations) · [Extras](https://alyconr.github.io/Rapid-OS/guides/extras)
 - **Concepts:** [What is Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/what-is-rapid-os) · [Project documents](https://alyconr.github.io/Rapid-OS/concepts/project-docs) · [Stacks](https://alyconr.github.io/Rapid-OS/concepts/stacks) · [Reference architecture](https://alyconr.github.io/Rapid-OS/concepts/architecture) · [Security baseline](https://alyconr.github.io/Rapid-OS/concepts/security-baseline) · [Product boundaries](https://alyconr.github.io/Rapid-OS/concepts/product-boundaries)

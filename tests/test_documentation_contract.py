@@ -484,8 +484,8 @@ class DocumentationContractTests(unittest.TestCase):
         sidebars = (WEBSITE / "sidebars.ts").read_text(encoding="utf-8")
         self.assertTrue((DOCS / "guides" / "shortcuts.md").is_file())
         self.assertIn("'guides/shortcuts'", sidebars)
-        # It lives in its own category, right after "Getting Started" and before "Engineering Modes".
-        category = sidebars.index("label: 'Shortcuts and Orchestration'")
+        # It opens "Work With Your Agent", right after "Getting Started" and before "Engineering Modes".
+        category = sidebars.index("label: 'Work With Your Agent'")
         self.assertLess(sidebars.index("label: 'Getting Started'"), category)
         self.assertLess(category, sidebars.index("label: 'Engineering Modes'"))
         self.assertLess(category, sidebars.index("'guides/shortcuts'"))
@@ -1008,7 +1008,7 @@ class DocumentationContractTests(unittest.TestCase):
         labs_block = labs_block[:labs_block.index("],")]
         labs = [lab for lab in re.findall(r"'tutorials/([a-z-]+)'", labs_block) if lab != "index"]
         self.assertEqual(labs, ["feature-lab", "bugfix-lab", "refactor-lab", "hardening-lab", "research-lab"])
-        how_it_works = sidebars[sidebars.index("label: 'How It Works'"):]
+        how_it_works = sidebars[sidebars.index("label: 'Reference and Advanced Mode'"):]
         how_it_works = how_it_works[:how_it_works.index("],")]
         self.assertIn("'tutorials/first-governed-project'", how_it_works)
 

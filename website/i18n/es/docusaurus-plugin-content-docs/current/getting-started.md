@@ -11,7 +11,7 @@ Rapid OS gobierna el trabajo de tu agente de código: cada cambio ocurre dentro 
 
 ## 1. Empieza en 3 pasos
 
-Necesitas Python 3.10+, Git y un agente de código: Claude Code, Codex, Cursor, Antigravity o VS Code (Copilot).
+Necesitas Python 3.10+, Git y un agente de código: Claude Code, Codex, Cursor, VS Code (Copilot), Antigravity, OpenCode o Pi.
 
 ### Paso 1: instalar
 

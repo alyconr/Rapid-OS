@@ -1,11 +1,13 @@
 ---
 title: Qué es Rapid OS
-description: Objetivo, alcance, usuarios y modelo mental de Rapid OS v3.
+description: Objetivo, alcance, usuarios, modelo mental y la lista completa de lo que Rapid OS 3.12 hace y no hace.
 ---
 
 # Qué es Rapid OS
 
-Rapid OS es una capa de **gobernanza de ingeniería para desarrollo asistido por IA**. Se instala como CLI y mantiene artefactos versionables dentro del repositorio para que el trabajo de un coding harness tenga contexto, alcance, reglas, trazabilidad y evidencia verificable.
+Rapid OS es una capa de **gobernanza de ingeniería para desarrollo asistido por IA**. Se instala como CLI y mantiene artefactos versionables dentro del repositorio para que el trabajo de un coding harness tenga contexto, alcance, reglas, trazabilidad y evidencia verificable. En pocas palabras: tu agente dice "hecho" y Rapid OS lo comprueba.
+
+Para ver cómo encajan las piezas, lee [Cómo funciona Rapid OS](how-it-works.md); para los problemas que resuelve, [Por qué Rapid OS](why-rapid-os.md). Esta página es la lista precisa.
 
 ## Objetivo
 
@@ -24,7 +26,7 @@ El objetivo principal es que una tarea ejecutada con IA pueda responder de forma
 
 Rapid OS está orientado a:
 
-- desarrolladores que usan Codex, Claude, Cursor, VS Code u otros coding harnesses;
+- desarrolladores que usan Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode o Pi;
 - equipos que necesitan estandarizar cómo se entrega contexto a agentes de IA;
 - arquitectos que quieren separar decisiones humanas de inferencias automáticas;
 - equipos con controles de calidad, seguridad, revisión o migraciones;
@@ -32,7 +34,7 @@ Rapid OS está orientado a:
 
 ## Modelo mental
 
-Rapid OS funciona como una **capa de control**, no como el constructor.
+Rapid OS funciona como una **capa de control**, no como el constructor. La imagen completa, con las tres capas y un run paso a paso, está en [Cómo funciona Rapid OS](how-it-works.md).
 
 ```text
 Usuario / equipo
@@ -59,6 +61,10 @@ Rapid OS puede:
 - copiar y verificar artefactos de evidencia con SHA-256;
 - producir evaluaciones deterministas y reproducibles;
 - validar integridad cruzada entre specs, runs, evidence y evals;
+- comprobar que los tests de un run demuestran el cambio y que los tests que ya existían no se debilitaron;
+- encadenar los registros de evidencia de un run y verificar las aprobaciones que una persona firmó con su clave SSH;
+- llevar un diario encadenado de decisiones y aprendizajes, hacer sesiones de exploración con tiempo limitado y graduar un prototipo;
+- generar y verificar artefactos de despliegue (IaC, CI/CD, publicaciones en tiendas);
 - conducir un run gobernado con el porcelain (`rapid start`, `rapid next`, `rapid check`, `rapid task`, `rapid attach`, `rapid finish`) y generar los shortcuts `/rapid-<modo>` de cada harness.
 
 ## Qué no hace
@@ -85,4 +91,4 @@ Rapid OS:
 
 ## Compatibilidad
 
-Rapid OS v3 conserva los flujos heredados de v2, incluyendo `rapid init`, `rapid scope`, `rapid skill`, `rapid mcp`, `rapid vision`, `rapid deploy`, `rapid refine`, `rapid inspect-context`, `rapid validate` y `rapid doctor`, mientras agrega el ciclo de gobernanza v3.
+Rapid OS conserva los flujos heredados de v2, incluyendo `rapid init`, `rapid scope`, `rapid skill`, `rapid mcp`, `rapid vision`, `rapid deploy`, `rapid refine`, `rapid inspect-context`, `rapid validate` y `rapid doctor`, junto al motor de gobernanza v3 y el porcelain que lo conduce.

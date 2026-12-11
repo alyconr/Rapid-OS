@@ -7,6 +7,8 @@ description: Guía de conceptos, modelos y entidades del ciclo de gobernanza de 
 
 Rapid OS organiza la gobernanza de ingeniería en torno a entidades estructuradas, contratos inmutables y digests criptográficos SHA-256. A continuación se presentan los conceptos centrales del sistema.
 
+Esta página es la referencia de los modelos de datos. Para ver primero la imagen completa (quién hace qué, las tres capas, un run paso a paso y por qué se puede confiar en un veredicto), lee [Cómo funciona Rapid OS](how-it-works.md).
+
 ---
 
 ## 1. Project Intelligence (`ProjectModel`)
