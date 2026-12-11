@@ -525,7 +525,7 @@ class DocumentationContractTests(unittest.TestCase):
     def test_readme_leads_with_the_shortcuts_quick_start(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("Quick start with shortcuts", readme)
-        self.assertLess(readme.index("Quick start with shortcuts"), readme.index('## Usage <a name="usage">'))
+        self.assertLess(readme.index("Quick start with shortcuts"), readme.index('<a name="usage">'))
         for needle in ("rapid init --shortcuts", "/rapid-feature", "$rapid-feature", "guides/shortcuts"):
             self.assertIn(needle, readme)
         reference = readme[readme.index('<a name="cli-reference">'):]
@@ -723,7 +723,7 @@ class DocumentationContractTests(unittest.TestCase):
 
     def test_readme_canonical_suite_links_shortcuts_and_orchestration(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        start = readme.index("### 📚 Canonical Documentation Suite")
+        start = readme.index('<a name="documentation-map">')
         suite = readme[start:readme.index('<p align="right">', start)]
         self.assertIn("/guides/shortcuts", suite)
         self.assertIn("/architecture/orchestration", suite)

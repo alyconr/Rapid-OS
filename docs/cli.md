@@ -190,6 +190,18 @@ Generate Model Context Protocol (MCP) server configuration for supported editors
 
 `--ide` takes one editor, a comma-separated list (`--ide claude,cursor`) or `all`: the project's agents in `tools` of `.rapid-os/config.json` that take MCP servers. With several editors nothing is asked: each one takes `--scope`, or without it its project file (Antigravity, its global one). An editor that cannot be written (a scope it does not have, a file it cannot merge) is reported with its name and the others are written all the same; the command then exits 1. An unknown editor, or `all` in a project without agents that take MCP servers, is `RAPID1413` and writes nothing.
 
+The file each editor gets:
+
+| `--ide` | `--scope project` | `--scope global` | Key |
+| :-- | :-- | :-- | :-- |
+| `codex` | `.codex/config.toml` | `~/.codex/config.toml` | `mcp_servers` blocks |
+| `claude` | `.mcp.json` | `~/.claude.json` | `mcpServers` |
+| `cursor` | `.cursor/mcp.json` | `~/.cursor/mcp.json` | `mcpServers` |
+| `vscode` | `.vscode/mcp.json` | — | `servers` |
+| `antigravity` | — | `~/.gemini/config/mcp_config.json` | `mcpServers` |
+| `opencode` | `opencode.json` | `~/.config/opencode/opencode.json` | `mcp.servers` |
+| `pi` | `.pi/mcp.json` | `~/.pi/agent/mcp.json` | `mcpServers` |
+
 The servers: `filesystem` always; `postgres`, `supabase` or `firebase` when `.rapid-os/standards/topology.md` names them; `context7` and `firecrawl` when they are in `tools`, chosen with `rapid setup set research-tools`. Credentials stay as placeholders (`YOUR_API_KEY_HERE`, `[PASSWORD]`) that you fill in by hand: each one is reported (`MCP009`, `MCP010`, `MCP011`).
 
 ```bash

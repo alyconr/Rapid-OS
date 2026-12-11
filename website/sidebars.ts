@@ -10,6 +10,7 @@ const sidebars: SidebarsConfig = {
         'index',
         'concepts/what-is-rapid-os',
         'concepts/why-rapid-os',
+        'concepts/capabilities',
         'concepts/core-concepts',
         'concepts/project-docs',
         'concepts/stacks',

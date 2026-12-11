@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+- **The README and the portal say what Rapid OS 3.12 solves.** The README led with a v3.1.0 status table, the v2 diagram, the legacy commands (`rapid scope`, `rapid refine`, `rapid vision`) and a copy of the CLI reference. It is now about a quarter of the length:
+  - the problems Rapid OS solves, each with what you see when it acts;
+  - a diagram of who does what (you, the agent, Rapid OS, `.rapid-os/` and Git);
+  - what 3.12 brings, and an adoption path through the labs.
+
+  The per-harness guarantees, the stable `v3.12.0` installation and the porcelain verbs stay. The rest lives in the portal: the per-editor files of `rapid mcp` moved to the [CLI reference](docs/cli.md#rapid-mcp). The old README anchors still resolve.
+- New page [What Rapid OS 3.12 does](docs/concepts/capabilities.md): every capability, grouped by the problem it solves, with its command, the release it arrived in and its `RAPIDxxxx` code.
+- [Why Rapid OS](docs/concepts/why-rapid-os.md) and the portal home are rewritten:
+  - six problems (unproven "done", self-approval, context loss, volatile prompts, scope creep, no record), each with what Rapid OS does and what you see;
+  - "Choose your path" cards;
+  - a navbar and footer that lead to the labs.
+
 ## [3.12.0] - 2026-12-10
 
 Minor release (git tag v3.12.0, version 3.12.0). CLI messages default to English; Spanish can be selected for CLI output, shortcuts, and deployment guides. Newly generated project files use English, and onboarding prompts follow the selected language.
