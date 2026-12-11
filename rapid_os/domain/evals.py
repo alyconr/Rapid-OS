@@ -1375,7 +1375,8 @@ class BehavioralEvaluator:
                 for criterion in acceptance_criteria
                 for marker in (finding_id, cwe)
             ):
-                missing_criteria.append(f"{finding_id or cwe or "finding without id"} ({cwe})")
+                finding_label = finding_id or cwe or "finding without id"
+                missing_criteria.append(f"{finding_label} ({cwe})")
         task_ids = {task.id for task in contract.tasks}
         linked_evidence = tuple(
             item.id for item in evidence
