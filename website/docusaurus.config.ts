@@ -4,7 +4,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 
 const config: Config = {
   title: 'Rapid OS',
-  tagline: 'Contract-Driven Engineering OS for AI Coding Harnesses',
+  tagline: 'Your agent says "done". Rapid OS checks it.',
   url: 'https://alyconr.github.io',
   baseUrl: '/Rapid-OS/',
   organizationName: 'alyconr',
@@ -45,26 +45,24 @@ const config: Config = {
   themeConfig: {
     image: 'img/rapid-os-social-card.svg',
     metadata: [
-      {name: 'description', content: 'Official RAPID OS v3 documentation: a deterministic governance platform for engineering processes assisted by AI agents and coding harnesses.'},
-      {name: 'keywords', content: 'rapid-os, ai-coding-harness, software-engineering, deterministic-governance, prompt-engineering, specification-driven, qa-automation'},
-      {property: 'og:title', content: 'Rapid OS — Contract-Driven Engineering OS for AI Coding Harnesses'},
-      {property: 'og:description', content: 'Deterministic governance, execution contracts, evidence engine, and behavioral evaluations for coding harnesses.'},
+      {name: 'description', content: 'Rapid OS checks the work of AI coding agents: it runs the tests itself, records chained evidence, and asks a person before any change counts as finished. Works with Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode and Pi.'},
+      {name: 'keywords', content: 'rapid-os, ai-coding-agents, claude-code, codex, cursor, test-strength, human-approval, evidence, spec-driven-development, ai-governance'},
+      {property: 'og:title', content: 'Rapid OS — Your agent says "done". Rapid OS checks it.'},
+      {property: 'og:description', content: 'Tests Rapid OS runs itself, tests that must fail without the change, chained evidence and approvals only a person can give, for every AI coding agent.'},
       {property: 'og:type', content: 'website'},
       {name: 'twitter:card', content: 'summary_large_image'},
-      {name: 'twitter:title', content: 'Rapid OS — Contract-Driven Engineering OS for AI Coding Harnesses'},
-      {name: 'twitter:description', content: 'Deterministic governance, execution contracts, evidence engine, and behavioral evaluations for coding harnesses.'},
+      {name: 'twitter:title', content: 'Rapid OS — Your agent says "done". Rapid OS checks it.'},
+      {name: 'twitter:description', content: 'Tests Rapid OS runs itself, tests that must fail without the change, chained evidence and approvals only a person can give, for every AI coding agent.'},
     ],
     navbar: {
       title: '⚡ RAPID OS',
       items: [
-        {to: '/', label: 'Home', position: 'left'},
-        {to: '/installation', label: 'Installation', position: 'left'},
+        {to: '/concepts/why-rapid-os', label: 'Why Rapid OS', position: 'left'},
         {to: '/getting-started', label: 'Getting Started', position: 'left'},
         {to: '/guides/shortcuts', label: 'Shortcuts', position: 'left'},
         {to: '/guides/modes', label: 'Modes', position: 'left'},
-        {to: '/cookbooks/policies-and-contracts', label: 'Cookbooks', position: 'left'},
-        {to: '/governance-loop', label: 'Governance v3', position: 'left'},
-        {to: '/cli', label: 'CLI', position: 'left'},
+        {to: '/tutorials', label: 'Labs', position: 'left'},
+        {to: '/cli', label: 'Reference', position: 'left'},
         {type: 'localeDropdown', position: 'right'},
         {
           href: 'https://github.com/alyconr/Rapid-OS',
@@ -79,22 +77,20 @@ const config: Config = {
         {
           title: 'Learn',
           items: [
-            {label: 'What is Rapid OS', to: '/concepts/what-is-rapid-os'},
             {label: 'Why Rapid OS', to: '/concepts/why-rapid-os'},
+            {label: 'What 3.12 Does', to: '/concepts/capabilities'},
             {label: 'Installation', to: '/installation'},
             {label: 'Getting Started', to: '/getting-started'},
-            {label: 'Shortcuts', to: '/guides/shortcuts'},
-            {label: 'Engineering Modes', to: '/guides/modes'},
             {label: 'Use Cases', to: '/guides/use-cases'},
           ],
         },
         {
-          title: 'Governance and Practice',
+          title: 'Practice',
           items: [
-            {label: 'Policies and Contracts', to: '/cookbooks/policies-and-contracts'},
-            {label: 'Capabilities and Profiles', to: '/cookbooks/harness-profiles'},
-            {label: 'Evidence Engine', to: '/cookbooks/evidence-engine'},
-            {label: 'Behavioral Evals', to: '/cookbooks/behavioral-evaluations'},
+            {label: 'Hands-on Labs', to: '/tutorials'},
+            {label: 'Shortcuts', to: '/guides/shortcuts'},
+            {label: 'Engineering Modes', to: '/guides/modes'},
+            {label: 'Signed Approvals', to: '/guides/signed-approvals'},
             {label: 'CI/CD Integration', to: '/guides/ci-cd-integration'},
           ],
         },
@@ -103,7 +99,7 @@ const config: Config = {
           items: [
             {label: 'CLI', to: '/cli'},
             {label: 'RAPIDxxx Diagnostics', to: '/troubleshooting/diagnostics'},
-            {label: 'v3 Architecture', to: '/architecture/rapid-os-v3'},
+            {label: 'Product Boundaries', to: '/concepts/product-boundaries'},
             {label: 'Orchestration Architecture', to: '/architecture/orchestration'},
             {label: 'Release v3.12.0', to: '/release-v3.12.0'},
           ],

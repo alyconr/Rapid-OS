@@ -3,17 +3,13 @@
     "message": "Rapid OS",
     "description": "The title in the navbar"
   },
-  "item.label.Home": {
-    "message": "Inicio",
-    "description": "Navbar item with label Inicio"
-  },
-  "item.label.Installation": {
-    "message": "Instalación",
-    "description": "Navbar item with label Instalación"
+  "item.label.Why Rapid OS": {
+    "message": "Por qué Rapid OS",
+    "description": "Navbar item with label Why Rapid OS"
   },
   "item.label.Getting Started": {
     "message": "Primeros pasos",
-    "description": "Navbar item with label Primeros pasos"
+    "description": "Navbar item with label Getting Started"
   },
   "item.label.Shortcuts": {
     "message": "Shortcuts",
@@ -21,19 +17,15 @@
   },
   "item.label.Modes": {
     "message": "Modos",
-    "description": "Navbar item with label Modos"
+    "description": "Navbar item with label Modes"
   },
-  "item.label.Cookbooks": {
-    "message": "Cookbooks",
-    "description": "Navbar item with label Cookbooks"
+  "item.label.Labs": {
+    "message": "Laboratorios",
+    "description": "Navbar item with label Labs"
   },
-  "item.label.Governance v3": {
-    "message": "Gobernanza v3",
-    "description": "Navbar item with label Gobernanza v3"
-  },
-  "item.label.CLI": {
-    "message": "CLI",
-    "description": "Navbar item with label CLI"
+  "item.label.Reference": {
+    "message": "Referencia",
+    "description": "Navbar item with label Reference"
   },
   "item.label.GitHub": {
     "message": "GitHub",

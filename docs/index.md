@@ -2,55 +2,53 @@
 id: index
 slug: /
 title: Rapid OS
-description: Official documentation for Rapid OS v3, a Contract-Driven Engineering OS for governing the work of coding harnesses and AI agents.
+description: Your agent says "done". Rapid OS checks it. Evidence it runs itself and your approval, before any AI-written change counts as finished.
 ---
+
+import Link from '@docusaurus/Link';
 
 # Rapid OS
 
 <div className="hero--rapid">
 
-**Rapid OS v3** is a **Contract-Driven Engineering OS** for teams that build software with coding harnesses and AI assistants.
+## Your agent says "done". Rapid OS checks it.
 
-Its goal is not to replace the agent that writes code. Its goal is to turn AI-assisted work into an **explicit, traceable, reproducible, and verifiable** process: understand the repository, define what must be built, compile the right context, set execution rules, declare capabilities, record evidence, and evaluate the result.
+Rapid OS works next to the coding agent you already use: Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode or Pi. The agent still writes the code. Rapid OS gives it the project's decisions as context, runs the tests itself, records what happened, and asks a person before the work counts as finished.
+
+It is a local CLI with no mandatory dependencies beyond Python. It never invokes an LLM, never commits on its own and never deploys.
 
 </div>
 
-## What problem it solves
-
-Coding agents can work fast, but they tend to suffer from three recurring problems:
-
-- **Loss of context**: they don't always know the business rules, architecture, security requirements, or prior decisions.
-- **Ambiguous instructions**: a prompt is not the same as a versioned, verifiable specification.
-- **Lack of evidence**: an agent saying "done" does not prove that tests, reviews, or checks were run.
-
-Rapid OS introduces deterministic contracts and records around that workflow.
+## What it solves
 
 <div className="rapid-grid">
   <div className="rapid-card">
-    <h3>What exists</h3>
-    <p><code>rapid scan</code> builds project intelligence with evidence and provenance.</p>
+    <h3>"Done" without proof</h3>
+    <p>Rapid OS runs the test command itself, and each new test must fail without the change. Weakened tests block the run (<code>RAPID1467</code>).</p>
   </div>
   <div className="rapid-card">
-    <h3>What must be built</h3>
-    <p><code>rapid spec</code> manages specifications and immutable revisions.</p>
+    <h3>The agent approves itself</h3>
+    <p>Human gates are approved only in your terminal (<code>RAPID1310</code>), with hooks in seven harnesses and approvals signed with your SSH key.</p>
   </div>
   <div className="rapid-card">
-    <h3>What the agent needs to know</h3>
-    <p><code>rapid context</code> compiles relevant, prioritized context limited by a budget.</p>
+    <h3>Records that can be rewritten</h3>
+    <p>Each evidence record is chained to the one before it (<code>RAPID1452</code>), and a signed approval stops matching if the evidence changes.</p>
   </div>
   <div className="rapid-card">
-    <h3>Under which rules it can work</h3>
-    <p><code>rapid policy</code> and <code>rapid run</code> set risk, workspace, gates, and tasks.</p>
+    <h3>Context amnesia</h3>
+    <p>The stack, rules and documents you confirm reach the agent with their provenance, in a budget per run, and each story starts in a clean session.</p>
   </div>
   <div className="rapid-card">
-    <h3>What the harness can do</h3>
-    <p><code>rapid harness</code> resolves declared capabilities against the run's contract.</p>
+    <h3>Scope and architecture drift</h3>
+    <p>Each mode has its rules: a bugfix reproduces the bug first, a refactor keeps the tests, and <code>gate.architecture</code> checks the imports.</p>
   </div>
   <div className="rapid-card">
-    <h3>What actually happened</h3>
-    <p><code>rapid evidence</code> and <code>rapid eval</code> record verifiable proof and produce a deterministic verdict.</p>
+    <h3>Prototypes and deploys</h3>
+    <p>Explore with a hypothesis and a journal, graduate on purpose, and get deployment artifacts that are verified but never deployed for you.</p>
   </div>
 </div>
+
+Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.12 does](./concepts/capabilities.md).
 
 ## Get started in 3 steps
 
@@ -84,43 +82,46 @@ When it finishes, the agent stops and gives you the command to approve in **your
 | Refactor without breaking tests | `/rapid-refactor <scope>` |
 | Harden security | `/rapid-hardening <area>` |
 | Research an option | `/rapid-research <question>` |
+| Explore a prototype idea | `/rapid-explore <hypothesis>` |
+| Prepare a deployment | `/rapid-deploy <platform or environment>` |
 | See where things stand or continue | `/rapid-status` · `/rapid-next` |
 
 In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer to version the shortcuts with the repository, install them in the project with `rapid init --shortcuts`. Per-agent details are in the [shortcuts guide](./guides/shortcuts.md).
 
-## Advanced mode: the v3 governance loop
+## Choose your path
 
-The v3 commands (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing. The v3 governance loop follows eight steps:
+<div className="rapid-grid">
+  <div className="rapid-card">
+    <h3>I use an agent on my own</h3>
+    <p>Try the governed loop on a small example in about 15 minutes.</p>
+    <p><Link to="/tutorials/feature-lab">Feature lab →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>I have an existing repository</h3>
+    <p>Set up Rapid OS without touching your business code, then run your first governed change.</p>
+    <p><Link to="/getting-started/existing-project">An existing project →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>I lead a team</h3>
+    <p>Hooks for every agent, signed approvals, CI and the <code>corporate</code> archetype.</p>
+    <p><Link to="/getting-started/next-steps">Next steps →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>I'm prototyping</h3>
+    <p>A short onboarding, a hypothesis, a journal and a demo, then graduation to <code>mvp</code>.</p>
+    <p><Link to="/guides/prototype">Prototypes and hackathons →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>I need to deploy</h3>
+    <p>Platform, IaC and CI/CD agreed with you, generated and verified. You or the pipeline deploy.</p>
+    <p><Link to="/guides/modes/deploy">Deploy mode →</Link></p>
+  </div>
+</div>
 
-```text
-1. scan
-2. spec
-3. context
-4. policy / run
-5. harness
-6. external execution + run update
-7. evidence
-8. eval + validate
-```
+## New in 3.12
 
-Rapid OS **does not autonomously run an LLM**, does not approve human gates, only creates a worktree with `rapid start --worktree`, runs only the configured `test_command` or the argv of `rapid check` (the plumbing runs nothing), and does not use an LLM as a judge. The external coding harness does the work; Rapid OS governs and verifies the artifacts around that work.
+Rapid OS prints in English by default and in Spanish with `rapid config language es`, for the CLI, the shortcuts and the deployment guides. Files written into a project are in English. See the [3.12.0 release notes](./release-v3.12.0.md) and [Language](./cli.md#language).
 
-## Start here
+## Advanced mode
 
-- [What Rapid OS is and who it is for](./concepts/what-is-rapid-os.md)
-- [Why Rapid OS and the problems it solves](./concepts/why-rapid-os.md)
-- [Requirements and installation](./installation/index.md)
-- [Shortcuts per harness (`/rapid-<mode>`)](./guides/shortcuts.md)
-- [Your first project (Quickstart)](./getting-started/first-project.md)
-- [A project that already exists](./getting-started/existing-project.md)
-- [When the agent stops](./getting-started/when-the-agent-stops.md)
-- [Engineering modes](./guides/modes/index.md)
-- [Governance and Evidence Cookbooks](./cookbooks/policies-and-contracts.md)
-- [RAPIDxxx Diagnostics Catalog](./troubleshooting/diagnostics.md)
-- [CI/CD integration](./guides/ci-cd-integration.md)
-- [v3 governance loop](./governance-loop.md)
-- [Capabilities and permissions](./guides/permissions-capabilities.md)
-- [File structure](./guides/project-layout.md)
-- [Full CLI reference](./cli.md)
-- [v3 technical architecture](./architecture/rapid-os-v3.md)
-- [Orchestration architecture (porcelain over plumbing)](./architecture/orchestration.md)
+Underneath the shortcuts, the v3 commands (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing. Rapid OS **does not autonomously run an LLM**, does not approve human gates, only creates a worktree with `rapid start --worktree`, runs only the configured `test_command` or the argv of `rapid check` (the plumbing runs nothing), and does not use an LLM as a judge. See the [v3 governance loop](./governance-loop.md), the [manual walkthrough](./tutorials/first-governed-project.md) and the [CLI reference](./cli.md).

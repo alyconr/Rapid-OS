@@ -2,55 +2,53 @@
 id: index
 slug: /
 title: Rapid OS
-description: Documentación oficial de Rapid OS v3, un Contract-Driven Engineering OS para gobernar el trabajo de coding harnesses y agentes de IA.
+description: Tu agente dice "hecho". Rapid OS lo comprueba. Evidencia que ejecuta él mismo y tu aprobación, antes de que un cambio escrito por IA cuente como terminado.
 ---
+
+import Link from '@docusaurus/Link';
 
 # Rapid OS
 
 <div className="hero--rapid">
 
-**Rapid OS v3** es un **Contract-Driven Engineering OS** para equipos que desarrollan software con coding harnesses y asistentes de IA.
+## Tu agente dice "hecho". Rapid OS lo comprueba.
 
-Su objetivo no es reemplazar al agente que escribe código. Su objetivo es convertir el trabajo asistido por IA en un proceso **explícito, trazable, reproducible y verificable**: entender el repositorio, definir qué se debe construir, compilar el contexto correcto, establecer reglas de ejecución, declarar capacidades, registrar evidencia y evaluar el resultado.
+Rapid OS trabaja junto al agente de código que ya usas: Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode o Pi. El agente sigue escribiendo el código. Rapid OS le da como contexto las decisiones del proyecto, ejecuta los tests él mismo, registra lo que pasó y pregunta a una persona antes de que el trabajo cuente como terminado.
+
+Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un LLM, nunca hace commits por su cuenta y nunca despliega.
 
 </div>
 
-## Qué problema resuelve
-
-Los coding agents pueden trabajar rápido, pero tienden a sufrir tres problemas recurrentes:
-
-- **Pérdida de contexto**: no siempre conocen las reglas de negocio, arquitectura, seguridad o decisiones previas.
-- **Instrucciones ambiguas**: un prompt no equivale a una especificación versionada y verificable.
-- **Falta de evidencia**: que un agente diga “terminado” no demuestra que se ejecutaron pruebas, revisiones o controles.
-
-Rapid OS introduce contratos y registros deterministas alrededor de ese flujo.
+## Qué resuelve
 
 <div className="rapid-grid">
   <div className="rapid-card">
-    <h3>Qué existe</h3>
-    <p><code>rapid scan</code> crea inteligencia del proyecto con evidencia y procedencia.</p>
+    <h3>"Hecho" sin pruebas</h3>
+    <p>Rapid OS ejecuta él mismo el comando de tests, y cada test nuevo debe fallar sin el cambio. Los tests debilitados bloquean el run (<code>RAPID1467</code>).</p>
   </div>
   <div className="rapid-card">
-    <h3>Qué se debe construir</h3>
-    <p><code>rapid spec</code> administra especificaciones y revisiones inmutables.</p>
+    <h3>El agente se aprueba a sí mismo</h3>
+    <p>Los gates humanos solo se aprueban en tu terminal (<code>RAPID1310</code>), con hooks en siete harnesses y aprobaciones firmadas con tu clave SSH.</p>
   </div>
   <div className="rapid-card">
-    <h3>Qué necesita saber el agente</h3>
-    <p><code>rapid context</code> compila contexto relevante, priorizado y limitado por presupuesto.</p>
+    <h3>Registros que se pueden reescribir</h3>
+    <p>Cada registro de evidencia está encadenado al anterior (<code>RAPID1452</code>), y una aprobación firmada deja de coincidir si la evidencia cambia.</p>
   </div>
   <div className="rapid-card">
-    <h3>Bajo qué reglas puede trabajar</h3>
-    <p><code>rapid policy</code> y <code>rapid run</code> fijan riesgo, workspace, gates y tareas.</p>
+    <h3>Amnesia de contexto</h3>
+    <p>El stack, las reglas y los documentos que confirmas llegan al agente con su procedencia, en un presupuesto por run, y cada historia empieza en una sesión limpia.</p>
   </div>
   <div className="rapid-card">
-    <h3>Qué puede hacer el harness</h3>
-    <p><code>rapid harness</code> resuelve capabilities declaradas contra el contrato del run.</p>
+    <h3>Deriva de alcance y de arquitectura</h3>
+    <p>Cada modo tiene sus reglas: un bugfix reproduce antes el bug, un refactor conserva los tests y <code>gate.architecture</code> comprueba los imports.</p>
   </div>
   <div className="rapid-card">
-    <h3>Qué ocurrió realmente</h3>
-    <p><code>rapid evidence</code> y <code>rapid eval</code> registran prueba verificable y producen un veredicto determinista.</p>
+    <h3>Prototipos y despliegues</h3>
+    <p>Explora con una hipótesis y un diario, gradúa a propósito y obtén artefactos de despliegue verificados que nunca se despliegan por ti.</p>
   </div>
 </div>
+
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.12](./concepts/capabilities.md).
 
 ## Empieza en 3 pasos
 
@@ -84,43 +82,46 @@ Cuando termina, el agente se detiene y te da el comando para aprobar en **tu** t
 | Refactorizar sin romper tests | `/rapid-refactor <alcance>` |
 | Endurecer seguridad | `/rapid-hardening <área>` |
 | Investigar una opción | `/rapid-research <pregunta>` |
+| Explorar la idea de un prototipo | `/rapid-explore <hipótesis>` |
+| Preparar un despliegue | `/rapid-deploy <plataforma o entorno>` |
 | Ver en qué va o seguir | `/rapid-status` · `/rapid-next` |
 
 En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres versionar los shortcuts con el repositorio, instálalos en el proyecto con `rapid init --shortcuts`. Detalle por agente en la [guía de shortcuts](./guides/shortcuts.md).
 
-## Modo avanzado: el ciclo de gobernanza v3
+## Elige tu camino
 
-Los comandos v3 (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) siguen disponibles para CI, depuración y auditoría. El ciclo de gobernanza v3 sigue ocho pasos:
+<div className="rapid-grid">
+  <div className="rapid-card">
+    <h3>Uso un agente por mi cuenta</h3>
+    <p>Prueba el ciclo gobernado con un ejemplo pequeño en unos 15 minutos.</p>
+    <p><Link to="/tutorials/feature-lab">Laboratorio de feature →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>Tengo un repositorio existente</h3>
+    <p>Configura Rapid OS sin tocar tu código de negocio y haz tu primer cambio gobernado.</p>
+    <p><Link to="/getting-started/existing-project">Un proyecto que ya existe →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>Dirijo un equipo</h3>
+    <p>Hooks para cada agente, aprobaciones firmadas, CI y el arquetipo <code>corporate</code>.</p>
+    <p><Link to="/getting-started/next-steps">Siguientes pasos →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>Estoy prototipando</h3>
+    <p>Un onboarding corto, una hipótesis, un diario y una demo; después, la graduación a <code>mvp</code>.</p>
+    <p><Link to="/guides/prototype">Prototipos y hackathons →</Link></p>
+  </div>
+  <div className="rapid-card">
+    <h3>Necesito desplegar</h3>
+    <p>Plataforma, IaC y CI/CD acordadas contigo, generadas y verificadas. Despliegas tú o el pipeline.</p>
+    <p><Link to="/guides/modes/deploy">Modo deploy →</Link></p>
+  </div>
+</div>
 
-```text
-1. scan
-2. spec
-3. context
-4. policy / run
-5. harness
-6. ejecución externa + actualización del run
-7. evidence
-8. eval + validate
-```
+## Novedades de la 3.12
 
-Rapid OS **no ejecuta de forma autónoma un LLM**, no aprueba gates humanos, solo crea un worktree con `rapid start --worktree`, ejecuta únicamente el `test_command` configurado o el argv de `rapid check` (el plumbing no ejecuta nada) y no usa un LLM como juez. El coding harness externo realiza el trabajo; Rapid OS gobierna y verifica los artefactos alrededor de ese trabajo.
+Rapid OS imprime en inglés por defecto y en español con `rapid config language es`, para la CLI, los shortcuts y las guías de despliegue. Los archivos que escribe en un proyecto están en inglés. Consulta las [notas de la versión 3.12.0](./release-v3.12.0.md) e [Idioma](./cli.md#idioma).
 
-## Empieza por aquí
+## Modo avanzado
 
-- [Qué es Rapid OS y para quién sirve](./concepts/what-is-rapid-os.md)
-- [Por qué Rapid OS y problemas que resuelve](./concepts/why-rapid-os.md)
-- [Requisitos e instalación](./installation/index.md)
-- [Shortcuts por harness (`/rapid-<modo>`)](./guides/shortcuts.md)
-- [Tu primer proyecto (Quickstart)](./getting-started/first-project.md)
-- [Un proyecto que ya existe](./getting-started/existing-project.md)
-- [Cuando el agente se detiene](./getting-started/when-the-agent-stops.md)
-- [Modos de ingeniería](./guides/modes/index.md)
-- [Cookbooks de Gobernanza y Evidencia](./cookbooks/policies-and-contracts.md)
-- [Catálogo de Diagnósticos RAPIDxxx](./troubleshooting/diagnostics.md)
-- [Integración en CI/CD](./guides/ci-cd-integration.md)
-- [Ciclo de gobernanza v3](./governance-loop.md)
-- [Capabilities y permisos](./guides/permissions-capabilities.md)
-- [Estructura de archivos](./guides/project-layout.md)
-- [Referencia completa de CLI](./cli.md)
-- [Arquitectura técnica v3](./architecture/rapid-os-v3.md)
-- [Arquitectura de orquestación (porcelain sobre plumbing)](./architecture/orchestration.md)
+Por debajo de los shortcuts, los comandos v3 (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) siguen disponibles para CI, depuración y auditoría. Rapid OS **no ejecuta de forma autónoma un LLM**, no aprueba gates humanos, solo crea un worktree con `rapid start --worktree`, ejecuta únicamente el `test_command` configurado o el argv de `rapid check` (el plumbing no ejecuta nada) y no usa un LLM como juez. Consulta el [ciclo de gobernanza v3](./governance-loop.md), el [recorrido manual](./tutorials/first-governed-project.md) y la [referencia de la CLI](./cli.md).
