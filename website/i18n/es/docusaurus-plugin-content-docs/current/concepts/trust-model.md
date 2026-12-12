@@ -80,14 +80,14 @@ Cada capa detecta o impide algo distinto. Ninguna cubre lo que hacen las otras.
 - **Aprobaciones solo desde la terminal de una persona.** `rapid approve` se niega sin TTY o bajo una sesión de agente reconocida (`RAPID1310`).
 - **Hooks en todos los harnesses**, como en la tabla de arriba.
 - **Nada de plumbing para pasar los gates**, como se enumera arriba.
-- **Tests que demuestran el cambio.** En los runs de `feature`, `bugfix` y `hardening`, los tests deben fallar sin la implementación, nombrar cada criterio de aceptación y no debilitar los tests que ya existían (`RAPID1467`). Solo la persona puede aceptarlos de otro modo. Consulta [Fuerza de los tests](../guides/test-strength.md).
+- **Tests que demuestran el cambio.** En los runs de `feature`, `bugfix` y `hardening`, los tests deben fallar sin la implementación, nombrar cada criterio de aceptación (comprobado por caso de test cuando el runner nombra los casos fallidos), evitar aserciones tautológicas o archivos de test que fallan al cargar sin aserciones, y no debilitar los tests que ya existían (`RAPID1467`). Cuando cambian entre 2 y 8 archivos de producción, la reversión selectiva por archivo también marca con `[!]` los archivos de producción sin cobertura para tu revisión. Solo la persona puede aceptarlos de otro modo. Consulta [Fuerza de los tests](../guides/test-strength.md).
 
 **Qué no protegen:**
 
 - El análisis de los comandos de shell de los hooks es best-effort: un comando construido en tiempo de ejecución puede pasar.
 - Sin hooks, el agente puede escribir directamente en `.rapid-os/`. Lo mismo pasa cuando el harness no ejecuta los hooks: no son de confianza, o `rapid` no está en el `PATH`.
 - La detección de sesiones de agente es best-effort, no una atestación.
-- La fuerza de los tests juzga cada archivo de tests, no cada test, y no ve una comparación que se relajó (`== 3` cambiado por `> 0`). Eso lo detecta tu revisión.
+- La fuerza de los tests comprueba por caso de test solo cuando el runner informa los nombres de casos fallidos (`pytest`, `unittest`, `vitest`, `jest`, `go test -v`, `cargo test`), no realiza testing de mutación línea a línea y no ve una comparación que se relajó a un valor más laxo (`== 3` cambiado por `> 0`). Eso lo detecta tu revisión.
 
 ## Qué debe configurar un equipo
 

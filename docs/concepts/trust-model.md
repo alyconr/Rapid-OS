@@ -80,14 +80,14 @@ Each layer detects or prevents something different. None of them covers what the
 - **Approvals only from a person's terminal.** `rapid approve` refuses without a TTY or under a recognized agent session (`RAPID1310`).
 - **Hooks in every harness**, as in the table above.
 - **No plumbing past the gates**, as listed above.
-- **Tests that prove the change.** In `feature`, `bugfix` and `hardening` runs, the tests must fail without the implementation, name each acceptance criterion, and not weaken the tests that already existed (`RAPID1467`). Only the person can accept them otherwise. See [Test strength](../guides/test-strength.md).
+- **Tests that prove the change.** In `feature`, `bugfix` and `hardening` runs, the tests must fail without the implementation, name each acceptance criterion (checked per test case when the runner names failing cases), avoid tautological assertions or assertionless load-only test files, and not weaken the tests that already existed (`RAPID1467`). When 2 to 8 production files change, selective per-file revert also flags uncovered production files with `[!]` for review. Only the person can accept weaker tests. See [Test strength](../guides/test-strength.md).
 
 **What they do not protect:**
 
 - The hooks' analysis of shell commands is best-effort: a command built at runtime can get past it.
 - Without hooks, the agent can write `.rapid-os/` directly. The same is true when the harness does not run the hooks: they are not trusted, or `rapid` is not on the `PATH`.
 - The detection of agent sessions is best-effort, not attestation.
-- Test strength judges each test file, not each test, and does not see a comparison made looser (`== 3` replaced by `> 0`). Your review is what catches that.
+- Test strength checks per test case only when the runner reports failing case names (`pytest`, `unittest`, `vitest`, `jest`, `go test -v`, `cargo test`), does not perform line-level mutation testing, and does not catch a comparison made looser against a weaker value (`== 3` replaced by `> 0`). Your review is what catches that.
 
 ## What a team should set up
 

@@ -436,8 +436,30 @@ def parse_test_summary(output: str) -> dict[str, int] | None:
 # The tests a runner names as failed, by file: pytest (`FAILED tests/test_x.py::test_y`, `ERROR tests/test_x.py`),
 # vitest and jest (`FAIL  src/x.test.ts > suite > case`), unittest (`FAIL: test_y (tests.test_x.Case.test_y)`).
 PYTEST_FAILED_TEST_RE = re.compile(r"^(?:FAILED|ERROR)\s+([^\s:]+\.[A-Za-z0-9]+)(?:::|\s|$)", re.MULTILINE)
+PYTEST_FAILED_CASE_RE = re.compile(r"^(?:FAILED|ERROR)\s+([^\s:]+\.[A-Za-z0-9]+)::([^\s\[]+)", re.MULTILINE)
 JS_FAILED_TEST_RE = re.compile(r"^\s*FAIL\s+([^\s>]+\.(?:[cm]?[jt]sx?|vue|svelte))\b", re.MULTILINE)
-UNITTEST_FAILED_TEST_RE = re.compile(r"^(?:FAIL|ERROR):\s+\w+\s+\(([\w.]+)\)", re.MULTILINE)
+VITEST_FAILED_CASE_RE = re.compile(
+    r"^\s*FAIL\s+([^\s>]+\.(?:[cm]?[jt]sx?|vue|svelte))\s*>\s*(.+?)\s*$", re.MULTILINE
+)
+JEST_BULLET_CASE_RE = re.compile(r"^\s*●\s+(.+?)\s*$")
+UNITTEST_FAILED_TEST_RE = re.compile(r"^(?:FAIL|ERROR):\s+(\w+)\s+\(([\w.]+)\)", re.MULTILINE)
+GO_FAILED_CASE_RE = re.compile(r"^\s*--- FAIL:\s+([A-Za-z0-9_]+)\b", re.MULTILINE)
+CARGO_FAILED_CASE_RE = re.compile(r"^test\s+(?:[\w:]+::)?(\w+)\s+\.\.\.\s+FAILED\s*$", re.MULTILINE)
+
+
+def _norm_test_path(path: str) -> str:
+    path = path.replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
+    return path
+
+
+def _unittest_module_path(dotted: str) -> str:
+    parts = dotted.split(".")
+    # `module.Class.method` (3.11+) or `module.Class`: the module is what comes before the class.
+    upper = next((i for i, part in enumerate(parts) if part[:1].isupper()), None)
+    module = parts[:upper] if upper is not None else parts[:-1]
+    return "/".join(module) if module else ""
 
 
 def parse_failed_test_files(output: str) -> list[str]:
@@ -448,9 +470,7 @@ def parse_failed_test_files(output: str) -> list[str]:
     found: list[str] = []
 
     def add(path: str) -> None:
-        path = path.replace("\\", "/")
-        while path.startswith("./"):
-            path = path[2:]
+        path = _norm_test_path(path)
         if path and path not in found:
             found.append(path)
 
@@ -459,13 +479,58 @@ def parse_failed_test_files(output: str) -> list[str]:
     for match in JS_FAILED_TEST_RE.finditer(output):
         add(match.group(1))
     for match in UNITTEST_FAILED_TEST_RE.finditer(output):
-        parts = match.group(1).split(".")
-        # `module.Class.method` (3.11+) or `module.Class`: the module is what comes before the class.
-        upper = next((i for i, part in enumerate(parts) if part[:1].isupper()), None)
-        module = parts[:upper] if upper is not None else parts[:-1]
-        if module:
-            add("/".join(module))
+        add(_unittest_module_path(match.group(2)))
     return found
+
+
+def parse_failed_tests(output: str) -> tuple[dict[str, set[str]], set[str]]:
+    """`(by_file, unscoped)` failed test case names parsed from pytest, unittest, vitest, jest, `go test -v` and
+    `cargo test`.
+
+    `by_file` maps normalized file/module paths (same form as `parse_failed_test_files`) to test case names.
+    `unscoped` holds failed test names when the runner does not print the file path alongside the test name."""
+    by_file: dict[str, set[str]] = {}
+    unscoped: set[str] = set()
+
+    def add_case(path: str, name: str) -> None:
+        norm = _norm_test_path(path)
+        clean = name.strip()
+        if norm and clean:
+            by_file.setdefault(norm, set()).add(clean)
+
+    for match in PYTEST_FAILED_CASE_RE.finditer(output):
+        case_name = match.group(2).rsplit("::", 1)[-1]
+        add_case(match.group(1), case_name)
+
+    for match in UNITTEST_FAILED_TEST_RE.finditer(output):
+        mod = _unittest_module_path(match.group(2))
+        add_case(mod, match.group(1))
+
+    for match in VITEST_FAILED_CASE_RE.finditer(output):
+        tail = match.group(2).rsplit(">", 1)[-1]
+        add_case(match.group(1), tail)
+
+    current_jest_file: str | None = None
+    for line in output.splitlines():
+        js_header = JS_FAILED_TEST_RE.match(line)
+        if js_header and ">" not in line:
+            current_jest_file = _norm_test_path(js_header.group(1))
+            continue
+        if current_jest_file is not None:
+            bullet = JEST_BULLET_CASE_RE.match(line)
+            if bullet:
+                title = bullet.group(1).rsplit("›", 1)[-1].strip()
+                if title:
+                    add_case(current_jest_file, title)
+            elif line.startswith("PASS ") or line.startswith("Test Suites:"):
+                current_jest_file = None
+
+    for match in GO_FAILED_CASE_RE.finditer(output):
+        unscoped.add(match.group(1))
+    for match in CARGO_FAILED_CASE_RE.finditer(output):
+        unscoped.add(match.group(1))
+
+    return by_file, unscoped
 
 
 def parse_test_output(output: str, exit_code: int) -> dict[str, int]:

@@ -1603,9 +1603,9 @@ def latest_strength(evidence) -> tuple[object | None, dict[str, str] | None]:
 
 
 def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, criteria) -> list[str]:
-    """The "Fuerza de los tests" block of the approval summary and `rapid next` (ruleset 5); [] when it does not
+    """The "Fuerza de los tests" block of the approval summary and `rapid next` (ruleset 5+); [] when it does not
     apply. Never raises."""
-    from rapid_os.domain.evals import weakened_tests_block
+    from rapid_os.domain.evals import hardened_strength_rules, weakened_tests_block
     from rapid_os.domain.test_strength import strength_lines
 
     if getattr(contract, "test_strength_criteria", None) is None:
@@ -1616,12 +1616,18 @@ def strength_summary_lines(project_root, project_rapid_dir, run_id, contract, cr
         return []
     if check is None:
         return [tr("Test strength: not checked yet (`rapid check --gate gate.tests` checks it)")]
-    return strength_lines(check.payload["strength"], list(criteria or ()), check.id, accepted,
-                          weakening_blocks=weakened_tests_block(contract))
+    return strength_lines(
+        check.payload["strength"],
+        list(criteria or ()),
+        check.id,
+        accepted,
+        weakening_blocks=weakened_tests_block(contract),
+        hardened_rules=hardened_strength_rules(contract),
+    )
 
 
 def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, gate_id: str) -> str:
-    """What the person approves: run, gate, acceptance criteria, tasks and the gate.tests / gate.architecture results.
+    """What the person approves: run, gate, acceptance criteria, business rules, tasks and gate results.
 
     The same picture `rapid next` hands over in `await_human_approval` (H-56); never raises."""
     from rapid_os.adapters.spec_registry import SpecRegistry
@@ -1634,6 +1640,9 @@ def approval_summary(project_root: Path, project_rapid_dir: Path, run_id: str, g
         revision = SpecRegistry(project_root, project_rapid_dir).get_revision(contract.spec_id, contract.spec_revision)
         lines.append(tr("Acceptance criteria:"))
         lines.extend(f"  - {c}" for c in revision.acceptance_criteria or [tr("(the spec has no acceptance criteria)")])
+        if revision.business_rules:
+            lines.append(tr("Business rules:"))
+            lines.extend(f"  - {rule}" for rule in revision.business_rules)
         progress = run_progress(project_root, project_rapid_dir, run_reg, run_id)
         tasks = progress["tasks"]
         finished = sum(1 for t in tasks if t["status"] in ("done", "skipped"))

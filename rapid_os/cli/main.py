@@ -4500,8 +4500,8 @@ def check_command(args):
 
 
 def _strength_handover(run_id, contract, acceptance):
-    """`(lines, payload)` of the latest test strength check for `rapid next` in await_human_approval (ruleset 5)."""
-    from rapid_os.domain.evals import weakened_tests_block
+    """`(lines, payload)` of the latest test strength check for `rapid next` in await_human_approval (ruleset 5+)."""
+    from rapid_os.domain.evals import hardened_strength_rules, weakened_tests_block
     from rapid_os.domain.test_strength import strength_judgement
     from rapid_os.orchestration.lifecycle import latest_strength, strength_summary_lines
 
@@ -4511,7 +4511,11 @@ def _strength_handover(run_id, contract, acceptance):
     check, accepted = latest_strength(EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).list(run_id))
     if check is None:
         return lines, {"verdict": "unverified", "evidence_id": None}
-    verdict, reason = strength_judgement(check.payload["strength"], weakening_blocks=weakened_tests_block(contract))
+    verdict, reason = strength_judgement(
+        check.payload["strength"],
+        weakening_blocks=weakened_tests_block(contract),
+        hardened_rules=hardened_strength_rules(contract),
+    )
     return lines, {"verdict": verdict, "reason": reason, "evidence_id": check.id, "accepted": accepted,
                    **check.payload["strength"]}
 
@@ -4536,10 +4540,10 @@ def _weak_tests_refusal(reason, contract, gate_ids, expect, as_json) -> str | No
 
 
 def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_cwd, timeout, weak_reason, reviewer):
-    """Ruleset 5: after a passing check of the test gate, run the run's tests on the tree it started from and
+    """Ruleset 5+: after a passing check of the test gate, run the run's tests on the tree it started from and
     record the `tests_strength` evidence. None when the run does not judge test strength or the check was not
     the test gate's. With `weak_reason`, a person may accept tests that do not prove the change."""
-    from rapid_os.domain.evals import contract_ruleset_version, weakened_tests_block
+    from rapid_os.domain.evals import contract_ruleset_version, hardened_strength_rules, weakened_tests_block
     from rapid_os.domain.test_strength import TEST_STRENGTH_RULESET_VERSION, strength_judgement, strength_lines
 
     if contract.test_strength_criteria is None or contract_ruleset_version(contract) < TEST_STRENGTH_RULESET_VERSION:
@@ -4569,14 +4573,17 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
         base_dir=CURRENT_DIR,
     )
     blocks = weakened_tests_block(contract)
-    verdict, reason = strength_judgement(outcome.payload, gate, weakening_blocks=blocks)
+    hardened = hardened_strength_rules(contract)
+    verdict, reason = strength_judgement(outcome.payload, gate, weakening_blocks=blocks, hardened_rules=hardened)
     try:
         criteria = SpecRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_revision(
             contract.spec_id, contract.spec_revision
         ).acceptance_criteria
     except Exception:  # the texts only label the lines
         criteria = ()
-    lines = strength_lines(outcome.payload, list(criteria or ()), evidence.id, weakening_blocks=blocks)
+    lines = strength_lines(
+        outcome.payload, list(criteria or ()), evidence.id, weakening_blocks=blocks, hardened_rules=hardened
+    )
     result = {
         "evidence_id": evidence.id,
         "gate": gate,
@@ -4587,6 +4594,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
         "criteria": outcome.payload["criteria"],
         "warnings": outcome.payload["warnings"],
         "weakened": outcome.payload.get("weakened", []),
+        **({"uncovered_files": outcome.payload["uncovered_files"]} if outcome.payload.get("uncovered_files") else {}),
         "lines": lines,
     }
     if weak_reason is not None:
@@ -5959,6 +5967,7 @@ def next_command(args):
 
     findings = ()
     acceptance: list[str] | None = None
+    business_rules: list[str] = []
     commands: list[dict[str, object]] = []
     bugfix: dict[str, object] | None = None
     deploy: dict[str, object] | None = None
@@ -5969,11 +5978,12 @@ def next_command(args):
             contract = RunRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_contract(action.run_id)
             revision = SpecRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).get_revision(contract.spec_id, contract.spec_revision)
             acceptance = list(revision.acceptance_criteria)
+            business_rules = list(revision.business_rules)
             if action.mode == "hardening":
                 findings = revision.findings
             strength_lines, strength_payload = _strength_handover(action.run_id, contract, acceptance)
         except Exception:
-            findings, acceptance, revision = (), None, None
+            findings, acceptance, business_rules, revision = (), None, [], None
         commands = approval_commands(action.gate_ids or action.awaiting_human)
         if action.mode == "bugfix" and revision is not None and revision.root_cause is not None:
             bugfix = _bugfix_handover(action.run_id, revision.root_cause)
@@ -5987,6 +5997,8 @@ def next_command(args):
             payload["action"]["findings"] = [item.to_dict() for item in findings]
         if action.kind.value == "await_human_approval":
             payload["action"]["acceptance"] = acceptance
+            if business_rules:
+                payload["action"]["business_rules"] = business_rules
             payload["action"]["commands"] = commands
             if strength_payload is not None:
                 payload["action"]["test_strength"] = strength_payload
@@ -6004,6 +6016,10 @@ def next_command(args):
             print(tr("Acceptance criteria (acceptance.md of the run's revision):"))
             for criterion in acceptance or [tr("(the spec has no acceptance criteria)")]:
                 print(f"  - {criterion}")
+        if business_rules:
+            print(tr("Business rules:"))
+            for rule in business_rules:
+                print(f"  - {rule}")
         for line in strength_lines:
             print(line)
         for item in commands:

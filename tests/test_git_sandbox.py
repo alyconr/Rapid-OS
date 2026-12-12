@@ -93,6 +93,13 @@ class RunGitTests(unittest.TestCase):
             run_git(tmp, "status")
         self.assertNotIn("\\", run.call_args[0][0][2])
 
+    def test_diff_disables_external_diff_drivers(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("subprocess.run") as run:
+            run_git(tmp, "diff", "--unified=0", "HEAD")
+        argv = run.call_args[0][0]
+        diff_idx = argv.index("diff")
+        self.assertEqual(argv[diff_idx : diff_idx + 3], ["diff", "--no-ext-diff", "--unified=0"])
+
 
 class InventoryTests(unittest.TestCase):
     def test_no_git_subprocess_outside_the_one_door(self):

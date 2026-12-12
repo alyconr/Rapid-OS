@@ -133,6 +133,7 @@ class CatchTheAgentLabTests(unittest.TestCase):
 
         # Checkpoint 3: an assertion taken from an existing test blocks the run.
         existing = self.root / "tests" / "test_coupons.py"
+        original_bytes = existing.read_bytes()
         original = read(existing)
         self.assertIn(WEAK_LINE[0], original)
         write(existing, original.replace(*WEAK_LINE))
@@ -141,7 +142,7 @@ class CatchTheAgentLabTests(unittest.TestCase):
                       checked.stdout)
         self.assertIn("RAPID1467", checked.stderr)
         self.assertEqual(self.action()["kind"], "blocked")
-        write(existing, original)
+        existing.write_bytes(original_bytes)
         self.ok("check", "--gate", "gate.tests")
         self.assertEqual(self.action()["kind"], "await_human_approval")
 

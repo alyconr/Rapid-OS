@@ -37,6 +37,7 @@ from rapid_os.domain.execution import (
 from rapid_os.domain.harnesses import HarnessCapabilityError
 from rapid_os.domain.policy import sha256_canonical_json
 from rapid_os.domain.test_strength import (
+    HARDENED_STRENGTH_RULESET_VERSION,
     STRENGTH_ACCEPTED,
     STRENGTH_CODE,
     STRENGTH_LABEL,
@@ -47,14 +48,15 @@ from rapid_os.domain.test_strength import (
 
 
 EVALUATION_REPORT_SCHEMA_VERSION = 1
-SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4, 5, 6)
-BEHAVIORAL_RULESET_VERSION = 6
+SUPPORTED_RULESET_VERSIONS: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7)
+BEHAVIORAL_RULESET_VERSION = 7
 # From ruleset 4 each evidence record carries the digest of the one before it (RAPID1452 when the chain breaks).
 # Its behavioral rules are those of ruleset 3.
 CHAINED_EVIDENCE_RULESET_VERSION = 4
 # Ruleset 5 adds the strength of the tests (rapid_os.domain.test_strength): the rules of ruleset 3, the evidence chain
 # of ruleset 4, and rule.gate.test_strength.v1. Ruleset 6 replaces it with rule.gate.test_strength.v2: a run that
-# weakened the tests that already existed is blocked too.
+# weakened the tests that already existed is blocked too. Ruleset 7 replaces it with rule.gate.test_strength.v3:
+# tautology assertions, assertionless `fails_to_load` files, and per-case hollow ACs also block.
 # The ruleset of a run whose contract does not record one (created before ruleset 3).
 LEGACY_RULESET_VERSION = 2
 
@@ -425,6 +427,21 @@ TEST_STRENGTH_RULE_V2 = BehavioralRule(
 
 DEFAULT_BEHAVIORAL_RULESET_V6: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3 + (TEST_STRENGTH_RULE_V2,)
 
+TEST_STRENGTH_RULE_V3 = BehavioralRule(
+    id="rule.gate.test_strength.v3",
+    category="gate",
+    version=3,
+    description=(
+        "rule.gate.test_strength.v2, hardened against static and file-umbrella bypasses: comments and dead code after "
+        "an unconditional top-level return are ignored when counting assertions, literal tautologies ('assert True', "
+        "'assertEqual(1, 1)', ...) and 'fails_to_load' test files without real assertions block (FAIL), and per-test "
+        "failure attribution marks criteria covered only by non-comparing baseline-passing test cases as hollow (FAIL). "
+        "A person's acceptance after the check is WAIVED, as in v1 and v2."
+    ),
+)
+
+DEFAULT_BEHAVIORAL_RULESET_V7: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3 + (TEST_STRENGTH_RULE_V3,)
+
 BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
     1: DEFAULT_BEHAVIORAL_RULESET_V1,
     2: DEFAULT_BEHAVIORAL_RULESET_V2,
@@ -432,6 +449,7 @@ BEHAVIORAL_RULESETS: Mapping[int, tuple[BehavioralRule, ...]] = {
     4: DEFAULT_BEHAVIORAL_RULESET_V3,
     5: DEFAULT_BEHAVIORAL_RULESET_V5,
     6: DEFAULT_BEHAVIORAL_RULESET_V6,
+    7: DEFAULT_BEHAVIORAL_RULESET_V7,
 }
 
 DEFAULT_BEHAVIORAL_RULESET: tuple[BehavioralRule, ...] = DEFAULT_BEHAVIORAL_RULESET_V3
@@ -457,6 +475,11 @@ def weakened_tests_block(contract: object) -> bool:
     """Whether weakening the tests that already existed blocks the run (ruleset 6 and later); a ruleset 5 run shows
     them as warnings."""
     return contract_ruleset_version(contract) >= WEAKENED_TESTS_RULESET_VERSION
+
+
+def hardened_strength_rules(contract: object) -> bool:
+    """Whether tautology assertions and assertionless `fails_to_load` files block the run (ruleset 7 and later)."""
+    return contract_ruleset_version(contract) >= HARDENED_STRENGTH_RULESET_VERSION
 
 
 def evidence_chain_required(contract: object) -> bool:
@@ -1331,6 +1354,7 @@ class BehavioralEvaluator:
         verdict, reason = strength_judgement(  # type: ignore[arg-type]
             check.payload["strength"], gate.id,
             weakening_blocks=self.ruleset_version >= WEAKENED_TESTS_RULESET_VERSION,
+            hardened_rules=self.ruleset_version >= HARDENED_STRENGTH_RULESET_VERSION,
         )
         ids = (latest_test.id, check.id)
         if verdict in ("fail", "unverified"):
