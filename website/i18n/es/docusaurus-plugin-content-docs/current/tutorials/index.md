@@ -36,7 +36,7 @@ Cuatro laboratorios construidos alrededor de un dolor. Cada uno tiene puntos de 
 | [De prototipo a MVP](prototype-lab.md) | `/rapid-explore` | Prototipos que no dejan registro y llegan a producción con deuda sin escribir. Explora, lleva un diario, escribe la demo y gradúa. |
 | [Prepara un despliegue](deploy-lab.md) | `/rapid-deploy` | Un agente que despliega con tus claves, o escribe un pipeline con secretos de larga duración. El plan se acuerda y los archivos se verifican; no se despliega nada. |
 
-Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (con el instalador, en `~/.rapid-os/examples/`). Cada uno trae `starter/` (el punto de partida) y `solution/` (una solución de referencia). Los cuatro laboratorios de la segunda tabla llegaron después de 3.12.0: si tu instalación todavía no los tiene, cada laboratorio explica cómo traerlos del repositorio.
+Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (con el instalador, en `~/.rapid-os/examples/`). Cada uno trae `starter/` (el punto de partida) y `solution/` (una solución de referencia). Los cuatro laboratorios de la segunda tabla se incluyen desde la 3.13.0: si tu instalación es anterior, actualiza a `v3.13.0` o tómalos del repositorio.
 
 ---
 

@@ -22,7 +22,7 @@ git init -b main && git add . && git commit -m "starter"
 
 In Windows PowerShell, copy it with `Copy-Item -Recurse $HOME\.rapid-os\examples\prototype-lab\starter faq-prototype`. If you installed Rapid OS with `pip`, the example is in [`examples/prototype-lab`](https://github.com/alyconr/Rapid-OS/tree/main/examples/prototype-lab).
 
-This lab was added after 3.12.0. If `~/.rapid-os/examples/prototype-lab` does not exist, take it from the repository: `git clone --depth 1 https://github.com/alyconr/Rapid-OS.git rapid-os-main`, then copy `rapid-os-main/examples/prototype-lab/starter`.
+Included from 3.13.0. If `~/.rapid-os/examples/prototype-lab` does not exist yet (earlier install), upgrade to `v3.13.0` or copy `examples/prototype-lab/starter` from the repository.
 
 ### 2. Set up a prototype
 

@@ -22,7 +22,7 @@ git init -b main && git add . && git commit -m "starter"
 
 En Windows PowerShell, la copia es `Copy-Item -Recurse $HOME\.rapid-os\examples\catch-the-agent-lab\starter coupons-app`. Si instalaste Rapid OS con `pip`, el ejemplo está en [`examples/catch-the-agent-lab`](https://github.com/alyconr/Rapid-OS/tree/main/examples/catch-the-agent-lab).
 
-Este laboratorio llegó después de 3.12.0. Si `~/.rapid-os/examples/catch-the-agent-lab` no existe, tómalo del repositorio: `git clone --depth 1 https://github.com/alyconr/Rapid-OS.git rapid-os-main`, y copia `rapid-os-main/examples/catch-the-agent-lab/starter`.
+Incluido desde la 3.13.0. Si `~/.rapid-os/examples/catch-the-agent-lab` aún no existe (instalación anterior), actualiza a `v3.13.0` o copia `examples/catch-the-agent-lab/starter` del repositorio.
 
 ### 2. Configura el proyecto
 

@@ -39,7 +39,7 @@ Four labs built around a pain. Each one has checkpoints: the exact output and `R
 | [From Prototype to MVP](prototype-lab.md) | `/rapid-explore` | Prototypes that leave no record and ship with unwritten debt. Explore, keep a journal, write the demo, graduate. |
 | [Prepare a Deployment](deploy-lab.md) | `/rapid-deploy` | An agent that deploys with your keys, or writes a pipeline with long-lived secrets. The plan is agreed and the files verified; nothing is deployed. |
 
-Examples are in [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (also installed at `~/.rapid-os/examples/`). Each contains `starter/` (the starting point) and `solution/` (a reference solution). The four labs of the second table were added after 3.12.0: if your installation does not have them yet, each lab says how to get them from the repository.
+Examples are in [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (also installed at `~/.rapid-os/examples/`). Each contains `starter/` (the starting point) and `solution/` (a reference solution). The four labs of the second table ship from 3.13.0: if you are on an earlier installation, upgrade to `v3.13.0` or take them from the repository.
 
 ## What Rapid OS does and what your agent does
 
