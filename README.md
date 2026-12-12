@@ -274,9 +274,15 @@ The full list: [Product Limits and Boundaries](https://alyconr.github.io/Rapid-O
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## 🤝 Contributing <a name="contributing"></a> <a name="run-tests"></a>
+## 🤝 Community & Contributing <a name="contributing"></a> <a name="run-tests"></a>
 
-Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development environment, the tests to run before a pull request (`python scripts/test.py`, or `python -m unittest discover`) and the invariants of Rapid OS. Taking part means accepting the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+Contributions and new maintainers are welcome!
+
+- **Questions, use cases & ideas:** [GitHub Discussions](https://github.com/alyconr/Rapid-OS/discussions)
+- **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md) (dev setup, tests to run locally with `python scripts/test.py` or `python -m unittest discover`, and the invariants of Rapid OS)
+- **Direction & architectural proposals:** [ROADMAP.md](ROADMAP.md) · [RFC Process](rfcs/README.md)
+- **Governance & maintainers:** [GOVERNANCE.md](GOVERNANCE.md) · [MAINTAINERS.md](MAINTAINERS.md)
+- **Standards & security:** [Code of Conduct](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md)
 
 If Rapid OS has saved you time or headaches with AI, give the repository a star ⭐️. <a name="show-your-support"></a>
 

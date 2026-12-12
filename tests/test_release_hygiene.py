@@ -74,9 +74,35 @@ class CommunityFilesTests(unittest.TestCase):
 
     def test_contributing(self):
         text = self.read("CONTRIBUTING.md")
-        for needle in ("python -m unittest discover", "RAPID_UPDATE_GOLDEN=1", "website/i18n/es/", "[Unreleased]", "rapid approve"):
+        for needle in (
+            "python -m unittest discover", "RAPID_UPDATE_GOLDEN=1", "website/i18n/es/", "[Unreleased]",
+            "rapid approve", "GOVERNANCE.md", "MAINTAINERS.md", "ROADMAP.md", "rfcs/README.md",
+            "github.com/alyconr/Rapid-OS/discussions",
+        ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
+
+    def test_governance_maintainers_roadmap_and_rfc_process(self):
+        governance = self.read("GOVERNANCE.md")
+        for needle in ("CODE_OF_CONDUCT.md", "SECURITY.md", "MAINTAINERS.md", "rfcs/README.md", "Lazy consensus", "7 calendar days"):
+            with self.subTest(file="GOVERNANCE.md", needle=needle):
+                self.assertIn(needle, governance)
+        maintainers = self.read("MAINTAINERS.md")
+        for needle in ("@alyconr", "open to welcoming additional", "How to Become a Triager or Maintainer", "Emeritus Maintainers"):
+            with self.subTest(file="MAINTAINERS.md", needle=needle):
+                self.assertIn(needle, maintainers)
+        roadmap = self.read("ROADMAP.md")
+        for needle in ("More Coding Harnesses", "CI and Monorepo", "New Behavioral Evaluation Rules", "Non-Goals", "dependencies = []"):
+            with self.subTest(file="ROADMAP.md", needle=needle):
+                self.assertIn(needle, roadmap)
+        rfc_readme = self.read("rfcs/README.md")
+        for needle in ("When an RFC Is Needed", "0000-template.md", "7 calendar days", "Accepted", "Rejected"):
+            with self.subTest(file="rfcs/README.md", needle=needle):
+                self.assertIn(needle, rfc_readme)
+        rfc_template = self.read("rfcs/0000-template.md")
+        for needle in ("Rapid OS Invariants", "Backward Compatibility and Replay Impact", "Alternatives Considered"):
+            with self.subTest(file="rfcs/0000-template.md", needle=needle):
+                self.assertIn(needle, rfc_template)
 
     def test_code_of_conduct_names_the_contact_the_maintainer_chose(self):
         text = self.read("CODE_OF_CONDUCT.md")
@@ -88,16 +114,22 @@ class CommunityFilesTests(unittest.TestCase):
 
     def test_issue_and_pull_request_templates(self):
         bug = self.read(".github/ISSUE_TEMPLATE/bug_report.yml")
-        for needle in ("rapid --version", "rapid doctor", "Harness", "Shell", "Operating system"):
+        for needle in ("rapid --version", "rapid doctor", "Harness", "OpenCode", "Pi", "Shell", "Operating system"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, bug)
         feature = self.read(".github/ISSUE_TEMPLATE/feature_request.yml")
-        for needle in ("Problem", "Proposal", "mode"):
+        for needle in ("Problem", "Proposal", "mode", "deploy", "prototype / explore"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, feature)
+        rfc = self.read(".github/ISSUE_TEMPLATE/rfc.yml")
+        for needle in ("[RFC]:", "rfcs/README.md", "dependencies = []", "rapid approve"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, rfc)
         config = self.read(".github/ISSUE_TEMPLATE/config.yml")
         self.assertIn("alyconr.github.io/Rapid-OS", config)
         self.assertIn("SECURITY.md", config)
+        self.assertIn("github.com/alyconr/Rapid-OS/discussions", config)
+        self.assertIn("ROADMAP.md", config)
         pull_request = self.read(".github/PULL_REQUEST_TEMPLATE.md")
         for needle in ("python -m unittest discover", "website/i18n/es/", "CHANGELOG", "invariants"):
             with self.subTest(needle=needle):
