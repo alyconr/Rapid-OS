@@ -2,6 +2,8 @@
 
 Thanks for helping. This page covers what you need to get a pull request merged. By taking part you accept the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
+For questions, use cases, or early design ideas, start a thread in [GitHub Discussions](https://github.com/alyconr/Rapid-OS/discussions). See [ROADMAP.md](ROADMAP.md) for current priorities and non-goals, [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made, and [MAINTAINERS.md](MAINTAINERS.md) if you are interested in helping maintain Rapid OS.
+
 ## Development environment
 
 You need Python 3.10 or newer, Git, and Node.js 20 if you touch the documentation site. Node.js and Go are also used by some end-to-end tests.
@@ -70,8 +72,10 @@ These are the promises the product makes. A change that weakens one of them will
 - **Limits are stated.** When something is best-effort or is not guaranteed, the documentation says so.
 - **Existing commands keep working.** Do not break existing commands, generated file locations or digests without a migration path.
 
-## Pull requests
+## Pull requests and RFCs
 
 Keep each pull request to one purpose, with few commits, and fill in the [template](.github/PULL_REQUEST_TEMPLATE.md).
+
+For high-impact changes—such as a new behavioral ruleset, ledger schema changes under `.rapid-os/`, a new engineering mode, a new official harness integration, or changes touching the invariants above—open a lightweight [RFC](rfcs/README.md) first so the design can be reviewed before implementation.
 
 Workflow actions are pinned to a full commit SHA with a `# vX.Y.Z` comment, and `tests/test_release_hygiene.py` enforces it. Dependabot keeps the pins current.

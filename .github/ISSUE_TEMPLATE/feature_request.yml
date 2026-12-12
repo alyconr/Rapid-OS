@@ -2,6 +2,11 @@ name: Feature request
 description: Propose a change or a new capability.
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: >
+        For open-ended questions or early brainstorming, start in [GitHub Discussions](https://github.com/alyconr/Rapid-OS/discussions).
+        For architectural changes, new rulesets, new modes, or new harnesses, check [ROADMAP.md](https://github.com/alyconr/Rapid-OS/blob/main/ROADMAP.md) and use the **RFC** template instead.
   - type: textarea
     id: problem
     attributes:
@@ -27,6 +32,8 @@ body:
         - refactor
         - hardening
         - research
+        - deploy
+        - prototype / explore
         - Onboarding (/rapid-init)
         - Not specific to a mode
     validations:

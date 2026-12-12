@@ -1,8 +1,14 @@
 blank_issues_enabled: true
 contact_links:
+  - name: GitHub Discussions
+    url: https://github.com/alyconr/Rapid-OS/discussions
+    about: Ask questions, share use cases, and brainstorm ideas before opening an issue or PR.
   - name: Documentation
     url: https://alyconr.github.io/Rapid-OS/
     about: Guides, CLI reference and the RAPIDxxxx diagnostics.
+  - name: Roadmap & RFC Process
+    url: https://github.com/alyconr/Rapid-OS/blob/main/ROADMAP.md
+    about: Check current priorities, non-goals, and when a proposal needs an RFC.
   - name: Report a vulnerability
     url: https://github.com/alyconr/Rapid-OS/blob/main/SECURITY.md
     about: Please report it privately, as SECURITY.md explains. Do not open a public issue.

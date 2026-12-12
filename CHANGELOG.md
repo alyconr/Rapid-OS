@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - **External git diff isolation:** `run_git()` injects `--no-ext-diff` on `git diff` commands so user-configured external diff drivers cannot break unified-diff parsing.
 
 ### Documentation
+- **Community governance, roadmap, RFC process, and Discussions readiness.**
+  - Added [GOVERNANCE.md](GOVERNANCE.md), [MAINTAINERS.md](MAINTAINERS.md) (open path for new triagers and maintainers), [ROADMAP.md](ROADMAP.md) (highlighting additional harnesses, CI/monorepo improvements, new behavioral evaluation rules, and explicit non-goals), and the lightweight [RFC process](rfcs/README.md) (`rfcs/0000-template.md`, `.github/ISSUE_TEMPLATE/rfc.yml`).
+  - Enabled GitHub Discussions on `alyconr/Rapid-OS` and linked it alongside the governance docs from [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and `.github/ISSUE_TEMPLATE/config.yml`.
+  - Updated `.github/ISSUE_TEMPLATE/bug_report.yml` (all 7 harnesses including `OpenCode` and `Pi`) and `.github/ISSUE_TEMPLATE/feature_request.yml` (added `deploy` and `prototype / explore`), and refreshed [SECURITY.md](SECURITY.md) Layer 3 for Ruleset 7 test-strength controls.
+  - Extended `tests/test_release_hygiene.py::CommunityFilesTests` to enforce the new community files and templates.
 - Updated [Test strength](docs/guides/test-strength.md), [Behavioral Evaluations](docs/cookbooks/behavioral-evaluations.md), [Orchestration Architecture](docs/architecture/orchestration.md), [CLI Reference](docs/cli.md), [What Rapid OS 3.12 does](docs/concepts/capabilities.md), [The trust model](docs/concepts/trust-model.md), and [Product Limits and Boundaries](docs/concepts/product-boundaries.md) (EN and ES) to document Ruleset 7 (`rule.gate.test_strength.v3`), per-case AC attribution, selective per-file revert `[!]` warnings, `business_rules` in approval handover, and `--no-ext-diff`.
 - **Sweep for stale pre-3.12 content, expanded use cases, and 7-harness comparison (EN and ES).**
   - [Use Cases](docs/guides/use-cases.md) now covers the 3.3–3.12 workflows (mixed-agent teams across all 7 harnesses, prototypes that graduate to MVP, preparing deployments without deploying, and mobile apps), each linked to its lab or guide.

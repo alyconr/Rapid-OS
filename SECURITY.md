@@ -68,13 +68,14 @@ What they protect: the decisions reserved for a person, and the ledger, while th
 
   A stop hook keeps the agent working until the run needs a person (OpenCode has no such event). Codex runs the hooks once you trust them in `/hooks`, and Pi once you trust the project.
 - **No plumbing past the gates.** Test gates count only evidence that `rapid check` produced from a counted test summary or the exact `test_command`. `rapid evidence add` refuses the producers and review fields reserved to Rapid OS (`RAPID1430`), and `rapid run gate` refuses human gates (`RAPID1431`). A test command other than the baseline's needs the person's acceptance (`RAPID1435`).
-- **Tests that prove the change.** In `feature`, `bugfix` and `hardening` runs, the tests must fail without the implementation, name each acceptance criterion, and not weaken the tests that already existed (`RAPID1467`). Only the person can accept them otherwise.
+- **Tests that prove the change.** In `feature`, `bugfix` and `hardening` runs, the tests must fail without the implementation, name each acceptance criterion (checked per failing test case when the runner names cases), avoid tautological assertions or assertionless load-only test files (ruleset 7), and not weaken the tests that already existed (`RAPID1467`). When 2 to 8 production files change, selective per-file revert also flags uncovered production files with `[!]` for review. Only the person can accept weaker tests.
 
 What they do not protect:
 
 - The hooks' analysis of shell commands is best-effort: a command built at runtime can get past it.
 - Without hooks, or with hooks the harness does not run (not trusted, `rapid` not on the `PATH`: `RAPID1339`), the agent can write `.rapid-os/` directly. Without hooks, the only check against an agent approving its own work is the TTY check, and an agent with a real terminal or a pty wrapper can get past it in harnesses whose processes Rapid OS does not recognize.
 - The detection of agent sessions is best-effort, not attestation.
+- Test strength checks per test case only when the runner reports failing case names (`pytest`, `unittest`, `vitest`, `jest`, `go test -v`, `cargo test`), does not perform line-level mutation testing, and does not catch a comparison made looser against a weaker value (`== 3` replaced by `> 0`). Human review covers that.
 
 The [README](README.md#harness-guarantees) lists what is enforced for each harness.
 

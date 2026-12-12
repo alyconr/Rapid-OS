@@ -1,0 +1,54 @@
+name: RFC (Architectural Proposal)
+description: Propose a new ruleset, ledger schema change, engineering mode, harness integration, or governance change.
+title: "[RFC]: "
+labels: ["rfc"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Read the [RFC Process](https://github.com/alyconr/Rapid-OS/blob/main/rfcs/README.md),
+        [GOVERNANCE.md](https://github.com/alyconr/Rapid-OS/blob/main/GOVERNANCE.md), and
+        [ROADMAP.md](https://github.com/alyconr/Rapid-OS/blob/main/ROADMAP.md) before opening an RFC.
+        You can also open a PR directly with a copy of `rfcs/0000-template.md`.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary and motivation
+      description: What problem does this solve, and why can't existing commands or rules handle it?
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed design
+      description: Commands, flags, JSON fields, diagnostics (RAPIDxxxx), schemas, or ruleset behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Backward compatibility and replay impact
+      description: Does this affect existing runs, digests, or semantic replay of historical evaluation reports?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches evaluated (including external tools or keeping current behavior) and why this design is preferred.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Rapid OS invariants checklist
+      description: Confirm how this proposal respects CONTRIBUTING.md and docs/concepts/product-boundaries.md.
+      options:
+        - label: Keeps `dependencies = []` (Python standard library + Git only)
+          required: true
+        - label: Preserves deterministic, offline evaluation (no LLM-as-a-judge)
+          required: true
+        - label: Keeps human gates strictly human-approved via `rapid approve`
+          required: true
+        - label: Preserves append-only immutability and replay for older rulesets
+          required: true
