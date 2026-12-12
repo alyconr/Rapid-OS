@@ -375,7 +375,7 @@ rapid evidence verify [--run <run-id>] [--json]
 
 ## Behavioral Evals (`rapid eval`)
 
-Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `EvaluationReport`, `schema_version = 1`, `EvaluationVerdict`: `pass`, `pass_with_waivers`, `fail`, `unverified`) over an `ExecutionContract`, `RunState`, `RunEvidence[]`, `BehavioralRuleset` (`version = 1`), and `extra_capability_ids`, and inspect append-only evaluation reports under `.rapid-os/evals/<run-id>/reports/`.
+Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `EvaluationReport`, `schema_version = 1`, `EvaluationVerdict`: `pass`, `pass_with_waivers`, `fail`, `unverified`) over an `ExecutionContract`, `RunState`, `RunEvidence[]`, `BehavioralRuleset` (versiones 1 a 7), and `extra_capability_ids`, and inspect append-only evaluation reports under `.rapid-os/evals/<run-id>/reports/`.
 
 - **Read-only by default**: `list`, `show`, and `run` (unless `--write` is passed)
 - **State-writing**: `run --write`
@@ -383,13 +383,13 @@ Run deterministic, offline behavioral evaluations (`BehavioralEvaluator` → `Ev
 > **Product Truth**: `GateDisposition.ACKNOWLEDGED` is a declaration, not proof (`UNVERIFIED` without qualifying evidence). `EvaluationVerdict.PASS` means the configured Phase 6 evidence rules are satisfied by the exact recorded evidence set; it does not mathematically prove the software has zero bugs or that requirements are complete. Every persisted `EvaluationReport` undergoes mandatory semantic replay via `BehavioralEvaluator` when loaded or validated (`RAPID1223` on any discrepancy).
 
 ```bash
-rapid eval run --run <run-id> [--ruleset {1,2,3,4,5,6}] [--require <capability-id>] [--write] [--require-pass] [--json]
+rapid eval run --run <run-id> [--ruleset {1,2,3,4,5,6,7}] [--require <capability-id>] [--write] [--require-pass] [--json]
 rapid eval list --run <run-id> [--json]
 rapid eval show [--run <run-id>] [--revision <n>] [--json]
 ```
 
 Options for `run`:
-- `--ruleset {1,2,3,4,5,6}`: versión del ruleset con la que evaluar (por defecto, la del run: `6` para los runs creados con esta versión, `5` para los de 3.8, `4` para los de 3.5 a 3.7, `3` para los de 3.2 a 3.4, `2` para los anteriores). Un informe guardado se reproduce siempre con el ruleset que declara.
+- `--ruleset {1,2,3,4,5,6,7}`: versión del ruleset con la que evaluar (por defecto, la del run: `7` para los runs creados con esta versión, `6` para los de 3.9 a 3.12, `5` para los de 3.8, `4` para los de 3.5 a 3.7, `3` para los de 3.2 a 3.4, `2` para los anteriores). Un informe guardado se reproduce siempre con el ruleset que declara.
 - `--require <capability-id>`: Extra additive canonical capability ID to evaluate (repeatable).
 - `--write`: Persist append-only EvaluationReport snapshot.
 - `--require-pass`: Exit non-zero unless verdict is `pass` or `pass_with_waivers`.
@@ -413,7 +413,7 @@ Solo el comando configurado satisface `gate.tests` o `gate.baseline`. Un check l
 
 Aceptar otro comando es decisión de la persona. `--accept-test-command <motivo>` funciona como `rapid finish --accept-test-command`: exige una terminal interactiva fuera de cualquier agente (`RAPID1310`), muestra el comando configurado, el que se ejecutaría y los archivos que recibe como argumento, y pregunta `¿Aceptas el comando de tests? [s/N]` antes de ejecutar nada. Con `s`, la evidencia queda ligada al gate y guarda `accepted` (`reviewer`, de `--reviewer` o `git config user.name`, el motivo y `via: rapid:check`), `argv` (cada argumento que es un archivo se escribe como ruta relativa al proyecto, o `<external>/<nombre>` fuera de él) y `argv_files` (el SHA-256 de cada uno de esos archivos al empezar el check). La salida tiene que traer igualmente un resumen de tests que Rapid OS pueda contar (si no, `RAPID1432`). En un refactor, un check de tests con otro comando que la baseline sigue necesitando `rapid finish --accept-test-command` (`RAPID1435`).
 
-**Fuerza de los tests (ruleset 5; los tests debilitados bloquean desde el ruleset 6).** En un run de `feature`, `bugfix` o `hardening`, cuando pasa el check del gate de tests, Rapid OS además ejecuta los archivos de test nuevos o cambiados del run sobre el commit en el que empezó (un worktree temporal de git, que siempre se borra) y registra una evidencia `tests_strength` (`command_result`, con el log como artefacto): cada archivo de test falla allí o es hueco, los tests que ya existían se comparan test por test con el inicio (aserciones perdidas, tests quitados, skips nuevos, archivos borrados), y cada criterio de aceptación (`AC1`, `AC2`... por posición) lo cubre un archivo de test que lo nombra y falla allí. `rapid check` imprime el resultado y sigue saliendo con 0; cuando los tests no demuestran el cambio, imprime `RAPID1467` como aviso y `rapid next` queda bloqueado hasta que lo demuestren. `--accept-weak-tests <motivo>` permite a la persona aceptarlos como están: una terminal interactiva fuera de cualquier agente (`RAPID1310`), un motivo de al menos 10 caracteres, el bloque a la vista y `¿Aceptas los tests como están? [s/N]`; con `s`, una evidencia `review` (`via: rapid:check`, `accepts: test_strength`). `rapid status` muestra el último resultado (`run.test_strength` con `--json`). Ver [Fuerza de los tests](guides/test-strength.md).
+**Fuerza de los tests (ruleset 5; los tests debilitados bloquean desde el ruleset 6; evasiones estáticas, tautologías, fallos de carga sin aserciones, atribución por caso de criterios y avisos por reversión selectiva de archivos desde el ruleset 7).** En un run de `feature`, `bugfix` o `hardening`, cuando pasa el check del gate de tests, Rapid OS además ejecuta los archivos de test nuevos o cambiados del run sobre el commit en el que empezó (un worktree temporal de git, que siempre se borra) y registra una evidencia `tests_strength` (`command_result`, con el log como artefacto): cada archivo de test falla allí o es hueco, los tests que ya existían se comparan test por test con el inicio (aserciones perdidas, comentadas, `return` temprano, tautologías, tests quitados, skips nuevos, archivos borrados), cada criterio de aceptación (`AC1`, `AC2`... por posición) se comprueba por caso de test cuando el runner nombra casos, y en runs que modifican entre 2 y 8 archivos de producción una reversión selectiva por archivo marca con `[!]` los archivos de producción sin cobertura (aviso no bloqueante). `rapid check` imprime el resultado y sigue saliendo con 0; cuando los tests no demuestran el cambio, imprime `RAPID1467` como aviso y `rapid next` queda bloqueado hasta que lo demuestren. `--accept-weak-tests <motivo>` permite a la persona aceptarlos como están: una terminal interactiva fuera de cualquier agente (`RAPID1310`), un motivo de al menos 10 caracteres, el bloque a la vista y `¿Aceptas los tests como están? [s/N]`; con `s`, una evidencia `review` (`via: rapid:check`, `accepts: test_strength`). `rapid status` muestra el último resultado (`run.test_strength` con `--json`). Ver [Fuerza de los tests](guides/test-strength.md).
 
 Options:
 - `--task <task-id>`: Bind recorded evidence to a task (e.g. `T001`).
@@ -501,6 +501,7 @@ rapid next [--json]
 In `await_human_approval` (the story is ready to be handed over), `rapid next` also brings what the person needs to decide:
 
 - `action.acceptance`: the acceptance criteria of the run's spec revision (what its `acceptance.md` lists), `[]` when the spec has none.
+- `action.business_rules` (opcional): cuando la revisión de la spec define `business_rules`, se incluyen aquí y se imprimen junto a los criterios de aceptación tanto en `rapid next` como en `rapid approve`.
 - `notes[]` (`Nota: ...` en modo texto): avisos para la persona antes de aprobar, como `RAPID1441` (el run no cambió nada, así que `rapid finish` no dará `PASS`) y `RAPID1442` (el cambio no toca ningún `affected_path` de la spec).
 - `action.commands[]`: for each pending human gate, `{id, gate_id, command, display, consequence}` with `id` `approve` (`rapid approve <gate>`: approving allows `rapid finish`, once every pending human gate is approved) and `reject` (`rapid approve <gate> --reject --reason "<motivo>"`: the gate stays `FAIL` for this run, and then `rapid abort` and a new run that addresses the reason).
 
@@ -558,7 +559,7 @@ rapid approve <gate-id> --waive --reason <text> [--reviewer <name>]
 rapid approve <gate-id> --reject --reason <text> [--reviewer <name>]
 ```
 
-Deciding (H-59): before asking, `rapid approve` prints what is being approved: the run, the gate, the acceptance criteria of the run's spec revision, the tasks with their state and evidence, and the result of `gate.tests` and `gate.architecture` with their evidence ids. These machine gates are acknowledged by `rapid finish`, so before it a passing one reads `gate.tests PASS (E013), se registra en finish` (approving already requires that check to be on the current code). Then it asks `¿Apruebas <gate-id>? [s/N]`:
+Deciding (H-59): before asking, `rapid approve` prints what is being approved: the run, the gate, the acceptance criteria (y las `business_rules`, si las hay) of the run's spec revision, the tasks with their state and evidence, el bloque de fuerza de los tests (incluyendo cualquier archivo de producción sin cobertura `[!]`), and the result of `gate.tests` and `gate.architecture` with their evidence ids. These machine gates are acknowledged by `rapid finish`, so before it a passing one reads `gate.tests PASS (E013), se registra en finish` (approving already requires that check to be on the current code). Then it asks `¿Apruebas <gate-id>? [s/N]`:
 
 - `s`, `si`, `sí`, `y` or `yes` approves.
 - Any other answer (`n`, an empty Enter, anything else) changes nothing and exits 1 with `Sin cambios: <gate-id> sigue pendiente (solo «s» aprueba). Si querías rechazarlo: rapid approve <gate-id> --reject --reason "<motivo>"`. `rapid approve` without `--reject` only approves or does nothing: it no longer asks for a reason (H-81: an empty answer followed by a stray `S` once became a rejection with the reason `S`).

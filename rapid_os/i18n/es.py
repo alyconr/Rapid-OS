@@ -51,10 +51,14 @@ MESSAGES = {
         "  Explicación: {explanation}",
     "  How it was found: {how_found}":
         "  Cómo se encontró: {how_found}",
+    "  Production files not proved by tests (tests still pass if reverted):":
+        "  Archivos de producción no probados por los tests (los tests siguen pasando si se revierten):",
     "  Test files of the run:":
         "  Archivos de test del run:",
     "  Tests that already existed, weakened by the run:":
         "  Tests que ya existían, debilitados por el run:",
+    "  Tests using non-proving assertions:":
+        "  Tests con aserciones que no prueban el cambio:",
     "  Warning: {warning}":
         "  Aviso: {warning}",
     "  Why: {why}":
@@ -63,6 +67,12 @@ MESSAGES = {
         "  [X]  {label}: ningún test lo nombra",
     "  [X]  {label}: only hollow tests, they pass without the implementation ({items})":
         "  [X]  {label}: solo tests huecos, pasan sin la implementación ({items})",
+    "  [X]  {label}: test passed without the implementation and checks no compared value ({items})":
+        "  [X]  {label}: el test pasó sin la implementación y no compara ningún valor ({items})",
+    "  [ok] {label}: passed on the baseline too — verify it guards unchanged behavior ({items})":
+        "  [ok] {label}: pasó también en el baseline — verifica que proteja comportamiento sin cambios ({items})",
+    "    [!]  {path}: tests still pass with this file's changes reverted — review its diff":
+        "    [!]  {path}: los tests siguen pasando al revertir este archivo — revisa su diff",
     " (+{value} more)":
         " (+{value} más)",
     " (There are no local templates in templates/skills)":
@@ -399,6 +409,8 @@ MESSAGES = {
         "Regla de negocio que el bug viola",
     "Business rules":
         "Reglas de negocio",
+    "Business rules:":
+        "Reglas de negocio:",
     "Business rules: ":
         "Reglas de negocio: ",
     "C# API with ASP.NET Core: Minimal APIs or controllers, Entity Framework Core and Microsoft tooling.":
@@ -3177,8 +3189,12 @@ MESSAGES = {
         "{path}: una aserción que comparaba ahora solo comprueba que algo es verdadero o existe",
     "{path}: one assertion fewer":
         "{path}: 1 aserción menos",
+    "{path}: fails to load on baseline and has no real assertions":
+        "{path}: no carga en el baseline y no tiene aserciones reales",
     "{path}: one new skipped test (skip)":
         "{path}: 1 test saltado nuevo (skip)",
+    "{path}: one tautology assertion":
+        "{path}: 1 aserción tautológica",
     "{path}: test file deleted":
         "{path}: archivo de test borrado",
     "{path}: the test was removed: {names}":
@@ -3191,6 +3207,8 @@ MESSAGES = {
         "{path}: {count} aserciones que comparaban ahora solo comprueban que algo es verdadero o existe",
     "{path}: {count} new skipped tests (skip)":
         "{path}: {count} tests saltados nuevos (skip)",
+    "{path}: {count} tautology assertions":
+        "{path}: {count} aserciones tautológicas",
     "{path}:{line}: it looks like a secret key of {what} in client code":
         "{path}:{line}: parece una clave secreta de {what} en código del cliente",
     "{path}:{line}: {what} is a public variable and its name says it is a secret":

@@ -42,6 +42,7 @@ SLOW_MODULES: set[str] = {
     "test_rc4_evidence_integrity",
     "test_setup_writes",
     "test_stdin_utf8_and_resolution",
+    "test_test_strength_hardening",
     "test_verification_integrity",
 }
 

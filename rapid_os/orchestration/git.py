@@ -8,6 +8,8 @@ are never forgotten:
   ownership"). Rapid OS trusts only the project root, never `*`.
 - `core.fsmonitor=false`: the fsmonitor is what lets a repository that is not ours run a program
   when it is read.
+- `diff --no-ext-diff`: disables global external diff drivers (`sem setup`, `difftastic`, `delta`, etc.)
+  on `git diff` calls so unified hunks and `--name-only` stay machine-readable.
 
 `person_git_trust` is the exception on purpose: it asks git the way the *person's own terminal*
 would (without those settings) to learn whether they need the exception for themselves.
@@ -53,11 +55,14 @@ def is_untrusted_message(stderr: str | None) -> bool:
 
 
 def run_git(root: Path | str | None, *args: str) -> subprocess.CompletedProcess:
-    """Run `git <args>` in `root`, trusting `root` (and only `root`) and without the fsmonitor.
+    """Run `git <args>` in `root`, trusting `root` (and only `root`), without fsmonitor or external diff drivers.
 
     Raises OSError when git cannot be executed (not installed, or `root` is not a directory).
     """
     base = git_root(root)
+    git_args = list(args)
+    if git_args and git_args[0] == "diff" and "--no-ext-diff" not in git_args:
+        git_args.insert(1, "--no-ext-diff")
     return subprocess.run(
         [
             "git",
@@ -65,7 +70,7 @@ def run_git(root: Path | str | None, *args: str) -> subprocess.CompletedProcess:
             f"safe.directory={base.as_posix()}",
             "-c",
             "core.fsmonitor=false",
-            *args,
+            *git_args,
         ],
         cwd=str(base),
         capture_output=True,

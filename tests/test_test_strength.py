@@ -227,7 +227,7 @@ class PureRulesTests(unittest.TestCase):
     def test_static_signals(self):
         text = (
             "class T:\n    def test_empty(self):\n        greet('a')\n\n"
-            "    def test_full(self):\n        self.assertEqual(1, 1)\n"
+            "    def test_full(self):\n        self.assertEqual(greet('a'), 'hola a')\n"
             "it('works', () => {\n  expect(f()).toBe(1)\n})\n"
             "test('nothing', () => { f() })\n"
         )
@@ -344,7 +344,7 @@ class StrengthOfAFeatureTests(Project):
         action = self.drive({"app.py": NEW_APP, "tests/test_greet.py": GOOD_TEST})
         self.assertEqual(action["kind"], "await_human_approval")
         self.assertEqual(self.contract()["test_strength_criteria"], 2)
-        self.assertEqual(self.contract()["ruleset_version"], 6)
+        self.assertEqual(self.contract()["ruleset_version"], 7)
         record = self.strength_records()[-1]
         strength = record["payload"]["strength"]
         self.assertEqual(strength["status"], "checked")

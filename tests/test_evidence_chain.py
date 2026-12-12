@@ -68,10 +68,10 @@ class EvidenceChainTests(unittest.TestCase):
             path.unlink()
         target.write_text(rewritten.to_json(), encoding="utf-8")
 
-    def test_new_runs_record_ruleset_6_and_chain_their_evidence(self):
+    def test_new_runs_record_ruleset_7_and_chain_their_evidence(self):
         registry, run_reg, run_id = self._run()
-        self.assertEqual(BEHAVIORAL_RULESET_VERSION, 6)
-        self.assertEqual(run_reg.get_contract(run_id).ruleset_version, 6)
+        self.assertEqual(BEHAVIORAL_RULESET_VERSION, 7)
+        self.assertEqual(run_reg.get_contract(run_id).ruleset_version, 7)
         self.assertTrue(evidence_chain_required(run_reg.get_contract(run_id)))
         e1, e2, e3 = registry.list(run_id)
         self.assertEqual(e1.previous_digest, "")
