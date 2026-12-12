@@ -78,7 +78,7 @@ const config: Config = {
           title: 'Learn',
           items: [
             {label: 'Why Rapid OS', to: '/concepts/why-rapid-os'},
-            {label: 'What 3.12 Does', to: '/concepts/capabilities'},
+            {label: 'What 3.13 Does', to: '/concepts/capabilities'},
             {label: 'Installation', to: '/installation'},
             {label: 'Getting Started', to: '/getting-started'},
             {label: 'Use Cases', to: '/guides/use-cases'},
@@ -101,13 +101,14 @@ const config: Config = {
             {label: 'RAPIDxxx Diagnostics', to: '/troubleshooting/diagnostics'},
             {label: 'Product Boundaries', to: '/concepts/product-boundaries'},
             {label: 'Orchestration Architecture', to: '/architecture/orchestration'},
-            {label: 'Release v3.12.0', to: '/release-v3.12.0'},
+            {label: 'Release v3.13.0', to: '/release-v3.13.0'},
           ],
         },
         {
           title: 'Project',
           items: [
             {label: 'Repository', href: 'https://github.com/alyconr/Rapid-OS'},
+            {label: 'Discussions', href: 'https://github.com/alyconr/Rapid-OS/discussions'},
             {label: 'Issues', href: 'https://github.com/alyconr/Rapid-OS/issues'},
           ],
         },

@@ -19,9 +19,9 @@
     "message": "Por qué Rapid OS",
     "description": "The label of footer link with label=Why Rapid OS linking to /concepts/why-rapid-os"
   },
-  "link.item.label.What 3.12 Does": {
-    "message": "Qué hace la 3.12",
-    "description": "The label of footer link with label=What 3.12 Does linking to /concepts/capabilities"
+  "link.item.label.What 3.13 Does": {
+    "message": "Qué hace la 3.13",
+    "description": "The label of footer link with label=What 3.13 Does linking to /concepts/capabilities"
   },
   "link.item.label.Installation": {
     "message": "Instalación",
@@ -71,13 +71,17 @@
     "message": "Arquitectura de orquestación",
     "description": "The label of footer link with label=Orchestration Architecture linking to /architecture/orchestration"
   },
-  "link.item.label.Release v3.12.0": {
-    "message": "Release v3.12.0",
-    "description": "The label of footer link with label=Release v3.12.0 linking to /release-v3.12.0"
+  "link.item.label.Release v3.13.0": {
+    "message": "Release v3.13.0",
+    "description": "The label of footer link with label=Release v3.13.0 linking to /release-v3.13.0"
   },
   "link.item.label.Repository": {
     "message": "Repositorio",
     "description": "The label of footer link with label=Repository linking to https://github.com/alyconr/Rapid-OS"
+  },
+  "link.item.label.Discussions": {
+    "message": "Discussions",
+    "description": "The label of footer link with label=Discussions linking to https://github.com/alyconr/Rapid-OS/discussions"
   },
   "link.item.label.Issues": {
     "message": "Issues",

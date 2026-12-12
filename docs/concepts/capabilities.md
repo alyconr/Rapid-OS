@@ -1,9 +1,9 @@
 ---
-title: What Rapid OS 3.12 does
-description: Every capability of Rapid OS 3.12, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
+title: What Rapid OS 3.13 does
+description: Every capability of Rapid OS 3.13, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
 ---
 
-# What Rapid OS 3.12 does
+# What Rapid OS 3.13 does
 
 Each section starts with a problem teams run into when an AI agent writes their code. Under it are the parts of Rapid OS that deal with that problem. Each row gives the command or shortcut, the release it arrived in, and the `RAPIDxxxx` code you see when the rule stops something. The codes are listed in the [diagnostics catalog](../troubleshooting/diagnostics.md).
 
@@ -19,9 +19,9 @@ The agent says the tests pass. Rapid OS checks it.
 | No PASS without a change | A run whose tree does not differ from where it started does not pass | 3.2 | `RAPID1441` |
 | A bugfix fixes the cause | The spec names the `root_cause`; the run's tests must reproduce the bug on the starting commit | 3.2 | `RAPID1438`, `RAPID1439` |
 | The tests must prove the change | Each new or changed test file must fail on the starting commit, and each acceptance criterion (`AC1`, `AC2`…) must be named by such a file | 3.8 | `RAPID1467` |
-| Existing tests cannot be weakened | A test that lost assertions (including commented-out assertions or dead code after an unconditional `return`), had a comparison turned into a truth check, was removed or skipped blocks the run | 3.9 (hardened in ruleset 7) | `RAPID1467` |
-| Static bypasses, hollow criteria in multi-test files, and uncovered production files are surfaced | Tautological assertions and assertionless `fails_to_load` files block (`RAPID1467`); per-case attribution checks each criterion inside failing files; selective per-file revert flags uncovered production files with `[!]` | Unreleased (ruleset 7) | `RAPID1467` |
-| The approval summary shows the result per criterion and business rules | You read the diff where it is marked (`[X]`, `[!]`), alongside any `business_rules` from the spec | 3.8 (extended in ruleset 7) | — |
+| Existing tests cannot be weakened | A test that lost assertions (including commented-out assertions or dead code after an unconditional `return`), had a comparison turned into a truth check, was removed or skipped blocks the run | 3.9 (hardened in 3.13) | `RAPID1467` |
+| Static bypasses, hollow criteria in multi-test files, and uncovered production files are surfaced | Tautological assertions and assertionless `fails_to_load` files block (`RAPID1467`); per-case attribution checks each criterion inside failing files; selective per-file revert flags uncovered production files with `[!]` | 3.13 (ruleset 7) | `RAPID1467` |
+| The approval summary shows the result per criterion and business rules | You read the diff where it is marked (`[X]`, `[!]`), alongside any `business_rules` from the spec | 3.8 (extended in 3.13) | — |
 
 Details: [Test strength](../guides/test-strength.md).
 

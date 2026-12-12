@@ -48,7 +48,7 @@ Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un
   </div>
 </div>
 
-Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.12](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.13](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
 
 ## Empieza en 3 pasos
 
@@ -123,9 +123,9 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
   </div>
 </div>
 
-## Novedades de la 3.12
+## Novedades de la 3.13
 
-Rapid OS imprime en inglés por defecto y en español con `rapid config language es`, para la CLI, los shortcuts y las guías de despliegue. Los archivos que escribe en un proyecto están en inglés. Consulta las [notas de la versión 3.12.0](./release-v3.12.0.md) e [Idioma](./cli.md#idioma).
+El **Ruleset 7 (`rule.gate.test_strength.v3`)** endurece de forma nativa la fuerza de los tests antes de la aprobación humana usando solo la biblioteca estándar de Python y Git: análisis estático sin comentarios, truncado por `return` temprano, bloqueo de tautologías y archivos `fails_to_load` sin aserciones (`RAPID1467`), atribución por caso de criterios, avisos `[!]` por reversión selectiva de archivos de producción sin cobertura y `business_rules` en `rapid next` y `rapid approve`. Esta release también incorpora los cuatro nuevos laboratorios de adopción y la gobernanza comunitaria (`GOVERNANCE.md`, `MAINTAINERS.md`, `ROADMAP.md`, RFCs y GitHub Discussions). Consulta las [notas de la versión 3.13.0](./release-v3.13.0.md) y [Fuerza de los tests](./guides/test-strength.md).
 
 ## Modo avanzado
 

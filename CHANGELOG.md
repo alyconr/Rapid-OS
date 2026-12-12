@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.13.0] - 2026-12-12
+
+Minor release (git tag `v3.13.0`, version `3.13.0`). Hardens test strength before human approval natively with Ruleset 7 (`rule.gate.test_strength.v3`) using only the Python standard library and Git, adds the revamped documentation portal with four new pain-driven adoption labs, and introduces open community governance, roadmap, RFC process, and GitHub Discussions.
+
+### Upgrading from 3.12.x
+- Reinstall with the official installer from tag `v3.13.0` (or `pip install --upgrade git+https://github.com/alyconr/Rapid-OS.git@v3.13.0`) and verify `rapid --version` prints `Rapid OS 3.13.0`.
+- Existing runs created under 3.9–3.12 keep `ruleset_version: 6` and replay identically; no `.rapid-os/` migration is required.
+- New `feature`, `bugfix`, and `hardening` runs record `ruleset_version: 7` (`rule.gate.test_strength.v3`): tautological assertions, commented-out assertions, dead assertions after an unconditional top-level `return`, assertionless `fails_to_load` files, and hollow per-case acceptance criteria block with `RAPID1467`; uncovered changed production files surface as `[!]` warnings in `rapid check`, `rapid next`, and `rapid approve`.
+
 ### Added
 - **Hardened test strength before human approval (`ruleset_version: 7`, `rule.gate.test_strength.v3`).** Closes concrete static and dynamic loopholes in `rapid check --gate gate.tests` using only the Python standard library and Git, with zero external binary dependencies:
   - **Comment-safe static analysis & early-return truncation:** Strips `#`, `//`, and `/* ... */` comments (preserving string literals, Rust `#[test]`/`#[ignore]`, and Swift `#expect`/`#require`) before scanning assertions, skips, and test definitions, so commenting out an assertion counts as removing it. Truncates dead assertions after an unconditional top-level `return` inside a test body while preserving guarded `if ...: return` blocks.

@@ -1,9 +1,9 @@
 ---
-title: Qué hace Rapid OS 3.12
-description: Cada capacidad de Rapid OS 3.12, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
+title: Qué hace Rapid OS 3.13
+description: Cada capacidad de Rapid OS 3.13, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
 ---
 
-# Qué hace Rapid OS 3.12
+# Qué hace Rapid OS 3.13
 
 Cada sección empieza por un problema con el que se encuentran los equipos cuando un agente de IA escribe su código. Debajo están las partes de Rapid OS que se ocupan de ese problema. Cada fila da el comando o shortcut, la versión en que llegó y el código `RAPIDxxxx` que verás cuando la regla detenga algo. Los códigos están en el [catálogo de diagnósticos](../troubleshooting/diagnostics.md).
 
@@ -19,9 +19,9 @@ El agente dice que los tests pasan. Rapid OS lo comprueba.
 | Sin cambio no hay PASS | Un run cuyo árbol no difiere del de partida no pasa | 3.2 | `RAPID1441` |
 | Un bugfix corrige la causa | La spec nombra la `root_cause`; los tests del run deben reproducir el bug en el commit de partida | 3.2 | `RAPID1438`, `RAPID1439` |
 | Los tests deben demostrar el cambio | Cada archivo de tests nuevo o cambiado debe fallar en el commit de partida, y cada criterio de aceptación (`AC1`, `AC2`…) debe estar nombrado en uno de esos archivos | 3.8 | `RAPID1467` |
-| Los tests existentes no se pueden debilitar | Un test que perdió aserciones (incluidas las comentadas o tras un `return` incondicional), cuya comparación pasó a comprobar solo que algo es verdadero, o que se eliminó o se saltó, bloquea el run | 3.9 (endurecido en ruleset 7) | `RAPID1467` |
-| Evasiones estáticas, criterios huecos en archivos con varios tests y archivos de producción sin cobertura | Las aserciones tautológicas y los archivos `fails_to_load` sin aserciones bloquean (`RAPID1467`); la atribución por caso revisa cada criterio dentro de archivos que fallan; la reversión selectiva por archivo avisa con `[!]` sobre archivos de producción no cubiertos | Sin publicar (ruleset 7) | `RAPID1467` |
-| El resumen de aprobación da el resultado por criterio y las reglas de negocio | Lees el diff donde está marcado (`[X]`, `[!]`), junto a las `business_rules` de la spec si las hay | 3.8 (ampliado en ruleset 7) | — |
+| Los tests existentes no se pueden debilitar | Un test que perdió aserciones (incluidas las comentadas o tras un `return` incondicional), cuya comparación pasó a comprobar solo que algo es verdadero, o que se eliminó o se saltó, bloquea el run | 3.9 (endurecido en 3.13) | `RAPID1467` |
+| Evasiones estáticas, criterios huecos en archivos con varios tests y archivos de producción sin cobertura | Las aserciones tautológicas y los archivos `fails_to_load` sin aserciones bloquean (`RAPID1467`); la atribución por caso revisa cada criterio dentro de archivos que fallan; la reversión selectiva por archivo avisa con `[!]` sobre archivos de producción no cubiertos | 3.13 (ruleset 7) | `RAPID1467` |
+| El resumen de aprobación da el resultado por criterio y las reglas de negocio | Lees el diff donde está marcado (`[X]`, `[!]`), junto a las `business_rules` de la spec si las hay | 3.8 (ampliado en 3.13) | — |
 
 Detalle: [Fuerza de los tests](../guides/test-strength.md).
 
