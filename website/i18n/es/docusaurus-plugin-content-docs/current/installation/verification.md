@@ -93,7 +93,7 @@ Dentro de un proyecto donde ejecutaste `rapid init --shortcuts` (o `rapid shortc
 rapid shortcuts list
 ```
 
-**Resultado esperado:** los shortcuts de tus harness en estado `installed`. Si alguno aparece como `outdated` (tras actualizar Rapid OS), ejecuta `rapid shortcuts install`; si aparece `missing`, instálalo. Con `--json` obtienes el mismo estado para scripts. Si seleccionaste Cursor o VS Code junto con Claude, Codex o Antigravity verás `WARNING RAPID1321`: es solo un aviso de carpetas solapadas (ver [Si combinas harnesses](../guides/shortcuts.md#si-combinas-harnesses)).
+**Resultado esperado:** los shortcuts de tus harness en estado `installed`. Si alguno aparece como `outdated` (tras actualizar Rapid OS), ejecuta `rapid shortcuts install`; si aparece `missing`, instálalo. Con `--json` obtienes el mismo estado para scripts. Si seleccionaste Cursor, VS Code, OpenCode o Pi junto con Claude, Codex o Antigravity verás `WARNING RAPID1321`: es solo un aviso de carpetas solapadas (ver [Si combinas harnesses](../guides/shortcuts.md#si-combinas-harnesses)).
 
 ---
 

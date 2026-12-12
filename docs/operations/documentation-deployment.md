@@ -1,6 +1,6 @@
 # Documentation Deployment Procedure
 
-This runbook describes the formal, secure, and deterministic procedure to publish the **RAPID OS v3** documentation portal to GitHub Pages.
+This runbook describes the formal, secure, and deterministic procedure to publish the **Rapid OS** documentation portal to GitHub Pages.
 
 ---
 

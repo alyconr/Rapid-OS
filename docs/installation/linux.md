@@ -5,7 +5,7 @@ description: Step-by-step guide to installing and configuring Rapid OS on Linux 
 
 # Install on Linux
 
-This guide explains how to install and configure Rapid OS v3 on Linux distributions based on Ubuntu, Debian, Fedora, Arch Linux, and their derivatives.
+This guide explains how to install and configure Rapid OS on Linux distributions based on Ubuntu, Debian, Fedora, Arch Linux, and their derivatives.
 
 ## 1. Linux prerequisites
 

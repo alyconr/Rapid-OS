@@ -1,6 +1,6 @@
 # Google Antigravity Integration
 
-Technical guide to governing autonomous and multi-agent environments in **Google Antigravity** with **RAPID OS v3**.
+Technical guide to governing autonomous and multi-agent environments in **Google Antigravity** with **Rapid OS**.
 
 ---
 

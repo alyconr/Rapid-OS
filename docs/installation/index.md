@@ -1,6 +1,6 @@
 ---
 title: Installing Rapid OS
-description: Installation options, platform compatibility, and recommended methods for Rapid OS v3.
+description: Installation options, platform compatibility, and recommended methods for Rapid OS.
 ---
 
 # Installing Rapid OS
@@ -50,7 +50,7 @@ python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.12.0
 
 ## Shortcuts in your user folder
 
-Since version 3.2.0, `rapid shortcuts install --global --harness <id>` installs `/rapid-init` and the other `/rapid-*` shortcuts once for all your projects (Claude Code, Codex, Cursor, and Antigravity; VS Code does not support it: `RAPID1413`), and the installers ask about it at the end if the installed `rapid` supports it. Versions before 3.2.0 do not have it and their installers do not offer it. Check the result in [Verification](./verification.md) (`RAPID1414` if `rapid` is not on the `PATH`).
+Since version 3.2.0, `rapid shortcuts install --global --harness <id>` installs `/rapid-init` and the other `/rapid-*` shortcuts once for all your projects (Claude Code, Codex, Cursor, Antigravity, OpenCode, and Pi; VS Code does not support it: `RAPID1413`), and the installers ask about it at the end if the installed `rapid` supports it. Versions before 3.2.0 do not have it and their installers do not offer it. Check the result in [Verification](./verification.md) (`RAPID1414` if `rapid` is not on the `PATH`).
 
 ## Third-party extras
 

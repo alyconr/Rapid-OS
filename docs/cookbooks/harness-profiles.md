@@ -5,7 +5,7 @@ description: Cookbook for configuring coding harness profiles, resolving capabil
 
 # Harness Profiles and Capabilities
 
-In the agent-assisted engineering ecosystem, different editors and assistants (Cursor, Claude Code, GitHub Copilot, Codex, Antigravity) offer different sets of tools and integrations.
+In the agent-assisted engineering ecosystem, different editors and assistants (Cursor, Claude Code, GitHub Copilot, Codex, Antigravity, OpenCode, Pi) offer different sets of tools and integrations.
 
 RAPID OS does not assume that all environments can perform the same actions. Through the **Harness Capability Registry**, it declares, versions, and audits which capabilities each assistant declares it supports.
 

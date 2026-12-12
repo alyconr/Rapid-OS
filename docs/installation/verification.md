@@ -81,7 +81,7 @@ Inside a project where you ran `rapid init --shortcuts` (or `rapid shortcuts ins
 rapid shortcuts list
 ```
 
-**Expected output:** Your harness shortcuts should have the `installed` status. If one is `outdated` after a Rapid OS update, run `rapid shortcuts install`; if it is `missing`, install it. Use `--json` to get the same status for scripts. If you selected Cursor or VS Code alongside Claude, Codex, or Antigravity, you may see `WARNING RAPID1321`: this is only a warning about overlapping directories (see [Combining harnesses](../guides/shortcuts.md#if-you-combine-harnesses)).
+**Expected output:** Your harness shortcuts should have the `installed` status. If one is `outdated` after a Rapid OS update, run `rapid shortcuts install`; if it is `missing`, install it. Use `--json` to get the same status for scripts. If you selected Cursor, VS Code, OpenCode, or Pi alongside Claude, Codex, or Antigravity, you may see `WARNING RAPID1321`: this is only a warning about overlapping directories (see [Combining harnesses](../guides/shortcuts.md#if-you-combine-harnesses)).
 
 ## 6. Diagnostics inside a project (`rapid doctor`)
 

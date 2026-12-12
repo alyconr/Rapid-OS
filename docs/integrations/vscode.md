@@ -1,6 +1,6 @@
 # Visual Studio Code Integration
 
-Technical guide to governing development environments in **Visual Studio Code** and GitHub Copilot with **RAPID OS v3**.
+Technical guide to governing development environments in **Visual Studio Code** and GitHub Copilot with **Rapid OS**.
 
 ---
 

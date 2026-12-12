@@ -1,6 +1,6 @@
 # Guía de Mantenimiento y Operación Continua de Documentación
 
-Este documento establece las directrices operativas para mantener la salud técnica, la seguridad, la precisión del contenido y la vigencia del portal de documentación de **RAPID OS v3**.
+Este documento establece las directrices operativas para mantener la salud técnica, la seguridad, la precisión del contenido y la vigencia del portal de documentación de **Rapid OS**.
 
 ---
 

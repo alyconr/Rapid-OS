@@ -77,9 +77,9 @@ flowchart LR
 | :--- | :--- | :--- |
 | `--mode` | string | Task mode: `feature`, `bugfix`, `refactor`, `hardening`, `research`, or `general`. |
 | `--spec` | string | Identifier of a specification in `ready` state to include. |
-| `--harness` | string | Identifier of the target harness (e.g. `codex`, `claude`, `cursor`, `vscode`, `antigravity`). |
+| `--harness` | string | Identifier of the target harness (e.g. `claude`, `codex`, `cursor`, `vscode`, `antigravity`, `opencode`, `pi`). |
 | `--objective` | string | Explicit objective for relevance refinement. |
-| `--max-chars` | integer | Maximum character budget for the resulting Markdown. |
+| `--max-chars` | integer | Explicit character budget for the resulting Markdown. Without it, `--spec` budgets from essential sources × 1.2 (2,000–400,000 chars); spec-less calls default to 24,000 chars. |
 | `--manifest` | flag | Prints a readable provenance summary (`ContextManifest`). |
 | `--json` | flag | Emits the structured `CompiledContext` object in JSON format. |
 
@@ -106,7 +106,7 @@ The command emits to `stdout` a structured Markdown document ready to be pasted 
 
    Mode: general
    Harness: cursor
-   Budget: 17550 / 24000 chars
+   Budget: 17550 / 18720 chars (essential 15600 × 1.2)
 
    SELECTED
      standard.security      critical  9450 chars   relevant to general mode

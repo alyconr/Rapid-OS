@@ -1,6 +1,6 @@
 # Anthropic Claude Code Integration
 
-Technical guide for governing interactive and terminal workflows with **Claude Code** using **RAPID OS v3**.
+Technical guide for governing interactive and terminal workflows with **Claude Code** using **Rapid OS**.
 
 ---
 

@@ -7,7 +7,7 @@ description: De una carpeta vacía a tu primera funcionalidad aprobada con /rapi
 
 De una carpeta vacía a tu primera funcionalidad terminada y aprobada. Escribes tres cosas en tu agente y una en tu terminal.
 
-- **Necesitas:** Rapid OS instalado (`rapid --version` responde) y un agente de código (Claude Code, Codex, Cursor, Antigravity o VS Code).
+- **Necesitas:** Rapid OS instalado (`rapid --version` responde) y un agente de código (Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode o Pi).
 - **Tiempo:** unos 15 minutos.
 
 ---
@@ -22,7 +22,7 @@ Si al instalar Rapid OS respondiste con tu agente a la pregunta de los shortcuts
 rapid shortcuts install --global --harness claude
 ```
 
-Cambia `claude` por `codex`, `cursor` o `antigravity`. En VS Code (o si prefieres los shortcuts dentro del repositorio) usa `rapid init --shortcuts` en la carpeta del proyecto.
+Cambia `claude` por `codex`, `cursor`, `antigravity`, `opencode` o `pi`. En VS Code (o si prefieres los shortcuts dentro del repositorio) usa `rapid init --shortcuts` en la carpeta del proyecto.
 
 ### 2. Crea la carpeta y describe el proyecto
 

@@ -1,10 +1,28 @@
 # Integración con Coding Harnesses
 
-Guías completas de integración técnica y operativa entre **RAPID OS v3** y los principales entornos y asistentes de programación asistida por IA.
+Guías completas de integración técnica y operativa entre **Rapid OS** y los siete entornos y asistentes de programación asistida por IA soportados.
 
 ---
 
-## 1. Principio Fundamental: Declaración vs Capacidad Real
+## 1. Los siete harnesses de un vistazo
+
+Rapid OS genera shortcuts `/rapid-*` y hooks para los siete harnesses. Qué impone cada harness —y qué no— se detalla en [El modelo de confianza](../concepts/trust-model.md).
+
+| Harness (`--harness`) | Carpeta de shortcuts | Prefijo | Hooks | Stop hook | Paso de confianza |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [**Claude Code**](claude-code.md) (`claude`) | `.claude/skills/<nombre>/SKILL.md` | `/` | `.claude/settings.json` (`PreToolUse`) | Sí (`Stop`) | Ninguno adicional |
+| [**Codex**](codex.md) (`codex`) | `.agents/skills/<nombre>/SKILL.md` | `$` | `.codex/hooks.json` (`PreToolUse`) | Sí (`Stop`) | Confiar en el proyecto y aprobar cada hook en `/hooks` |
+| [**Cursor**](cursor.md) (`cursor`) | `.cursor/skills/<nombre>/SKILL.md` | `/` | `.cursor/hooks.json` (`beforeShellExecution`, `preToolUse`) | Sí (`stop`) | Workspace de confianza |
+| [**VS Code**](vscode.md) (`vscode`) | `.github/prompts/<nombre>.prompt.md` | `/` | `.github/hooks/rapid-os.json` (`preToolUse`) | Sí (`agentStop`) | Carpeta de confianza |
+| [**Antigravity**](antigravity.md) (`antigravity`) | `.agents/skills/<nombre>/SKILL.md` | `/` | `.agents/hooks.json` (`"rapid-os"`, `PreToolUse`) | Sí (`Stop`) | Ninguno adicional |
+| [**OpenCode**](opencode.md) (`opencode`) | `.opencode/commands/<nombre>.md` | `/` | `.opencode/plugins/rapid-os.js` (plugin) | No (sin evento de stop hook) | Ninguno adicional |
+| [**Pi**](pi.md) (`pi`) | `.pi/prompts/<nombre>.md` | `/` | `.pi/extensions/rapid-os.ts` (extensión) | Sí (`agent_settled`) | Confiar en el proyecto (`/trust`) |
+
+Consulta [Shortcuts por harness](../guides/shortcuts.md) para ver las carpetas de usuario (`--global`) y cómo combinar harnesses sin solapamientos.
+
+---
+
+## 2. Principio Fundamental: Declaración vs Capacidad Real
 
 En RAPID OS, un perfil de harness (`HarnessProfile`) modela de forma **declarativa y conservadora** las capacidades estándar asociadas a una herramienta. 
 
@@ -13,7 +31,7 @@ En RAPID OS, un perfil de harness (`HarnessProfile`) modela de forma **declarati
 
 ---
 
-## 2. Matriz Canónica de Capabilities
+## 3. Matriz Canónica de Capabilities
 
 RAPID OS evalúa exclusivamente los **11 identificadores canónicos de capacidades**:
 
@@ -33,13 +51,13 @@ RAPID OS evalúa exclusivamente los **11 identificadores canónicos de capacidad
 
 ---
 
-## 3. Flujo principal: shortcuts
+## 4. Flujo principal: shortcuts
 
 El flujo principal con cualquiera de estos harnesses son los **shortcuts** `/rapid-<modo>` (`$rapid-<modo>` en Codex): `rapid init --shortcuts` o `rapid shortcuts install --harness <id>` los genera para tu herramienta y el agente conduce el run (`rapid next` → `rapid start` → `rapid check` → `rapid finish`) hasta que hace falta una persona. Los comandos v3 (`rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) quedan como **Modo avanzado** para CI, depuración y auditoría. Consulta la [guía de shortcuts](../guides/shortcuts.md) para la tabla de carpetas e invocación por harness.
 
 ---
 
-## 4. Catálogo de Guías por Harness
+## 5. Catálogo de Guías por Harness
 
 Cada guía abre con el flujo principal (shortcuts) y conserva el modo avanzado. Selecciona la correspondiente a tu herramienta:
 

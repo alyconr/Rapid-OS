@@ -5,7 +5,7 @@ description: Guía paso a paso para instalar y configurar Rapid OS en distribuci
 
 # Instalación en Linux
 
-Esta guía describe cómo instalar y configurar Rapid OS v3 en distribuciones basadas en Linux (Ubuntu, Debian, Fedora, Arch Linux y derivados).
+Esta guía describe cómo instalar y configurar Rapid OS en distribuciones basadas en Linux (Ubuntu, Debian, Fedora, Arch Linux y derivados).
 
 ---
 

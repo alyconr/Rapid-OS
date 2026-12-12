@@ -7,7 +7,7 @@ description: From an empty folder to your first approved feature with /rapid-ini
 
 Go from an empty folder to a completed and approved feature. You enter three things in your agent and one in your terminal.
 
-- **You need:** Rapid OS installed (`rapid --version` responds) and a coding agent (Claude Code, Codex, Cursor, Antigravity, or VS Code).
+- **You need:** Rapid OS installed (`rapid --version` responds) and a coding agent (Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode, or Pi).
 - **Time:** about 15 minutes.
 
 ## Main workflow: `/rapid-init`
@@ -20,7 +20,7 @@ If you selected an agent when installing Rapid OS, shortcuts are ready. Otherwis
 rapid shortcuts install --global --harness claude
 ```
 
-Replace `claude` with `codex`, `cursor`, or `antigravity`. In VS Code, or to keep shortcuts in the repository, run `rapid init --shortcuts` from the project directory.
+Replace `claude` with `codex`, `cursor`, `antigravity`, `opencode`, or `pi`. In VS Code, or to keep shortcuts in the repository, run `rapid init --shortcuts` from the project directory.
 
 ### 2. Create a folder and describe the project
 

@@ -39,7 +39,7 @@ rapid shortcuts install --harness claude --harness codex
 rapid shortcuts install --harness claude --hooks        # además, los hooks de Rapid OS de ese harness
 rapid shortcuts install --harness claude --dry-run   # qué escribiría, sin escribir
 rapid shortcuts install --harness claude --only rapid-init   # solo un shortcut
-rapid shortcuts install --global --harness claude   # los 10, en tu carpeta de usuario (ver abajo)
+rapid shortcuts install --global --harness claude   # los 11, en tu carpeta de usuario (ver abajo)
 rapid shortcuts list                                    # estado de cada archivo: installed, outdated, missing, unmanaged
 rapid shortcuts remove --harness codex                  # quita solo lo generado
 ```
@@ -52,7 +52,7 @@ rapid shortcuts remove --harness codex                  # quita solo lo generado
 
 ### Instalación a nivel usuario (`--global`)
 
-`rapid shortcuts install --global --harness <id> [--only rapid-init]` escribe los shortcuts en la carpeta de skills de **tu usuario** (bajo tu carpeta personal), así `/rapid-init` funciona en cualquier proyecto sin instalarlo en cada uno. Necesita `--harness` (no lee la config de ningún proyecto), y `list` y `remove` aceptan el mismo `--global`. `--hooks` (Claude Code) solo se admite dentro de un proyecto: instala los skills para el usuario y los hooks en el `.claude/settings.json` del proyecto, sin copiar allí los skills; fuera de un proyecto da `RAPID1413`. Solo está disponible donde la documentación oficial del harness da la carpeta:
+`rapid shortcuts install --global --harness <id> [--only rapid-init]` escribe los shortcuts en la carpeta de skills de **tu usuario** (bajo tu carpeta personal), así `/rapid-init` funciona en cualquier proyecto sin instalarlo en cada uno. Necesita `--harness` (no lee la config de ningún proyecto), y `list` y `remove` aceptan el mismo `--global`. `--hooks` solo se admite dentro de un proyecto: instala los skills para el usuario y los hooks de cada harness elegido en el proyecto (`.claude/settings.json`, `.cursor/hooks.json`, `.codex/hooks.json`…), sin copiar allí los skills; fuera de un proyecto da `RAPID1413`. Solo está disponible donde la documentación oficial del harness da la carpeta:
 
 | Harness | Carpeta de usuario | Fuente |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ rapid shortcuts remove --harness codex                  # quita solo lo generado
 | `pi` | `~/.pi/agent/prompts/<nombre>.md` | [Prompt templates de Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md) |
 | `vscode` | **No soportado**: la documentación de los prompt files solo dice «Your user data (specific to your VS Code profile)», sin una ruta. | [Prompt files de VS Code](https://code.visualstudio.com/docs/copilot/customization/prompt-files) |
 
-Pedir `--global` para `vscode` (solo o junto a otros) da `RAPID1413` y no escribe nada. `rapid setup finish` hace solo la mitad del proyecto cuando `claude` está entre los agentes: instala los hooks en el proyecto y ningún skill, para que cada `/rapid-*` salga una sola vez. Si el mismo `/rapid-*` queda a la vez en tu carpeta de usuario y en el proyecto, `rapid shortcuts install` y `rapid doctor` avisan con `RAPID1321` y dicen qué lado quitar (`rapid shortcuts remove --harness claude` o `rapid shortcuts remove --global --harness claude`). `install.sh` e `install.ps1` ofrecen este paso al terminar (solo si hay una terminal interactiva, y nunca por defecto).
+Pedir `--global` para `vscode` (solo o junto a otros) da `RAPID1413` y no escribe nada. `rapid setup finish` hace solo la mitad del proyecto para cada agente elegido: instala los hooks de cada harness en el proyecto y ningún skill, para que cada `/rapid-*` salga una sola vez. Si el mismo `/rapid-*` queda a la vez en tu carpeta de usuario y en el proyecto, `rapid shortcuts install` y `rapid doctor` avisan con `RAPID1321` y dicen qué lado quitar (`rapid shortcuts remove --harness claude` o `rapid shortcuts remove --global --harness claude`). `install.sh` e `install.ps1` ofrecen este paso al terminar (solo si hay una terminal interactiva, y nunca por defecto).
 
 ### Reinstalar tras actualizar Rapid OS
 
@@ -89,7 +89,7 @@ Todo sale de los adaptadores de `rapid_os/adapters/agents/`; cada fila cita la d
 
 | Harness (`--harness`) | Carpeta que se genera | Cómo se invoca | Documentación oficial |
 | :--- | :--- | :--- | :--- |
-| `claude` (Claude Code) | `.claude/skills/<nombre>/SKILL.md` | `/rapid-init`, `/rapid-feature <objetivo>`; al escribir `/rapid-` aparecen los 10 | [Skills de Claude Code](https://code.claude.com/docs/en/skills) |
+| `claude` (Claude Code) | `.claude/skills/<nombre>/SKILL.md` | `/rapid-init`, `/rapid-feature <objetivo>`; al escribir `/rapid-` aparecen los 11 | [Skills de Claude Code](https://code.claude.com/docs/en/skills) |
 | `codex` (Codex CLI y extensión de IDE) | `.agents/skills/<nombre>/SKILL.md` | `$rapid-init`, `$rapid-feature <objetivo>`, o elegirlo desde `/skills`. En **Codex CLI**, `/` no lista los skills: usa `$` ([detalle](../integrations/codex.md#invocación-codex-cli-y-extensión-de-ide)) | [Skills de Codex](https://learn.chatgpt.com/docs/build-skills) |
 | `antigravity` (Google Antigravity) | `.agents/skills/<nombre>/SKILL.md` (la misma carpeta que Codex) | `/rapid-feature <objetivo>` | [Skills de Antigravity](https://antigravity.google/docs/skills) |
 | `cursor` (Cursor) | `.cursor/skills/<nombre>/SKILL.md` | `/rapid-feature <objetivo>` en el chat del Agent | [Skills de Cursor](https://cursor.com/docs/context/skills) |

@@ -1,6 +1,6 @@
 ---
 title: Límites y fronteras del producto
-description: Qué hace y qué NO hace Rapid OS v3. Separación estricta de responsabilidades.
+description: Qué hace y qué NO hace Rapid OS. Separación estricta de responsabilidades.
 ---
 
 # Límites y fronteras del producto

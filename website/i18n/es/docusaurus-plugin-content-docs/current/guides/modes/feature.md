@@ -140,7 +140,7 @@ rapid harness resolve --run notificaciones-por-webhook-r1-run-001 --require-comp
 
 ## 4. Ejecución asistida por el Harness
 
-Entrega el contexto compilado y el objetivo a tu coding harness (Cursor, Claude Code, Copilot, Codex o Antigravity).
+Entrega el contexto compilado y el objetivo a tu coding harness (Cursor, Claude Code, Copilot, Codex, Antigravity, OpenCode o Pi).
 
 Durante la ejecución:
 - El harness debe implementar el modelo, el dispatcher y las pruebas.
