@@ -271,3 +271,5 @@ Without an error code:
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | In **Codex CLI**, `/rapid-feature` does not appear when typing `/`. | In Codex CLI, `/` only lists Codex commands; skills are invoked with `$` or from `/skills`. | Type `$rapid-feature <goal>` ([details](../integrations/codex.md#invoke-codex-cli-and-ide-extension)). |
+
+[Selective TDD](../tutorials/adaptive-tdd-lab.md) · [Desktop applications](../tutorials/desktop-lab.md)

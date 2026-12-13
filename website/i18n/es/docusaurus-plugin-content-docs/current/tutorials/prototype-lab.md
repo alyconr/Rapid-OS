@@ -168,3 +168,5 @@ La [guía de prototipos](../guides/prototype.md) cubre:
 ## Modo avanzado
 
 No lo necesitas para hacer el laboratorio. Un prototipo no tiene runs. Cuando se gradúa, el ciclo gobernado escrito a mano está en el [recorrido manual (Bajo el capó)](first-governed-project.md).
+
+[TDD selectivo](../tutorials/adaptive-tdd-lab.md) · [Aplicaciones de escritorio](../tutorials/desktop-lab.md)

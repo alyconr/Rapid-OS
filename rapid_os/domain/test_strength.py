@@ -89,6 +89,10 @@ _TEST_SUFFIX = re.compile(r"[_.-](test|tests|spec|specs)\.[A-Za-z0-9]+$", re.IGN
 _TEST_CAMEL = re.compile(r"[a-z0-9](Test|Tests|Spec|IT)\.[A-Za-z0-9]+$")
 
 
+def is_code_file(path: str) -> bool:
+    return bool(_CODE_EXT.search(path))
+
+
 def is_test_module(path: str) -> bool:
     """A file that holds tests by its name: `test_x.py`, `x_test.go`, `x.test.ts`, `x.spec.js`, `XTest.java`, any
     code file under `__tests__/`, a Rust file under `tests/`."""

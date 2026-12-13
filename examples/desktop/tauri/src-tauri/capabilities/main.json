@@ -1,0 +1,7 @@
+{
+  "identifier": "inventory",
+  "windows": [
+    "main"
+  ],
+  "permissions": []
+}

@@ -8,13 +8,15 @@ from datetime import date
 from enum import Enum
 from typing import Any, Mapping
 
+from rapid_os.domain.catalog import DESKTOP_TARGETS
 from rapid_os.domain.stack_aliases import LEGACY_STACKS
 
 SETUP_SCHEMA_VERSION = 1
+DESKTOP_STORAGE = ("none", "files", "sqlite")
 # The components a project can ask a stack for (`rapid_os.domain.catalog.COMPONENTS`).
-STACK_COMPONENTS = ("frontend", "backend", "mobile", "baas", "docs")
+STACK_COMPONENTS = ("frontend", "backend", "mobile", "desktop", "baas", "docs")
 # The order the components are listed in (`rapid_os.domain.catalog.COMPONENT_ORDER`).
-COMPONENT_ORDER = ("backend", "frontend", "mobile", "baas", "docs")
+COMPONENT_ORDER = ("backend", "frontend", "mobile", "desktop", "baas", "docs")
 # The components a single stack of an old setup (`stack`, `--stack` without `--component`) filled:
 # a project from before the mobile component never had one.
 LEGACY_COMPONENTS = ("frontend", "backend", "baas", "docs")
@@ -199,6 +201,8 @@ class SetupState:
     # The research MCP servers the person chose (`rapid setup set research-tools`): `None` is not asked yet, `()` is
     # none. Optional: it never blocks `rapid setup finish`, and it is omitted from the JSON while None.
     research_tools: tuple[str, ...] | None = None
+    desktop_targets: tuple[str, ...] = ()
+    desktop_storage: str | None = None
 
     def doc(self, doc_id: str) -> DocState:
         return self.docs.get(doc_id, DocState())
@@ -247,6 +251,10 @@ class SetupState:
             payload["research"] = [record.to_dict() for record in self.research]
         if self.architecture_style is not None:
             payload["architecture_style"] = self.architecture_style
+        if self.desktop_targets:
+            payload["desktop_targets"] = list(self.desktop_targets)
+        if self.desktop_storage is not None:
+            payload["desktop_storage"] = self.desktop_storage
         if self.research_tools is not None:
             payload["research_tools"] = list(self.research_tools)
         return payload
@@ -333,6 +341,11 @@ class SetupState:
         architecture_style = data.get("architecture_style")
         if architecture_style is not None and architecture_style not in ARCHITECTURE_STYLES:
             raise _fail(f"architecture_style must be null or one of {list(ARCHITECTURE_STYLES)}.")
+        targets = data.get("desktop_targets", [])
+        storage = data.get("desktop_storage")
+        if (not isinstance(targets, list) or any(t not in DESKTOP_TARGETS for t in targets)
+                or len(targets) != len(set(targets)) or storage not in (None, *DESKTOP_STORAGE)):
+            raise _fail("Invalid desktop_targets or desktop_storage.")
         research_tools = data.get("research_tools")
         if research_tools is not None and (
             not isinstance(research_tools, list) or not all(t in RESEARCH_TOOLS for t in research_tools)
@@ -354,6 +367,8 @@ class SetupState:
             data_access=data_access,
             research=research,
             architecture_style=architecture_style,
+            desktop_targets=tuple(targets),
+            desktop_storage=storage,
             research_tools=None if research_tools is None else tuple(research_tools),
         )
 
@@ -449,6 +464,7 @@ class SetupActionKind(str, Enum):
     CHOOSE_STACK = "choose_stack"
     CHOOSE_TOPOLOGY = "choose_topology"
     CHOOSE_ARCHETYPE = "choose_archetype"
+    CHOOSE_DESKTOP = "choose_desktop"
     CHOOSE_AI = "choose_ai"
     CHOOSE_SERVICES = "choose_services"
     CHOOSE_DATA_ACCESS = "choose_data_access"

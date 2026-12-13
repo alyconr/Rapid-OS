@@ -1,0 +1,30 @@
+{
+  "name": "rapid-stock",
+  "description": "Inventory desktop example",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Rapid OS",
+  "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "test": "vitest run",
+    "build": "vite build",
+    "dev": "vite",
+    "tauri": "tauri",
+    "start": "tauri dev",
+    "package": "tauri build"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@tauri-apps/api": "^2.9.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@tauri-apps/cli": "^2.10.0"
+  }
+}

@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Explore sessions record the selected testing strategy and test files observed. Advisory TDD warnings, demo reports and graduation inventories distinguish edits from execution.
+- Desktop setup and architecture for Tauri, Electron and PySide6 across five topologies. Three runnable examples exercise the native packaging recipes for Windows, macOS and Linux. People retain control of signing and distribution.
+
 ---
 
 ## [3.13.0] - 2026-12-12

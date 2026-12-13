@@ -1609,6 +1609,10 @@ def explore_command(args):
 
     as_json = getattr(args, "json", False)
     action = args.explore_action
+    testing = getattr(args, "testing", None)
+    if testing and action != "start":
+        print(tr("RAPID1413 --testing only applies to explore start."), file=sys.stderr)
+        sys.exit(1)
     if not PROJECT_RAPID_DIR.is_dir():
         print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
         sys.exit(1)
@@ -1627,17 +1631,25 @@ def explore_command(args):
                 sys.exit(1)
             from rapid_os.orchestration.workspace import WorkspaceError
 
+            if testing == "adaptive":
+                if not as_json and sys.stdin.isatty():
+                    try:
+                        testing = input(tr("Testing strategy (tdd/off): ")).strip().lower()
+                    except EOFError:
+                        testing = ""
+                if testing not in ("off", "tdd"):
+                    raise ExploreError(tr("Choose --testing tdd or --testing off before starting."), "RAPID1413")
             # In mvp and corporate the exploration's code is not governed: it lives in a worktree of its own.
             try:
                 session = explore.start_exploration(
                     CURRENT_DIR, PROJECT_RAPID_DIR, hypothesis=args.text or "", timebox=args.timebox or "",
-                    isolated=_current_archetype() != "prototype",
+                    isolated=_current_archetype() != "prototype", testing=testing or "off",
                 )
             except WorkspaceError as exc:
                 print(str(exc), file=sys.stderr)
                 sys.exit(1)
             result = session.to_dict()
-            message = f"{session.id} started: {session.hypothesis}" + (
+            message = f"{session.id} started: {session.hypothesis} (--testing {session.testing})" + (
                 f" (timebox until {session.deadline})" if session.deadline else ""
             ) + (f"\nWorktree: {session.workspace_path} (branch {session.branch}); run rapid from this checkout."
                  if session.workspace_path else "")
@@ -5086,7 +5098,7 @@ def _format_setup_action(action) -> list[str]:
         ]
     elif kind in ("choose_archetype", "choose_agents"):
         lines.append(f"Options: {', '.join(o['id'] for o in data['options'])}")
-    elif kind == "choose_ai":
+    elif kind in ("choose_ai", "choose_desktop"):
         lines += [data["question"], f"Options: {', '.join(o['id'] for o in data['options'])}", f"Command: {' '.join(data['command'])}"]
     elif kind == "choose_services":
         suggested = ", ".join(data["suggested_services"]) or "none"
@@ -8101,7 +8113,7 @@ def create_parser():
     deploy.add_argument(
         "--target",
         dest="target_option",
-        help="Platform: aws, azure, gcp, vercel, netlify, cloudflare, firebase-hosting, render, railway, dokploy, or the stores with eas or fastlane.",
+        help="Platform: aws, azure, gcp, vercel, netlify, cloudflare, firebase-hosting, render, railway, dokploy, desktop, or the stores with eas or fastlane.",
     )
     deploy.add_argument(
         "--profile", choices=["prototype", "mvp", "corporate"],
@@ -8390,6 +8402,8 @@ def create_parser():
                            "clean: the session id (E001).")
     explore_p.add_argument("--force", action="store_true", help="clean: remove the worktree even with uncommitted changes.")
     explore_p.add_argument("--delete-branch", action="store_true", help="clean: also delete the branch rapid/explore-<id>.")
+    explore_p.add_argument("--testing", choices=["off", "adaptive", "tdd"],
+                           help=tr("start: optional tests (off), interactive choice (adaptive), or advisory TDD."))
     explore_p.add_argument("--timebox", help="start: a duration (90m, 48h, 2d) or an ISO time; it warns, never stops.")
     explore_p.add_argument("--outcome", choices=["validated", "refuted", "open"], help="end: the answer to the hypothesis.")
     explore_p.add_argument("--conclusion", help="end: what was learned, in one or two sentences.")
@@ -8425,12 +8439,12 @@ def create_parser():
         help="Record a decision: stack, topology, archetype, ai, services, data-access, agents or test-command (writes state).",
         description=(
             "Record one onboarding decision in .rapid-os/setup.json. Standards are written by 'rapid setup finish'. "
-            "Keys: stack <id> [--component frontend|backend|mobile|baas] [--decided-by person|agent], topology <id>, archetype <prototype|mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
+            "Keys: stack <id> [--component frontend|backend|mobile|desktop|baas] [--decided-by person|agent], topology <id>, archetype <prototype|mvp|corporate>, ai <yes|no>, services <role>:<engine>[@now|@later],..., "
             "data-access <id> [--component backend] [--recommended] [--decided-by person|agent], agents <id,id>, "
             "test-command '<cmd>' ('none' for no command)."
         ),
     )
-    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents, test-command or architecture-style.")
+    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents, test-command, desktop-targets, desktop-storage or architecture-style.")
     _sp.add_argument("value", nargs="?", help="Value of the decision.")
     _sp.add_argument(
         "--recommended",
@@ -8439,7 +8453,7 @@ def create_parser():
     )
     _sp.add_argument(
         "--component",
-        choices=["frontend", "backend", "mobile", "baas", "docs"],
+        choices=["frontend", "backend", "mobile", "desktop", "baas", "docs"],
         help="With 'stack <id>': fill only this component of the topology (a stack that covers several fills them all). With 'data-access': the component (default backend).",
     )
     _sp.add_argument(
@@ -8523,7 +8537,7 @@ def create_parser():
     _sp.add_argument("--note", help="What differs (required with --result differs).")
     _sp.add_argument(
         "--component",
-        choices=["frontend", "backend", "mobile", "baas", "docs"],
+        choices=["frontend", "backend", "mobile", "desktop", "baas", "docs"],
         help="The component the option was checked for, when it matters.",
     )
     _sp.add_argument("--json", action="store_true", help="Emit JSON output.")

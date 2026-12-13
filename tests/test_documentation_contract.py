@@ -1041,7 +1041,8 @@ class DocumentationContractTests(unittest.TestCase):
         labs = [lab for lab in re.findall(r"'tutorials/([a-z-]+)'", labs_block) if lab != "index"]
         # The mode labs first, then the labs that show a pain (they are not numbered: the adoption path orders them).
         self.assertEqual(labs, ["feature-lab", "bugfix-lab", "refactor-lab", "hardening-lab", "research-lab",
-                                "catch-the-agent-lab", "existing-project-lab", "prototype-lab", "deploy-lab"])
+                                "catch-the-agent-lab", "existing-project-lab", "prototype-lab",
+                                "adaptive-tdd-lab", "desktop-lab", "deploy-lab"])
         how_it_works = sidebars[sidebars.index("label: 'Reference and Advanced Mode'"):]
         how_it_works = how_it_works[:how_it_works.index("],")]
         self.assertIn("'tutorials/first-governed-project'", how_it_works)

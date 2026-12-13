@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+target/
+gen/
+*.key
+*.p12
+*.pfx
+*.pem

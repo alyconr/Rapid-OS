@@ -25,6 +25,8 @@ CONFIDENCE_LOW = Confidence.LOW.value
 IGNORED_DIRS = {
     ".git",
     "node_modules",
+    "target",
+    "out",
     ".venv",
     "venv",
     "dist",
@@ -306,7 +308,24 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
     provider = providers[0] if len(providers) == 1 else None
     own_backend = "backend" in stacks and ("frontend" not in stacks or stacks["backend"].value != stacks["frontend"].value)
     mobile_topology = _mobile_topology(stacks, provider)
-    if "mobile" in stacks:
+    desktops = {"tauri", "electron", "python-pyside6"} & set(frameworks)
+    if desktops:
+        if len(desktops) != 1:
+            return InitSuggestions(stacks=stacks or None)
+        desktop = next(iter(desktops))
+        stacks["desktop"] = suggestion(desktop, Confidence.HIGH, "Desktop app detected.", "framework", desktop)
+        clients = [c for c in ("frontend", "mobile") if c in stacks]
+        choice = None
+        if "backend" in stacks and len(clients) <= 1:
+            choice = ("web-" if "frontend" in clients else "mobile-" if clients else "") + "desktop-backend"
+        elif not clients and len(providers) <= 1:
+            choice = "desktop-baas" if provider else "desktop-only"
+            if provider:
+                stacks["baas"] = suggestion(provider, Confidence.MEDIUM, "Managed backend detected.", "database", provider)
+        if choice:
+            topology = InitSuggestion("topology", choice, Confidence.MEDIUM, "Desktop components detected.",
+                                      stacks["desktop"].evidence)
+    elif "mobile" in stacks:
         if mobile_topology is not None:
             topology_id, reason = mobile_topology
             if topology_id in ("mobile-baas", "web-mobile-baas"):
@@ -359,7 +378,7 @@ def suggest_init_choices(scan: ProjectModel | ProjectScan) -> InitSuggestions:
             evidence,
         )
 
-    primary = stacks.get("backend") or stacks.get("frontend") or stacks.get("mobile") or stacks.get("docs")
+    primary = stacks.get("backend") or stacks.get("frontend") or stacks.get("mobile") or stacks.get("desktop") or stacks.get("docs")
     return InitSuggestions(stack=primary, topology=topology, stacks=stacks or None)
 
 
@@ -566,6 +585,13 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
 
     for path, manifest in package_manifests.items():
         dependencies = _manifest_dependencies(manifest)
+        electron = "electron" in dependencies and (manifest.get("main") or
+            any(k.startswith("@electron-forge/") for k in dependencies))
+        tauri = any((path.parent / "src-tauri" / n) in files for n in ("tauri.conf.json", "Tauri.toml")) and (
+            path.parent / "src-tauri" / "Cargo.toml") in files
+        for stack, detected in (("electron", electron), ("tauri", tauri)):
+            if detected:
+                facts.append(_fact("framework", stack, Confidence.HIGH, path, f"{stack} desktop manifest"))
         dependency_map = {
             "next": "nextjs",
             "react": "react",
@@ -591,6 +617,8 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
         # A React Native app also depends on `react`: it is an app, not a web frontend.
         native = "expo" in dependencies or "react-native" in dependencies
         for dependency, framework in dependency_map.items():
+            if (electron or tauri) and dependency in ("react", "vue", "svelte"):
+                continue
             if dependency in dependencies and not (native and dependency == "react"):
                 facts.append(
                     _fact(
@@ -624,6 +652,8 @@ def _detect_frameworks(files, root, package_manifests, text_cache):
 
     for path in _python_manifest_files(files):
         content = _read_text(path, text_cache).lower()
+        if re.search(r"(?m)^\s*(?:dependencies\s*=\s*\[\s*)?[\"\x27]?pyside6\b", content):
+            facts.append(_fact("framework", "python-pyside6", Confidence.HIGH, path, "PySide6 dependency"))
         for framework in ("fastapi", "django", "langchain", "langgraph", "crewai"):
             if framework in content:
                 facts.append(

@@ -242,7 +242,7 @@ class OnboardingTests(unittest.TestCase):
     def test_setup_json_round_trip_and_invalid_values(self):
         state = state_for(choice="prisma")
         self.assertEqual(SetupState.from_dict(state.to_dict()).data_access, state.data_access)
-        for bad in ([], {"desktop": {"id": "x"}}, {"backend": {"id": ""}}, {"backend": {"id": "x", "decided_by": "cat"}}):
+        for bad in ([], {"unknown_component": {"id": "x"}}, {"backend": {"id": ""}}, {"backend": {"id": "x", "decided_by": "cat"}}):
             with self.assertRaises(SetupStateError, msg=str(bad)):
                 SetupState.from_dict({**state.to_dict(), "data_access": bad})
 
@@ -295,7 +295,7 @@ class HonoTests(unittest.TestCase):
     def test_stack_shape(self):
         entry = CATALOG.stacks["hono"]
         self.assertEqual(
-            entry.compatible_topologies, ("backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend")
+            entry.compatible_topologies, ("backend-only", "desktop-backend", "fullstack-separated", "mobile-backend", "mobile-desktop-backend", "web-desktop-backend", "web-mobile-backend")
         )
         self.assertEqual(entry.test_command(), ["pnpm", "test"])
         self.assertEqual(entry.data_access.default, {"relational": "drizzle"})

@@ -309,6 +309,58 @@ class ExploreCliTests(unittest.TestCase):
         return subprocess.run([sys.executable, "-m", "rapid_os.cli.main", *args], cwd=self.project,
                               capture_output=True, text=True, encoding="utf-8", env=env)
 
+    def test_tdd_observations_survive_notes_and_close(self):
+        self._archetype("prototype")
+        (self.project / "test_old.py").write_text("pass")
+        start = self._rapid("explore", "start", "rules", "--testing", "tdd", "--json")
+        self.assertEqual(start.returncode, 0, start.stderr)
+        self.assertEqual(json.loads(start.stdout)["testing"], "tdd")
+        def status():
+            return json.loads(self._rapid("explore", "status", "--json").stdout)["action"]
+        (self.project / "conftest.py").write_text("pass")
+        self.assertEqual(status()["testing_warnings"], ["test_command_missing"])
+        (self.project / "price.py").write_text("cost = 1")
+        self._rapid("note", "decision", "try it")
+        action = json.loads(self._rapid("next", "--json").stdout)["action"]
+        self.assertIn("code_without_tests", action["testing_warnings"])
+        self.assertEqual(action["observed_test_files"], [])
+        test = self.project / "test_price.py"
+        test.write_text("def test_it(): assert 1")
+        self.assertNotIn("code_without_tests", status()["testing_warnings"])
+        self._rapid("note", "decision", "test it")
+        test.unlink()
+        self.assertIn("code_without_tests", status()["testing_warnings"])
+        end = self._rapid("explore", "end", "--outcome", "open", "--json")
+        self.assertEqual(json.loads(end.stdout)["observed_test_files"], ["test_price.py"])
+        self._rapid("prototype", "summary")
+        demo = (self.project / "DEMO.md").read_text(encoding="utf-8")
+        self.assertIn("test_price.py", demo)
+        self.assertIn("not verified", demo)
+
+    def test_tdd_keeps_evidence_across_the_first_commit(self):
+        self._archetype("prototype")
+        (self.project / "test_before.py").write_text("pass")
+        self.assertEqual(self._rapid("explore", "start", "rules", "--testing", "tdd").returncode, 0)
+        (self.project / "stock.py").write_text("stock = 12")
+        (self.project / "test_stock.py").write_text("def test_stock(): assert True")
+        _git(self.project, "add", "test_before.py", "test_stock.py", "stock.py")
+        _git(self.project, "-c", "user.name=Rapid", "-c", "user.email=rapid@example.com",
+             "-c", "commit.gpgsign=false", "commit", "-qm", "initial")
+        view = json.loads(self._rapid("explore", "status", "--json").stdout)["action"]
+        self.assertEqual(view["observed_test_files"], ["test_stock.py"])
+        self.assertTrue(view["session"]["code_changed"])
+        self.assertNotIn("code_without_tests", view["testing_warnings"])
+
+    def test_adaptive_requires_interaction_and_off_keeps_compatibility(self):
+        self._archetype("prototype")
+        bad = self._rapid("explore", "start", "h", "--testing", "adaptive", "--json")
+        self.assertIn("RAPID1413", bad.stderr)
+        self.assertNotEqual(self._rapid("explore", "start", "h", "--testing", "unknown").returncode, 0)
+        start = self._rapid("explore", "start", "h", "--json")
+        self.assertEqual(json.loads(start.stdout)["testing"], "off")
+        (self.project / "a.py").write_text("pass")
+        self.assertEqual(json.loads(self._rapid("next", "--json").stdout)["action"]["testing_warnings"], [])
+
     def test_a_prototype_explores_and_refuses_runs(self):
         self._archetype("prototype")
         nxt = self._rapid("next", "--json")

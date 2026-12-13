@@ -57,9 +57,19 @@ def _section(lines: list[str], title: str, items: Sequence[str], empty: str) -> 
     lines.append("")
 
 
+def _testing(session: ExploreSession) -> str:
+    if not session.testing:
+        return "Testing strategy and observations unavailable (legacy session)."
+    tests = ", ".join(f"`{path}`" for path in session.observed_test_files) or "none recorded"
+    warnings = ", ".join(session.testing_warnings)
+    return (f"Testing strategy: `{session.testing}`. Observed test files: {tests}. "
+            "Execution, coverage and Red/Green order not verified."
+            + (f" Warnings: {warnings}." if warnings else ""))
+
+
 def _session_lines(session: ExploreSession) -> list[str]:
     line = f"- **{session.id}**: {session.hypothesis} — {OUTCOME_WORDS.get(session.outcome, session.outcome)}"
-    lines = [line]
+    lines = [line, "  - " + _testing(session)]
     if session.conclusion:
         lines.append(f"  - Conclusion: {session.conclusion}")
     span = session.started_at + (f" → {session.ended_at}" if session.ended_at else " (active)")
@@ -104,6 +114,8 @@ def render_graduation(facts: PrototypeFacts) -> str:
     _section(lines, "2. Debt of the prototype", [_entry(e) for e in facts.of_kind("debt")], "No `debt` notes.")
     _section(lines, "3. Open questions", [_entry(e) for e in facts.of_kind("question")], "None.")
     _section(lines, "4. What an mvp still needs", [f"- {m}" for m in facts.missing], "Nothing else.")
+    if facts.sessions:
+        lines += ["### Testing history", "", *(f"- {s.id}: {_testing(s)}" for s in facts.sessions), ""]
     docs = [
         f"- `{doc}`: draft it with `/rapid-init` from `JOURNAL.md` and this file; it stays a draft until the "
         "person confirms it."

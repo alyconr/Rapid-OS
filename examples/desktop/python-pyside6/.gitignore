@@ -1,0 +1,7 @@
+.venv/
+*.dist/
+*.build/
+*.onefile-build/
+*.exe
+*.bin
+*.app/

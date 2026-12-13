@@ -191,9 +191,9 @@ class ConductorTests(unittest.TestCase):
         cases = {
             "docs-modern": {"doc-site"},
             # The mobile topologies with a backend or a web app of their own fit these stacks too.
-            "python-ai": {"backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend"},
-            "web-modern": {"front-end-only", "fullstack-baas", "fullstack-separated", "web-mobile-baas", "web-mobile-backend"},
-            "generic": {"backend-only", "front-end-only", "fullstack-baas", "fullstack-separated",
+            "python-ai": {"backend-only", "desktop-backend", "fullstack-separated", "mobile-backend", "mobile-desktop-backend", "web-desktop-backend", "web-mobile-backend"},
+            "web-modern": {"web-desktop-backend", "front-end-only", "fullstack-baas", "fullstack-separated", "web-mobile-baas", "web-mobile-backend"},
+            "generic": {"desktop-only", "desktop-backend", "desktop-baas", "mobile-desktop-backend", "web-desktop-backend", "backend-only", "front-end-only", "fullstack-baas", "fullstack-separated",
                         "mobile-backend", "mobile-baas", "mobile-only", "web-mobile-baas", "web-mobile-backend"},
         }
         for stack, topologies in cases.items():

@@ -181,7 +181,7 @@ class ConductorTests(unittest.TestCase):
         self.assertEqual(after["kind"], "choose_topology")
         self.assertEqual(
             [o["id"] for o in after["options"]],
-            ["backend-only", "fullstack-separated", "mobile-backend", "web-mobile-backend"],
+            ["backend-only", "desktop-backend", "fullstack-separated", "mobile-backend", "mobile-desktop-backend", "web-desktop-backend", "web-mobile-backend"],
         )
 
 

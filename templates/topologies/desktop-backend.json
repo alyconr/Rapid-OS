@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "desktop-backend",
+  "summary": "An installed client in desktop/ and a private API in backend/.",
+  "fits": [
+    "Shared data and server-side business policies."
+  ],
+  "avoid_if": [
+    "The product works entirely on one device."
+  ],
+  "components": [
+    "desktop",
+    "backend"
+  ]
+}

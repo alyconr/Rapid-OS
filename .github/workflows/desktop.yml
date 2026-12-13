@@ -1,0 +1,52 @@
+name: Desktop examples
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'examples/desktop/**'
+      - 'templates/deploy/desktop-build.py.tpl'
+      - 'scripts/desktop_smoke.py'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [tauri, electron, python-pyside6]
+        target: [windows, macos, linux]
+        include:
+          - target: windows
+            runner: windows-2025
+          - target: macos
+            runner: macos-15
+          - target: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install build tools
+        run: |
+          python -m pip install . uv
+          npm install -g pnpm@12.29.0 --force
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxcb-cursor0 libegl1 libfuse2t64
+          xvfb-run -a python scripts/desktop_smoke.py ${{ matrix.stack }} linux
+      - if: runner.os != 'Linux'
+        run: python scripts/desktop_smoke.py ${{ matrix.stack }} ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.stack }}-${{ matrix.target }}
+          path: desktop-packages/*
+          if-no-files-found: error

@@ -44,6 +44,9 @@ DEPLOY_TEXT_KEYS = frozenset({"summary", "effort", "lock_in", "needs_macos", "li
 
 def ci_target(plan: DeployPlan) -> str | None:
     """The pipeline file this plan writes: the store release has its own; None without CI."""
+    if plan.platform == "desktop":
+        return {"github-actions": ".github/workflows/rapid-desktop.yml", "gitlab-ci": ".gitlab/ci/rapid-desktop.yml",
+                "jenkins": "Jenkinsfile.desktop"}.get(plan.ci)
     targets = STORE_CI_TARGETS if plan.platform in STORE_PLATFORMS else CI_TARGETS
     return targets.get(plan.ci)
 
@@ -110,6 +113,9 @@ def workloads_from_setup(state, templates_dir: Path) -> dict[str, list[str] | bo
         language = _stack_language(templates_dir, "backend", backend.id) or "*"
         result["server"] = [language]
     # An app is not hosted: it goes to the stores, so it is its own workload (only when there is one).
+    if "desktop" in stacks:
+        result["desktop"] = [stacks["desktop"].id]
+        result["desktop_targets"] = list(state.desktop_targets)
     mobile = stacks.get("mobile")
     if mobile is not None:
         result["mobile"] = [mobile.id]
@@ -238,7 +244,7 @@ def recommend(
     mobile = [str(stack) for stack in (workloads.get("mobile") or [])]
     hosting = any(workloads.get(kind) for kind in ("static", "ssr", "server"))
     # An app alone has nothing to host: the hosting options would answer a question nobody asked.
-    prefer = rules["prefer"] if hosting or not mobile else []
+    prefer = rules["prefer"] if hosting or not (mobile or workloads.get("desktop")) else []
     for order, platform_id in enumerate(prefer):
         platform = platforms[platform_id]
         gap = _workload_gap(platform, workloads)
@@ -317,6 +323,11 @@ def recommend(
         "excluded": excluded,
         "note": note,
     }
+    if workloads.get("desktop"):
+        result["desktop_options"] = [{"platform": "desktop", "stack": stack, "iac": "native",
+                                      "desktop_targets": workloads.get("desktop_targets", []),
+                                      "environments": ["internal"], "ci": "github-actions"}
+                                     for stack in workloads["desktop"]]
     if mobile:
         result["mobile_options"] = mobile_options
         result["store_accounts"] = [dict(item) for item in free_data.get("store_accounts", [])]
@@ -418,6 +429,9 @@ def recommend_lines(result: Mapping) -> list[str]:
     detected = result.get("detected", {}) or {}
     lines = [tr("Profile: {profile} ({source})").format(profile=result.get("profile"), source=result.get("profile_source"))]
     found = [*detected.get("platforms", []), *detected.get("ci", []), *detected.get("iac", [])]
+    for desktop in result.get("desktop_options", []):
+        lines.append(tr("Desktop packages for {stack}: {targets}. Sign and publish manually.").format(
+            stack=desktop["stack"], targets=", ".join(desktop["desktop_targets"]) or "—"))
     if detected.get("docker"):
         found.append("Dockerfile")
     if found:
@@ -499,6 +513,10 @@ def store_person_commands(plan: DeployPlan) -> list[str]:
 def deploy_handover(plan: DeployPlan) -> dict[str, object]:
     """What the person needs at the approval: the plan, the commands they run, and who deploys after the merge."""
     target = ci_target(plan)
+    if plan.platform == "desktop":
+        return {"plan": plan.to_dict(), "person_commands": [],
+                "who_deploys": tr("Run {target} on each target and review the packages and checksums.").format(target=target),
+                "never": tr("A person controls desktop signing and publication.")}
     if plan.platform in STORE_PLATFORMS:
         stores = ", ".join(plan.stores)
         if target:

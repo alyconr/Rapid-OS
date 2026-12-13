@@ -16,6 +16,11 @@ Each topology component selects its technology from a broad catalog. The agent m
 | `fullstack-separated` | `frontend`, `backend` | One stack for each |
 | `fullstack-baas` | `frontend`, `baas` | One frontend stack and one BaaS provider (`supabase` or `firebase`), chosen like any other stack |
 | `doc-site` | `docs` | `docs-modern` |
+| `desktop-only` | `desktop` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `desktop-backend` | `desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `desktop-baas` | `desktop, baas` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `web-desktop-backend` | `frontend, desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `mobile-desktop-backend` | `mobile, desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
 | `mobile-only` | `mobile` | One mobile app stack |
 | `mobile-backend` | `mobile`, `backend` | One app stack and one backend stack |
 | `mobile-baas` | `mobile`, `baas` | One app stack and one BaaS provider |

@@ -219,6 +219,17 @@ def next_setup_action(
             recommended=None,
             command=list(ARCHETYPE_COMMAND),
         )
+    if "desktop" in catalog.components_of(state.topology) and not state.finished and (not state.desktop_targets or state.desktop_storage is None):
+        from rapid_os.domain.setup import DESKTOP_TARGETS, DESKTOP_STORAGE
+
+        targets = not state.desktop_targets
+        return _action(
+            SetupActionKind.CHOOSE_DESKTOP,
+            question=tr("Which desktop targets? Select one or more, separated by commas.") if targets
+                     else tr("Which local storage should the desktop app use?"),
+            options=[{"id": k} for k in (DESKTOP_TARGETS if targets else DESKTOP_STORAGE)],
+            command=["rapid", "setup", "set", "desktop-targets" if targets else "desktop-storage", "<value>"],
+        )
     if state.ai is None:
         # (`python-ai` and `nodejs-ai`, the ids of before the component catalog, set `ai` themselves.)
         return _action(
@@ -242,7 +253,7 @@ def next_setup_action(
         per_component = catalog_test_commands(state, catalog)
         extra = {}
         recommended = list(proposed_test_command) if proposed_test_command else None
-        if recommended is None and per_component:
+        if per_component and (recommended is None or ("desktop" in state.stacks and len(per_component) > 1)):
             recommended = combine_test_commands([item["command"] for item in per_component],
                                                 [item.get("dir", "") for item in per_component])
         if per_component:
@@ -566,6 +577,10 @@ def catalog_test_commands(state: SetupState, catalog: Catalog) -> list[dict]:
             if entry.test_dir(root):
                 item["dir"] = entry.test_dir(root)
             items.append(item)
+            if entry.native_test:
+                folder, native = entry.native_test
+                items.append({"component": component, "stack": stack_id, "root": root,
+                              "command": list(native), "dir": f"{root}/{folder}" if root else folder})
     # A BaaS provider adds nothing: its policies or rules tests need Docker or Java, and gate.tests must pass
     # without them. They run in CI and are a person action (`rules_test` of `set_test_command`).
     return items

@@ -32,6 +32,17 @@ SESSION = ExploreSession(id="E001", hypothesis="¿X con Y?", started_at="2026-12
 
 
 class RenderTests(unittest.TestCase):
+    def test_no_test_files_and_no_inventory_are_distinct_at_graduation(self):
+        from rapid_os.domain.setup import SetupState
+        from rapid_os.orchestration.prototype import _missing_for_mvp
+
+        state = SetupState()
+        empty = " ".join(_missing_for_mvp(state, []))
+        unavailable = " ".join(_missing_for_mvp(state, None))
+        self.assertIn("Tests for what the prototype validated", empty)
+        self.assertNotIn("Tests for what the prototype validated", unavailable)
+        self.assertIn("Test inventory unavailable", unavailable)
+
     def test_the_demo_tells_hypothesis_outcome_and_every_kind(self):
         facts = PrototypeFacts("demo", (SESSION,), _entries(), commits=("abc1234 primera versión",))
         text = render_demo(facts)
@@ -192,6 +203,8 @@ class GraduationProjectTests(Project):
 
     def test_graduate_moves_to_mvp_and_keeps_the_layers_as_a_gate(self):
         self.explore_and_note()
+        (self.root / "test_stock.py").write_text("def test_stock(): assert True")
+        (self.root / "conftest.py").write_text("# fixture")
         self.ok("explore", "end", "--outcome", "validated", "--conclusion", "funciona")
         result = self.tty("prototype", "graduate")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -206,6 +219,11 @@ class GraduationProjectTests(Project):
         self.assertTrue(any((self.root / ".rapid-os" / "backups").iterdir()))
         graduation = (self.root / "GRADUATION.md").read_text(encoding="utf-8")
         self.assertIn("sin validación de entrada", graduation)
+        self.assertIn("Inherited test files", graduation)
+        self.assertIn("`test_stock.py`", graduation)
+        self.assertNotIn("`conftest.py`", graduation)
+        self.assertNotIn("Tests for what the prototype validated", graduation)
+        self.assertIn("Testing history", graduation)
         self.assertIn("`business`", graduation)
         notes = json.loads(self.ok("note", "list", "--kind", "decision", "--json").stdout)["entries"]
         self.assertIn("moves to mvp", notes[-1]["text"])

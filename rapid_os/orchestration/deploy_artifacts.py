@@ -9,6 +9,7 @@ they are on PATH, terraform, docker, actionlint and wrangler; a missing tool is 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -190,11 +191,91 @@ def ci_regions(plan: DeployPlan) -> frozenset[str]:
     return frozenset({plan.ci})
 
 
+def _app_settings(run: DeployRun) -> tuple[str, str | None]:
+    from rapid_os.domain.layout import component_roots
+
+    if run.plan.platform == "desktop":
+        stacks = _setup_stacks(run.project_root)
+        return component_roots(stacks).get("desktop", ""), stacks.get("desktop")
+    if run.plan.platform in STORE_PLATFORMS:
+        return app_dir(run.project_root), mobile_stack(run.project_root)
+    return "", None
+
+
+def _desktop_items(plan: DeployPlan, base: Path, folder: str, stack: str | None) -> list[ScaffoldItem]:
+    runners = {"windows": "windows-2025", "macos": "macos-15", "linux": "ubuntu-24.04"}
+    formats = {"tauri": ("nsis", "dmg", "appimage"), "electron": ("zip", "zip", "zip"),
+               "python-pyside6": ("zip", "app.tar.gz", "tar.gz")}
+    target = ci_target(plan)
+    if stack not in formats or not target:
+        raise DeployError(SCAFFOLD_CODE, tr("Choose a supported desktop stack and CI first."))
+    targets = plan.desktop_targets
+    release = {
+        "app_id": plan.app_id, "app_version": plan.app_version, "root": folder or ".", "stack": stack,
+        "desktop_targets": list(targets), "channels": list(plan.environments),
+        "architectures": {t: "arm64" if t == "macos" else "x86_64" for t in targets},
+        "formats": {t: fmt for t, fmt in zip(runners, formats[stack]) if t in targets},
+        "signing": "manual", "publication": "manual",
+    }
+    source = base / "ci" / plan.ci.replace("-", "_") / ("desktop.Jenkinsfile" if plan.ci == "jenkins" else "desktop.yml")
+    matrix = "\n".join(f"          - target: {t}\n            runner: {runners[t]}" for t in targets)
+    stages = []
+    for t in targets:
+        command = "bat" if t == "windows" else "sh"
+        stages.append(f"        stage('{t}') {{\n            agent {{ label '{t}' }}\n"
+                      f"            steps {{ {command} 'python rapid-desktop-build.py {t}'\n"
+                      "                    archiveArtifacts artifacts: 'desktop-packages/*', fingerprint: true }\n        }")
+    pipeline = source.read_text(encoding="utf8").replace("<<MATRIX>>", matrix).replace(
+        "<<STAGES>>", "\n".join(stages)).replace("<<TARGETS>>", ", ".join(targets))
+    return [
+        ScaffoldItem(base / "desktop.md", "desktop-release.json", content=json.dumps(release, indent=2) + "\n"),
+        ScaffoldItem(base / "desktop-build.py.tpl", "rapid-desktop-build.py"),
+        ScaffoldItem(source, target, content=pipeline),
+    ]
+
+
+def _desktop_checks(run: DeployRun, templates: Path, texts: Mapping[str, str]) -> list[str]:
+    """Check the unsigned build recipe only. Compilation and smoke results belong to CI."""
+    from rapid_os.adapters.setup_store import read_setup_file
+    from rapid_os.orchestration.git import run_git
+
+    state, _ = read_setup_file(run.project_root / ".rapid-os")
+    folder, stack = _app_settings(run)
+    problems = []
+    if state and state.desktop_targets and not set(run.plan.desktop_targets) <= set(state.desktop_targets):
+        problems.append(tr("A desktop target is outside the configured platforms."))
+    for item in _desktop_items(run.plan, templates / "deploy", folder, stack):
+        expected = item.content if item.content is not None else item.source.read_text(encoding="utf8")
+        actual = texts.get(item.target, "")
+        if item.target == ci_target(run.plan):
+            actual = re.sub(r"(?<=Rapid-OS.git@)[a-fA-F0-9]{40}(?=\")", "<<RAPID_REF>>", actual)
+        if actual.strip() != expected.strip():
+            problems.append(tr("Review the desktop build recipe: {file} differs from the generated version.").format(file=item.target))
+    required = ["pyproject.toml", "uv.lock", "main.py"] if stack == "python-pyside6" else ["package.json", "pnpm-lock.yaml"]
+    if stack == "tauri":
+        required += ["src-tauri/Cargo.lock", "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml"]
+    for path in required:
+        if not (run.workspace / folder / path).is_file():
+            problems.append(tr("missing {path}").format(path=_in_app(folder, path)))
+    try:
+        proc = run_git(run.workspace, "ls-files", "-z")
+        if proc.returncode:
+            raise OSError
+        for name in proc.stdout.split("\0"):
+            if name.lower().endswith((".pfx", ".pem", ".p12", ".key", ".p8")):
+                problems.append(tr("Check tracked signing material: {path}").format(path=name))
+    except OSError:
+        problems.append(tr("Cannot inspect tracked signing material."))
+    return problems
+
+
 def scaffold_items(
     plan: DeployPlan, templates_dir: Path, language: str | None, app_folder: str = "", stack: str | None = None
 ) -> tuple[list[ScaffoldItem], list[str]]:
     """What `scaffold` writes for this plan, and notes on what it cannot generate (no template)."""
     deploy_dir = Path(templates_dir) / "deploy"
+    if plan.platform == "desktop":
+        return _desktop_items(plan, deploy_dir, app_folder, stack), []
     items: list[ScaffoldItem] = []
     notes: list[str] = []
     if plan.platform == "eas":
@@ -285,9 +366,7 @@ def _existing_wrangler(workspace: Path) -> str | None:
 
 def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
     language = project_language(run.project_root, templates_dir, run.workspace) if needs_image(run.plan) else None
-    store = run.plan.platform in STORE_PLATFORMS
-    folder = app_dir(run.project_root) if store else ""
-    stack = mobile_stack(run.project_root) if store else None
+    folder, stack = _app_settings(run)
     items, notes = scaffold_items(run.plan, templates_dir, language, folder, stack)
     written: list[str] = []
     beside: list[str] = []
@@ -333,9 +412,7 @@ def scaffold(run: DeployRun, templates_dir: Path) -> dict[str, object]:
 
 def expected_artifacts(run: DeployRun, templates_dir: Path) -> list[str]:
     """The files the plan implies (what scaffold writes or reuses) plus the plan's own `artifacts`."""
-    store = run.plan.platform in STORE_PLATFORMS
-    folder = app_dir(run.project_root) if store else ""
-    stack = mobile_stack(run.project_root) if store else None
+    folder, stack = _app_settings(run)
     items, _notes = scaffold_items(run.plan, templates_dir, "python", folder, stack)  # language: the template
     paths: list[str] = []
     for item in items:
@@ -434,7 +511,9 @@ def verify(
         ]))
     ci_file = ci_target(plan)
     store = plan.platform in STORE_PLATFORMS
-    if store and ci_file and ci_file in texts:
+    if plan.platform == "desktop":
+        checks.append(_check(N_("unsigned desktop packaging configuration"), _desktop_checks(run, templates_dir, texts)))
+    elif store and ci_file and ci_file in texts:
         checks.append(_check(N_("store uploads with a manual approval"),
                              deploy_checks.store_release_without_approval(plan.ci, texts[ci_file])))
         if "app-store" in plan.stores:
@@ -503,7 +582,8 @@ def verify(
         "checks": checks,
         "skipped": [item["check"] for item in skipped],
         "person_commands": store_person_commands(plan) if store else terraform_plan_commands(plan),
-        "note": (tr("Rapid OS does not build, sign or publish the app to the stores.") if store
+        "note": (tr("Configuration only. CI must build and launch every desktop package.") if plan.platform == "desktop"
+                 else tr("Rapid OS does not build, sign or publish the app to the stores.") if store
                  else tr("Rapid OS does not run terraform plan/apply or the deployment.")),
     }
 

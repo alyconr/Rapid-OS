@@ -12,6 +12,11 @@ La topología dice qué piezas tiene el proyecto, y cada pieza necesita su stack
 | `fullstack-separated` | `frontend`, `backend` | uno de cada |
 | `fullstack-baas` | `frontend`, `baas` | un stack de frontend y un proveedor BaaS (`supabase` o `firebase`), elegidos como cualquier otro stack |
 | `doc-site` | `docs` | `docs-modern` |
+| `desktop-only` | `desktop` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `desktop-backend` | `desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `desktop-baas` | `desktop, baas` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `web-desktop-backend` | `frontend, desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
+| `mobile-desktop-backend` | `mobile, desktop, backend` | [Tauri, Electron, PySide6](../guides/desktop.md) |
 | `mobile-only` | `mobile` | un stack de app móvil |
 | `mobile-backend` | `mobile`, `backend` | un stack de app y uno de backend |
 | `mobile-baas` | `mobile`, `baas` | un stack de app y un proveedor BaaS |

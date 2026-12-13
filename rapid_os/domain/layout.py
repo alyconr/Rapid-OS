@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Mapping
 
 # Components whose code lives in the repository and may need a folder of its own.
-CODE_COMPONENTS = ("backend", "frontend", "mobile")
+CODE_COMPONENTS = ("backend", "frontend", "mobile", "desktop")
 # The folder of a stack that fills the backend and the frontend, when a mobile app sits beside it.
 WEB_FOLDER = "web"
 
@@ -26,8 +26,8 @@ def component_roots(stacks: Mapping[str, str | None]) -> dict[str, str]:
     `stacks` maps a component to its stack id; components without a stack, and any component that is not code
     (`baas`, `docs`), are left out."""
     code = {c: s for c, s in stacks.items() if c in CODE_COMPONENTS and s}
-    if "mobile" in code and len(code) > 1:
-        roots = {"mobile": "mobile"}
+    if len(code) > 1 and ("mobile" in code or "desktop" in code):
+        roots = {c: c for c in ("mobile", "desktop") if c in code}
         if code.get("backend") and code.get("backend") == code.get("frontend"):
             roots["backend"] = roots["frontend"] = WEB_FOLDER
         else:

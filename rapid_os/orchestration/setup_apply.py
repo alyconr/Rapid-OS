@@ -118,7 +118,7 @@ from rapid_os.core.i18n import N_, tr
 
 DECISION_KEYS = (
     "stack", "topology", "archetype", "ai", "services", "data-access", "agents", "test-command", "architecture-style",
-    "research-tools",
+    "research-tools", "desktop-targets", "desktop-storage",
 )
 NO_RESEARCH_TOOLS = "none"
 NO_TEST_COMMAND = "none"
@@ -230,6 +230,9 @@ def resolve_stack(
             )
         return StackResolution({component: stacks[component]}, bool(legacy and legacy.ai), notes)
     wanted = catalog.components_of(topology)
+    # Legacy generic/custom choices made before a topology is known never implied a desktop client.
+    if not wanted and component is None and len(covers) > 1:
+        covers = tuple(c for c in covers if c != "desktop")
     fills = tuple(c for c in covers if c in wanted) or tuple(covers)
     return StackResolution({c: stacks[c] for c in fills}, bool(legacy and legacy.ai), notes)
 
@@ -261,6 +264,20 @@ def set_decision(
 
     if component is not None and key not in ("stack", "data-access"):
         raise _fail("RAPID1413", "--component only goes with 'rapid setup set stack <id>' or 'set data-access <id>'.")
+
+    if key in ("desktop-targets", "desktop-storage"):
+        from rapid_os.domain.setup import DESKTOP_STORAGE, DESKTOP_TARGETS
+
+        if "desktop" not in state.stacks:
+            raise _fail("RAPID1413", tr("Choose a desktop stack first."))
+        if key == "desktop-targets":
+            targets = tuple(t.strip() for t in value.split(","))
+            if any(t not in DESKTOP_TARGETS for t in targets) or len(set(targets)) != len(targets):
+                raise _fail("RAPID1413", tr("Choose distinct targets from windows, macos, linux."))
+            return replace(state, desktop_targets=targets, finished=False), ()
+        if value not in DESKTOP_STORAGE:
+            raise _fail("RAPID1413", tr("Desktop storage must be none, files or sqlite."))
+        return replace(state, desktop_storage=value, finished=False), ()
 
     if key == "data-access":
         try:
@@ -629,7 +646,7 @@ def write_custom_stack(
         topology = None
     custom = StackChoice(CUSTOM_STACK_ID, "custom")
     return replace(
-        state, stacks={c: custom for c in STACK_COMPONENTS}, topology=topology, data_access={}, finished=False
+        state, stacks={c: custom for c in STACK_COMPONENTS if c != "desktop" or "desktop" in catalog.components_of(topology)}, topology=topology, data_access={}, finished=False
     )
 
 
@@ -1687,6 +1704,7 @@ def apply_setup(
     if topology is not None and (
         on_disk is None
         or on_disk.topology != topology
+        or state.desktop_storage != on_disk.desktop_storage or state.desktop_targets != on_disk.desktop_targets
         or (topology in DYNAMIC_TOPOLOGIES and (stacks_changed or not topology_target.exists()))
     ):
         try:
@@ -1695,13 +1713,20 @@ def apply_setup(
             )
         except ValueError as exc:
             raise _fail("RAPID1413", str(exc)) from exc
-        if topology in DYNAMIC_TOPOLOGIES:
+        if topology in DYNAMIC_TOPOLOGIES or "desktop" in state.stacks:
             try:
                 guide = render_topology(
                     source.read_text(encoding="utf-8"), topology, {c: choice.id for c, choice in state.stacks.items()}
                 )
             except (OSError, UnicodeDecodeError) as exc:
                 raise _fail("RAPID1413", tr("Could not read the topology '{topology}': {exc}").format(topology=topology, exc=exc)) from exc
+            if "desktop" in state.stacks:
+                guide += (f"\n## Desktop decisions\n- Targets: {', '.join(state.desktop_targets) or 'undecided'}"
+                          f"\n- Local storage: {state.desktop_storage or 'undecided'}\n")
+                if state.desktop_storage == "sqlite":
+                    guide += "Use a per-user SQLite database, versioned migrations, tested backups and restores.\n"
+                if state.desktop_storage != "none" and topology != "desktop-only":
+                    guide += "Test retries, duplicate writes, concurrent edits and reconnects against the chosen conflict policy.\n"
             safe_write_text(topology_target, guide, encoding="utf-8", backup=True, create_parents=True)
         else:
             _copy_template(source, topology_target, f"la topologia '{topology}'")

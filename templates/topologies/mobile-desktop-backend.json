@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "mobile-desktop-backend",
+  "summary": "Apps in mobile/ and desktop/ share an API in backend/.",
+  "fits": [
+    "Field teams and desktop operators use the same records."
+  ],
+  "avoid_if": [
+    "There is no mobile client."
+  ],
+  "components": [
+    "mobile",
+    "desktop",
+    "backend"
+  ]
+}

@@ -23,12 +23,14 @@ from rapid_os.domain.architecture_profiles import (
     BACKEND_LAYERS,
     BACKEND_RULES,
     CANONICAL,
+    DESKTOP_RULES,
     FRONTEND_RULES,
     MOBILE_RULES,
     ROLE_TEXT,
     RuleSpec,
     layered_variant,
     with_baas_sdk,
+    desktop_rules,
 )
 from rapid_os.domain.layout import component_roots
 from rapid_os.domain.topology_guide import SSR_FRONTENDS
@@ -84,6 +86,8 @@ def stacks_of_legacy(stack_id: str) -> dict[str, str]:
     legacy = LEGACY_STACKS.get(stack_id)
     if legacy is not None:
         return dict(legacy.stacks)
+    if stack_id in DESKTOP_RULES:
+        return {"desktop": stack_id}
     if stack_id in BACKEND_RULES and stack_id not in FRONTEND_RULES:
         return {"backend": stack_id}
     if stack_id in FRONTEND_RULES and stack_id not in BACKEND_RULES:
@@ -129,8 +133,16 @@ def _modular_rules_for(stacks: Mapping[str, str]) -> list[tuple[str, str, RuleSp
         if provider in BAAS_RULES:
             mobile_spec = with_baas_sdk(mobile_spec, provider, server_rendered=False)
         found.append(("mobile", mobile_id, mobile_spec))
+    desktop = stacks.get("desktop", "")
+    for spec in desktop_rules(desktop, provider):
+        found.append(("desktop", desktop, spec))
     roots = component_roots({c: sid for c, sid, _spec in found})
-    rules = [(c, sid, spec, roots[c]) for c, sid, spec in found]
+    rules = []
+    for c, sid, spec in found:
+        root = roots[c]
+        if sid == "tauri" and spec.language == "rust":
+            root = f"{root}/src-tauri" if root else "src-tauri"
+        rules.append((c, sid, spec, root))
     if provider in BAAS_RULES:
         # The provider's folders (`supabase/`, `functions/`) sit at the project root, whatever the frontend does.
         rules.append(("baas", provider, BAAS_RULES[provider], ""))
@@ -566,7 +578,7 @@ def _under(path: str, folder: str) -> bool:
 def _restricted_violations(
     config: ArchitectureConfig, place: _Place, path: str, refs: Iterable[_Ref]
 ) -> list[Violation]:
-    """The BaaS SDK is imported only from the `data-access` layer of a feature and from the provider client in `shared`."""
+    """Check provider adapters and the boundary between renderer and privileged code."""
     found: list[Violation] = []
     if _is_test_file(path):
         return found
@@ -581,9 +593,20 @@ def _restricted_violations(
             continue
         libraries = [_split(item) for item in restriction.libraries if not item.endswith("*")]
         prefixes = [item[:-1] for item in restriction.libraries if item.endswith("*")]
-        for line, spelled, _target, _top in refs:
+        for line, spelled, target, _top in refs:
             parts = _split(spelled)
-            if any(parts[: len(lib)] == lib for lib in libraries if lib) or any(spelled.startswith(p) for p in prefixes):
+            matches = any(parts[:len(lib)] == lib for lib in libraries if lib) or any(
+                spelled.startswith(prefix) for prefix in prefixes
+            )
+            # A relative path or local alias can bypass the bridge just like a direct Node import.
+            if restriction.provider == "Electron / Node":
+                local = target[len(config.root_segments):] if target and target[:len(config.root_segments)] == config.root_segments else ()
+                if not matches and local[:2] not in (("src", "main"), ("src", "preload")):
+                    continue
+                found.append(Violation(RULE_RESTRICTED, path, line, spelled,
+                                       tr("Use the preload bridge instead of privileged renderer imports.")))
+                continue
+            if matches:
                 if place.kind == "module":
                     where = tr("the layer '{layer}' of the module '{module}'").format(
                         layer=place.layer or tr("root"), module=place.module
@@ -749,7 +772,7 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
         place = _locate(config, tuple(path.split("/")), file=True)
         if place.kind == "other":
             # Outside the modules only the restricted libraries are judged (a route importing the BaaS SDK).
-            if config.restricted_imports and config.language != "python":
+            if config.restricted_imports:
                 violations.extend(_restricted_violations(config, place, path, list(_references(config, path, sources[path], own_modules))))
             continue
         if place.kind == "module" and place.module:
@@ -767,7 +790,7 @@ def check_architecture(config: ArchitectureConfig, sources: Mapping[str, str]) -
             violations.extend(
                 _violations_for_target(config, place, path, line, spelled, target_segments, top_package)
             )
-        if config.restricted_imports and config.language != "python":
+        if config.restricted_imports:
             violations.extend(_restricted_violations(config, place, path, refs))
         if config.language == "python" and place.kind == "module" and place.rest == ("__init__.py",):
             violations.extend(_init_violations(config, place, path, records))

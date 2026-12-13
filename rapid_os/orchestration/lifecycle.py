@@ -177,6 +177,7 @@ def with_scaffold_task(
     services: bool = False,
     complementary: str = "",
     data_model: str | None = None,
+    desktop: bool = False,
 ) -> list[str]:
     """The scaffold as the first task. Contract task ids start at T001, so the scaffold is T001
     and the written `T00n:` prefixes of the other tasks move down by one to keep matching.
@@ -191,6 +192,8 @@ def with_scaffold_task(
             f"T{index:03d}: {text[_TASK_PREFIX_RE.match(text).end():]}" if _TASK_PREFIX_RE.match(text) else text
         )
     scaffold = f"T001: {SCAFFOLD_TASK_TEXT}"
+    if desktop:
+        scaffold += ". Open a working desktop window, wire a use case to a tested domain rule and document local startup"
     if architecture:
         scaffold += f" {SCAFFOLD_ARCHITECTURE_HINT}"
     if complementary:
@@ -646,6 +649,8 @@ def execute_start(
             if empty_repository and mode == "feature":
                 written_tasks = list(spec_fields.get("implementation_tasks") or [])
                 scaffold_config = load_project_config(config_file or (project_rapid_dir / "config.json"))
+                from rapid_os.adapters.setup_store import read_setup_file
+                onboarding, _ = read_setup_file(Path(project_rapid_dir))
                 spec_fields["implementation_tasks"] = with_scaffold_task(
                     written_tasks,
                     needs_test_command=not scaffold_config.get("test_command"),
@@ -653,6 +658,7 @@ def execute_start(
                     complementary=_complementary_architecture_test(project_rapid_dir),
                     services=_has_local_services(project_rapid_dir),
                     data_model=_data_model(project_rapid_dir),
+                    desktop=bool(onboarding and "desktop" in onboarding.stacks),
                 )
                 if not has_scaffold_task(written_tasks):
                     run_notes = scaffold_notes(written_tasks, spec_fields["implementation_tasks"])

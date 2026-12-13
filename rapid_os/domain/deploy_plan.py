@@ -6,11 +6,13 @@ much infrastructure is acceptable: a prototype never gets Terraform; a corporate
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
 
 from rapid_os.core.i18n import N_, tr
+from rapid_os.domain.catalog import DESKTOP_TARGETS
 
 DEPLOY_PLAN_CODE = "RAPID1445"
 
@@ -47,6 +49,7 @@ DEPLOY_PLAN_KEYS = (
     "stores",
     "ci_auth",
     "ci_auth_reason",
+    "desktop_targets", "app_id", "app_version",
 )
 # Shown in RAPID1445 (through tr()).
 DEPLOY_PLAN_SHAPE = N_(
@@ -123,6 +126,9 @@ class DeployPlan:
     stores: tuple[str, ...] = ()
     ci_auth: str = ""
     ci_auth_reason: str = ""
+    desktop_targets: tuple[str, ...] = ()
+    app_id: str = ""
+    app_version: str = ""
 
     def __post_init__(self):
         for name, allowed in (("profile", PROFILES), ("iac", IAC_TOOLS), ("ci", CI_SYSTEMS)):
@@ -163,6 +169,19 @@ class DeployPlan:
         if len(stores) != len(set(stores)):
             raise ValueError("deploy_plan.stores must not repeat a store")
         object.__setattr__(self, "stores", stores)
+        targets = _items(self.desktop_targets, "desktop_targets")
+        if self.platform == "desktop":
+            if not targets or any(t not in DESKTOP_TARGETS for t in targets) or len(set(targets)) != len(targets):
+                raise ValueError("desktop_targets needs distinct values from windows, macos, linux")
+            object.__setattr__(self, "app_id", _text(self.app_id, "app_id"))
+            object.__setattr__(self, "app_version", _text(self.app_version, "app_version"))
+            if not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", self.app_id):
+                raise ValueError("app_id must be a reverse DNS identifier")
+            if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?", self.app_version):
+                raise ValueError("app_version must be a version such as 1.0.0")
+        elif targets or self.app_id or self.app_version:
+            raise ValueError("desktop fields only apply to desktop distribution")
+        object.__setattr__(self, "desktop_targets", targets)
         for name in ("ci_auth", "ci_auth_reason"):
             if not isinstance(getattr(self, name), str):
                 raise ValueError(f"deploy_plan.{name} must be a string")
@@ -196,6 +215,8 @@ class DeployPlan:
             payload["cost"] = self.cost
         if self.code_facts:
             payload["code_facts"] = [fact.to_dict() for fact in self.code_facts]
+        if self.desktop_targets:
+            payload.update(desktop_targets=list(self.desktop_targets), app_id=self.app_id, app_version=self.app_version)
         if self.stores:
             payload["stores"] = list(self.stores)
         # Only when set: the digest of a plan without them does not change.
@@ -225,6 +246,9 @@ class DeployPlan:
             artifacts=payload.get("artifacts", ()),  # type: ignore[arg-type]
             cost=payload.get("cost", "") or "",  # type: ignore[arg-type]
             code_facts=payload.get("code_facts", ()),  # type: ignore[arg-type]
+            desktop_targets=payload.get("desktop_targets", ()),
+            app_id=payload.get("app_id", ""),
+            app_version=payload.get("app_version", ""),
             stores=payload.get("stores", ()) or (),  # type: ignore[arg-type]
             ci_auth=payload.get("ci_auth", "") or "",  # type: ignore[arg-type]
             ci_auth_reason=payload.get("ci_auth_reason", "") or "",  # type: ignore[arg-type]
@@ -244,6 +268,14 @@ def deploy_platforms(templates_dir: Path) -> tuple[str, ...]:
 
 def profile_rule_error(plan: DeployPlan) -> str | None:
     """Which profile rule the plan breaks, in words; None when it fits its profile."""
+    if plan.platform == "desktop":
+        if plan.stores or plan.iac != "native" or plan.ci == "none" or plan.ci_auth:
+            return tr("Desktop packaging needs native tooling and a CI pipeline without cloud credentials or stores.")
+        if any(e not in STORE_TRACKS for e in plan.environments):
+            return tr("Use internal, beta or production for desktop distribution.")
+        if "production" in plan.environments and (plan.profile == "prototype" or plan.environments[0] == "production"):
+            return tr("Desktop production requires an MVP or corporate project and a test channel first.")
+        return None
     if plan.platform in STORE_PLATFORMS:
         return _store_rule_error(plan)
     if plan.stores:

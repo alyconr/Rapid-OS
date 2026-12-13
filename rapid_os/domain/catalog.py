@@ -24,9 +24,9 @@ class CatalogError(ValueError):
     code = "RAPID1401"
 
 
-COMPONENTS = ("frontend", "backend", "mobile", "baas", "docs")
+COMPONENTS = ("frontend", "backend", "mobile", "desktop", "baas", "docs")
 # The order in which a project's components are listed and the one that stands for the project.
-COMPONENT_ORDER = ("backend", "frontend", "mobile", "baas", "docs")
+COMPONENT_ORDER = ("backend", "frontend", "mobile", "desktop", "baas", "docs")
 # The qualitative factors every catalog stack of a component describes, each with its sources.
 FACTOR_KEYS = (
     "performance",
@@ -61,6 +61,8 @@ MOBILE_FACTOR_KEYS = (
     "app_size",
     "ui_fidelity",
 )
+DESKTOP_TARGETS = ("windows", "macos", "linux")
+DESKTOP_FACTOR_KEYS = MOBILE_FACTOR_KEYS + ("architectures", "storage", "signing", "licensing")
 HOSTING_FITS = ("serverless", "containers", "PaaS", "edge")
 # An app is not hosted: it is distributed through the stores (`hosting_fit` of a mobile stack).
 DISTRIBUTION_FITS = ("app-store", "google-play")
@@ -180,6 +182,7 @@ class StackEntry:
     test_command_in_folder: bool = False
     # What the stack generates or installs and the repository should not track (`node_modules/`, `.next/`...).
     gitignore: tuple[str, ...] = ()
+    native_test: tuple[str, tuple[str, ...]] | None = None
     package_manager: str = ""
     # engine -> {"driver": ..., "url": ...}; None means every engine of the catalog.
     supported_services: dict[str, dict[str, str]] | None = None
@@ -627,7 +630,7 @@ def _load_component_stack(
     if unknown or component not in covers:
         raise _fail(path, "covers must list known components and include the stack's own component.")
     raw_factors = data.get("factors")
-    extra_keys = {"baas": BAAS_FACTOR_KEYS, "mobile": MOBILE_FACTOR_KEYS}.get(component, ())
+    extra_keys = {"baas": BAAS_FACTOR_KEYS, "mobile": MOBILE_FACTOR_KEYS, "desktop": DESKTOP_FACTOR_KEYS}.get(component, ())
     factor_keys = (*FACTOR_KEYS, *extra_keys)
     if not isinstance(raw_factors, dict) or set(raw_factors) != set(factor_keys):
         raise _fail(path, f"field 'factors' must have exactly: {', '.join(factor_keys)}.")
@@ -638,7 +641,7 @@ def _load_component_stack(
             raise _fail(path, f"factor '{key}' must be a non-empty text.")
         factors[key] = value
     hosting = [token.strip() for token in factors["hosting_fit"].split(",")]
-    fits = DISTRIBUTION_FITS if component == "mobile" else HOSTING_FITS
+    fits = {"mobile": DISTRIBUTION_FITS, "desktop": DESKTOP_TARGETS}.get(component, HOSTING_FITS)
     if not all(token in fits for token in hosting):
         raise _fail(path, f"factor 'hosting_fit' must list values of: {', '.join(fits)}.")
     raw_sources = data.get("sources")
@@ -670,6 +673,12 @@ def _load_component_stack(
         command_subdir = _text_list(path, test_commands, "subdir", non_empty=True)
         if not any("{root}" in token for token in command_subdir):
             raise _fail(path, "test_commands.subdir must name the component folder with {root}.")
+    native_test = None
+    if "native_test" in data:
+        native = data["native_test"]
+        if not isinstance(native, dict) or native.get("dir") != "src-tauri" or component != "desktop":
+            raise _fail(path, "Invalid desktop native_test.")
+        native_test = (native["dir"], _text_list(path, native, "command", non_empty=True))
     supported = data.get("supported_services")
     if not isinstance(supported, dict) or not all(
         isinstance(engine, str)
@@ -712,6 +721,7 @@ def _load_component_stack(
         factors=factors,
         factor_sources=sources,
         default_test_command=tuple(command),
+        native_test=native_test,
         test_command_root=tuple(command_root),
         test_command_subdir=tuple(command_subdir),
         test_command_in_folder=in_folder,
