@@ -1,6 +1,7 @@
 """Desktop projects, alone and beside a web or mobile client."""
 import json
 from pathlib import Path
+import runpy
 import tempfile
 import unittest
 from rapid_os.domain.architecture import architecture_document
@@ -12,6 +13,36 @@ from tests.test_security_baseline import CATALOG
 
 
 class DesktopTests(unittest.TestCase):
+    def test_electron_linux_zip_layouts_require_one_expected_executable(self):
+        root = Path(__file__).resolve().parents[1]
+        recipe = runpy.run_path(str(root / "templates/deploy/desktop-build.py.tpl"))
+        locate = recipe["linux_electron_executable"]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            nested = folder / "rapid-stock-linux-x64" / "rapid-stock"
+            nested.parent.mkdir()
+            (nested.parent / "chrome-sandbox").touch()
+            with self.assertRaises(SystemExit):
+                locate(folder, "rapid-stock")
+            nested.touch()
+            self.assertEqual(locate(folder, "rapid-stock"), nested)
+            flat = folder / "rapid-stock"
+            flat.touch()
+            with self.assertRaises(SystemExit):
+                locate(folder, "rapid-stock")
+            nested.unlink()
+            self.assertEqual(locate(folder, "rapid-stock"), flat)
+
+    def test_linux_jobs_install_qt_dependencies_before_launching_under_xvfb(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in (".github/workflows/desktop.yml", "templates/deploy/ci/github_actions/desktop.yml"):
+            with self.subTest(name=name):
+                workflow = (root / name).read_text(encoding="utf8")
+                install = workflow.split("sudo apt-get install", 1)[1].split("xvfb-run", 1)[0]
+                for package in ("libxcb-cursor0", "libxcb-icccm4", "libxcb-keysyms1", "libxkbcommon-x11-0"):
+                    self.assertIn(package, install.split())
+                self.assertIn("xvfb-run -a python", workflow)
+
     def test_catalog_and_layout(self):
         for stack in ("electron", "tauri", "python-pyside6"):
             entry = CATALOG.stacks[stack]

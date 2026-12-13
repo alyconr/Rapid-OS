@@ -27,7 +27,8 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxcb-cursor0 libegl1 libfuse2t64
+          sudo apt-get install -y xvfb xauth libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libegl1 libfuse2t64 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0 libxcb-randr0 libxcb-xinerama0
           xvfb-run -a python rapid-desktop-build.py linux
       - if: runner.os != 'Linux'
         run: python rapid-desktop-build.py ${{ matrix.target }}

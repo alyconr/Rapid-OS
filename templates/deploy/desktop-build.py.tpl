@@ -43,6 +43,12 @@ def python_build(target):
                                     folder.parent, folder.name))
 
 
+def linux_electron_executable(root, name):
+    # Forge's Linux ZIP can retain the <app>-linux-<arch> directory.
+    folders = [root, *root.glob("*-linux-*")]
+    return only(folder / name for folder in folders if (folder / name).is_file())
+
+
 def electron_build(target):
     run("pnpm", "run", "package")
     package = only(Path("out/make").rglob("*.zip"))
@@ -58,7 +64,7 @@ def electron_build(target):
             smoke(root / f"{name}.exe")
         else:
             run("unzip", "-q", str(package), "-d", tmp)
-            smoke(root / name)
+            smoke(linux_electron_executable(root, name))
     return package
 
 
