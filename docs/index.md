@@ -48,7 +48,7 @@ It is a local CLI with no mandatory dependencies beyond Python. It never invokes
   </div>
 </div>
 
-Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.13 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
+Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.14 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
 
 ## Get started in 3 steps
 
@@ -123,9 +123,11 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
   </div>
 </div>
 
-## New in 3.13
+## New in 3.14
 
-**Ruleset 7 (`rule.gate.test_strength.v3`)** hardens test strength before human approval natively with Python stdlib + Git: comment-safe static scanning, early-return truncation, blocking tautologies and assertionless `fails_to_load` files (`RAPID1467`), per-case AC attribution, selective per-file revert `[!]` warnings for uncovered production files, and `business_rules` in `rapid next` and `rapid approve`. This release also ships four new adoption labs and community governance (`GOVERNANCE.md`, `MAINTAINERS.md`, `ROADMAP.md`, RFCs, and GitHub Discussions). See the [3.13.0 release notes](./release-v3.13.0.md) and [Test strength](./guides/test-strength.md).
+Use `/rapid-init` to plan a [desktop app](./guides/desktop.md) with Tauri, Electron or PySide6 and choose how to package it for Windows, macOS and Linux.
+
+In `/rapid-explore`, decide whether the hypothesis calls for TDD. Rapid can warn about code changes without test edits and help you review inherited tests at graduation. Try the [selective TDD lab](./tutorials/adaptive-tdd-lab.md) or read the [3.14.0 release notes](./release-v3.14.0.md).
 
 ## Advanced mode
 

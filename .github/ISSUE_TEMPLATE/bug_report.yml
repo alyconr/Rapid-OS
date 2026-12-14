@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Output of `rapid --version`
-      placeholder: Rapid OS 3.13.0
+      placeholder: Rapid OS 3.14.0
     validations:
       required: true
   - type: input

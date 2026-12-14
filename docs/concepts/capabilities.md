@@ -1,9 +1,9 @@
 ---
-title: What Rapid OS 3.13 does
-description: Every capability of Rapid OS 3.13, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
+title: What Rapid OS 3.14 does
+description: Every capability of Rapid OS 3.14, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
 ---
 
-# What Rapid OS 3.13 does
+# What Rapid OS 3.14 does
 
 Each section starts with a problem teams run into when an AI agent writes their code. Under it are the parts of Rapid OS that deal with that problem. Each row gives the command or shortcut, the release it arrived in, and the `RAPIDxxxx` code you see when the rule stops something. The codes are listed in the [diagnostics catalog](../troubleshooting/diagnostics.md).
 
@@ -84,6 +84,7 @@ Explore freely, keep what you learned, and graduate on purpose.
 | :--- | :--- | :--- | :--- |
 | A `prototype` archetype | A short onboarding, a layered monolith and a security floor that is never relaxed | 3.6 | — |
 | Exploration sessions | `rapid explore start "<hypothesis>" --timebox 48h`; in `mvp` and `corporate` projects the code lives in its own worktree | 3.6, worktree 3.7 | `RAPID1460` |
+| [Selective TDD](../tutorials/adaptive-tdd-lab.md) | `/rapid-explore` proposes a strategy. Warnings based on observed changes never block the session. | 3.14 | — |
 | From exploration to a governed run | `rapid start <mode> --from-exploration <id>` hands the agent the hypothesis, the notes and the commits | 3.7 | `RAPID1466` |
 | A demo and a graduation | `rapid prototype summary` writes `DEMO.md`; `rapid prototype graduate` (the person) moves it to `mvp` with a `GRADUATION.md` | 3.6 | `RAPID1461` |
 
@@ -98,6 +99,7 @@ Rapid OS generates and verifies deployment artifacts; it never deploys.
 | A deploy mode | `/rapid-deploy` agrees the platform (AWS, Azure, GCP, Cloudflare and PaaS), the IaC and the CI/CD with you, then `rapid deploy scaffold` and `rapid deploy verify` | 3.2 | `RAPID1447` |
 | Keyless CI | GitHub Actions, GitLab and Jenkins deploy to AWS, Azure and GCP with short-lived OIDC tokens | GitHub 3.2, GitLab and Jenkins 3.4 | `RAPID1445` |
 | Mobile apps | Expo, Flutter, Android and iOS stacks; App Store and Google Play releases with EAS or fastlane, each upload behind an approval | 3.3 | `RAPID1451` |
+| [Desktop applications](../guides/desktop.md) | Tauri, Electron and PySide6 with package checks on Windows, macOS and Linux. A person signs and publishes. | 3.14 | — |
 
 Details: [Deploy mode](../guides/modes/deploy.md) and [Mobile apps](../guides/mobile.md).
 

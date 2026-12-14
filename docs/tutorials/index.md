@@ -1,6 +1,6 @@
 ---
 title: Rapid OS Hands-on Labs
-description: Small, dependency-free Python projects for practicing each Rapid OS engineering mode, and for seeing the pains it solves, from catching a lazy agent to preparing a deployment.
+description: Practice Rapid OS engineering modes with Python projects, selective TDD and native desktop apps.
 ---
 
 # Rapid OS Hands-on Labs
@@ -41,7 +41,7 @@ Four labs built around a pain. Each one has checkpoints: the exact output and `R
 | [Desktop applications](desktop-lab.md) | `/rapid-init`, `/rapid-feature` | Open a window, test a rule and prepare a native package. |
 | [Prepare a Deployment](deploy-lab.md) | `/rapid-deploy` | An agent that deploys with your keys, or writes a pipeline with long-lived secrets. The plan is agreed and the files verified; nothing is deployed. |
 
-Examples are in [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (also installed at `~/.rapid-os/examples/`). Each contains `starter/` (the starting point) and `solution/` (a reference solution). The four labs of the second table ship from 3.13.0: if you are on an earlier installation, upgrade to `v3.13.0` or take them from the repository.
+The official installer places the [examples](https://github.com/alyconr/Rapid-OS/tree/v3.14.0/examples) in `~/.rapid-os/examples/`. The original labs include `starter/` and `solution/`. Selective TDD uses a prototype and the desktop lab has three runnable apps in `examples/desktop/`. Upgrade to `v3.14.0` for all the examples.
 
 ## What Rapid OS does and what your agent does
 
