@@ -1,9 +1,9 @@
 ---
-title: Qué hace Rapid OS 3.13
-description: Cada capacidad de Rapid OS 3.13, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
+title: Qué hace Rapid OS 3.14
+description: Cada capacidad de Rapid OS 3.14, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
 ---
 
-# Qué hace Rapid OS 3.13
+# Qué hace Rapid OS 3.14
 
 Cada sección empieza por un problema con el que se encuentran los equipos cuando un agente de IA escribe su código. Debajo están las partes de Rapid OS que se ocupan de ese problema. Cada fila da el comando o shortcut, la versión en que llegó y el código `RAPIDxxxx` que verás cuando la regla detenga algo. Los códigos están en el [catálogo de diagnósticos](../troubleshooting/diagnostics.md).
 
@@ -84,6 +84,7 @@ Explora con libertad, conserva lo que aprendiste y gradúa a propósito.
 | :--- | :--- | :--- | :--- |
 | Un arquetipo `prototype` | Un onboarding corto, un monolito por capas y un mínimo de seguridad que nunca se relaja | 3.6 | — |
 | Sesiones de exploración | `rapid explore start "<hipótesis>" --timebox 48h`; en proyectos `mvp` y `corporate` el código vive en su propio worktree | 3.6, worktree 3.7 | `RAPID1460` |
+| [TDD selectivo](../tutorials/adaptive-tdd-lab.md) | `/rapid-explore` propone la estrategia. Los avisos se basan en cambios observados y no bloquean la sesión. | 3.14 | — |
 | De la exploración a un run gobernado | `rapid start <modo> --from-exploration <id>` le pasa al agente la hipótesis, las notas y los commits | 3.7 | `RAPID1466` |
 | Una demo y una graduación | `rapid prototype summary` escribe `DEMO.md`; `rapid prototype graduate` (la persona) lo pasa a `mvp` con un `GRADUATION.md` | 3.6 | `RAPID1461` |
 
@@ -98,6 +99,7 @@ Rapid OS genera y verifica los artefactos de despliegue; nunca despliega.
 | Un modo de despliegue | `/rapid-deploy` acuerda contigo la plataforma (AWS, Azure, GCP, Cloudflare y PaaS), la IaC y la CI/CD; después `rapid deploy scaffold` y `rapid deploy verify` | 3.2 | `RAPID1447` |
 | CI sin claves | GitHub Actions, GitLab y Jenkins despliegan en AWS, Azure y GCP con tokens OIDC de corta duración | GitHub 3.2, GitLab y Jenkins 3.4 | `RAPID1445` |
 | Apps móviles | Stacks Expo, Flutter, Android e iOS; publicaciones en App Store y Google Play con EAS o fastlane, cada subida tras una aprobación | 3.3 | `RAPID1451` |
+| [Aplicaciones de escritorio](../guides/desktop.md) | Tauri, Electron y PySide6 con pruebas del paquete en Windows, macOS y Linux. La persona firma y publica. | 3.14 | — |
 
 Detalle: [Modo deploy](../guides/modes/deploy.md) y [Apps móviles](../guides/mobile.md).
 

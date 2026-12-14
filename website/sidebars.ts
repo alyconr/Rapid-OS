@@ -162,6 +162,7 @@ const sidebars: SidebarsConfig = {
       label: 'Project History',
       collapsed: true,
       items: [
+        'release-v3.14.0',
         'release-v3.13.0',
         'release-v3.12.0',
         'release-v3.1.1',
