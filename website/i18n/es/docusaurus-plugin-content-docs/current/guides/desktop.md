@@ -43,6 +43,8 @@ Cada aplicación decide su política de conflictos. Un ejemplo conserva la versi
 
 ## Distribución
 
+En ejecutores Ubuntu que restringen los espacios de nombres de usuario, la receta de GitHub Actions activa `RAPID_EPHEMERAL_APPARMOR=1`. Para probar el arranque de Electron usa `sudo -n apparmor_parser` para cargar un perfil temporal para el ejecutable extraído y lo retira al terminar la prueba. Así mantiene activo el aislamiento de Chromium. En ejecutores compartidos deja la opción sin definir y pide al administrador que prepare un [perfil de AppArmor adecuado](https://documentation.ubuntu.com/release-notes/24.04/).
+
 Prepara un plan `deploy` independiente con `rapid deploy --target desktop`. Define `platform` como `desktop`, `iac` como `native` y elige `github-actions`, `gitlab-ci` o `jenkins`. Registra `app_id`, `app_version`, `desktop_targets` y los canales `internal`, `beta` o `production`. Prueba un canal previo antes de producción. No publiques prototipos en producción.
 
 `rapid deploy scaffold` genera `desktop-release.json`, `rapid-desktop-build.py` y la CI. Fija `<<RAPID_REF>>` a un commit revisado de 40 caracteres cuando aparezca. `rapid deploy verify` comprueba la configuración local. La evidencia del paquete proviene de la CI. Usa ejecutores limpios con Python 3.12, Rapid, uv, Node 24, pnpm 12.29.0, compiladores nativos y pantalla o Xvfb en Linux. Prepara los ejecutores de GitLab y Jenkins con antelación.

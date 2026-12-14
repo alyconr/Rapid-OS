@@ -43,6 +43,8 @@ Each application defines its conflict policy. One example stores a base version 
 
 ## Distribution
 
+On Ubuntu runners that restrict user namespaces, the GitHub Actions recipe sets `RAPID_EPHEMERAL_APPARMOR=1`. For the Electron launch check it uses `sudo -n apparmor_parser` to load a temporary profile for the extracted executable and removes it after the check. This keeps Chromium sandboxing enabled. On shared runners leave this option unset and ask the administrator to provision a [suitable AppArmor profile](https://documentation.ubuntu.com/release-notes/24.04/).
+
 Prepare a separate `deploy` plan with `rapid deploy --target desktop`. Set `platform` to `desktop` and `iac` to `native`. Choose `github-actions`, `gitlab-ci` or `jenkins`. Record `app_id`, `app_version`, `desktop_targets` and channels `internal`, `beta` or `production`. Test a prior channel before production. Keep prototypes out of production.
 
 `rapid deploy scaffold` creates `desktop-release.json`, `rapid-desktop-build.py` and a CI pipeline. Pin `<<RAPID_REF>>` to a reviewed 40-character commit where present. `rapid deploy verify` checks local configuration. Package evidence comes from CI. Use clean runners with Python 3.12, Rapid, uv, Node 24, pnpm 12.29.0, native compilers and a display or Xvfb on Linux. Provision GitLab and Jenkins runners beforehand.

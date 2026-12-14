@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,27 @@ def linux_electron_executable(root, name):
     return only(folder / name for folder in folders if (folder / name).is_file())
 
 
+def linux_electron_smoke(executable):
+    if os.environ.get("RAPID_EPHEMERAL_APPARMOR") != "1":
+        return smoke(executable)
+    # Ubuntu 24.04 restricts creation of Chromium's user-namespace sandbox.
+    # Permit it only for this extracted executable on the disposable CI runner.
+    path = executable.as_posix()
+    if not re.fullmatch(r"/[a-zA-Z0-9 /_.+-]+", path) or ".." in executable.parts:
+        raise ValueError("Invalid executable path for AppArmor")
+    profile = (
+        'abi <abi/4.0>,\n'
+        f'profile rapid-electron-smoke "{path}" flags=(unconfined) {{\n'
+        '  userns,\n'
+        '}\n'
+    )
+    run("sudo", "-n", "apparmor_parser", "--add", input=profile, text=True)
+    try:
+        smoke(executable)
+    finally:
+        run("sudo", "-n", "apparmor_parser", "--remove", input=profile, text=True)
+
+
 def electron_build(target):
     run("pnpm", "run", "package")
     package = only(Path("out/make").rglob("*.zip"))
@@ -64,7 +86,7 @@ def electron_build(target):
             smoke(root / f"{name}.exe")
         else:
             run("unzip", "-q", str(package), "-d", tmp)
-            smoke(linux_electron_executable(root, name))
+            linux_electron_smoke(linux_electron_executable(root, name))
     return package
 
 

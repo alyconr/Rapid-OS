@@ -1,9 +1,11 @@
 """Desktop projects, alone and beside a web or mobile client."""
 import json
+import os
 from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 from rapid_os.domain.architecture import architecture_document
 from rapid_os.domain.layout import component_roots
 from rapid_os.domain.scanner import scan_project, suggest_init_choices
@@ -42,6 +44,30 @@ class DesktopTests(unittest.TestCase):
                 for package in ("libxcb-cursor0", "libxcb-icccm4", "libxcb-keysyms1", "libxkbcommon-x11-0"):
                     self.assertIn(package, install.split())
                 self.assertIn("xvfb-run -a python", workflow)
+
+    def test_electron_profile_is_ci_only_and_removed_even_when_launch_fails(self):
+        root = Path(__file__).resolve().parents[1]
+        recipe = runpy.run_path(str(root / "templates/deploy/desktop-build.py.tpl"))
+        launch = recipe["linux_electron_smoke"]
+        executable = Path("/tmp/example/rapid-stock-linux-x64/rapid-stock")
+        run, smoke = Mock(), Mock()
+        with patch.dict(launch.__globals__, run=run, smoke=smoke), patch.dict(os.environ, {}, clear=True):
+            launch(executable)
+            run.assert_not_called()
+            smoke.assert_called_once_with(executable)
+            os.environ["RAPID_EPHEMERAL_APPARMOR"] = "1"
+            smoke.side_effect = RuntimeError("failed launch")
+            with self.assertRaises(RuntimeError):
+                launch(executable)
+            add, remove = run.call_args_list
+            self.assertEqual(add.args, ("sudo", "-n", "apparmor_parser", "--add"))
+            self.assertEqual(remove.args, ("sudo", "-n", "apparmor_parser", "--remove"))
+            self.assertEqual(add.kwargs["input"], remove.kwargs["input"])
+            self.assertIn(str(executable.as_posix()), add.kwargs["input"])
+            self.assertNotIn("*", add.kwargs["input"])
+            with self.assertRaises(ValueError):
+                launch(Path("/tmp/*"))
+            self.assertEqual(run.call_count, 2)
 
     def test_catalog_and_layout(self):
         for stack in ("electron", "tauri", "python-pyside6"):
