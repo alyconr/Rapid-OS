@@ -1,6 +1,6 @@
 """API keys where a client can read them (RAPID1463). Pure: the caller reads the files.
 
-A frontend or a mobile app ships its code and its public variables to every user: a key there is a
+A web, desktop or mobile client ships its code and its public variables to every user: a key there is a
 key anyone can use. Two things are looked for:
 
 - a public variable (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`, `PUBLIC_`, `REACT_APP_`)

@@ -126,6 +126,8 @@ The state of every run lives in `.rapid-os/` and Git, not in the chat. More in [
 - **Context that holds:** conversational onboarding (`/rapid-init`) with one stack per component, documents you confirm or leave as assumptions, options checked online before you decide, a context budget per run and a clean session per story.
 - **Engineering modes:** `feature`, `bugfix`, `refactor`, `hardening` (in an isolated worktree), `research` and `deploy`, plus `explore` sessions for prototypes.
 - **Architecture and security:** a modular-monolith rule per stack checked on every run, a security baseline based on OWASP ASVS 5.0.0 (MASVS 2.1.0 for mobile apps) and security workflows per language.
+- **Desktop applications** with [Tauri, Electron or PySide6](docs/guides/desktop.md), [runnable examples](examples/desktop/README.md) and native packaging in CI.
+- **Exploration testing** with [selective TDD](docs/tutorials/adaptive-tdd-lab.md) and a review of inherited tests at graduation.
 - **Prototypes:** the `prototype` archetype, `rapid explore`, the `rapid note` journal, `DEMO.md` and `rapid prototype graduate` to `mvp`.
 - **Shipping:** `/rapid-deploy` plans AWS, Azure, GCP, Cloudflare and PaaS targets, writes Terraform and CI/CD (GitHub Actions, GitLab, Jenkins, keyless), and verifies them. Mobile apps (Expo, Flutter, Android, iOS) get store releases behind approvals.
 - **Any agent, two languages:** seven harnesses, `rapid mcp --ide all` and optional extras (ponytail, CodeGraph). English by default, Spanish with `rapid config language es`.

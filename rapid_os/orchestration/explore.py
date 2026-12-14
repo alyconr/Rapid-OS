@@ -14,6 +14,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping
 
+from rapid_os.core.config import load_project_config
+from rapid_os.domain.file_changes import is_tool_artifact
+from rapid_os.domain.test_strength import is_test_module, is_code_file
+from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.reproduction import is_test_path
 from rapid_os.core.ancestry import AncestryResult
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.core.i18n import tr
@@ -84,12 +89,12 @@ def work_root(project_root: Path, session: ExploreSession | None) -> Path:
 
 
 def start_exploration(project_root: Path, rapid_dir: Path, *, hypothesis: str, timebox: str = "",
-                      isolated: bool = False, clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
+                      testing: str = "off", isolated: bool = False, clock: Callable[[], datetime] = _utc_now) -> ExploreSession:
     """Open a session. `isolated` (mvp, corporate): its code goes to a worktree of its own, created before the
     session is saved, so a failure (RAPID1334) leaves nothing behind."""
     head = current_head(Path(project_root))
     session = new_session(list_sessions(rapid_dir), hypothesis=hypothesis, now=clock(),
-                          start_head=head, timebox=timebox)
+                          start_head=head, timebox=timebox, testing=testing)
     if isolated:
         from rapid_os.orchestration.workspace import create_run_worktree
 
@@ -205,6 +210,7 @@ def end_exploration(
     """Close the active session and record its conclusion as a `learning` note of that session.
     The journal is written first: a broken journal (RAPID1459) leaves the session open."""
     session = end_session(_require_active(rapid_dir), outcome=outcome, conclusion=conclusion, now=clock())
+    session = observe_testing(project_root, rapid_dir, session)
     note = add_note(project_root, rapid_dir, kind="learning", text=conclusion_note(session), session_id=session.id,
                     env=env, ancestry=ancestry, clock=lambda: format_time(session_time(session)),
                     work_root=work_root(project_root, session))
@@ -222,7 +228,7 @@ def session_time(session: ExploreSession) -> datetime:
 def _content_digest(path: Path) -> str:
     """sha256 of the file's bytes; "" when it does not exist (deleted) or cannot be read."""
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() and not path.is_symlink() else ""
     except OSError:
         return ""
 
@@ -230,7 +236,54 @@ def _content_digest(path: Path) -> str:
 def content_snapshot(project_root: Path, since: str) -> tuple[tuple[str, str], ...]:
     """(path, digest) of each file changed since the commit `since` (the working tree's changes without one)."""
     root = Path(project_root)
-    return tuple((name, _content_digest(root / name)) for name in changed_files(root, since))
+    names = None
+    # A session can start before the first commit. Include newly committed files
+    # even after git status becomes clean, using the initial snapshot as the baseline.
+    if not since:
+        try:
+            inventory = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+            if not inventory.returncode:
+                names = sorted({p for p in inventory.stdout.split("\0")
+                                if p and not p.startswith(".rapid-os/") and p != "JOURNAL.md"})
+        except OSError:
+            pass
+    if names is None:
+        names = changed_files(root, since)
+    return tuple((name, _content_digest(root / name)) for name in names)
+
+
+def observe_testing(project_root: Path, rapid_dir: Path, session: ExploreSession,
+                    snapshot: tuple[tuple[str, str], ...] | None = None) -> ExploreSession:
+    """A read-only view between checkpoints. Only note and end persist observations."""
+    if not session.testing:
+        return session
+    root = work_root(project_root, session)
+    warnings = []
+    if session.testing == "tdd" and not load_project_config(rapid_dir / "config.json").get("test_command"):
+        warnings.append("test_command_missing")
+    try:
+        if run_git(root, "rev-parse", "--is-inside-work-tree").returncode:
+            raise OSError
+    except OSError:
+        return replace(session, testing_warnings=tuple(warnings + ["observation_unavailable"]))
+    if snapshot is None:
+        snapshot = content_snapshot(root, session.start_head)
+    previous = dict(session.noted or ())
+    tests = set(session.observed_test_files)
+    code = session.code_changed
+    for path, digest in snapshot:
+        if previous.get(path) == digest or is_tool_artifact(path) or (root / path).is_symlink():
+            continue
+        if is_test_module(path) and digest:
+            tests.add(path)
+        elif is_code_file(path) and not is_test_path(path):
+            code = True
+    if session.testing == "tdd" and code and not any(
+        not Path(p).is_absolute() and ".." not in Path(p).parts and (root / p).is_file() and not (root / p).is_symlink() for p in tests
+    ):
+        warnings.insert(0, "code_without_tests")
+    return replace(session, code_changed=code, observed_test_files=tuple(sorted(tests)),
+                   testing_warnings=tuple(warnings))
 
 
 def after_note(project_root: Path, rapid_dir: Path, session: ExploreSession) -> ExploreSession:
@@ -238,22 +291,24 @@ def after_note(project_root: Path, rapid_dir: Path, session: ExploreSession) -> 
     accounted for (a later change is a new one)."""
     session = acknowledge_violations(project_root, rapid_dir, session)
     snapshot = content_snapshot(work_root(project_root, session), session.start_head)
-    if snapshot == session.noted:
+    updated = replace(observe_testing(project_root, rapid_dir, session, snapshot), noted=snapshot)
+    if updated == session:
         return session
-    updated = replace(session, noted=snapshot)
     save_session(rapid_dir, updated)
     return updated
 
 
-def unnoted_files(project_root: Path, rapid_dir: Path, session: ExploreSession) -> list[str]:
+def unnoted_files(project_root: Path, rapid_dir: Path, session: ExploreSession,
+                  snapshot: tuple[tuple[str, str], ...] | None = None) -> list[str]:
     """Files whose content changed since the session last accounted for it (its start or its last note).
     A session from before 3.6.1 (no `noted`) keeps the old check: changed by git and modified after the
     last note."""
     root = work_root(project_root, session)
     if session.noted is not None:
         noted = dict(session.noted)
-        return [name for name in changed_files(root, session.start_head)
-                if noted.get(name) != _content_digest(root / name)]
+        if snapshot is None:
+            snapshot = content_snapshot(root, session.start_head)
+        return [name for name, digest in snapshot if noted.get(name) != digest]
     try:
         notes = [e for e in read_entries(rapid_dir) if e.session_id == session.id]
     except JournalError:
@@ -325,10 +380,11 @@ def explore_view(project_root: Path, rapid_dir: Path, *, clock: Callable[[], dat
     if session is None:
         return ExploreView(None, now)
     code = work_root(project_root, session)
+    snapshot = content_snapshot(code, session.start_head) if session.noted is not None else None
     return ExploreView(
-        session,
+        observe_testing(project_root, rapid_dir, session, snapshot),
         now,
-        unnoted_files=tuple(unnoted_files(project_root, rapid_dir, session)),
+        unnoted_files=tuple(unnoted_files(project_root, rapid_dir, session, snapshot)),
         new_violations=tuple(new_violations(architecture_findings(code, rapid_dir), session.acknowledged)),
         client_secrets=tuple(client_secret_lines(code, rapid_dir)) if with_secrets else (),
     )

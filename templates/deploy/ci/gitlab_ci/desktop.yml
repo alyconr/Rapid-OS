@@ -1,0 +1,11 @@
+desktop-package:
+  stage: build
+  when: manual
+  parallel:
+    matrix:
+      - DESKTOP_OS: [<<TARGETS>>]
+  tags: [$DESKTOP_OS]
+  script:
+    - python rapid-desktop-build.py
+  artifacts:
+    paths: [desktop-packages/]

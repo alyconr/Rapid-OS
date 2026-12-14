@@ -65,6 +65,9 @@ CI_LANGUAGE_BY_STACK: Mapping[str, str] = {
     "java-spring-boot": "java",
     "kotlin-spring-boot": "kotlin",
     "php-laravel": "php",
+    "tauri": "typescript",
+    "electron": "typescript",
+    "python-pyside6": "python",
     "expo": "typescript",
     "flutter": "dart",
     "android-kotlin": "kotlin",
@@ -155,6 +158,8 @@ def security_regions(stack_id: "str | Iterable[str] | None", engines: Iterable[s
     ids = {stack_id} if isinstance(stack_id, str) else set(stack_id or ())
     engine_ids = set(engines)
     regions = {provider for provider in BAAS_PROVIDERS if provider in ids}
+    if ids & {"electron", "tauri", "python-pyside6"}:
+        regions.add("desktop")
     if ids & MOBILE_STACKS:
         regions.add("mobile")
     if ids & DOCUMENT_STACKS or engine_ids & DOCUMENT_ENGINES:
@@ -165,7 +170,7 @@ def security_regions(stack_id: "str | Iterable[str] | None", engines: Iterable[s
 
 # Stacks whose package manager has a release-age rule in semgrep `p/owasp-top-ten` (H-77). Every TypeScript stack
 # gets the region of the JavaScript managers (pnpm, npm, Yarn); uv and Bundler have their own.
-UV_STACKS = frozenset({"python-fastapi", "python-api", "python-ai"})
+UV_STACKS = frozenset({"python-pyside6", "python-fastapi", "python-api", "python-ai"})
 BUNDLER_STACKS = frozenset({"ruby-rails"})
 
 
@@ -248,6 +253,8 @@ def ci_component_dirs(
         if not language:
             continue
         folder = roots.get(component) or "."
+        if component_stacks[component] == "tauri":
+            found.setdefault("rust", []).append("src-tauri" if folder == "." else folder + "/src-tauri")
         dirs = found.setdefault(language, [])
         if folder not in dirs:
             dirs.append(folder)

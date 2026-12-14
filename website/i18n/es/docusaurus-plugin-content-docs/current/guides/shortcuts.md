@@ -269,3 +269,5 @@ Sin código de error:
 | Síntoma | Causa | Solución |
 | :--- | :--- | :--- |
 | En **Codex CLI**, `/rapid-feature` no aparece al escribir `/`. | En Codex CLI, `/` solo lista los comandos de Codex; los skills se invocan con `$` o desde `/skills`. | Escribe `$rapid-feature <objetivo>` ([detalle](../integrations/codex.md#invocación-codex-cli-y-extensión-de-ide)). |
+
+[TDD selectivo](../tutorials/adaptive-tdd-lab.md) · [Aplicaciones de escritorio](../tutorials/desktop-lab.md)

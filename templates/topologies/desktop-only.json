@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "desktop-only",
+  "summary": "A desktop application at the project root, with no server of its own.",
+  "fits": [
+    "Local utilities and private data on one device."
+  ],
+  "avoid_if": [
+    "Shared accounts or privileged remote operations."
+  ],
+  "components": [
+    "desktop"
+  ]
+}

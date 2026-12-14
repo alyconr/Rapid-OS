@@ -1,7 +1,7 @@
 """`rapid explore`: a free exploration session of a prototype, around one hypothesis and a timebox.
 
 There is no spec, no tasks, no gates and no contract: the agent builds and records what it learns
-with `rapid note`. The session only keeps the question, the clock and the conclusion. Pure: no I/O.
+with `rapid note`. Test observations are advisory. Pure: no I/O.
 """
 
 from __future__ import annotations
@@ -95,6 +95,11 @@ class ExploreSession:
     # mvp and corporate (3.7): the worktree where the exploration's code lives, `../<repo>-explore-<id>` on branch
     # `rapid/explore-<id>`. "" in a prototype, which explores in the person's checkout.
     workspace_path: str = ""
+    # None means a legacy session. Adaptive is resolved before a new session is created.
+    testing: str | None = None
+    code_changed: bool = False
+    observed_test_files: tuple[str, ...] = ()
+    testing_warnings: tuple[str, ...] = ()
 
     @property
     def branch(self) -> str:
@@ -116,6 +121,9 @@ class ExploreSession:
             "outcome": self.outcome,
             "conclusion": self.conclusion,
             "acknowledged": list(self.acknowledged),
+            **({"testing": self.testing, "code_changed": self.code_changed,
+                "observed_test_files": list(self.observed_test_files),
+                "testing_warnings": list(self.testing_warnings)} if self.testing else {}),
             **({"noted": dict(self.noted)} if self.noted is not None else {}),
             **({"workspace_path": self.workspace_path} if self.workspace_path else {}),
         }
@@ -139,7 +147,16 @@ class ExploreSession:
             workspace_path = data.get("workspace_path", "")
             if not isinstance(workspace_path, str):
                 raise TypeError("workspace_path")
-            session = cls(**values, acknowledged=tuple(acknowledged),
+            testing = data.get("testing")
+            if testing not in (None, "off", "tdd") or not isinstance(data.get("code_changed", False), bool):
+                raise TypeError("testing")
+            for key in ("observed_test_files", "testing_warnings"):
+                items = data.get(key, [])
+                if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+                    raise TypeError(key)
+            session = cls(**values, testing=testing, code_changed=data.get("code_changed", False),
+                          observed_test_files=tuple(data.get("observed_test_files", ())),
+                          testing_warnings=tuple(data.get("testing_warnings", ())), acknowledged=tuple(acknowledged),
                           noted=tuple(sorted(noted.items())) if noted is not None else None,
                           workspace_path=workspace_path)
         except TypeError as exc:
@@ -152,9 +169,12 @@ class ExploreSession:
 
 
 def new_session(
-    existing: Sequence[ExploreSession], *, hypothesis: str, now: datetime, start_head: str = "", timebox: str = ""
+    existing: Sequence[ExploreSession], *, hypothesis: str, now: datetime, start_head: str = "", timebox: str = "",
+    testing: str = "off",
 ) -> ExploreSession:
     """The next session (E001, E002…). ExploreError RAPID1460 while another one is active."""
+    if testing not in ("tdd", "off"):
+        raise ExploreError("choose tdd or off before starting", EXPLORE_INPUT_CODE)
     active = [s for s in existing if s.active]
     if active:
         raise ExploreError(
@@ -166,6 +186,7 @@ def new_session(
         hypothesis=_clean(hypothesis, MAX_HYPOTHESIS, "hypothesis"),
         started_at=format_time(now),
         start_head=start_head,
+        testing=testing,
         deadline=parse_timebox(timebox, now) if timebox else "",
     )
 
@@ -229,6 +250,20 @@ class ExploreView:
         left = remaining(self.session, self.now) if self.session else None
         return left is not None and left.total_seconds() <= 0
 
+    def testing_lines(self) -> list[str]:
+        session = self.session
+        if session is None or not session.testing:
+            return []
+        lines = [tr("Testing: {strategy}. Observed test files: {files}").format(
+            strategy=session.testing, files=", ".join(session.observed_test_files) or "—")]
+        if "code_without_tests" in session.testing_warnings:
+            lines.append(tr("TDD warning: code changed without a surviving test module changed in this session."))
+        if "test_command_missing" in session.testing_warnings:
+            lines.append(tr("TDD warning: no test command configured. Use rapid setup set test-command --recommended."))
+        if "observation_unavailable" in session.testing_warnings:
+            lines.append(tr("Testing observation unavailable. Check Git and the exploration workspace."))
+        return lines
+
     def instructions(self) -> str:
         if self.session is None:
             return tr("There is no active exploration session. Start one with a hypothesis that can be answered: "
@@ -259,7 +294,7 @@ class ExploreView:
             )
         if self.client_secrets:
             lines.append(tr("There is an API key the client can read (RAPID1463): move it to the backend."))
-        return " ".join(lines)
+        return " ".join(lines + self.testing_lines())
 
     def to_dict(self) -> dict:
         left = remaining(self.session, self.now) if self.session else None
@@ -280,6 +315,8 @@ class ExploreView:
                 "expired": self.expired,
                 "unnoted_files": list(self.unnoted_files),
                 "architecture": list(self.new_violations),
+                "observed_test_files": list(self.session.observed_test_files) if self.session else [],
+                "testing_warnings": list(self.session.testing_warnings) if self.session else [],
                 "client_secrets": list(self.client_secrets),
             },
         }
@@ -309,7 +346,7 @@ class ExploreView:
             out.append(tr("Architecture warning: {line}").format(line=line))
         for line in self.client_secrets:
             out.append(tr("RAPID1463 warning: {line}").format(line=line))
-        return out
+        return out + self.testing_lines()
 
 
 def stop_reminder(view: ExploreView) -> str | None:

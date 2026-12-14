@@ -5,7 +5,7 @@ description: Small, dependency-free Python projects for practicing each Rapid OS
 
 # Rapid OS Hands-on Labs
 
-Each lab is a small example project (Python, no dependencies). Every lab follows the same steps:
+Most labs use a small Python project without dependencies. The desktop lab needs its native tools. For labs with starter projects, follow these steps:
 
 1. **Prepare the example:** copy the `starter` folder and make a commit.
 2. Run **`/rapid-init`** in your agent and accept its proposals.
@@ -37,6 +37,8 @@ Four labs built around a pain. Each one has checkpoints: the exact output and `R
 | [Catch the Agent](catch-the-agent-lab.md) | `/rapid-feature` | An agent says "done" with hollow or weakened tests, or approves itself. You play that agent and watch each shortcut refused. |
 | [Existing Project](existing-project-lab.md) | `/rapid-init`, `/rapid-bugfix` | Adopting a tool in a real repository without touching its code, and fixing a reported bug with a test that reproduces it. |
 | [From Prototype to MVP](prototype-lab.md) | `/rapid-explore` | Prototypes that leave no record and ship with unwritten debt. Explore, keep a journal, write the demo, graduate. |
+| [Selective TDD](adaptive-tdd-lab.md) | `/rapid-explore` | Observe tests during exploration. |
+| [Desktop applications](desktop-lab.md) | `/rapid-init`, `/rapid-feature` | Open a window, test a rule and prepare a native package. |
 | [Prepare a Deployment](deploy-lab.md) | `/rapid-deploy` | An agent that deploys with your keys, or writes a pipeline with long-lived secrets. The plan is agreed and the files verified; nothing is deployed. |
 
 Examples are in [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (also installed at `~/.rapid-os/examples/`). Each contains `starter/` (the starting point) and `solution/` (a reference solution). The four labs of the second table ship from 3.13.0: if you are on an earlier installation, upgrade to `v3.13.0` or take them from the repository.

@@ -118,7 +118,7 @@ class ResearchRecordTests(unittest.TestCase):
             "result": dict(result="maybe"),
             "catalog": dict(option_id="no-such-stack"),
             "subject": dict(subject="framework"),
-            "component": dict(component="desktop"),
+            "component": dict(component="unknown_component"),
         }
         for label, overrides in cases.items():
             with self.subTest(label), self.assertRaises(apply.SetupApplyError) as raised:

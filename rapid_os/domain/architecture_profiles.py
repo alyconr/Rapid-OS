@@ -592,6 +592,54 @@ FRONTEND_COMPOSITION = (
 BACKEND_RULES = {k: replace(v, composition=BACKEND_COMPOSITION.get(k, "")) for k, v in BACKEND_RULES.items()}
 FRONTEND_RULES = {k: replace(v, composition=FRONTEND_COMPOSITION) for k, v in FRONTEND_RULES.items()}
 
+def _desktop_ui(root: str, tauri: bool) -> RuleSpec:
+    ui = _feature_rule(f"{root}/features", f"{root}/shared", {"@/": root + "/"}, component="desktop")
+    restricted = {
+        "provider": "Tauri" if tauri else "Electron / Node",
+        "libraries": ("@tauri-apps/*",) if tauri else ("electron", "node:*", "fs", "child_process", "net", "os"),
+        "scope": root, "allowed_layers": ("data-access",) if tauri else (), "allowed_files": (),
+    }
+    return replace(ui, restricted=(restricted,), notes="Use a typed bridge for native commands. Validate input in the host.")
+
+
+DESKTOP_RULES = {
+    "tauri": (
+        _desktop_ui("src", True),
+        replace(BACKEND_RULES["rust-axum"], component="desktop",
+                roles=_roles("commands", "application", "domain", "infrastructure"),
+                forbidden=("tauri", "rusqlite", "sqlx", "reqwest", "std::fs"),
+                tree="src/modules/<m>/\n  mod.rs\n  commands/\n  application/\n  domain/\n  infrastructure/\n",
+                composition="register validated commands and inject adapters in main.rs"),
+    ),
+    "electron": (
+        _desktop_ui("src/renderer", False),
+        replace(_ts_modules("src/main/modules", "src/main/shared",
+                            ["electron", "fs", "node:fs", "node:child_process", "better-sqlite3"], api_dir="ipc"),
+                component="desktop", notes="Expose individual capabilities through src/preload. Share types in src/contracts."),
+    ),
+    "python-pyside6": (
+        replace(BACKEND_RULES["python-fastapi"], component="desktop",
+                roles=_roles("presentation", "application", "domain", "infrastructure"),
+                forbidden=("PySide6", "sqlite3", "sqlalchemy", "requests", "httpx", "urllib", "socket"),
+                tree="app/modules/<m>/\n  public.py\n  presentation/\n  application/\n  domain/\n  infrastructure/\n",
+                composition="inject adapters and use cases into the window in main.py"),
+    ),
+}
+
+
+def desktop_rules(stack_id: str, provider: str | None):
+    for spec in DESKTOP_RULES.get(stack_id, ()):
+        if provider in BAAS_RULES:
+            # Keep provider access inside the adapter for this language, retaining IPC boundaries.
+            libs = {"python": ("supabase", "firebase_admin"), "rust": ("supabase", "firebase")}.get(
+                spec.language, ("@supabase/*", "firebase"))
+            restriction = {"provider": provider, "libraries": libs, "scope": layered_root(spec),
+                           "allowed_layers": ("data-access",) if spec.pure_layer == "model" else ("infrastructure",),
+                           "allowed_files": ()}
+            spec = replace(spec, restricted=(*spec.restricted, restriction))
+        yield spec
+
+
 # The app of the `mobile` component: always a client, like a frontend, with its own folder next to the others.
 MOBILE_RULES: Mapping[str, RuleSpec] = {
     "expo": replace(

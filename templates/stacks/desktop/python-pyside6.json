@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "id": "python-pyside6",
+  "component": "desktop",
+  "covers": [
+    "desktop"
+  ],
+  "summary": "PySide6 · Python",
+  "checked": "2026-12-13",
+  "language": "Python",
+  "fits": [
+    "Python tools and business forms."
+  ],
+  "avoid_if": [
+    "The application needs a shared HTML renderer."
+  ],
+  "suggested_services": [],
+  "package_manager": "uv",
+  "default_test_command": [
+    "uv",
+    "run",
+    "pytest"
+  ],
+  "test_commands": {
+    "cwd": "{root}"
+  },
+  "gitignore": [
+    ".venv/",
+    "__pycache__/",
+    "*.dist/",
+    "*.build/",
+    "*.p12",
+    "*.pfx",
+    "*.key",
+    "*.pem",
+    "*.sqlite",
+    "*.sqlite3"
+  ],
+  "architecture": "python-pyside6",
+  "default_topology": "desktop-only",
+  "factors": {
+    "performance": "Benchmark the packaged app on target hardware.",
+    "memory_footprint": "Python runtime and Qt libraries",
+    "cold_start": "Measure launch to first usable window.",
+    "concurrency_model": "UI event loop and background workers",
+    "typing": "Python",
+    "productivity": "Qt Widgets",
+    "learning_curve": "Python",
+    "maintainability": "Test business logic independently of the window toolkit.",
+    "ecosystem_maturity": "PySide6",
+    "hiring_pool": "Assess team experience with Python.",
+    "hosting_fit": "windows, macos, linux",
+    "platforms": "Windows, macOS, Linux",
+    "native_access": "Qt APIs",
+    "build_requirements": "Native runner for each distribution target",
+    "ota_updates": "Plan signed updates and rollback.",
+    "app_size": "Measure the compressed distribution.",
+    "ui_fidelity": "Qt Widgets",
+    "architectures": "x86_64 (Windows, Linux), arm64 (macOS) — reference CI",
+    "storage": "SQLite / files",
+    "signing": "Human-controlled signing and publication",
+    "licensing": "LGPLv3 / GPLv3 / commercial"
+  },
+  "sources": {
+    "performance": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "memory_footprint": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "cold_start": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "concurrency_model": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "typing": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "productivity": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "learning_curve": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "maintainability": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "ecosystem_maturity": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "hiring_pool": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "hosting_fit": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "platforms": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "native_access": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "build_requirements": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "ota_updates": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "app_size": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "ui_fidelity": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "architectures": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "storage": [
+      "https://doc.qt.io/qtforpython-6/"
+    ],
+    "signing": [
+      "https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html"
+    ],
+    "licensing": [
+      "https://doc.qt.io/qtforpython-6/licenses.html"
+    ]
+  },
+  "supported_services": {},
+  "service_roles": []
+}

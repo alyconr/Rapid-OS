@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "desktop-baas",
+  "summary": "A desktop app and a managed provider, both at the project root.",
+  "fits": [
+    "Managed identity and shared data."
+  ],
+  "avoid_if": [
+    "The application needs its own API."
+  ],
+  "components": [
+    "desktop",
+    "baas"
+  ]
+}

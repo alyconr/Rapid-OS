@@ -12,12 +12,17 @@
   ],
   "compatible_topologies": [
     "backend-only",
+    "desktop-baas",
+    "desktop-backend",
+    "desktop-only",
     "front-end-only",
     "fullstack-baas",
     "fullstack-separated",
-    "mobile-backend",
     "mobile-baas",
+    "mobile-backend",
+    "mobile-desktop-backend",
     "mobile-only",
+    "web-desktop-backend",
     "web-mobile-baas",
     "web-mobile-backend"
   ],
@@ -27,6 +32,7 @@
     "frontend",
     "backend",
     "baas",
-    "docs"
+    "docs",
+    "desktop"
   ]
 }

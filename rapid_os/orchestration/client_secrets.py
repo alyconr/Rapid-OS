@@ -22,7 +22,7 @@ from rapid_os.domain.layout import component_roots
 from rapid_os.orchestration.git import run_git
 
 ENV_FILES_CODE = "RAPID1458"
-CLIENT_COMPONENTS = ("frontend", "mobile")
+CLIENT_COMPONENTS = ("frontend", "mobile", "desktop")
 # Files committed on purpose: they document the variables, without values.
 ENV_TEMPLATES = (".env.example", ".env.sample", ".env.template", ".env.dist", ".env.defaults")
 MAX_FILES = 5000
@@ -46,7 +46,7 @@ def _env_files(folder: Path) -> list[Path]:
 
 
 def client_roots(stacks: Mapping[str, str | None]) -> list[str]:
-    """The folders of the frontend and the mobile app (`""` is the project root)."""
+    """The folders of all distributed clients (`""` is the project root)."""
     roots = component_roots(stacks)
     return sorted({roots[c] for c in CLIENT_COMPONENTS if c in roots})
 
@@ -66,11 +66,14 @@ def scan_project(project_root: Path, stacks: Mapping[str, str | None]) -> list[C
     seen = 0
     for root in roots:
         base = project_root / root if root else project_root
+        desktop = component_roots(stacks).get("desktop") == root
         for current, dirs, files in os.walk(base):
-            dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS and not d.startswith("."))
+            dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS and d not in ("target", "out", "venv") and not d.startswith("."))
             for name in sorted(files):
                 rel = (Path(current) / name).relative_to(project_root).as_posix()
-                if not is_client_source(rel):
+                if desktop and rel.startswith(("functions/", "supabase/")):
+                    continue
+                if not is_client_source(rel) and not (desktop and rel.endswith((".py", ".rs"))):
                     continue
                 seen += 1
                 if seen > MAX_FILES:

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "web-desktop-backend",
+  "summary": "A web app in frontend/ and a client in desktop/ share backend/. A single full-stack framework uses web/.",
+  "fits": [
+    "Operators install an app and administrators use the browser."
+  ],
+  "avoid_if": [
+    "There is no independent browser client."
+  ],
+  "components": [
+    "frontend",
+    "desktop",
+    "backend"
+  ]
+}

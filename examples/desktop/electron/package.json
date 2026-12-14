@@ -1,0 +1,49 @@
+{
+  "name": "rapid-stock",
+  "description": "Inventory desktop example",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Rapid OS",
+  "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "test": "vitest run",
+    "build": "vite build && esbuild src/main/main.ts src/preload/preload.ts --bundle --outbase=src --entry-names=[name] --platform=node --external:electron --outdir=dist --out-extension:.js=.cjs",
+    "dev": "vite",
+    "start": "pnpm build && electron .",
+    "package": "pnpm build && electron-forge make"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "45.7.0",
+    "esbuild": "^0.27.0",
+    "@electron-forge/cli": "8.0.1",
+    "@electron-forge/maker-zip": "8.0.1"
+  },
+  "main": "dist/main.cjs",
+  "config": {
+    "forge": {
+      "makers": [
+        {
+          "name": "@electron-forge/maker-zip"
+        }
+      ],
+      "packagerConfig": {
+        "ignore": [
+          "^/src($|/)",
+          "^/out($|/)",
+          "^/tests($|/)",
+          "^/node_modules($|/)"
+        ]
+      }
+    }
+  }
+}

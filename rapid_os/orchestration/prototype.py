@@ -18,7 +18,10 @@ from rapid_os.domain.prototype import (
     render_graduation,
 )
 from rapid_os.domain.setup import DocState, SetupState
-from rapid_os.orchestration.explore import architecture_findings, list_sessions
+from rapid_os.domain.file_changes import is_tool_artifact
+from rapid_os.domain.test_strength import is_test_module
+from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.explore import architecture_findings, list_sessions, observe_testing
 from rapid_os.orchestration.journal import _git_lines, add_note, verified_entries
 
 # The documents a prototype skipped that an mvp asks for again (the brief, the hypothesis, is kept).
@@ -55,7 +58,7 @@ def gather_facts(project_root: Path, rapid_dir: Path, *, session_id: str = "", r
         else Path(project_root)
     return PrototypeFacts(
         project=Path(project_root).resolve().name,
-        sessions=tuple(sessions),
+        sessions=tuple(observe_testing(project_root, rapid_dir, s) if s.active else s for s in sessions),
         entries=tuple(entries),
         commits=_commits(project_root, first, ref),
         violations=tuple(line for _key, line in architecture_findings(code, rapid_dir)),
@@ -81,7 +84,20 @@ class Graduation:
     note_id: str
 
 
-def _missing_for_mvp(state: SetupState) -> tuple[str, ...]:
+def _project_tests(root: Path) -> list[str] | None:
+    """Current inventory, independent of what the journal or past sessions recorded."""
+    try:
+        files = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+        if files.returncode:
+            return None
+        return sorted({p for p in files.stdout.split("\0") if is_test_module(p)
+                       and not p.startswith(".rapid-os/") and not is_tool_artifact(p)
+                       and not (root / p).is_symlink() and (root / p).is_file()})
+    except OSError:
+        return None
+
+
+def _missing_for_mvp(state: SetupState, tests: list[str] | None = None) -> tuple[str, ...]:
     missing = []
     if not state.test_command:
         missing.append("A test command: `rapid setup set test-command --recommended` (mvp runs require it).")
@@ -90,8 +106,16 @@ def _missing_for_mvp(state: SetupState) -> tuple[str, ...]:
         "security debt the prototype left.",
         "The full security CI: `rapid setup ci --regenerate` rewrites the workflows of the prototype (their "
         "dependency findings now block).",
-        "Tests for what the prototype validated: the first run (`/rapid-feature`) writes them.",
     ]
+    if tests is None:
+        missing.append("Test inventory unavailable. Check the Git checkout and review existing tests manually.")
+    elif tests:
+        missing.append("Inherited test files (review drafts, fill gaps and commit the tests to keep before "
+                       "the first `/rapid-feature`). With test strength enabled, ruleset 6+ compares changes "
+                       "against the starting commit of feature, bugfix and hardening runs with a required test gate.")
+        missing.extend(f"`{p}`" for p in tests)
+    else:
+        missing.append("Tests for what the prototype validated: the first run (`/rapid-feature`) writes them.")
     return tuple(missing)
 
 
@@ -141,7 +165,7 @@ def graduate(
         warnings = refresh_archetype_files(project_root, rapid_dir, config_file, templates_dir, graduated)
         written += [".rapid-os/standards/coding-rules.md", ".rapid-os/standards/security.md"]
 
-    facts = gather_facts(project_root, rapid_dir, reopened=reopened, missing=_missing_for_mvp(graduated))
+    facts = gather_facts(project_root, rapid_dir, reopened=reopened, missing=_missing_for_mvp(graduated, _project_tests(project_root)))
     path = project_root / GRADUATION_FILE
     safe_write_text(path, render_graduation(facts), encoding="utf-8", backup=path.exists())
     written.append(GRADUATION_FILE)

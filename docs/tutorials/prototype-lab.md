@@ -164,3 +164,5 @@ The [prototypes guide](../guides/prototype.md) covers:
 ## Advanced mode
 
 You do not need this for the lab. A prototype has no runs. Once it graduates, the governed loop typed by hand is in the [manual walkthrough](first-governed-project.md).
+
+[Selective TDD](../tutorials/adaptive-tdd-lab.md) · [Desktop applications](../tutorials/desktop-lab.md)

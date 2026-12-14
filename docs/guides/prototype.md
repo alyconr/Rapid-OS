@@ -61,7 +61,7 @@ A prototype has no runs: `rapid start` is refused with `RAPID1461`. Ask the agen
 /rapid-explore Can we answer support emails with the docs as the only source? --timebox 48h
 ```
 
-The agent opens a session with `rapid explore start "<hypothesis>" --timebox 48h`, builds in small steps and records each step in the journal. `rapid next` and `rapid explore status` show:
+The agent opens a session with `rapid explore start "<hypothesis>" --timebox 48h --testing off`, builds in small steps and records each step in the journal. `rapid next` and `rapid explore status` show:
 - the time left;
 - the files whose content changed since the last note (or since the session started);
 - a new violation of the layers;
@@ -162,3 +162,9 @@ rapid setup set architecture-style modular
 ```
 
 It rewrites `architecture.json` and `architecture.md` with the modular rule of the stack, keeping `.bak` copies. Then a `/rapid-refactor` run moves the code; its `gate.architecture` checks the new rule. Staying layered is also valid: `rapid doctor` only mentions it (`RAPID1462`).
+
+## Selective TDD
+
+The direct CLI defaults to `off`. `adaptive` asks for `tdd` or `off` in an interactive terminal. Scripts and `--json` require a final choice when using the option. `/rapid-explore` proposes a strategy and waits for confirmation unless given a final choice. `action.observed_test_files` lists observed files and `action.testing_warnings` carries advisory warnings.
+
+For rules or calculations, begin with a test that fails for the expected reason. Exercise the logic separately from the UI. Visual exploration can skip tests. `DEMO.md` and `GRADUATION.md` distinguish strategy from observed files. File changes cannot establish execution or red → green order. Graduation also inventories current test files. Review drafts before establishing the first `/rapid-feature` baseline. [Practice this workflow](../tutorials/adaptive-tdd-lab.md).

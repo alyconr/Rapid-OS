@@ -61,7 +61,7 @@ Un prototipo no tiene runs: `rapid start` se niega con `RAPID1461`. Pídele al a
 /rapid-explore ¿Podemos contestar los correos de soporte usando solo la documentación? --timebox 48h
 ```
 
-El agente abre una sesión con `rapid explore start "<hipótesis>" --timebox 48h`, construye en pasos pequeños y registra cada paso en el diario. `rapid next` y `rapid explore status` muestran:
+El agente abre una sesión con `rapid explore start "<hipótesis>" --timebox 48h --testing off`, construye en pasos pequeños y registra cada paso en el diario. `rapid next` y `rapid explore status` muestran:
 - el tiempo restante;
 - los archivos cuyo contenido cambió desde la última nota (o desde que empezó la sesión);
 - una violación nueva de las capas;
@@ -162,3 +162,9 @@ rapid setup set architecture-style modular
 ```
 
 Reescribe `architecture.json` y `architecture.md` con la regla modular del stack y deja copias `.bak`. Después un run `/rapid-refactor` mueve el código; su `gate.architecture` comprueba la regla nueva. Seguir por capas también es válido: `rapid doctor` solo lo menciona (`RAPID1462`).
+
+## TDD selectivo
+
+En la CLI directa, sin opción se usa `off`. `adaptive` pregunta por `tdd` u `off` en una terminal interactiva. En scripts y con `--json` indica la opción final. `/rapid-explore` propone una estrategia y espera confirmación si no se indicó una elección final. `action.observed_test_files` enumera los archivos detectados y `action.testing_warnings` contiene avisos sin bloqueo.
+
+Si la hipótesis incluye reglas o cálculos, empieza con una prueba que falle por la razón esperada. Prueba la lógica por separado de la interfaz. En una exploración visual las pruebas son opcionales. `DEMO.md` y `GRADUATION.md` separan la estrategia de los archivos observados. Registrar archivos no demuestra ejecución ni orden rojo → verde. La graduación también revisa los archivos de pruebas que siguen en el proyecto. Revisa los borradores antes de establecer la línea base del primer `/rapid-feature`. [Practica el flujo](../tutorials/adaptive-tdd-lab.md).

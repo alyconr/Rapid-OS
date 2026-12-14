@@ -34,6 +34,8 @@ Cuatro laboratorios construidos alrededor de un dolor. Cada uno tiene puntos de 
 | [Atrapa al agente](catch-the-agent-lab.md) | `/rapid-feature` | Un agente dice "hecho" con tests huecos o debilitados, o se aprueba a sí mismo. Tú haces de ese agente y ves cómo se rechaza cada atajo. |
 | [Proyecto existente](existing-project-lab.md) | `/rapid-init`, `/rapid-bugfix` | Adoptar una herramienta en un repositorio real sin tocar su código, y corregir un bug reportado con un test que lo reproduce. |
 | [De prototipo a MVP](prototype-lab.md) | `/rapid-explore` | Prototipos que no dejan registro y llegan a producción con deuda sin escribir. Explora, lleva un diario, escribe la demo y gradúa. |
+| [TDD selectivo](adaptive-tdd-lab.md) | `/rapid-explore` | Observar pruebas durante una exploración. |
+| [Escritorio](desktop-lab.md) | `/rapid-init`, `/rapid-feature` | Construir una ventana, probar una regla y preparar un paquete nativo. |
 | [Prepara un despliegue](deploy-lab.md) | `/rapid-deploy` | Un agente que despliega con tus claves, o escribe un pipeline con secretos de larga duración. El plan se acuerda y los archivos se verifican; no se despliega nada. |
 
 Los ejemplos están en [`examples/`](https://github.com/alyconr/Rapid-OS/tree/main/examples) (con el instalador, en `~/.rapid-os/examples/`). Cada uno trae `starter/` (el punto de partida) y `solution/` (una solución de referencia). Los cuatro laboratorios de la segunda tabla se incluyen desde la 3.13.0: si tu instalación es anterior, actualiza a `v3.13.0` o tómalos del repositorio.

@@ -115,6 +115,15 @@ This project is a prototype: it does not verify an OWASP ASVS level. The floor b
 <!-- Verified sources (MongoDB): https://www.mongodb.com/docs/manual/administration/security-checklist/ , https://www.mongodb.com/docs/manual/core/security-mongodb-configuration/ -->
 <!-- endif -->
 
+<!-- if desktop -->
+## Installed desktop clients
+
+- Keep provider credentials and signing keys outside builds. Use the OS vault for user tokens. For OAuth, use the system browser and PKCE.
+- Limit native permissions to the window and operation that need them. Validate IPC origins, commands, arguments and selected file paths. Keep Electron sandboxed with context isolation and Node disabled in the renderer.
+- Store data in the per-user application folder. Protect sensitive fields, back up before migrations and test restore with sample data. Redact logs and crash reports.
+- Pin dependencies and audit every runtime. Require human-controlled signing, verify update signatures before installation and rehearse rollback including data compatibility.
+
+<!-- endif -->
 <!-- if mobile -->
 ## Mobile app (OWASP MASVS 2.1.0)
 

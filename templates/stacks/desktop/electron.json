@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "id": "electron",
+  "component": "desktop",
+  "covers": [
+    "desktop"
+  ],
+  "summary": "Electron · TypeScript",
+  "checked": "2026-12-13",
+  "language": "TypeScript",
+  "fits": [
+    "Desktop client for a TypeScript team."
+  ],
+  "avoid_if": [
+    "Bundling Chromium is impractical."
+  ],
+  "suggested_services": [],
+  "package_manager": "pnpm",
+  "default_test_command": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run"
+  ],
+  "test_commands": {
+    "cwd": "{root}"
+  },
+  "gitignore": [
+    "node_modules/",
+    "out/",
+    "dist/",
+    "*.p12",
+    "*.pfx",
+    "*.key",
+    "*.pem",
+    "*.sqlite",
+    "*.sqlite3"
+  ],
+  "architecture": "electron",
+  "default_topology": "desktop-only",
+  "factors": {
+    "performance": "Benchmark the packaged app on target hardware.",
+    "memory_footprint": "Chromium and Node processes",
+    "cold_start": "Measure launch to first usable window.",
+    "concurrency_model": "UI event loop and background workers",
+    "typing": "TypeScript",
+    "productivity": "React + Vite",
+    "learning_curve": "TypeScript",
+    "maintainability": "Test business logic independently of the window toolkit.",
+    "ecosystem_maturity": "Electron",
+    "hiring_pool": "Assess team experience with TypeScript.",
+    "hosting_fit": "windows, macos, linux",
+    "platforms": "Windows, macOS, Linux",
+    "native_access": "Main process IPC",
+    "build_requirements": "Native runner for each distribution target",
+    "ota_updates": "Plan signed updates and rollback.",
+    "app_size": "Measure the compressed distribution.",
+    "ui_fidelity": "HTML / CSS",
+    "architectures": "x86_64 (Windows, Linux), arm64 (macOS) — reference CI",
+    "storage": "SQLite / files",
+    "signing": "Human-controlled signing and publication",
+    "licensing": "MIT"
+  },
+  "sources": {
+    "performance": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "memory_footprint": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "cold_start": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "concurrency_model": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "typing": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "productivity": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "learning_curve": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "maintainability": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "ecosystem_maturity": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "hiring_pool": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "hosting_fit": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "platforms": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "native_access": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "build_requirements": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "ota_updates": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "app_size": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "ui_fidelity": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "architectures": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "storage": [
+      "https://www.electronjs.org/docs/latest/tutorial/process-model"
+    ],
+    "signing": [
+      "https://www.electronforge.io/core-concepts/build-lifecycle"
+    ],
+    "licensing": [
+      "https://github.com/electron/electron/blob/main/LICENSE"
+    ]
+  },
+  "supported_services": {},
+  "service_roles": []
+}
