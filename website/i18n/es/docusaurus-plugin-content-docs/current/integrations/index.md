@@ -59,6 +59,8 @@ El flujo principal con cualquiera de estos harnesses son los **shortcuts** `/rap
 
 ## 5. Catálogo de Guías por Harness
 
+El [panel de Pi](./pi.md) permite seguir una ejecución y sus evidencias mientras trabajas. El [atajo Comprehend](../guides/comprehend.md) funciona en los siete agentes, incluso en repositorios sin Rapid OS.
+
 Cada guía abre con el flujo principal (shortcuts) y conserva el modo avanzado. Selecciona la correspondiente a tu herramienta:
 
 1. [**OpenAI Codex / CLI Integration**](codex.md): Flujos de ejecución headless y scripts gobernados.

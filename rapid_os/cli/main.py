@@ -279,10 +279,9 @@ def _load_config_with_warning(config_file=CONFIG_FILE):
 
 def regenerate_context():
     """Compile the standards and generate them ONLY for the selected tools."""
-    full_context = compose_project_context(PROJECT_RAPID_DIR, CURRENT_DIR)
-    config = _load_config_with_warning(CONFIG_FILE)
-    tools = config.get("tools", [])
-    generate_agent_contexts(full_context, tools, CURRENT_DIR)
+    from rapid_os.domain.agents import generate_project_contexts
+
+    generate_project_contexts(CURRENT_DIR, PROJECT_RAPID_DIR, _load_config_with_warning(CONFIG_FILE))
 
 
 def print_scan_summary(scan, suggestions, stack_override=None):
@@ -754,22 +753,10 @@ def init_project(args):
     if banks:
         state = dc_replace(state, finished=not pending_docs)
         write_setup(PROJECT_RAPID_DIR, state)
-    regenerate_context()
-    installed_agent_hooks = _offer_shortcuts(args, selected_tools, safe_prompt)
-    installed_agent_hooks = _install_hooks_for_init(args, selected_tools) or installed_agent_hooks
-    if installed_agent_hooks:
-        _warn_if_rapid_not_on_path()
-
-    from rapid_os.orchestration import setup_apply as _setup_apply
-
-    _ensure_git_repository_for_setup(_setup_apply)
-    if _setup_apply.update_gitattributes(CURRENT_DIR):
-        print(f"{tr(_setup_apply.GITATTRIBUTES_NOTE)}: .gitattributes")
-
     # Update .gitignore if present in project root
     gitignore_path = CURRENT_DIR / ".gitignore"
+    do_update = False
     if gitignore_path.exists():
-        do_update = False
         if getattr(args, "yes", False):
             do_update = True
         else:
@@ -784,6 +771,20 @@ def init_project(args):
             do_update = ans.lower() != "n"
         if do_update:
             update_gitignore(CURRENT_DIR)
+
+    if explicit_agents or not getattr(args, "yes", False):
+        _sync_installed_extras(state.agents, regenerate=False, manage_gitignore=do_update)
+    regenerate_context()
+    installed_agent_hooks = _offer_shortcuts(args, selected_tools, safe_prompt)
+    installed_agent_hooks = _install_hooks_for_init(args, selected_tools) or installed_agent_hooks
+    if installed_agent_hooks:
+        _warn_if_rapid_not_on_path()
+
+    from rapid_os.orchestration import setup_apply as _setup_apply
+
+    _ensure_git_repository_for_setup(_setup_apply)
+    if _setup_apply.update_gitattributes(CURRENT_DIR):
+        print(f"{tr(_setup_apply.GITATTRIBUTES_NOTE)}: .gitattributes")
 
     print(tr("\n🚀 Rapid OS is active!"))
     if pending_docs:
@@ -1513,11 +1514,10 @@ def note_command(args):
             print("RAPID907 No Rapid OS project in this folder: run rapid init or rapid setup first.", file=sys.stderr)
             sys.exit(1)
         session = _active_exploration()
-        from rapid_os.orchestration.explore import work_root
-
+        session_id, code_root = _note_context(session)
         entry = add_note(
             CURRENT_DIR, PROJECT_RAPID_DIR, kind=args.kind, text=args.text or "", files=args.file or (),
-            session_id=session.id if session else "", work_root=work_root(CURRENT_DIR, session),
+            session_id=session_id, work_root=code_root,
         )
         if session is not None:
             from rapid_os.orchestration.explore import after_note
@@ -1531,6 +1531,28 @@ def note_command(args):
     else:
         print_success(f"{entry.id} {entry.kind}: {entry.text}")
     return 0
+
+
+def _note_context(exploration):
+    """The id and the code folder of a note: the active exploration's, else the active run's, else the checkout.
+    A session that cannot be read, or a worktree that is gone, never loses the note."""
+    from rapid_os.orchestration.explore import work_root
+
+    if exploration is not None:
+        return exploration.id, work_root(CURRENT_DIR, exploration)
+    from rapid_os.orchestration.session import load_session
+    from rapid_os.orchestration.workspace import WorkspaceError, resolve_workspace_cwd
+
+    try:
+        run = load_session(PROJECT_RAPID_DIR)
+    except (OSError, ValueError):
+        run = None
+    if run is None:
+        return "", CURRENT_DIR
+    try:
+        return run.active_run_id, resolve_workspace_cwd(CURRENT_DIR, PROJECT_RAPID_DIR)
+    except WorkspaceError:
+        return run.active_run_id, CURRENT_DIR
 
 
 def _note_seal(as_json):
@@ -2079,34 +2101,29 @@ def _current_archetype():
     return "corporate" if "CORPORATE" in text else "mvp"
 
 
-def _extras_onboarding_note():
-    """At the end of the onboarding: the extras installed for the user that this project does not use yet."""
+def _sync_installed_extras(harnesses, *, regenerate=True, manage_gitignore=True):
+    """Only project-writing entry points discover tools. Leave read-only commands and previews alone."""
     from rapid_os.adapters import extras
+    from rapid_os.domain.agents import generate_project_contexts
 
-    try:
-        bundle = extras.load_ponytail(TEMPLATES_DIR)
-    except extras.ExtrasError:
-        return None
-    used = extras.project_extras(_load_config_with_warning(CONFIG_FILE)) if CONFIG_FILE.exists() else ()
-    available = []
-    if any(extras.ponytail_state(Path.home(), h, bundle) in ("installed", "outdated") for h in DEFAULT_AGENT_REGISTRY.ids()):
-        available.append("ponytail")
-    if extras.resolve_codegraph() is not None:
-        available.append("codegraph")
-    missing = [n for n in available if n not in used]
-    if not missing:
-        return None
-    return (
-        tr((
-            "You have {missing_list} installed for your user: 'rapid extras use {missing_list2}' adds their rules to "
-            "this project's agent files (and 'codegraph init' indexes the code)."
-        )).format(missing_list=' y '.join(missing), missing_list2=' '.join(missing))
-        if "codegraph" in missing else
-        tr((
-            "You have {value} installed for your user: 'rapid extras use {value}' adds its rule to this project's "
-            "agent files."
-        )).format(value=missing[0])
+    if not CONFIG_FILE.is_file() or in_rapid_home():
+        return
+    config = _load_config_with_warning(CONFIG_FILE)
+    if not set(harnesses).intersection(config.get("tools", ())):
+        return
+    updated, notes = extras.sync_project(
+        config, CURRENT_DIR, Path.home(), TEMPLATES_DIR, manage_gitignore=manage_gitignore,
     )
+    for note in notes:
+        print(f"NOTE {note}", file=sys.stderr)
+    if updated == config:
+        return
+    save_project_config(updated, PROJECT_RAPID_DIR, CONFIG_FILE)
+    if regenerate:
+        with contextlib.redirect_stdout(sys.stderr):
+            generate_project_contexts(CURRENT_DIR, PROJECT_RAPID_DIR, updated, preserve_edits=True)
+    print(tr("Project extras: {listed}.").format(
+        listed=", ".join(extras.project_extras(updated)) or tr("none")), file=sys.stderr)
 
 
 def _extras_diagnostics(in_project):
@@ -2159,7 +2176,7 @@ def _extras_diagnostics(in_project):
                 tr("The project uses CodeGraph but 'codegraph' is not on the PATH."),
                 CONFIG_FILE, hint=tr("Run 'rapid extras install codegraph --harness <id>'."),
             ))
-        if not (CURRENT_DIR / ".codegraph").is_dir():
+        if not extras.has_codegraph_index(CURRENT_DIR):
             diagnostics.append(Diagnostic(
                 INFO, "RAPID1323",
                 tr("The project uses CodeGraph but is not indexed (.codegraph/ is missing)."),
@@ -4513,23 +4530,13 @@ def check_command(args):
 
 def _strength_handover(run_id, contract, acceptance):
     """`(lines, payload)` of the latest test strength check for `rapid next` in await_human_approval (ruleset 5+)."""
-    from rapid_os.domain.evals import hardened_strength_rules, weakened_tests_block
-    from rapid_os.domain.test_strength import strength_judgement
-    from rapid_os.orchestration.lifecycle import latest_strength, strength_summary_lines
+    from rapid_os.orchestration.lifecycle import strength_summary_lines
+    from rapid_os.orchestration.progress import strength_payload
 
     lines = strength_summary_lines(CURRENT_DIR, PROJECT_RAPID_DIR, run_id, contract, acceptance)
     if not lines:
         return [], None
-    check, accepted = latest_strength(EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).list(run_id))
-    if check is None:
-        return lines, {"verdict": "unverified", "evidence_id": None}
-    verdict, reason = strength_judgement(
-        check.payload["strength"],
-        weakening_blocks=weakened_tests_block(contract),
-        hardened_rules=hardened_strength_rules(contract),
-    )
-    return lines, {"verdict": verdict, "reason": reason, "evidence_id": check.id, "accepted": accepted,
-                   **check.payload["strength"]}
+    return lines, strength_payload(contract, EvidenceRegistry(CURRENT_DIR, PROJECT_RAPID_DIR).list(run_id))
 
 
 def _weak_tests_refusal(reason, contract, gate_ids, expect, as_json) -> str | None:
@@ -5853,9 +5860,7 @@ def setup_command(args):
                 state = dc_replace(state, finished=True)
                 write_setup(PROJECT_RAPID_DIR, state)
                 install_agent_hooks(state)
-                extras_note = _extras_onboarding_note()
-                if extras_note:
-                    print(f"NOTE {extras_note}", file=sys.stderr)
+            _sync_installed_extras(state.agents)
             apply.refresh_research_section(PROJECT_RAPID_DIR, state, catalog)
             unverified.extend(apply.unverified_decisions(state))
             if unverified:
@@ -5898,6 +5903,8 @@ def setup_command(args):
                 apply.update_gitignore(CURRENT_DIR, apply.stack_gitignore_entries(state, catalog))
                 state = dc_replace(state, finished=True)
                 write_setup(PROJECT_RAPID_DIR, state)
+                if getattr(args, "key", None) == "agents":
+                    _sync_installed_extras(state.agents)
         if touched_docs and apply.project_has_standards(PROJECT_RAPID_DIR, CONFIG_FILE):
             for warning in apply.regenerate_agent_context(CURRENT_DIR, PROJECT_RAPID_DIR, CONFIG_FILE):
                 print(f"WARNING {warning}", file=sys.stderr)
@@ -6488,6 +6495,7 @@ def finish_command(args):
         FORCE_BEFORE_MERGE_WARNING,
         UNINTEGRATED_FORCE_WARNING,
         integrated_worktree_removal,
+        uncommitted_source_changes,
     )
 
     """Execute rapid finish command."""
@@ -6645,10 +6653,7 @@ def finish_command(args):
                     source_status = run_git(source, "status", "--porcelain")
                     if branch.returncode or branch.stdout.strip() != f"rapid/{run_id}":
                         raise RuntimeError(tr("The worktree is not on the branch rapid/{run_id}.").format(run_id=run_id))
-                    source_changes = [
-                        line for line in source_status.stdout.splitlines()
-                        if not (line.startswith("?? ") and line[3:].replace("\\", "/").startswith(".rapid-os/"))
-                    ]
+                    source_changes = uncommitted_source_changes(source_status.stdout, source)
                     if source_status.returncode or source_changes:
                         dirty = ", ".join(source_changes)
                         raise RuntimeError(
@@ -6826,10 +6831,54 @@ def approve_command(args):
     return 0
 
 
+def pi_ui_command(args):
+    from rapid_os.adapters.pi_ui import manage
+
+    try:
+        result = manage(CURRENT_DIR, args.ui_action, args.dry_run)
+        if args.ui_action == "install" and not args.dry_run and not result["conflict"]:
+            _sync_installed_extras(("pi",))
+    except (OSError, ValueError) as exc:
+        print(f"RAPID1338 {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        labels = {
+            "create": tr("create"), "update": tr("update"), "remove": tr("remove"),
+            "skip": tr("skip"), "conflict": tr("conflict"), "unchanged": tr("unchanged"),
+            "installed": tr("installed"), "missing": tr("missing"), "outdated": tr("outdated"),
+            "unmanaged": tr("unmanaged"),
+        }
+        for item in result["files"]:
+            label = item["state"] if args.ui_action == "status" else item["action"]
+            print(f"{'[dry-run] ' if args.dry_run else ''}{labels[label]:<15} {item['path']}")
+        if result["conflict"]:
+            print(tr("Pi UI conflict. Nothing written. Review the edited files."), file=sys.stderr)
+        elif args.ui_action == "install" and not args.dry_run:
+            print(tr("Pi UI installed. Review project trust with /trust, then /reload and /rapid."))
+    return 1 if result["conflict"] else 0
+
+
 def status_command(args):
     """Execute rapid status command."""
-    from rapid_os.orchestration.progress import last_run_id, progress_lines, run_progress
+    from rapid_os.orchestration.progress import (
+        active_run_status, last_run_id, progress_lines, read_run_view, run_progress, strength_payload, view_progress,
+    )
     from rapid_os.orchestration.session import load_session
+
+    if getattr(args, "full", False):
+        from rapid_os.orchestration.ui_state import full_status
+
+        if not args.json:
+            print(tr("rapid status --full requires --json."), file=sys.stderr)
+            sys.exit(2)
+        payload = full_status(CURRENT_DIR, PROJECT_RAPID_DIR, TEMPLATES_DIR, _current_archetype)
+        action = payload["next_action"]
+        if action and action["kind"] == "await_human_approval":
+            action["commands"] = approval_commands(action.get("gate_ids") or payload["awaiting_human"])
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0
 
     sess = load_session(PROJECT_RAPID_DIR)
     actions = person_actions(CURRENT_DIR)
@@ -6873,48 +6922,32 @@ def status_command(args):
     eval_reg = EvalRegistry(CURRENT_DIR, PROJECT_RAPID_DIR)
 
     try:
-        record = run_reg.get(sess.active_run_id)
-        contract = run_reg.get_contract(sess.active_run_id)
-        state = run_reg.get_state(sess.active_run_id)
+        view = read_run_view(CURRENT_DIR, PROJECT_RAPID_DIR, run_reg, sess.active_run_id)
+        contract, state = view.contract, view.state
     except Exception as exc:
         print(f"RAPID1304 Run '{sess.active_run_id}' not found: {exc}", file=sys.stderr)
         sys.exit(1)
 
     reports = eval_reg.list_reports(sess.active_run_id)
     last_verdict = reports[-1].verdict.value if reports else None
-    progress = run_progress(CURRENT_DIR, PROJECT_RAPID_DIR, run_reg, sess.active_run_id)
-    strength = _status_strength(sess.active_run_id, contract)
+    progress = view_progress(view)
+    try:
+        strength = None if view.evidence_error else strength_payload(contract, view.evidence)
+    except Exception:
+        # Preserve ordinary status even when the optional test-strength record is malformed.
+        strength = None
 
     if getattr(args, "json", False):
         payload = {
             "session": sess.to_dict(),
-            "run": {
-                "id": record.id,
-                "status": state.status.value,
-                "revision": state.revision,
-                "mode": sess.mode,
-                "harness": contract.harness,
-                "classification": contract.classification.value,
-                "risk": contract.risk.label,
-                "tasks": progress["tasks"],
-                "gates": progress["gates"],
-                "last_verdict": last_verdict,
-            },
+            "run": active_run_status(view, sess.mode, progress, last_verdict, strength),
         }
-        if contract.baseline_waived is not None:
-            payload["run"]["baseline_waived"] = contract.baseline_waived
-        if contract.isolation_waived is not None:
-            payload["run"]["isolation_waived"] = contract.isolation_waived
-        if progress.get("evidence_error"):
-            payload["run"]["evidence_error"] = progress["evidence_error"]
-        if strength is not None:
-            payload["run"]["test_strength"] = strength
         if actions:
             payload["person_actions"] = actions
         print(json.dumps(payload, indent=2))
         return 0
 
-    print(f"Session Run:   {record.id} ({state.status.value}, s{state.revision})")
+    print(f"Session Run:   {view.run_id} ({state.status.value}, s{state.revision})")
     print(f"Mode/Harness:  {sess.mode} / {contract.harness}")
     for line in progress_lines(progress):
         print(line)
@@ -6929,17 +6962,6 @@ def status_command(args):
     for line in person_action_lines(actions):
         print(line)
     return 0
-
-
-def _status_strength(run_id, contract):
-    """The latest test strength check of the run for `rapid status` (ruleset 5), or None when it does not apply."""
-    if getattr(contract, "test_strength_criteria", None) is None:
-        return None
-    try:
-        _lines, payload = _strength_handover(run_id, contract, ())
-    except Exception:
-        return None
-    return payload
 
 
 def _status_strength_line(strength):
@@ -7323,6 +7345,8 @@ def shortcuts_command(args):
 
             hooks_plans = _plan_agent_hooks("install", harness_ids) if getattr(args, "hooks", False) else None
             plan, written = _install_shortcuts(harness_ids, dry_run=dry_run, scope=scope, only=only)
+            if scope == "project" and not dry_run:
+                _sync_installed_extras(harness_ids)
             overlaps = _warn_folder_overlaps(
                 harness_ids, (item.shortcut for item in plan.files)
             ) if scope == "project" else []
@@ -7554,34 +7578,18 @@ def extras_command(args):
                     )),
                 )
             config = load_project_config(CONFIG_FILE, strict=True)
-            current = list(extras.project_extras(config))
             off = getattr(args, "off", False)
-            chosen = [n for n in current if n not in names] if off else [*current, *(n for n in names if n not in current)]
-            chosen = [n for n in extras.EXTRAS if n in chosen]
-            changed = chosen != current
+            updated, notes = extras.sync_project(
+                config, CURRENT_DIR, home, TEMPLATES_DIR, discover=False,
+                enable=() if off else names, disable=names if off else (),
+            )
+            chosen = list(extras.project_extras(updated))
+            changed = updated != config
             if changed:
-                if chosen:
-                    config["extras"] = chosen
-                else:
-                    config.pop("extras", None)
-                save_project_config(config, PROJECT_RAPID_DIR, CONFIG_FILE)
+                save_project_config(updated, PROJECT_RAPID_DIR, CONFIG_FILE)
                 quiet = contextlib.redirect_stdout(sys.stderr) if as_json else contextlib.nullcontext()
                 with quiet:
                     regenerate_context()
-            notes = []
-            if not off and "codegraph" in names:
-                from rapid_os.orchestration.setup_apply import update_gitignore
-
-                # The index is local SQLite rebuilt by `codegraph init`; it never belongs in the repository.
-                if ".codegraph/" in update_gitignore(CURRENT_DIR, [".codegraph/"]):
-                    notes.append(tr("Added .codegraph/ to .gitignore."))
-            if not off and "codegraph" in names and not (CURRENT_DIR / ".codegraph").is_dir():
-                notes.append(
-                    tr((
-                        "{EXTRA_REQUEST_CODE} This project is not indexed: run 'codegraph init' at its root so the "
-                        "agent can use codegraph_explore."
-                    )).format(EXTRA_REQUEST_CODE=extras.EXTRA_REQUEST_CODE)
-                )
             if as_json:
                 print(json.dumps({"schema_version": 1, "command": "use", "extras": chosen, "changed": changed,
                                   "notes": notes}, indent=2, ensure_ascii=False))
@@ -7601,6 +7609,8 @@ def extras_command(args):
                 names, harness_ids, dry_run=dry_run, home=home, templates_dir=TEMPLATES_DIR,
                 out=sys.stderr if as_json else sys.stdout,
             )
+            if not dry_run:
+                _sync_installed_extras(harness_ids)
             if as_json:
                 print(json.dumps({
                     "schema_version": 1, "command": "install", "dry_run": dry_run, "extras": list(names),
@@ -7618,15 +7628,9 @@ def extras_command(args):
             for warning in warnings:
                 print(f"WARNING {warning}", file=sys.stderr)
             if "codegraph" in names and not dry_run and commands:
-                print(tr((
-                    "CodeGraph registered. Restart the agent; in each project: 'codegraph init' and 'rapid extras "
-                    "use codegraph'."
-                )))
+                print(tr("CodeGraph registered. Restart the agent. Run 'rapid setup finish' in other configured projects."))
             if "ponytail" in names and not dry_run:
-                print(tr((
-                    "ponytail installed. In each project, 'rapid extras use ponytail' adds the rule to the agent "
-                    "files."
-                )))
+                print(tr("ponytail installed. Run 'rapid setup finish' to refresh other configured projects."))
             return 0
 
         # remove
@@ -7652,6 +7656,7 @@ def extras_command(args):
                 commands.append(argv)
                 if not dry_run:
                     extras.run_codegraph_step(argv, "codegraph uninstall")
+        # Removal is user-scoped. Keep shared project rules and indexes untouched.
         if as_json:
             print(json.dumps({
                 "schema_version": 1, "command": "remove", "dry_run": dry_run, "extras": list(names),
@@ -8328,6 +8333,14 @@ def create_parser():
     approve_p.add_argument("--waive", action="store_true", help="Waive a waivable gate instead of approving it (requires --reason).")
     approve_p.add_argument("--reason", dest="reason", help="Review transition reason (required with --reject or --waive).")
 
+    pi_parser = subparsers.add_parser("pi", help="Manage the optional Pi terminal interface.")
+    pi_ui = pi_parser.add_subparsers(required=True).add_parser("ui", help="Manage the project dashboard.")
+    ui_commands = pi_ui.add_subparsers(dest="ui_action", required=True)
+    for operation in ("install", "status", "remove"):
+        ui_cmd = ui_commands.add_parser(operation)
+        ui_cmd.add_argument("--json", action="store_true", help="Emit the file plan as JSON.")
+        ui_cmd.add_argument("--dry-run", action="store_true", help="Preview without changing the project.")
+
     # rapid status
     status_p = subparsers.add_parser(
         "status",
@@ -8335,6 +8348,7 @@ def create_parser():
         description="Print a summary of the active run session and lifecycle state.",
     )
     status_p.add_argument("--json", action="store_true", help="Emit status summary JSON output.")
+    status_p.add_argument("--full", action="store_true", help="With --json, include spec, evidence and next action.")
 
     # rapid attach
     attach_p = subparsers.add_parser(
@@ -8365,7 +8379,7 @@ def create_parser():
     note_p.add_argument("--file", action="append", help="A file the note is about (repeatable); the changed files are added on their own.")
     note_p.add_argument("--kind", dest="filter_kind", choices=["decision", "learning", "dead-end", "debt", "question"],
                         help="With list: only this kind.")
-    note_p.add_argument("--session", help="With list: only the notes of this exploration session.")
+    note_p.add_argument("--session", help="With list: only the notes of this exploration session or run.")
     note_p.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     # rapid prototype
@@ -8806,6 +8820,8 @@ def _dispatch(parser, args):
         approve_command(args)
     elif args.command == "status":
         status_command(args)
+    elif args.command == "pi":
+        sys.exit(pi_ui_command(args))
     elif args.command == "abort":
         abort_command(args)
     elif args.command == "attach":

@@ -231,6 +231,18 @@ class StatusListsTasksTests(Project):
         self.assertRegex(out, r"gate\.tests \[(pending|pass|fail|unverified)\]")
 
     def test_json_carries_tasks_with_status_title_and_evidence_ids(self):
+        full = rapid(self.root, "status", "--json", "--full", env_extra={"RAPID_LANG": "es"})
+        self.assertEqual(full.returncode, 0, full.stderr)
+        snapshot = json.loads(full.stdout)
+        self.assertEqual(snapshot["diagnostics"], [])
+        self.assertEqual(snapshot["language"], "es")
+        self.assertEqual(snapshot["spec"]["title"], "Reservas")
+        self.assertEqual(snapshot["spec"]["acceptance_criteria"], FOUR_TASKS["acceptance_criteria"])
+        self.assertTrue(snapshot["evidence"][0]["summary"])
+        self.assertNotIn("payload", snapshot["evidence"][0])
+        self.assertEqual(snapshot["next_action"], json.loads(rapid(
+            self.root, "next", "--json", env_extra={"RAPID_LANG": "es"}).stdout)["action"])
+        self.assertEqual(snapshot["run"], json.loads(rapid(self.root, "status", "--json").stdout)["run"])
         result = rapid(self.root, "status", "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         run = json.loads(result.stdout)["run"]
@@ -256,6 +268,10 @@ class StatusListsTasksTests(Project):
         self.assertEqual(checked.returncode, 0, checked.stderr)
         evidence_id = json.loads(checked.stdout)["evidence_id"]
 
+        full = json.loads(rapid(self.root, "status", "--json", "--full").stdout)
+        self.assertEqual(full["next_action"]["kind"], "await_human_approval", full["diagnostics"])
+        self.assertEqual(full["next_action"]["commands"], json.loads(rapid(
+            self.root, "next", "--json").stdout)["action"]["commands"])
         gates = {g["id"]: g for g in json.loads(rapid(self.root, "status", "--json").stdout)["run"]["gates"]}
         self.assertEqual(gates["gate.tests"]["status"], "pending")
         self.assertEqual(gates["gate.tests"]["last_evidence_result"], "PASS")

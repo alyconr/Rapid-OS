@@ -1,6 +1,7 @@
 """Rapid OS test package."""
 
 import os
+import shutil
 import sys
 import tempfile
 
@@ -17,3 +18,12 @@ os.environ["RAPID_HARNESS_FROM_ANCESTRY"] = "0"
 # it (`rapid config language`). Tests of the Spanish output set RAPID_LANG=es themselves.
 os.environ["RAPID_LANG"] = "en"
 os.environ["RAPID_CONFIG_HOME"] = tempfile.mkdtemp(prefix="rapid-config-")
+
+# The suite never runs the CodeGraph of whoever runs it: `rapid init` would index every temporary project with it
+# and, on Windows, its open database blocks the cleanup. Tests that need the CLI inject their own. A folder that
+# also holds git, node or python stays on PATH.
+os.environ["PATH"] = os.pathsep.join(
+    folder for folder in os.environ.get("PATH", "").split(os.pathsep)
+    if not shutil.which("codegraph", path=folder)
+    or any(shutil.which(tool, path=folder) for tool in ("git", "node", "python"))
+)

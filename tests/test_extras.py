@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -202,7 +204,7 @@ class CodegraphTests(TempDirs):
              mock.patch.object(extras, "run_codegraph_step") as step:
             files, warnings, commands = main._extras_install(
                 ("codegraph",), ("claude", "vscode"), dry_run=False, home=self.home, templates_dir=TEMPLATES,
-                out=open(os.devnull, "w", encoding="utf-8"),
+                out=io.StringIO(),
             )
         self.assertEqual(files, [])
         self.assertEqual(warnings, [])
@@ -220,7 +222,7 @@ class CodegraphTests(TempDirs):
              mock.patch.object(extras, "run_codegraph_step") as step:
             _files, _warnings, commands = main._extras_install(
                 ("codegraph",), ("claude",), dry_run=dry_run, home=self.home, templates_dir=TEMPLATES,
-                out=open(os.devnull, "w", encoding="utf-8"),
+                out=io.StringIO(),
             )
         return commands, [c.args[0] for c in step.call_args_list]
 
@@ -307,6 +309,41 @@ class ProjectRulesTests(TempDirs):
         rapid_dir = self.write_config()
         self.assertNotIn("AGENT TOOLS", compose_project_context(rapid_dir, self.cwd))
 
+    def test_selected_agents_pick_up_installed_skills_and_respect_off(self):
+        install = rapid(self.cwd, "extras", "install", "ponytail", "--harness", "pi", home=self.home)
+        self.assertEqual(install.returncode, 0, install.stderr)
+        init = rapid(self.cwd, "init", "--yes", "--skip-docs", "--agents", "pi,codex,claude", home=self.home)
+        self.assertEqual(init.returncode, 0, init.stderr)
+        agents = self.cwd / "AGENTS.md"
+        self.assertEqual(agents.read_text(encoding="utf-8").count("skill `ponytail`"), 1)
+        self.assertIn("[pi] **ponytail**", agents.read_text(encoding="utf-8"))
+        self.assertNotIn("ponytail", (self.cwd / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertNotIn("codegraph_explore", agents.read_text(encoding="utf-8"))
+        for args in [("extras", "use", "ponytail", "--off"), ("pi", "ui", "install", "--json")]:
+            result = rapid(self.cwd, *args, home=self.home)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("ponytail", agents.read_text(encoding="utf-8"))
+        self.assertNotIn("ponytail", json.loads((self.cwd / ".rapid-os/config.json").read_text()).get("extras", []))
+
+    def test_late_install_updates_rules_only_for_configured_harnesses(self):
+        self.write_config(tools=["pi"])
+        for target in ("claude", "pi"):
+            result = rapid(self.cwd, "extras", "install", "ponytail", "--harness", target, "--json", home=self.home)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["command"], "install")
+            self.assertEqual((self.cwd / "AGENTS.md").exists(), target == "pi")
+        self.assertIn("ponytail", (self.cwd / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertFalse((self.cwd / "CLAUDE.md").exists())
+
+    def test_automatic_refresh_preserves_existing_personal_rules(self):
+        self.write_config(tools=["pi"])
+        path = self.cwd / "AGENTS.md"
+        path.write_text("My project rules\n", encoding="utf-8")
+        result = rapid(self.cwd, "extras", "install", "ponytail", "--harness", "pi", "--json", home=self.home)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("RAPID1427", result.stderr)
+        self.assertEqual(path.read_text(encoding="utf-8"), "My project rules\n")
+
     def test_listed_extras_add_their_rules_in_a_fixed_order(self):
         rapid_dir = self.write_config(extras=["codegraph", "ponytail", "unknown"])
         context = compose_project_context(rapid_dir, self.cwd)
@@ -354,18 +391,164 @@ class ProjectRulesTests(TempDirs):
         codes = [d["code"] for d in json.loads(result.stdout)["diagnostics"]]
         self.assertGreaterEqual(codes.count("RAPID1323"), 3)  # ponytail missing, codegraph not on PATH, not indexed
 
-    def test_the_end_of_the_onboarding_suggests_the_extras_the_user_has(self):
+    def project_cli(self):
         from rapid_os.cli import main
 
-        rapid_dir = self.write_config()
-        self.assertEqual(rapid(self.cwd, "extras", "install", "ponytail", "--harness", "claude", home=self.home).returncode, 0)
-        with mock.patch.object(main.Path, "home", return_value=self.home), \
-             mock.patch.object(main, "CONFIG_FILE", rapid_dir / "config.json"), \
-             mock.patch.object(extras, "resolve_codegraph", return_value=None):
-            note = main._extras_onboarding_note()
-            self.assertIn("rapid extras use ponytail", note)
-            (rapid_dir / "config.json").write_text(json.dumps({"tools": ["claude"], "extras": ["ponytail"]}), encoding="utf-8")
-            self.assertIsNone(main._extras_onboarding_note())
+        rapid_dir = self.cwd / ".rapid-os"
+        patches = ExitStack()
+        self.addCleanup(patches.close)
+        patches.enter_context(mock.patch.multiple(
+            main, CURRENT_DIR=self.cwd, PROJECT_RAPID_DIR=rapid_dir,
+            CONFIG_FILE=rapid_dir / "config.json", TEMPLATES_DIR=TEMPLATES,
+        ))
+        patches.enter_context(mock.patch.object(extras.Path, "home", return_value=self.home))
+        patches.enter_context(mock.patch.object(extras, "resolve_codegraph", return_value=str(self.home / "codegraph")))
+        (self.cwd / ".codegraph").mkdir()
+        (self.cwd / ".codegraph/codegraph.db").touch()
+        return main
+
+    def test_init_waits_for_gitignore_consent(self):
+        main = self.project_cli()
+        ignore = self.cwd / ".gitignore"
+        ignore.write_text("private\n", encoding="utf-8")
+        observed = []
+
+        def answer(question):
+            if ".gitignore?" in question:
+                observed.append(ignore.read_text(encoding="utf-8"))
+            return "n"
+
+        args = main.create_parser().parse_args([
+            "init", "--agents", "pi", "--skip-docs", "--no-scan", "--stack", "web-modern", "--archetype", "mvp",
+        ])
+        with mock.patch("builtins.input", side_effect=answer), \
+             mock.patch.object(extras, "codegraph_registered", return_value=True):
+            main.init_project(args)
+        self.assertEqual(observed, ["private\n"])
+        self.assertEqual(ignore.read_text(encoding="utf-8"), "private\n")
+
+    def test_init_yes_includes_the_detected_index_in_gitignore(self):
+        main = self.project_cli()
+        ignore = self.cwd / ".gitignore"
+        ignore.write_text("private\n", encoding="utf-8")
+        args = main.create_parser().parse_args(["init", "--agents", "pi", "--skip-docs", "--yes"])
+        with mock.patch.object(extras, "codegraph_registered", return_value=True):
+            main.init_project(args)
+        lines = ignore.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[0], "private")
+        self.assertEqual(lines.count(".codegraph/"), 1)
+        self.assertEqual(lines.count(".rapid-os/session.json"), 1)
+
+    def test_removing_registration_does_not_enable_project_rules(self):
+        main = self.project_cli()
+        config = self.write_config(tools=["pi"]) / "config.json"
+        before = config.read_bytes()
+        args = main.create_parser().parse_args(["extras", "remove", "codegraph", "--harness", "pi"])
+        with mock.patch.object(extras, "resolve_npm", return_value=None), \
+             mock.patch.object(extras, "run_codegraph_step") as step, \
+             mock.patch.object(extras, "codegraph_registered", return_value=False):
+            self.assertEqual(main.extras_command(args), 0)
+            step.assert_called_once()
+            self.assertEqual(config.read_bytes(), before)
+            updated, _ = extras.sync_project(json.loads(before), self.cwd, self.home, TEMPLATES)
+            self.assertNotIn("codegraph", extras.project_extras(updated))
+
+            shared = {"tools": ["pi"], "extras": ["codegraph"], "extras_auto": {"codegraph": ["pi"]}}
+            self.assertEqual(extras.action_extras(shared, self.cwd, "pi"), ())
+
+    def test_only_registered_agents_gain_rules_and_index_failure_keeps_existing_rules(self):
+        self.project_cli()
+        with mock.patch.object(extras, "codegraph_registered", side_effect=lambda home, h: h == "pi"):
+            config, _ = extras.sync_project({"tools": ["pi", "claude"]}, self.cwd, self.home, TEMPLATES)
+            self.assertEqual(config["extras_auto"], {"codegraph": ["pi"]})
+            (self.cwd / ".codegraph/codegraph.db").unlink()
+            updated, notes = extras.sync_project(config, self.cwd, self.home, TEMPLATES)
+            self.assertEqual(updated, config)
+            self.assertTrue(any("RAPID1326" in note for note in notes))
+            self.assertEqual(extras.action_extras(updated, self.cwd, "pi"), ())
+
+    def test_sync_keeps_shared_rules_without_local_tools(self):
+        config = {"tools": ["pi", "claude"], "extras": ["ponytail", "codegraph"],
+                  "extras_auto": {"ponytail": ["pi"], "codegraph": ["claude"]}}
+        with mock.patch.object(extras, "resolve_codegraph", return_value=None), \
+             mock.patch.object(extras.Path, "home", return_value=self.home):
+            self.assertEqual(extras.sync_project(config, self.cwd, self.home, TEMPLATES)[0], config)
+            self.assertEqual(extras.action_extras(config, self.cwd, "pi"), ())
+            self.assertEqual(extras.action_extras(config, self.cwd, "claude"), ())
+
+    def test_worktree_uses_main_index_and_keeps_rules(self):
+        gitdir = self.home / ".git/worktrees/linked"
+        gitdir.mkdir(parents=True)
+        (gitdir / "commondir").write_text("../..", encoding="utf-8")
+        (self.cwd / ".git").write_text(f"gitdir: {gitdir}\n", encoding="utf-8")
+        (self.home / ".codegraph").mkdir()
+        (self.home / ".codegraph/codegraph.db").touch()
+        config = {"tools": ["pi"], "extras": ["codegraph"], "extras_auto": {"codegraph": ["pi"]}}
+        with mock.patch.object(extras, "codegraph_registered", return_value=True), \
+             mock.patch.object(extras, "run_command") as run:
+            self.assertEqual(extras.sync_project(config, self.cwd, self.home, TEMPLATES)[0], config)
+            self.assertEqual(extras.action_extras(config, self.cwd, "pi"), ("codegraph",))
+            run.assert_not_called()
+        self.assertFalse((self.cwd / ".codegraph").exists())
+
+    def test_index_is_local_once_and_reads_never_rebuild_it(self):
+        cli = str(self.home / "bin" / "codegraph")
+        config = {"tools": ["pi", "claude"]}
+
+        def initialize(argv, **kwargs):
+            self.assertEqual(argv, [cli, "init", "--yes", "--local-only"])
+            self.assertEqual(kwargs["cwd"], self.cwd)
+            self.assertTrue(kwargs["capture_output"])
+            self.assertEqual(kwargs["env"]["CODEGRAPH_TELEMETRY"], "0")
+            (self.cwd / ".codegraph").mkdir()
+            (self.cwd / ".codegraph/codegraph.db").touch()
+            return SimpleNamespace(returncode=0)
+
+        with mock.patch.object(extras, "codegraph_registered", return_value=True), \
+             mock.patch.object(extras, "resolve_codegraph", return_value=cli), \
+             mock.patch.object(extras, "codegraph_version", return_value=extras.load_codegraph_pin(TEMPLATES).version), \
+             mock.patch.object(extras, "run_command", side_effect=initialize) as run:
+            config, _ = extras.sync_project(config, self.cwd, self.home, TEMPLATES)
+            self.assertEqual(config["extras"], ["codegraph"])
+            self.assertEqual(extras.sync_project(config, self.cwd, self.home, TEMPLATES)[0], config)
+            self.assertEqual(extras.action_extras(config, self.cwd, "pi"), ("codegraph",))
+            (self.cwd / ".codegraph/codegraph.db").unlink()
+            self.assertEqual(extras.action_extras(config, self.cwd, "pi"), ())
+            self.assertEqual(run.call_count, 1)
+
+    def test_failed_index_keeps_other_tools_but_never_claims_codegraph_is_ready(self):
+        self.assertEqual(rapid(self.cwd, "extras", "install", "ponytail", "--harness", "pi", home=self.home).returncode, 0)
+        with mock.patch.object(extras, "codegraph_registered", return_value=True), \
+             mock.patch.object(extras, "resolve_codegraph", return_value=str(self.home / "codegraph")), \
+             mock.patch.object(extras, "codegraph_version", return_value=extras.load_codegraph_pin(TEMPLATES).version), \
+             mock.patch.object(extras, "run_command", return_value=SimpleNamespace(returncode=1)):
+            updated, notes = extras.sync_project({"tools": ["pi", "codex"]}, self.cwd, self.home, TEMPLATES)
+        self.assertEqual(updated["extras"], ["ponytail"])
+        self.assertTrue(any("RAPID1326" in note for note in notes))
+        with mock.patch.object(extras.Path, "home", return_value=self.home):
+            self.assertEqual(extras.action_extras(updated, self.cwd, "pi"), ("ponytail",))
+            self.assertEqual(extras.action_extras(updated, self.cwd, "codex"), ())
+            (self.home / ".pi/agent/skills/ponytail-review/SKILL.md").unlink()
+            self.assertEqual(extras.action_extras(updated, self.cwd, "pi"), ())
+
+    def test_no_project_binary_or_disabled_tool_runs(self):
+        cli = str(self.cwd / "codegraph.cmd")
+        with mock.patch.object(extras, "codegraph_registered", return_value=True), \
+             mock.patch.object(extras, "resolve_codegraph", return_value=cli), \
+             mock.patch.object(extras, "run_command") as run:
+            for config in ({"tools": ["pi"]}, {"tools": ["pi"], "extras_disabled": ["codegraph"]}):
+                updated, _ = extras.sync_project(config, self.cwd, self.home, TEMPLATES)
+                self.assertNotIn("codegraph", updated.get("extras", []))
+            run.assert_not_called()
+
+    def test_linked_worktree_does_not_get_its_own_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "commondir").write_text("../..", encoding="utf-8")
+            (self.cwd / ".git").write_text(f"gitdir: {tmp}\n", encoding="utf-8")
+            with mock.patch.object(extras, "run_command") as run:
+                warning = extras._index(self.cwd, str(self.home / "codegraph"), TEMPLATES)
+                self.assertIn("worktree", warning)
+                run.assert_not_called()
 
     def test_doctor_reports_an_outdated_ponytail(self):
         self.assertEqual(rapid(self.cwd, "extras", "install", "ponytail", "--harness", "claude", home=self.home).returncode, 0)

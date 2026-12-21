@@ -51,6 +51,7 @@ py-modules = ["rapid"]
 include-package-data = true
 packages = [
     "rapid_os",
+    "rapid_os.pi_ui",
     "rapid_os.adapters",
     "rapid_os.adapters.agents",
     "rapid_os.adapters.mcp",
@@ -102,6 +103,7 @@ packages = [
 version = { attr = "rapid_os.__version__" }
 
 [tool.setuptools.package-dir]
+"rapid_os.pi_ui" = "pi-ui/src"
 "rapid_os.templates" = "templates"
 "rapid_os.templates.architecture" = "templates/architecture"
 "rapid_os.templates.ci" = "templates/ci"
@@ -141,6 +143,7 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.topologies" = "templates/topologies"
 
 [tool.setuptools.package-data]
+"rapid_os.pi_ui" = ["*.ts", "components/*.ts", "views/*.ts"]
 "rapid_os.templates" = ["*.md", "*.json"]
 "rapid_os.templates.architecture" = ["*.md", "*.json"]
 "rapid_os.templates.ci" = ["*.yml"]

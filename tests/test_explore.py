@@ -380,12 +380,22 @@ class ExploreCliTests(unittest.TestCase):
         self.assertEqual(json.loads(note.stdout)["session_id"], "E001")
         status = json.loads(self._rapid("status", "--json").stdout)
         self.assertEqual(status["exploration"]["id"], "E001")
+        full = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(full["next_action"]["kind"], "explore")
+        self.assertEqual(full["exploration"]["id"], "E001")
+        self.assertIsNone(full["run"])
+        self.assertEqual(full["exploration_journal"]["counts"], {"decision": 1})
 
         no_outcome = self._rapid("explore", "end")
         self.assertEqual(no_outcome.returncode, 1)
         self.assertIn(EXPLORE_INPUT_CODE, no_outcome.stderr)
         ended = self._rapid("explore", "end", "--outcome", "open", "--conclusion", "falta probar con datos")
         self.assertEqual(ended.returncode, 0, ended.stderr)
+        closed = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertIsNone(closed["exploration"])
+        self.assertEqual(closed["last_activity"], "exploration")
+        self.assertEqual(closed["last_exploration"]["outcome"], "open")
+        self.assertEqual(closed["exploration_journal"]["counts"], {"decision": 1, "conclusion": 1})
         self.assertIn("Hypothesis unresolved", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
 
     def _doctor(self):

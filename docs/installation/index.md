@@ -43,7 +43,7 @@ python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
 
 # Install from the repository or package
-python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.14.0
+python -m pip install git+https://github.com/alyconr/Rapid-OS.git@v3.15.0
 ```
 
 ---
@@ -54,12 +54,12 @@ Since version 3.2.0, `rapid shortcuts install --global --harness <id>` installs 
 
 ## Third-party extras
 
-Since 3.2.0 the installers can also install, only if you answer `s`, the **ponytail** skill and the **CodeGraph** MCP for the agents you chose (`rapid extras install`). Each project then turns them on with `rapid extras use`. See [Third-party extras](../guides/extras.md).
+Since 3.2.0 the installers can also install, only if you answer `s`, the **ponytail** skill and the **CodeGraph** MCP for the agents you chose (`rapid extras install`). Project setup detects installed tools. Override this choice with `rapid extras use`. See [Third-party extras](../guides/extras.md).
 
 ## Difference between Stable and Development versions
 
 :::info Installation channels
-- **Stable version (`v3.14.0`):** Pinned to the official tag [`v3.14.0`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.14.0). Recommended for production and development teams.
+- **Stable version (`v3.15.0`):** Pinned to the official tag [`v3.15.0`](https://github.com/alyconr/Rapid-OS/releases/tag/v3.15.0). Recommended for production and development teams.
 - **Development version (`main`):** Obtained by checking out the `main` branch under active development. Contains the latest features before formal packaging.
 :::
 

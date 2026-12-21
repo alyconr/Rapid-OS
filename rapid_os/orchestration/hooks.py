@@ -285,6 +285,12 @@ def parse_payload(raw: object, harness: str = "claude") -> HookPayload:
     if harness == "antigravity":
         return _parse_antigravity(raw)
     if harness in PLUGIN_DIALECTS:
+        args = raw.get("args")
+        if (harness == "pi" and raw.get("tool") == "read" and isinstance(args, dict)
+                and isinstance(args.get("path"), str) and set(args) <= {"path", "offset", "limit"}
+                and "*** Begin Patch" not in args["path"]):
+            return HookPayload(event="pre-tool", session_id=str(raw.get("session_id") or ""),
+                               cwd=str(raw.get("cwd") or ""), tool_name="read", tool_input=args)
         return _parse_plugin(raw)
     return _parse_claude(raw)
 

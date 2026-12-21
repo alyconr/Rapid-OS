@@ -22,7 +22,7 @@ git init -b main && git add . && git commit -m "inventory app"
 
 En Windows PowerShell, la copia es `Copy-Item -Recurse $HOME\.rapid-os\examples\existing-project-lab\starter inventory-app`. Si instalaste Rapid OS con `pip`, el ejemplo está en [`examples/existing-project-lab`](https://github.com/alyconr/Rapid-OS/tree/main/examples/existing-project-lab).
 
-Incluido desde la 3.13.0. Si `~/.rapid-os/examples/existing-project-lab` aún no existe (instalación anterior), actualiza a `v3.14.0` o copia `examples/existing-project-lab/starter` del repositorio.
+Incluido desde la 3.13.0. Si `~/.rapid-os/examples/existing-project-lab` aún no existe (instalación anterior), actualiza a `v3.15.0` o copia `examples/existing-project-lab/starter` del repositorio.
 
 ### 2. Mira antes de que se escriba nada
 

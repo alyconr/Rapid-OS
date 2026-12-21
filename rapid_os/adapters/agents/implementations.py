@@ -282,6 +282,18 @@ class PiAdapter(AgentAdapter):
                 frontmatter.append(("argument-hint", yaml_string(template.argument_hint)))
             body = template.render_body(context_step(template, inline=False))
             arguments = tr("What the person wrote when invoking this command:", template.language)
+            if template.name == "rapid-comprehend":
+                # Stable, language-independent boundaries used by the optional Pi UI and hooks.
+                progress = tr(
+                    "Pi dashboard: end every study reply, including the first question and each interview "
+                    "follow-up, with a plain line “Comprehend · 0/3”. Replace 3 with the planned total and "
+                    "0 with the count of completed blocks. Keep the count unchanged on follow-ups. Omit the "
+                    "line only if the total is unknown. On exit or after the final summary use “Comprehend · end”. "
+                    "The original request follows.",
+                    template.language,
+                )
+                body = f"<!-- rapid-comprehend:v1 -->\n{body.rstrip()}\n\n{progress}\n\n{arguments}"
+                arguments = "Rapid Comprehend ·"
             body = body.rstrip("\n") + f"\n\n{arguments} $ARGUMENTS\n"
             outputs[Path(".pi") / "prompts" / f"{template.name}.md"] = document(frontmatter, body)
         return outputs

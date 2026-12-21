@@ -3,7 +3,7 @@ description: "Corrige un bug con un run gobernado de Rapid OS (modo bugfix)."
 argument-hint: "[descripción del bug]"
 mode: bugfix
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: modo bugfix
 

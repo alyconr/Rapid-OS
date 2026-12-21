@@ -48,7 +48,7 @@ Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un
   </div>
 </div>
 
-Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.14](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.15](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
 
 ## Empieza en 3 pasos
 
@@ -85,10 +85,13 @@ Cuando termina, el agente se detiene y te da el comando para aprobar en **tu** t
 | Explorar la idea de un prototipo | `/rapid-explore <hipótesis>` |
 | Preparar un despliegue | `/rapid-deploy <plataforma o entorno>` |
 | Ver en qué va o seguir | `/rapid-status` · `/rapid-next` |
+| Entender el código y saber explicarlo | `/rapid-comprehend` |
 
 En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres versionar los shortcuts con el repositorio, instálalos en el proyecto con `rapid init --shortcuts`. Detalle por agente en la [guía de shortcuts](./guides/shortcuts.md).
 
 ## Elige tu camino
+
+[Sigue una ejecución en Pi](./tutorials/pi-lab.md) o [explica un cambio con Comprehend](./guides/comprehend.md). Consulta la [guía de actualización y compatibilidad](./installation/upgrade.md) antes de probar los comandos nuevos.
 
 <div className="rapid-grid">
   <div className="rapid-card">
@@ -123,11 +126,11 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
   </div>
 </div>
 
-## Novedades de la 3.14
+## Novedades de la 3.15
 
-Con `/rapid-init` puedes preparar una aplicación de [escritorio](./guides/desktop.md) con Tauri, Electron o PySide6 y definir cómo distribuirla en Windows, macOS y Linux.
+Usa el [panel de Pi](./integrations/pi.md) para revisar evidencias, consultar el consumo de tokens y saber cuándo hace falta tu aprobación. Con [Comprehend](./guides/comprehend.md) puedes seguir un fallo en un diagrama de secuencia o ensayar una entrevista sobre el cambio.
 
-En `/rapid-explore` puedes confirmar si una hipótesis requiere TDD. Rapid avisa cuando cambias código sin tocar las pruebas y te ayuda a revisar las pruebas heredadas al graduar el prototipo. Prueba el [laboratorio de TDD selectivo](./tutorials/adaptive-tdd-lab.md) o consulta las [notas de la versión 3.14.0](./release-v3.14.0.md).
+Consulta las [notas de la versión 3.15.0](./release-v3.15.0.md) para instalar las novedades y revisar los cambios en las reglas compartidas.
 
 ## Modo avanzado
 

@@ -21,7 +21,6 @@ from typing import Mapping, Sequence
 
 from rapid_os.adapters.setup_store import derive_state
 from rapid_os.core.config import inspect_project_config_file, save_project_config
-from rapid_os.core.context import compose_project_context
 from rapid_os.core.filesystem import (
     ensure_path_within_root,
     safe_append_text,
@@ -30,7 +29,7 @@ from rapid_os.core.filesystem import (
     resolve_child_path,
 )
 from rapid_os.core.identifiers import validate_identifier
-from rapid_os.domain.agents import generate_agent_contexts
+from rapid_os.domain.agents import generate_project_contexts
 from rapid_os.domain.data_access import chosen_option, effective_stack, reconcile_data_access, resolve_choice
 from rapid_os.domain.services import (
     COMPOSE_FILE_NAMES,
@@ -816,8 +815,7 @@ def regenerate_agent_context(project_root: Path, rapid_dir: Path, config_file: P
     warnings = ()
     if not result.is_valid:
         warnings = (tr("Invalid configuration in {config_file} ({status}): {error}").format(config_file=config_file, status=result.status, error=result.error),)
-    full_context = compose_project_context(rapid_dir, project_root)
-    generate_agent_contexts(full_context, result.config.get("tools", []), project_root)
+    generate_project_contexts(project_root, rapid_dir, result.config)
     return warnings
 
 

@@ -325,6 +325,8 @@ class EvalRegistry:
     def _scan_run_reports(
         self,
         run_id: str,
+        *,
+        snapshot: tuple[ExecutionContract, tuple[RunEvidence, ...]] | None = None,
     ) -> tuple[
         RunRecord,
         ExecutionContract,
@@ -334,8 +336,11 @@ class EvalRegistry:
     ]:
         validated_run_id = self._validate_run_id(run_id)
         record = self.run_registry.get(validated_run_id)
-        contract = self.run_registry.get_contract(validated_run_id)
-        evidence_records = self.evidence_registry.list(validated_run_id)
+        if snapshot is None:
+            contract = self.run_registry.get_contract(validated_run_id)
+            evidence_records = self.evidence_registry.list(validated_run_id)
+        else:
+            contract, evidence_records = snapshot
 
         if self.evals_dir.exists():
             if self.evals_dir.is_symlink() or not self.evals_dir.is_dir():
@@ -489,6 +494,11 @@ class EvalRegistry:
             )
             for rev_num, rep_path, rep_obj in entries
         )
+
+    def snapshot_verdict(self, contract: ExecutionContract, evidence: tuple[RunEvidence, ...]) -> str | None:
+        """Read-only status: verify persisted reports against the already verified snapshot."""
+        *_, entries = self._scan_run_reports(contract.run_id, snapshot=(contract, evidence))
+        return entries[-1][2].verdict.value if entries else None
 
     def list_reports(self, run_id: str) -> tuple[EvaluationReport, ...]:
         """List all persisted `EvaluationReport` snapshots for `run_id` in `0001..000N` order."""

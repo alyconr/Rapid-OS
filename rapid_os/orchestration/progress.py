@@ -5,10 +5,13 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
-from rapid_os.domain.execution import TaskStatus
+from rapid_os.domain.evals import EvaluationReport
+from rapid_os.domain.evidence import RunEvidence
+from rapid_os.domain.execution import ExecutionContract, RunState, TaskStatus
 from rapid_os.core.i18n import N_, tr
 
 STATUS_TITLE_WIDTH = 72
@@ -44,7 +47,39 @@ def evidence_result(evidence) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class RunView:
+    """One in-memory read, shared only within a single CLI invocation."""
+    run_id: str
+    contract: ExecutionContract
+    state: RunState
+    evidence: tuple[RunEvidence, ...]
+    report: EvaluationReport | None
+    evidence_error: str | None = None
+    evaluation_error: str | None = None
+
+
+def read_run_view(project_root, project_rapid_dir, run_reg, run_id: str) -> RunView:
+    from rapid_os.orchestration.lifecycle import run_evaluator
+
+    contract = run_reg.get_contract(run_id)
+    state = run_reg.get_state(run_id)
+    try:
+        evidence = EvidenceRegistry(project_root, project_rapid_dir).list(run_id)
+    except Exception as exc:
+        return RunView(run_id, contract, state, (), None, f"{getattr(exc, 'code', 'RAPID1200')} {exc}")
+    try:
+        report = run_evaluator(contract).evaluate(contract, state, evidence)
+    except Exception as exc:
+        return RunView(run_id, contract, state, evidence, None, evaluation_error=str(exc))
+    return RunView(run_id, contract, state, evidence, report)
+
+
 def run_progress(project_root, project_rapid_dir, run_reg, run_id: str) -> dict[str, object]:
+    return view_progress(read_run_view(project_root, project_rapid_dir, run_reg, run_id))
+
+
+def view_progress(view: RunView) -> dict[str, object]:
     """Tasks and gates of a run with their state and the evidence ids that back them.
 
     Evidence ids come from the behavioral evaluator (what it counts for each task and gate) and, for a task or a
@@ -52,22 +87,12 @@ def run_progress(project_root, project_rapid_dir, run_reg, run_id: str) -> dict[
     its last evidence (`last_evidence_result`): its `rapid check` may already have passed. A run whose evidence
     cannot be read still lists its tasks and gates."""
     from rapid_os.orchestration.conductor import _rejected_human_gate_ids
-    from rapid_os.orchestration.lifecycle import run_evaluator
-
-    contract = run_reg.get_contract(run_id)
-    state = run_reg.get_state(run_id)
-    try:
-        evidence = EvidenceRegistry(project_root, project_rapid_dir).list(run_id)
-        evidence_error = None
-    except Exception as exc:  # a progress view never fails on unreadable evidence
-        evidence, evidence_error = (), f"{getattr(exc, 'code', 'RAPID1200')} {exc}"
+    contract, state, evidence = view.contract, view.state, view.evidence
+    run_id, evidence_error = view.run_id, view.evidence_error
     assertions: dict[tuple[str, str], object] = {}
-    try:
-        report = run_evaluator(contract).evaluate(contract, state, evidence)
-        for assertion in report.assertions:
+    if view.report is not None:
+        for assertion in view.report.assertions:
             assertions.setdefault((assertion.category, assertion.subject_id), assertion)
-    except Exception:
-        pass
 
     def ids(*groups) -> list[str]:
         seen: list[str] = []
@@ -120,6 +145,40 @@ def run_progress(project_root, project_rapid_dir, run_reg, run_id: str) -> dict[
     if evidence_error:
         progress["evidence_error"] = evidence_error
     return progress
+
+
+def strength_payload(contract, evidence):
+    from rapid_os.domain.evals import hardened_strength_rules, weakened_tests_block
+    from rapid_os.domain.test_strength import strength_judgement
+    from rapid_os.orchestration.lifecycle import latest_strength
+
+    if getattr(contract, "test_strength_criteria", None) is None:
+        return None
+    check, accepted = latest_strength(evidence)
+    if check is None:
+        return {"verdict": "unverified", "evidence_id": None}
+    verdict, reason = strength_judgement(
+        check.payload["strength"],
+        weakening_blocks=weakened_tests_block(contract),
+        hardened_rules=hardened_strength_rules(contract),
+    )
+    return {"verdict": verdict, "reason": reason, "evidence_id": check.id, "accepted": accepted,
+            **check.payload["strength"]}
+
+
+def active_run_status(view: RunView, mode, progress, last_verdict, strength):
+    contract = view.contract
+    run = {
+        "id": view.run_id, "status": view.state.status.value, "revision": view.state.revision,
+        "mode": mode, "harness": contract.harness, "classification": contract.classification.value,
+        "risk": contract.risk.label, "tasks": progress["tasks"], "gates": progress["gates"],
+        "last_verdict": last_verdict,
+    }
+    for key, value in (("baseline_waived", contract.baseline_waived), ("isolation_waived", contract.isolation_waived),
+                       ("evidence_error", view.evidence_error), ("test_strength", strength)):
+        if value is not None:
+            run[key] = value
+    return run
 
 
 def gate_label(item: dict[str, object]) -> str:

@@ -7,8 +7,8 @@ is not rewritten, different content is backed up first, and `remove` only delete
 CodeGraph needs its own binary: `npm install -g @colbymchenry/codegraph@<pinned>` and then its own
 `codegraph install`, which merges the MCP server (and a short instructions block) into each harness's config.
 
-The rules that tell the agent when to use them go in each project's agent files (CLAUDE.md, AGENTS.md...),
-only when the project lists them in `extras` of .rapid-os/config.json (`rapid extras use`).
+Project setup detects installed tools for selected agents. The rules in CLAUDE.md, AGENTS.md and other
+agent files use the resulting project config. Explicit `rapid extras use` choices take precedence.
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from rapid_os.adapters.shortcut_installer import (
     _target,
 )
 from rapid_os.core.filesystem import safe_write_text
+from rapid_os.core.i18n import tr
 from rapid_os.core.process import run_command
 
 EXTRAS = ("ponytail", "codegraph")
@@ -389,25 +390,170 @@ def run_codegraph_step(argv: Sequence[str], what: str, runner=subprocess.run, os
 # --------------------------------------------------------------------------- project rules
 
 
-def project_extras(config: Mapping) -> tuple[str, ...]:
-    """The known extras a project lists in `extras` of its config, in a fixed order."""
+def _automatic(config: Mapping) -> dict[str, list[str]]:
+    scopes = config.get("extras_auto")
+    if not isinstance(scopes, dict):
+        return {}
+    return {name: ids for name, ids in scopes.items()
+            if name in EXTRAS and isinstance(ids, list) and all(isinstance(h, str) for h in ids)}
+
+
+def project_extras(config: Mapping, harnesses: Sequence[str] | None = None) -> tuple[str, ...]:
+    """Manual choices apply project-wide. Automatic rules follow the agents that have the extra."""
     listed = config.get("extras") if isinstance(config, Mapping) else None
     if not isinstance(listed, list):
         return ()
-    return tuple(name for name in EXTRAS if name in listed)
+    scopes = _automatic(config)
+    return tuple(name for name in EXTRAS if name in listed and (
+        harnesses is None or name not in scopes or any(h in scopes[name] for h in harnesses)
+    ))
 
 
-def extras_context(project_rapid_dir: Path, templates_dir: Path) -> str:
+def _has_ponytail(home: Path, harness: str) -> bool:
+    if harness not in DEFAULT_AGENT_REGISTRY.ids():
+        return False
+    folder = DEFAULT_AGENT_REGISTRY.get(harness).global_skill_folder
+    if not folder:
+        return False
+    # A partial installation must not offer a review/audit skill that is absent.
+    try:
+        return all(home.joinpath(*folder, skill, "SKILL.md").is_file() for skill in PONYTAIL_SKILLS)
+    except OSError:
+        return False
+
+
+def action_extras(config: Mapping, root: Path, harness: str | None = None) -> tuple[str, ...]:
+    """A read-only check. Never spawn the CLI or build an index from next/status or hooks."""
+    scopes = _automatic(config)
+    if not scopes:
+        return project_extras(config)
+    if not harness:
+        from rapid_os.core.harness_detect import detect_harness
+
+        harness = detect_harness(None, os.environ, config).harness_id
+    names = list(project_extras(config, (harness,)))
+    if "ponytail" in names and "ponytail" in scopes and not _has_ponytail(Path.home(), harness):
+        names.remove("ponytail")
+    if "codegraph" in names and "codegraph" in scopes:
+        if not codegraph_registered(Path.home(), harness) or not has_codegraph_index(root):
+            names.remove("codegraph")
+    return tuple(names)
+
+
+def _index_root(root: Path) -> Path | None:
+    """Read Git's linked checkout pointers locally. Never index if they are unreadable."""
+    gitfile = root / ".git"
+    try:
+        if gitfile.is_file():
+            pointer = gitfile.read_text(encoding="utf-8").strip()
+            if not pointer.startswith("gitdir:"):
+                return None
+            gitdir = root / pointer[7:].strip()
+            common = gitdir / "commondir"
+            if common.is_file():
+                relative = common.read_text(encoding="utf-8").strip()
+                return (gitdir / relative).resolve().parent if relative else None
+    except (OSError, UnicodeError, ValueError):
+        return None
+    return root
+
+
+def has_codegraph_index(root: Path) -> bool:
+    checkout = _index_root(root)
+    return checkout is not None and (checkout / ".codegraph" / "codegraph.db").is_file()
+
+
+def _index(root: Path, cli: str | None, templates: Path) -> str | None:
+    """Return a diagnostic instead of making an optional tool a prerequisite for setup."""
+    checkout = _index_root(root)
+    if checkout is not None and (checkout / ".codegraph" / "codegraph.db").is_file():
+        return None
+    if checkout != root:
+        return tr("Use the CodeGraph index in the main checkout. No worktree index was created.")
+    directory = root / ".codegraph"
+    if not cli:
+        return tr("CodeGraph is unavailable. Run codegraph init at the project root when installed.")
+    if directory.exists() or directory.is_symlink() or directory.resolve() != root.resolve() / ".codegraph":
+        return tr("Existing .codegraph path without a database. Check it before running codegraph init.")
+    try:
+        # Do not execute a project-local binary discovered through the current directory on Windows.
+        if (not Path(cli).is_absolute() or Path(cli).resolve().is_relative_to(root.resolve())
+                or codegraph_version(cli) != load_codegraph_pin(templates).version):
+            return tr("Automatic indexing needs the pinned global CodeGraph CLI. Check rapid extras list.")
+        result = run_command([cli, "init", "--yes", "--local-only"], cwd=root, capture_output=True,
+                             check=False, env={**os.environ, "CODEGRAPH_TELEMETRY": "0"})
+        if result.returncode == 0 and (directory / "codegraph.db").is_file():
+            return None
+    except (OSError, ValueError, ExtrasError, subprocess.SubprocessError):
+        pass
+    return tr("CodeGraph initialization failed. Check codegraph init at the project root.")
+
+
+def sync_project(config: dict, root: Path, home: Path, templates: Path, *,
+                 enable: Sequence[str] = (), disable: Sequence[str] = (),
+                 discover: bool = True, manage_gitignore: bool = True) -> tuple[dict, list[str]]:
+    """Reconcile detected installations without forgetting explicit use/--off or changing user installs."""
+    from rapid_os.orchestration.setup_apply import update_gitignore
+
+    ids = [agent.id for agent in DEFAULT_AGENT_REGISTRY.enabled(config.get("tools", []))]
+    scopes = _automatic(config)
+    manual = (set(project_extras(config)) - scopes.keys() - set(disable)) | set(enable)
+    disabled = config.get("extras_disabled", [])
+    off = {name for name in EXTRAS if isinstance(disabled, list) and name in disabled}
+    off = (off | set(disable)) - set(enable)
+    notes = []
+    # Shared rules survive a missing local installation or a failed index. Only
+    # project choices (including removing an agent) can narrow their scope.
+    for name in manual | off:
+        scopes.pop(name, None)
+    if discover:
+        scopes = {name: [h for h in agents if h in ids] for name, agents in scopes.items()}
+        scopes = {name: agents for name, agents in scopes.items() if agents}
+
+    def include(name: str, agents: list[str]) -> None:
+        if agents:
+            scopes[name] = list(dict.fromkeys([*scopes.get(name, []), *agents]))
+
+    if discover and "ponytail" not in manual | off:
+        include("ponytail", [h for h in ids if _has_ponytail(home, h)])
+    # Uninstall keeps the CLI. Its presence says nothing about an agent's MCP registration.
+    available = []
+    if discover and "codegraph" not in manual | off:
+        available = [h for h in ids if codegraph_registered(home, h)]
+    if "codegraph" in enable or (discover and ("codegraph" in manual or available)):
+        if manage_gitignore and ".codegraph/" in update_gitignore(root, [".codegraph/"]):
+            notes.append(tr("Added .codegraph/ to .gitignore."))
+        error = _index(root, resolve_codegraph(), templates)
+        if error:
+            notes.append(f"{CODEGRAPH_FAILED_CODE} {error}")
+        else:
+            include("codegraph", available)
+    result = dict(config)
+    for key, value in (("extras", [n for n in EXTRAS if n in manual or n in scopes]),
+                       ("extras_auto", scopes), ("extras_disabled", [n for n in EXTRAS if n in off])):
+        if value:
+            result[key] = value
+        else:
+            result.pop(key, None)
+    return result, notes
+
+
+def extras_context(project_rapid_dir: Path, templates_dir: Path, harnesses: Sequence[str] | None = None) -> str:
     """The agent-files section for the extras the project uses; empty when it uses none."""
     try:
         config = json.loads((Path(project_rapid_dir) / "config.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    names = project_extras(config) if isinstance(config, dict) else ()
+    names = project_extras(config, harnesses) if isinstance(config, dict) else ()
     rules = []
     for name in names:
         try:
-            rules.append(rules_text(templates_dir, name))
+            rule = rules_text(templates_dir, name)
+            scope = _automatic(config).get(name)
+            if scope and harnesses and not set(harnesses).issubset(scope):
+                agents = ", ".join(h for h in harnesses if h in scope)
+                rule = f"- [{agents}] " + rule.removeprefix("- ")
+            rules.append(rule)
         except OSError:
             continue
     if not rules:

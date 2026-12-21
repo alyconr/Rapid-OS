@@ -3,7 +3,7 @@ description: "Refactoriza código con un run gobernado de Rapid OS (modo refacto
 argument-hint: "[alcance del refactor]"
 mode: refactor
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: modo refactor
 

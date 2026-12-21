@@ -58,6 +58,7 @@
       "implement_task": "If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
+      "author_spec": "Use ponytail to plan only the necessary resources. Keep rollback, verification and human approval.",
       "implement_task": "With ponytail: generate only the artifacts and resources the plan asks for; do not add services, environments or pipeline steps the plan does not name."
     }
   }

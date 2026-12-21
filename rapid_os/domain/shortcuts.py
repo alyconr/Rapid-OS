@@ -21,6 +21,7 @@ SHORTCUT_NAMES: tuple[str, ...] = (
     "rapid-explore",
     "rapid-next",
     "rapid-status",
+    "rapid-comprehend",
     "rapid-approve",
 )
 

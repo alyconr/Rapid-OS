@@ -11,6 +11,9 @@ Each lab includes:
 
 ## Lab catalog
 
+For an end-to-end check in Pi, follow the [Rapid OS + Pi walkthrough in Spanish](pi-lab/README.md).
+It prepares a separate copy of the booking starter and checks CodeGraph and Ponytail before you open Pi.
+
 1. [`first-governed-project/`](first-governed-project/README.md) — Task Tracker CLI (Tutorial: [first-governed-project.md](../docs/tutorials/first-governed-project.md)).
 2. [`feature-lab/`](feature-lab/README.md) — In-memory booking system with availability control (Tutorial: [feature-lab.md](../docs/tutorials/feature-lab.md)).
 3. [`bugfix-lab/`](bugfix-lab/README.md) — Fix for the discount calculation in invoicing (Tutorial: [bugfix-lab.md](../docs/tutorials/bugfix-lab.md)).

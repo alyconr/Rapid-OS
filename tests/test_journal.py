@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -11,8 +13,11 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
+from rapid_os.cli import main as cli
 from rapid_os.core.ancestry import Ancestor, AncestryResult
+from rapid_os.domain.file_changes import is_rapid_record
 from rapid_os.domain.journal import (
     JOURNAL_CHAIN_CODE,
     JOURNAL_INPUT_CODE,
@@ -32,6 +37,7 @@ from rapid_os.orchestration.journal import (
     read_entries,
     verified_entries,
 )
+from rapid_os.orchestration.workspace import uncommitted_source_changes
 
 ROOT = Path(__file__).resolve().parents[1]
 HAS_GIT = shutil.which("git") is not None
@@ -108,6 +114,61 @@ class NoteAuthorTests(unittest.TestCase):
         self.assertEqual(note_author({"RAPID_HARNESS_FROM_ANCESTRY": "0"}), "person")
 
 
+class NotesOfARunTests(unittest.TestCase):
+    """What a note of a run is: a record of Rapid OS, with the id and the folder of that run."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "demo"
+        self.rapid = self.root / ".rapid-os"
+        self.rapid.mkdir(parents=True)
+        for name, value in (("CURRENT_DIR", self.root), ("PROJECT_RAPID_DIR", self.rapid)):
+            patch = mock.patch.object(cli, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def _session(self, **extra):
+        data = {"active_run_id": "demo-r1-run-001", "mode": "feature", "harness": "claude", **extra}
+        (self.rapid / "session.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def test_only_rapid_os_is_reserved_by_path(self):
+        for path, record in ((".rapid-os/session.json", True), (".rapid-os\\journal\\entries.jsonl", True),
+                             ("JOURNAL.md", False), ("docs/JOURNAL.md", False), ("app.py", False),
+                             (".rapid-os-notes.md", False)):
+            with self.subTest(path=path):
+                self.assertEqual(is_rapid_record(path), record)
+
+    def test_only_the_journal_is_left_out_of_what_stops_a_merge(self):
+        add_note(self.root, self.rapid, kind="learning", text="record")
+        status = ("?? .rapid-os/evidence/\n M .rapid-os/journal/entries.jsonl\n M JOURNAL.md\n"
+                  " M app.py\n M .rapid-os/config.json\n?? new.py\nM  JOURNAL.md\n M docs/JOURNAL.md\n")
+        self.assertEqual(uncommitted_source_changes(status, self.root), [
+            " M app.py", " M .rapid-os/config.json", "?? new.py", "M  JOURNAL.md", " M docs/JOURNAL.md"])
+        self.assertEqual(uncommitted_source_changes("?? JOURNAL.md\n?? .rapid-os/\n", self.root), [])
+        self.assertEqual(uncommitted_source_changes("", self.root), [])
+
+    def test_a_note_takes_the_id_and_the_folder_of_the_active_run(self):
+        self.assertEqual(cli._note_context(None), ("", self.root))
+        self._session()
+        self.assertEqual(cli._note_context(None), ("demo-r1-run-001", self.root))
+        worktree = self.root.parent / "demo-run"
+        worktree.mkdir()
+        self._session(workspace_path=str(worktree))
+        self.assertEqual(cli._note_context(None), ("demo-r1-run-001", worktree))
+
+    def test_an_active_exploration_goes_first(self):
+        self._session()
+        exploration = mock.Mock(id="EX-001", workspace_path=None)
+        self.assertEqual(cli._note_context(exploration), ("EX-001", self.root))
+
+    def test_a_lost_worktree_or_an_unreadable_session_never_loses_the_note(self):
+        self._session(workspace_path=str(self.root.parent / "gone"))
+        self.assertEqual(cli._note_context(None), ("demo-r1-run-001", self.root))
+        (self.rapid / "session.json").write_text("{", encoding="utf-8")
+        self.assertEqual(cli._note_context(None), ("", self.root))
+
+
 @unittest.skipUnless(HAS_GIT, "git is not installed")
 class JournalFilesTests(unittest.TestCase):
     def setUp(self):
@@ -136,6 +197,39 @@ class JournalFilesTests(unittest.TestCase):
         self.assertEqual(entry.author, "claude")
         self.assertTrue((self.root / JOURNAL_MD).is_file())
         self.assertEqual(changed_files(self.root, ""), ["app.py"])
+
+    def test_a_journal_the_project_wrote_itself_is_never_overwritten(self):
+        own = "# Diario del equipo\n\nEscrito a mano.\n"
+        (self.root / JOURNAL_MD).write_text(own, encoding="utf-8")
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            entry = self._add(text="queda en el registro")
+        self.assertEqual((self.root / JOURNAL_MD).read_text(encoding="utf-8"), own)
+        self.assertIn("JOURNAL.md", errors.getvalue())
+        self.assertEqual([e.id for e in verified_entries(self.rapid)], [entry.id])
+
+        self.assertIn(JOURNAL_MD, changed_files(self.root, ""))
+        for state in ("??", " M"):
+            line = f"{state} JOURNAL.md"
+            self.assertEqual(uncommitted_source_changes(line, self.root), [line])
+
+    def test_hand_edits_to_a_generated_journal_are_visible(self):
+        self._add(text="original")
+        journal = self.root / JOURNAL_MD
+        journal.write_text(journal.read_text(encoding="utf-8") + "hand edit\n", encoding="utf-8")
+        self.assertIn(JOURNAL_MD, changed_files(self.root, ""))
+        self.assertEqual(uncommitted_source_changes(" M JOURNAL.md", self.root), [" M JOURNAL.md"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            self._add(text="later")
+        self.assertTrue(journal.read_text(encoding="utf-8").endswith("hand edit\n"))
+
+    def test_a_journal_rapid_note_wrote_is_rewritten_without_a_warning(self):
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            self._add(text="la primera")
+            self._add(text="la segunda")
+        self.assertIn("la segunda", (self.root / JOURNAL_MD).read_text(encoding="utf-8"))
+        self.assertEqual(errors.getvalue(), "")
 
     def test_the_next_note_lists_only_what_changed_since_the_last_one(self):
         (self.root / "a.py").write_text("a\n", encoding="utf-8")

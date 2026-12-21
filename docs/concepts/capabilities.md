@@ -1,13 +1,19 @@
 ---
-title: What Rapid OS 3.14 does
-description: Every capability of Rapid OS 3.14, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
+title: What Rapid OS 3.15 does
+description: Every capability of Rapid OS 3.15, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
 ---
 
-# What Rapid OS 3.14 does
+# What Rapid OS 3.15 does
 
 Each section starts with a problem teams run into when an AI agent writes their code. Under it are the parts of Rapid OS that deal with that problem. Each row gives the command or shortcut, the release it arrived in, and the `RAPIDxxxx` code you see when the rule stops something. The codes are listed in the [diagnostics catalog](../troubleshooting/diagnostics.md).
 
 You don't need to learn these commands to benefit from them. You type `/rapid-<mode>` in your agent; the agent runs the commands; you approve in your terminal. See [Getting Started](../getting-started.md).
+
+## Review the work in 3.15
+
+- [Pi](../integrations/pi.md) reads `rapid status --json --full` to show the evidence, verdict, next action and exploration journal. The optional dashboard also measures usage observed in the current session.
+- [Comprehend](../guides/comprehend.md) helps you explain a commit, run or prototype. It separates recorded decisions from inferences and saves study materials on request.
+- [Extras](../guides/extras.md) keep shared project rules when a local installation is missing. Automatic CodeGraph activation checks the agent's MCP registration.
 
 ## "Done" without proof
 

@@ -179,6 +179,7 @@ def safe_write_text(
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding=encoding,
+            newline="\n" if ".rapid-os" in target.parts else None,
             dir=target.parent,
             prefix=f".{target.name}.",
             suffix=".tmp",

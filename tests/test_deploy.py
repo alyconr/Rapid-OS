@@ -265,6 +265,8 @@ class RecommendTests(unittest.TestCase):
             state = deploy._codegraph_state(root, {"extras": ["codegraph"]}, which=lambda name: f"/bin/{name}")
             self.assertEqual(state["indexed"], True)
             self.assertEqual(state["cli"], "installed")
+            disabled = deploy._codegraph_state(root, {"extras_disabled": ["codegraph"]}, which=lambda name: name)
+            self.assertEqual(disabled, {"cli": "disabled", "indexed": False, "in_project_rules": False})
 
 
 class DeployChecksTests(unittest.TestCase):

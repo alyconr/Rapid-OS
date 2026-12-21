@@ -30,12 +30,12 @@ git --version
 Open Terminal and run:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.14.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.sh | bash
 ```
 
 ### What the script does on macOS
 - Downloads the repository to `~/.rapid-os`.
-- Pins stable version `v3.14.0`.
+- Pins stable version `v3.15.0`.
 - Creates a dedicated Python environment in `~/.rapid-os/.venv`, installs Rapid OS into it, and links the executable at `~/.local/bin/rapid`.
 - Adds `~/.local/bin` to `~/.zshrc` (the default macOS shell) if needed, and removes a `rapid` alias left by older installers.
 - Opens a new terminal, or run `source ~/.zshrc`.
@@ -45,7 +45,7 @@ At the end, the installer asks which agents should receive shortcuts in your use
 :::
 
 :::note Third-party extras (since 3.2.0)
-If you named any agents for the shortcuts, the installer then asks, one at a time and with `[s/N]`, whether to install the **ponytail** skill and the **CodeGraph** MCP for them. Only `s` installs; without a terminal nothing is installed. CodeGraph needs Node.js and is installed with npm at a pinned version. In each project, `rapid extras use ponytail codegraph` adds the rules to the agent files and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).
+If you named any agents for the shortcuts, the installer then asks, one at a time and with `[s/N]`, whether to install the **ponytail** skill and the **CodeGraph** MCP for them. Only `s` installs; without a terminal nothing is installed. CodeGraph needs Node.js and is installed with npm at a pinned version. In a configured project, `rapid setup finish` picks up installed extras, updates the agent rules and prepares the local CodeGraph index. See [Third-party extras](../guides/extras.md).
 :::
 
 :::warning Shortcuts and hooks need `rapid` on PATH
@@ -64,7 +64,7 @@ python3 -m venv ~/.virtualenvs/rapid-env
 source ~/.virtualenvs/rapid-env/bin/activate
 
 # 3. Install the stable version
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.14.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.15.0
 
 # 4. Check the installation
 rapid --version

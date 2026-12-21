@@ -14,10 +14,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Mapping
 
+from rapid_os.adapters.extras import action_extras
 from rapid_os.core.config import load_project_config
 from rapid_os.domain.file_changes import is_tool_artifact
 from rapid_os.domain.test_strength import is_test_module, is_code_file
 from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.journal import is_project_record
 from rapid_os.orchestration.reproduction import is_test_path
 from rapid_os.core.ancestry import AncestryResult
 from rapid_os.core.filesystem import safe_write_text
@@ -244,7 +246,7 @@ def content_snapshot(project_root: Path, since: str) -> tuple[tuple[str, str], .
             inventory = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
             if not inventory.returncode:
                 names = sorted({p for p in inventory.stdout.split("\0")
-                                if p and not p.startswith(".rapid-os/") and p != "JOURNAL.md"})
+                                if p and not is_project_record(root, p)})
         except OSError:
             pass
     if names is None:
@@ -377,8 +379,9 @@ def explore_view(project_root: Path, rapid_dir: Path, *, clock: Callable[[], dat
                  with_secrets: bool = True) -> ExploreView:
     session = active_session(rapid_dir)
     now = clock()
+    extras = action_extras(load_project_config(rapid_dir / "config.json"), project_root)
     if session is None:
-        return ExploreView(None, now)
+        return ExploreView(None, now, extras=extras)
     code = work_root(project_root, session)
     snapshot = content_snapshot(code, session.start_head) if session.noted is not None else None
     return ExploreView(
@@ -387,4 +390,5 @@ def explore_view(project_root: Path, rapid_dir: Path, *, clock: Callable[[], dat
         unnoted_files=tuple(unnoted_files(project_root, rapid_dir, session, snapshot)),
         new_violations=tuple(new_violations(architecture_findings(code, rapid_dir), session.acknowledged)),
         client_secrets=tuple(client_secret_lines(code, rapid_dir)) if with_secrets else (),
+        extras=extras,
     )

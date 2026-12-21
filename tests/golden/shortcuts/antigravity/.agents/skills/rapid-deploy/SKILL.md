@@ -8,6 +8,8 @@ description: "Prepares the project's deployment with a governed Rapid OS run (de
 
 Before anything else, run `rapid next --json` and read its output.
 
+Follow the AGENT TOOLS rules for this agent and the extra guidance in `action.instructions`. Skip tools that are unavailable.
+
 For desktop plan separately from the backend using `rapid deploy --target desktop` as the guide. Confirm `desktop_targets`, `app_id`, `app_version` and channel. Local verification checks configuration. Require evidence of a package, checksum and launch per target. Only the person signs and publishes.
 
 Run the Rapid OS commands from the person's checkout (the project folder they opened), not from a worktree or a copy of the project that the harness creates to isolate the task. If the run requires an isolated workspace (`rapid next` asks for it with `rapid start --resume --worktree`), Rapid OS creates that worktree next to the checkout, on the branch `rapid/<run-id>`: do not create another one yourself (neither with the harness's own isolation nor with `git worktree add`); edit the run's files in `action.workspace_path` and keep running `rapid` from the checkout. If `rapid start` or `rapid next` answer `RAPID1450`, you are in a foreign worktree: go back to the main checkout the message names and repeat the command there.

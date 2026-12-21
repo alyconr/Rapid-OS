@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
@@ -15,6 +16,8 @@ from typing import Callable, Iterable, Mapping
 from rapid_os.core.ancestry import AncestryResult, find_agent_ancestor, read_ancestry
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.core.harness_detect import ANCESTRY_DETECTION_ENV
+from rapid_os.core.i18n import tr
+from rapid_os.domain.file_changes import JOURNAL_MD, is_rapid_record, normalize_path
 from rapid_os.domain.journal import (
     JournalEntry,
     JournalError,
@@ -26,9 +29,6 @@ from rapid_os.orchestration.git import run_git
 
 JOURNAL_DIR = "journal"
 ENTRIES_FILE = "entries.jsonl"
-JOURNAL_MD = "JOURNAL.md"
-# What a note never lists as a changed file: Rapid OS's own state and the journal itself.
-_NOT_A_CHANGE = (".rapid-os/", JOURNAL_MD)
 
 
 def entries_path(rapid_dir: Path) -> Path:
@@ -67,6 +67,30 @@ def verified_entries(rapid_dir: Path) -> list[JournalEntry]:
     return entries
 
 
+def _generated_journal(journal: Path, entries: list[JournalEntry]) -> bool:
+    """A marker alone cannot exempt edited project content or authorize overwriting it."""
+    if not entries or journal.is_symlink() or not journal.is_file():
+        return False
+    try:
+        text = journal.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+    # A clone or linked checkout may have a different directory name.
+    name = text.partition("\n")[0].removeprefix("# Project journal ")
+    return text == render_journal(entries, name) + "\n"
+
+
+def is_project_record(root: Path | str, path: str) -> bool:
+    """Exclude only Rapid's own records from source verification."""
+    if normalize_path(path) != JOURNAL_MD:
+        return is_rapid_record(path)
+    root = Path(root)
+    try:
+        return _generated_journal(root / JOURNAL_MD, verified_entries(root / ".rapid-os"))
+    except JournalError:
+        return False
+
+
 def _git_lines(root: Path, *args: str) -> list[str]:
     try:
         result = run_git(root, *args)
@@ -83,15 +107,15 @@ def current_head(root: Path) -> str:
 
 
 def changed_files(root: Path, since: str) -> list[str]:
-    """The files changed since the commit `since` (or, without one, the working tree's changes), the
-    untracked ones included; never `.rapid-os/` nor `JOURNAL.md`."""
+    """The files changed since the commit `since` (or, without one, the working tree's changes), including
+    untracked files and excluding Rapid records."""
     if since:
         names = _git_lines(root, "diff", "--name-only", since)
     else:
         names = [line[3:].strip().strip('"') for line in _git_lines(root, "status", "--porcelain")]
         names = [name.split(" -> ")[-1] for name in names]
     names += _git_lines(root, "ls-files", "--others", "--exclude-standard")
-    return sorted({n for n in names if n and not n.startswith(_NOT_A_CHANGE[0]) and n != JOURNAL_MD})
+    return sorted({n for n in names if n and not is_project_record(root, n)})
 
 
 def note_author(env: Mapping[str, str], ancestry: Callable[[], AncestryResult] | None = None) -> str:
@@ -99,6 +123,10 @@ def note_author(env: Mapping[str, str], ancestry: Callable[[], AncestryResult] |
     named = (env.get("RAPID_HARNESS") or "").strip()
     if named:
         return named
+    # Pi sets this only for agent shell calls. Windows process snapshots omit node arguments.
+    # Display attribution only, never an authorization signal.
+    if (env.get("PI_SESSION_ID") or "").strip():
+        return "pi"
     if env.get(ANCESTRY_DETECTION_ENV) == "0" and ancestry is None:
         return "person"
     try:
@@ -113,7 +141,16 @@ def now_utc() -> str:
 
 
 def write_journal_md(project_root: Path, entries: list[JournalEntry]) -> Path:
+    """Rewrite `JOURNAL.md`, unless the project wrote that file itself: then it stays as it is, with a warning."""
     path = Path(project_root) / JOURNAL_MD
+    # add_note has already appended the new entry. Only replace the prior rendering.
+    if path.is_symlink() or (path.exists() and not _generated_journal(path, entries[:-1])):
+        print(
+            tr("WARNING: JOURNAL.md was not written by rapid note, so it was left as it is. The note is in "
+               ".rapid-os/journal/entries.jsonl: read it with rapid note list."),
+            file=sys.stderr,
+        )
+        return path
     safe_write_text(path, render_journal(entries, Path(project_root).resolve().name) + "\n", encoding="utf-8")
     return path
 
@@ -133,7 +170,7 @@ def add_note(
 ) -> JournalEntry:
     """Append a note to the journal and rewrite `JOURNAL.md`. A broken journal is never extended.
 
-    `work_root`: where the code changes (the worktree of an exploration); the commit and the files come from it,
+    `work_root`: where the code changes (the worktree of an exploration or a run); the commit and the files come from it,
     and the journal stays in `project_root`."""
     project_root = Path(project_root)
     code_root = Path(work_root) if work_root is not None else project_root

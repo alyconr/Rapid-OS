@@ -244,6 +244,17 @@ class ExploreView:
     unnoted_files: tuple[str, ...] = ()
     new_violations: tuple[str, ...] = ()
     client_secrets: tuple[str, ...] = ()
+    extras: tuple[str, ...] = ()
+
+    def extra_lines(self) -> list[str]:
+        lines = []
+        if "codegraph" in self.extras:
+            lines.append(tr("Use codegraph_explore to locate code relevant to the hypothesis. In a worktree, set "
+                            "projectPath to the main checkout and inspect local edits directly."))
+        if "ponytail" in self.extras:
+            lines.append(tr("Use the ponytail skill for the smallest experiment that answers the hypothesis. "
+                            "Keep the chosen testing strategy, safety checks and notes."))
+        return lines
 
     @property
     def expired(self) -> bool:
@@ -266,8 +277,8 @@ class ExploreView:
 
     def instructions(self) -> str:
         if self.session is None:
-            return tr("There is no active exploration session. Start one with a hypothesis that can be answered: "
-                      "rapid explore start \"<hypothesis>\" [--timebox 48h].")
+            return " ".join([tr("There is no active exploration session. Start one with a hypothesis that can be answered: "
+                                "rapid explore start \"<hypothesis>\" [--timebox 48h]."), *self.extra_lines()])
         lines = [tr("Explore the hypothesis of {id}: {hypothesis}").format(id=self.session.id,
                                                                        hypothesis=self.session.hypothesis)]
         if self.session.workspace_path:
@@ -294,7 +305,7 @@ class ExploreView:
             )
         if self.client_secrets:
             lines.append(tr("There is an API key the client can read (RAPID1463): move it to the backend."))
-        return " ".join(lines + self.testing_lines())
+        return " ".join(lines + self.testing_lines() + self.extra_lines())
 
     def to_dict(self) -> dict:
         left = remaining(self.session, self.now) if self.session else None
@@ -323,7 +334,8 @@ class ExploreView:
 
     def lines(self) -> list[str]:
         if self.session is None:
-            return ["Next: explore -> rapid explore start \"" + tr("<hypothesis>") + "\" [--timebox 48h]"]
+            return ["Next: explore -> rapid explore start \"" + tr("<hypothesis>") + "\" [--timebox 48h]",
+                    *self.extra_lines()]
         left = remaining(self.session, self.now)
         out = [
             tr("Session {id}: {hypothesis}").format(id=self.session.id, hypothesis=self.session.hypothesis),
@@ -346,7 +358,7 @@ class ExploreView:
             out.append(tr("Architecture warning: {line}").format(line=line))
         for line in self.client_secrets:
             out.append(tr("RAPID1463 warning: {line}").format(line=line))
-        return out + self.testing_lines()
+        return out + self.testing_lines() + self.extra_lines()
 
 
 def stop_reminder(view: ExploreView) -> str | None:

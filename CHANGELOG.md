@@ -10,6 +10,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [3.15.0] - 2026-12-21
+
+Follow a run in Pi, review the evidence and learn to explain a change with Comprehend. See the [release notes](docs/release-v3.15.0.md).
+
+### Added
+
+- Pi can prepare guided and interview reviews from Actions, recover interrupted Comprehend requests on the same branch and show reported progress and exports. Reviews can target a commit or exploration and produce offline HTML or a Markdown study guide on request.
+
+- New shortcut `/rapid-comprehend`, for every harness (12 shortcuts). It asks how you would build each part, compares your design with the real code, tells recorded reasons from inferred ones and draws diagrams, in the chat or in a page for the browser. It has an interview mode and also works in legacy and open source repositories that do not use Rapid OS. Read-only: it never approves or counts as evidence. `/rapid-approve` suggests it.
+- The `feature`, `bugfix`, `refactor` and `hardening` runs ask the agent to record design decisions and the discarded alternative with `rapid note decision`. A note written during a run carries its id and the files of its worktree.
+- `rapid note` during a run no longer asks for a new `rapid check` or approval, and no longer makes `rapid finish --merge` refuse the merge. A `JOURNAL.md` that Rapid OS did not write is no longer overwritten.
+
+- Pi 1.10.0 is the dashboard reference, with Pi 1.4.0 compatibility checks on Windows and Linux. Explore retains its journal, outcome and observed usage after closure. Settings shows CLI paths for diagnosing an incompatible installation. New Bugfix closures retain the result of checking the declared file.
+
+- Project setup discovers installed Ponytail skills and CodeGraph, prepares a local index and scopes agent rules for all seven engineering modes. `rapid extras use <extra> --off` stays in effect across setup.
+- Optional, project-local Pi dashboard (`rapid pi ui install`, then `/rapid`) in English and Spanish, for the seven modes. Eight views show progress, gates, quality, evidence, the actions of the current state and a closing summary after `rapid finish`. It refreshes by itself when another terminal changes the run, and never approves a gate. The existing hooks remain independent.
+- The dashboard measures the Pi session and the current run separately, says when a run was only partly observed, and warns progressively about the context window and an optional token budget.
+- `rapid status --json --full` returns one read-only snapshot with spec details, test strength, test counts, the Git branch and the next action. Finished, cancelled and failed runs keep their data.
+
+### Fixed
+
+- Removing a CodeGraph registration keeps the CLI without reactivating automatic rules. Setup preserves shared rules when local tools are missing or indexing fails. Linked worktrees reuse the main checkout's index.
+- `rapid init` respects the answer to the `.gitignore` prompt when syncing extras.
+- Pi keeps the previous verdict when another story is available. A finished run without a verdict no longer appears as a success.
+- Changes to a project-owned `JOURNAL.md` after approval block closure. Rapid preserves manual edits to a generated journal.
+
+---
+
 ## [3.14.0] - 2026-12-13
 
 Rapid OS adds desktop applications and selective test-driven development for exploration. See the [release notes](docs/release-v3.14.0.md).

@@ -8,6 +8,8 @@ description: "Explores a hypothesis with Rapid OS: build freely and record what 
 
 Before anything else, run `rapid explore status --json` and read its output.
 
+Follow the AGENT TOOLS rules for this agent and the extra guidance in `action.instructions`. Skip tools that are unavailable.
+
 An exploration session has no spec, tasks, gates or approvals: you build freely to answer a question and leave a record of what you decide and learn.
 
 - In a prototype (archetype `prototype`), you work in the project's checkout.

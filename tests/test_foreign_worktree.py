@@ -94,6 +94,15 @@ class ForeignWorktreeTests(unittest.TestCase):
             env=env,
         )
 
+    def test_dashboard_does_not_recommend_actions_in_a_foreign_worktree(self):
+        import json
+
+        res = self._rapid("status", "--json", "--full", cwd=self.foreign)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        full = json.loads(res.stdout)
+        self.assertEqual(full["diagnostics"][0]["code"], FOREIGN_WORKTREE_CODE)
+        self.assertIsNone(full["next_action"])
+
     def _assert_refused(self, res):
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         self.assertIn(FOREIGN_WORKTREE_CODE, res.stderr)

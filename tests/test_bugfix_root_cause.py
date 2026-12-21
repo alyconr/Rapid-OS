@@ -224,6 +224,9 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
         self.assertEqual(closed.returncode, 0, closed.stderr + closed.stdout)
         self.assertIn("fails on the baseline tree", closed.stdout)
         holds = self._holds(run_id)
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(snapshot["diagnostics"], [])
+        self.assertEqual(snapshot["spec"]["bugfix"]["reproduction_holds"], holds[0].id)
         self.assertEqual(len(holds), 1)
         self.assertEqual(holds[0].task_ids, ("T003",))
         self.assertEqual(holds[0].kind, EvidenceKind.COMMAND_RESULT)
@@ -249,6 +252,13 @@ class BugfixRootCauseScenarioTests(LabScenarioBase):
 
         self.assertEqual(self._approve("gate.final-verification").returncode, 0)
         self.assertEqual(self._finish()["verdict"], "pass")
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(snapshot["last_activity"], "run")
+        closed = snapshot["spec"]["bugfix"]
+        self.assertTrue(closed["touches_root_cause"])
+        self.assertEqual(closed["reproduction_holds"], holds[0].id)
+        self.assertEqual(closed["additional_defenses"], bugfix["additional_defenses"])
+        self.assertNotIn("fix_at_cause", closed)
 
     def test_a_fix_that_does_not_touch_the_declared_cause_is_flagged(self):
         spec = {**SPEC, "root_cause": {**CAUSE, "file": "discounts.py", "symbol": "normalize"}}

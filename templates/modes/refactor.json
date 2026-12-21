@@ -25,7 +25,7 @@
     "author_spec": "Write the refactor spec following spec_template. The baseline is required: it is the no-regression reference.",
     "run_baseline": "The baseline is required in a refactor: run the tests before touching the code. If they come out red, fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
     "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
-    "implement_task": "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline.",
+    "implement_task": "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline. If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.",
     "verify": "Run the automatic checks of the machine gates or required capabilities.",
     "await_human_approval": "Human review gates pending. Wait for the reviewer's approval.",
     "finish": "All tasks and gates have been completed successfully. Finish the run.",

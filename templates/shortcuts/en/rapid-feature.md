@@ -3,7 +3,7 @@ description: "Implements a feature with a governed Rapid OS run (feature mode)."
 argument-hint: "[feature goal]"
 mode: feature
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: feature mode
 

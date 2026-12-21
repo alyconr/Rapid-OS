@@ -3,7 +3,7 @@ description: "Hardens security or robustness with a governed Rapid OS run (harde
 argument-hint: "[area to harden]"
 mode: hardening
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: hardening mode
 
