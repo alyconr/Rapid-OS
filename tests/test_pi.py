@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from rapid_os.adapters import extras
 from rapid_os.adapters import shortcut_installer as installer
@@ -42,7 +43,11 @@ class AdapterTests(unittest.TestCase):
 
     def test_templates_ask_the_agent_to_run_the_context_command_and_end_with_the_arguments(self):
         outputs = self.adapter.shortcut_outputs(self.templates)
-        self.assertEqual(len(outputs), 11)
+        self.assertEqual(len(outputs), 12)
+        for mode in ("feature", "bugfix", "refactor", "research", "hardening", "deploy", "explore"):
+            prompt = outputs[Path(f".pi/prompts/rapid-{mode}.md")]
+            self.assertIn("AGENT TOOLS", prompt)
+            self.assertIn("action.instructions", prompt)
         feature = outputs[Path(".pi/prompts/rapid-feature.md")]
         frontmatter = feature.split("---\n", 2)[1]
         self.assertEqual([line.split(":", 1)[0] for line in frontmatter.splitlines()], ["description", "argument-hint"])
@@ -56,6 +61,22 @@ class AdapterTests(unittest.TestCase):
         outputs = self.adapter.global_shortcut_outputs(self.templates)
         self.assertIn(Path(".pi/agent/prompts/rapid-init.md"), outputs)
         self.assertEqual(self.adapter.global_skill_folder, (".pi", "agent", "skills"))
+
+    def test_unreadable_user_shortcut_does_not_break_duplicate_detection(self):
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
+            denied = Path(home, ".pi/agent/prompts/rapid-next.md")
+            original = Path.is_file
+
+            def probe(path):
+                if path == denied:
+                    raise PermissionError
+                return original(path)
+
+            path = Path(project, ".pi/prompts/rapid-next.md")
+            path.parent.mkdir(parents=True)
+            path.write_text("x", encoding="utf-8")
+            with patch.object(Path, "is_file", probe):
+                self.assertEqual(installer.detect_scope_duplicates(Path(home), Path(project), ["pi"], TEMPLATES), [])
 
     def test_scope_duplicates_name_the_prompts_folder(self):
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as project:
@@ -173,6 +194,7 @@ class CliTests(unittest.TestCase):
         return result
 
     def test_setup_writes_agents_md_and_doctor_asks_to_trust_the_project(self):
+        self.ok("extras", "install", "ponytail", "--harness", "pi")
         for step in (("stack", "python-fastapi"), ("topology", "backend-only"), ("archetype", "mvp"), ("ai", "no"),
                      ("agents", "pi"), ("test-command", "none"), ("services", "none")):
             self.ok("setup", "set", *step)
@@ -180,6 +202,10 @@ class CliTests(unittest.TestCase):
             self.ok("setup", "doc", doc, "--skip")
         self.ok("setup", "finish")
         self.assertTrue((self.root / "AGENTS.md").read_text(encoding="utf-8").startswith("# RAPID OS - PROJECT INSTRUCTIONS\n"))
+        self.assertIn("skill `ponytail`", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
+        self.ok("extras", "use", "ponytail", "--off")
+        self.ok("setup", "finish", "--json")
+        self.assertNotIn("skill `ponytail`", (self.root / "AGENTS.md").read_text(encoding="utf-8"))
         # setup finish writes the hooks extension, which Pi loads only in a trusted project.
         self.assertTrue((self.root / ".pi" / "extensions" / "rapid-os.ts").is_file())
         doctor = self.ok("doctor").stdout

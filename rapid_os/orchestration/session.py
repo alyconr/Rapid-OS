@@ -16,8 +16,13 @@ from typing import Any, Iterable
 from rapid_os.adapters.run_registry import RunRegistry
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.execution import RunStatus
-from rapid_os.domain.file_changes import content_digest as digest_bytes, is_tool_artifact, normalize_path
+from rapid_os.domain.file_changes import (
+    content_digest as digest_bytes,
+    is_tool_artifact,
+    normalize_path,
+)
 from rapid_os.orchestration.git import is_untrusted_message, run_git
+from rapid_os.orchestration.journal import is_project_record
 from rapid_os.domain.validation import ERROR, WARNING, Diagnostic, ValidationReport
 
 
@@ -151,7 +156,7 @@ def resolve_git_modified(cwd: Path | str, start_head: str | None) -> tuple[tuple
     return tuple(
         (path, content_digest(os.path.join(str(cwd), path)))
         for path in paths
-        if not path.startswith(".rapid-os/") and not is_tool_artifact(path)
+        if not is_project_record(cwd, path) and not is_tool_artifact(path)
     )
 
 
@@ -186,7 +191,7 @@ def observed_changes(
     pre_existing_modified: Iterable[tuple[str, str]] = (),
 ) -> list[str]:
     """Files the run changed in the project: `git diff` since `start_head` plus the files that
-    are untracked now and were not before, without `.rapid-os/` and without tool artifacts. A tracked file that was
+    are untracked now and were not before, excluding Rapid records and tool artifacts. A tracked file that was
     already modified at the start (`pre_existing_modified`) counts only if its content changed since (H-89).
 
     In a repository without commits `start_head` is None: there is no diff to take, so the
@@ -230,7 +235,7 @@ def run_changes(
     for path in listed + [u for u in untracked if u not in already]:
         if (
             path
-            and not path.startswith(".rapid-os/")
+            and not is_project_record(cwd, path)
             and not is_tool_artifact(path)
             and path not in changed
         ):

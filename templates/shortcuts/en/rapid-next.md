@@ -1,7 +1,7 @@
 ---
 description: "Continues the active Rapid OS run with the next deterministic action."
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: next action
 

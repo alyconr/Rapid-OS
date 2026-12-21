@@ -1,6 +1,6 @@
 ---
 title: How Rapid OS works
-description: The conceptual architecture of Rapid OS 3.14. Who does what, the three layers, a run step by step, the chain that makes a verdict believable, and where the state lives.
+description: The conceptual architecture of Rapid OS 3.15. Who does what, the three layers, a run step by step, the chain that makes a verdict believable, and where the state lives.
 ---
 
 # How Rapid OS works
@@ -141,6 +141,6 @@ The boundaries, as [Product Limits and Boundaries](product-boundaries.md) states
 ## Next
 
 - [The trust model: what each harness enforces](trust-model.md)
-- [What Rapid OS 3.14 does](capabilities.md)
+- [What Rapid OS 3.15 does](capabilities.md)
 - [Getting Started](../getting-started.md)
 - [Core concepts (the data models)](core-concepts.md)

@@ -12,10 +12,10 @@ Rapid OS can install two third-party tools for your agents. It does so **only wh
 | **ponytail** | Six skills that make the agent write the smallest change that solves the whole task (`/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`). Validation, error handling, security and accessibility are never cut. | A copy bundled with Rapid OS, pinned to an upstream commit. It needs no network and no Node. | MIT, [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) |
 | **CodeGraph** | A local graph of your code (SQLite in `.codegraph/`) that the agent queries through the MCP tool `codegraph_explore` instead of searching file by file. | `npm install -g @colbymchenry/codegraph` at a pinned version, then CodeGraph's own `codegraph install`, which registers the MCP server in each harness. It needs Node.js. | MIT, [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph) |
 
-There are two steps, because each one happens in a different place:
+Install tools once per user. Rapid detects available tools when configuring the project agents.
 
 1. **Install them for your user** (once per machine): `rapid extras install`. The Rapid OS installer offers it at the end.
-2. **Use them in a project** (once per project): `rapid extras use`. This adds the rules that tell the agent when to use them to `CLAUDE.md`, `AGENTS.md`, `.cursorrules` and the other agent files.
+2. **Activate them in the project**. Select the agents in `rapid init` or run `rapid setup finish`. Override the selection with `rapid extras use`.
 
 ## 1. Install them for your user
 
@@ -70,14 +70,18 @@ CodeGraph writes its own configuration and is the one that knows the exact files
 
 ## 2. Use them in a project
 
-Installing them for your user makes the skill and the MCP available, but nothing tells the agent **when** to use them in this project. That is what `rapid extras use` does:
+For a new project, select the agents explicitly, for example with `rapid init --agents pi,claude`. In a configured project, run `rapid setup finish` again. These commands discover installed tools without downloading software. To check and refresh an existing Pi project, run the following commands.
 
 ```bash
-rapid extras use ponytail codegraph
-codegraph init
+rapid extras list --harness pi
+rapid setup finish
 ```
 
-`rapid extras use` writes `"extras": ["ponytail", "codegraph"]` in `.rapid-os/config.json` and regenerates the agent files (`CLAUDE.md` for Claude Code, `AGENTS.md` for Codex, `.cursorrules` for Cursor, and those of Antigravity and VS Code). They get this section:
+Rapid checks each agent for the six ponytail skills and the CodeGraph MCP registration. A CLI on PATH alone does not activate CodeGraph. For CLI-only use, run `rapid extras use codegraph`. Installing project shortcuts, Pi UI or extras also refreshes the rules when the target agent is configured in the project. Pi, Codex and OpenCode share one `AGENTS.md`. Names in brackets scope a rule to the agents that have the tool.
+
+Synchronization keeps existing project rules when tools are missing locally or an index fails. Removing an extra changes your installation only. For automatic rules, the next action checks local availability again. Linked worktrees use the main checkout's index.
+
+Automatic synchronization preserves hand-edited rules and reports `RAPID1427`. Review those files before regenerating them. In unattended installations, select the agent explicitly with `--agents pi`.
 
 ```markdown
 ### 🧰 AGENT TOOLS
@@ -85,13 +89,13 @@ codegraph init
 - **CodeGraph** (MCP `codegraph`): ... use the MCP tool `codegraph_explore` first ...
 ```
 
-The rules state that Rapid OS's specs, gates, tests and evidence win over ponytail when they clash. The section is generated from the project config, like the standards, so the whole team gets the same rules. Without `extras` the agent files stay as they were. To stop using one: `rapid extras use codegraph --off`.
+To declare tools for the whole team, run `rapid extras use ponytail codegraph`. To disable one, run `rapid extras use codegraph --off`. This preference survives setup and reinstalls. Re-enable it with `rapid extras use codegraph`. Rapid OS requirements take priority.
 
-`codegraph init` builds the project's index in `.codegraph/`. Rapid OS never runs it: indexing your code is your decision. The index is local and is rebuilt by `codegraph init`, so `rapid extras use codegraph` adds `.codegraph/` to the project's `.gitignore`. If the project has no `.gitignore`, Rapid OS does not create one; add the line yourself.
+To initialize a local index once, Rapid runs `codegraph init --yes --local-only` with the pinned global CLI. During `rapid init`, adding `.codegraph/` to an existing `.gitignore` requires your consent or `--yes`. If the CLI is incompatible, indexing fails or an incomplete directory exists, check `RAPID1326` and `rapid extras list`. Setup continues with the other tools. `rapid next`, `rapid status --json --full` and dry runs never build an index.
 
 ### In the engineering modes
 
-The section above applies to everything the agent does. Each governed mode also adds, in the instructions of `rapid next`, what to use each extra for in that mode. It only does that when the project lists the extra in `extras`:
+All seven modes follow the agent rules and receive guidance for available tools in `action.instructions`. Explore receives it through `rapid explore status --json`.
 
 | Mode | CodeGraph (`codegraph_explore`) | ponytail |
 | :--- | :--- | :--- |
@@ -99,7 +103,8 @@ The section above applies to everything the agent does. Each governed mode also 
 | `/rapid-bugfix` | The call path from the symptom to the cause, cited in `root_cause`; the other callers the fix must not break. | Same review with `ponytail-review`. |
 | `/rapid-refactor` | Who calls what you refactor and whether tests cover it; a task to cover it first if they do not. | `ponytail-audit` to find what is left over, then the `ponytail-review` review. |
 | `/rapid-hardening` | The trust boundaries: inputs, where they are validated, and who calls the sensitive functions (auth, database queries, commands, deserialization, crypto, secrets); the control must reach every caller. | The minimal change is the one that closes the whole finding, with its test. It never removes or simplifies a validation, an access control or error handling to make the diff smaller. Then the `ponytail-review` review. |
-| `/rapid-research` | Answers about the code, each cited with its `file:line`. | — |
+| `/rapid-research` | Cite code findings by `file:line`. | Scope the experiment while keeping sources and evidence. |
+| `/rapid-explore` | Locate the code relevant to the hypothesis in the main checkout. | Test the hypothesis with a minimal change while keeping notes and the testing strategy. |
 | `/rapid-deploy` | The code facts of the plan (it already used CodeGraph without `extras`). | Only the artifacts and resources the plan asks for. |
 
 Runs with an isolated workspace work in a worktree beside the project (`<project>-<run-id>`). `.codegraph/` is not versioned, so the worktree has no index, and that is expected. The agent queries the main checkout's index (`projectPath`) to understand the starting code and reads the files it changes in the worktree, because the index does not see those changes.

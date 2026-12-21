@@ -10,6 +10,9 @@ from __future__ import annotations
 from fnmatch import fnmatchcase
 import hashlib
 
+# The readable journal, at the root of the project.
+JOURNAL_MD = "JOURNAL.md"
+
 # Folder names (a whole path segment, never a substring) that tools create and nobody authors.
 TOOL_ARTIFACT_DIRS: frozenset[str] = frozenset(
     {
@@ -47,6 +50,11 @@ def content_digest(data: bytes) -> str:
 
 def normalize_path(path: str) -> str:
     return path.strip().replace("\\", "/")
+
+
+def is_rapid_record(path: str) -> bool:
+    """Only .rapid-os/ is reserved by path. A root JOURNAL.md can belong to the project."""
+    return normalize_path(path).startswith(".rapid-os/")
 
 
 def is_tool_artifact(path: str) -> bool:

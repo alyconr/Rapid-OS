@@ -24,12 +24,16 @@ def context_step(template: ShortcutTemplate, *, inline: bool) -> str:
     if command is None:
         return ""
     language = template.language
+    guidance = ""
+    if template.mode or template.name == "rapid-explore":
+        guidance = "\n\n" + tr("Follow the AGENT TOOLS rules for this agent and the extra guidance in "
+                             "`action.instructions`. Skip tools that are unavailable.", language)
     if inline:
         return (
             tr("## Current state", language) + f"\n\n!`{command}`\n\n"
-            + tr("The output above is the result of `{command}`.", language).format(command=command)
+            + tr("The output above is the result of `{command}`.", language).format(command=command) + guidance
         )
-    return tr("Before anything else, run `{command}` and read its output.", language).format(command=command)
+    return tr("Before anything else, run `{command}` and read its output.", language).format(command=command) + guidance
 
 
 def document(frontmatter: Sequence[tuple[str, str]], body: str) -> str:

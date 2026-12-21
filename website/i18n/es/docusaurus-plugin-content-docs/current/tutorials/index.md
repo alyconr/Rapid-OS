@@ -15,6 +15,8 @@ No necesitas aprender ningún otro comando. Si aún no tienes los shortcuts, una
 
 ## Aprende los modos
 
+**¿Usas Pi?** [Verifica un cambio en dos terminales](./pi-lab.md). El laboratorio prepara su propio proyecto. Elige reservas o precios, inspecciona las evidencias y repasa el cambio con Comprehend.
+
 Un laboratorio por modo de ingeniería. Empieza por Feature.
 
 | Laboratorio | Shortcut | Qué practicas |
@@ -38,7 +40,7 @@ Cuatro laboratorios construidos alrededor de un dolor. Cada uno tiene puntos de 
 | [Escritorio](desktop-lab.md) | `/rapid-init`, `/rapid-feature` | Construir una ventana, probar una regla y preparar un paquete nativo. |
 | [Prepara un despliegue](deploy-lab.md) | `/rapid-deploy` | Un agente que despliega con tus claves, o escribe un pipeline con secretos de larga duración. El plan se acuerda y los archivos se verifican; no se despliega nada. |
 
-Los [ejemplos](https://github.com/alyconr/Rapid-OS/tree/v3.14.0/examples) también se instalan en `~/.rapid-os/examples/` con el instalador oficial. Los laboratorios clásicos incluyen `starter/` y `solution/`. El de TDD selectivo usa un prototipo y el de escritorio ofrece tres aplicaciones en `examples/desktop/`. Para disponer de todos los ejemplos, actualiza a `v3.14.0`.
+Los [ejemplos](https://github.com/alyconr/Rapid-OS/tree/v3.15.0/examples) también se instalan en `~/.rapid-os/examples/` con el instalador oficial. Los laboratorios clásicos incluyen `starter/` y `solution/`. El de TDD selectivo usa un prototipo y el de escritorio ofrece tres aplicaciones en `examples/desktop/`. Para disponer de todos los ejemplos, actualiza a `v3.15.0`.
 
 ---
 

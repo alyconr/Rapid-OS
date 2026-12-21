@@ -154,10 +154,10 @@ def _real_test_results(evidence: Sequence[RunEvidence]) -> list[RunEvidence]:
     ]
 
 
-def _refactor_regression(
+def refactor_counts(
     contract: ExecutionContract, evidence: Sequence[RunEvidence]
-) -> tuple[int, int] | None:
-    """Return (baseline_passed, latest_passed) when the latest tests pass fewer than the baseline."""
+) -> tuple[int, int | None] | None:
+    """Counts from the initial baseline and the latest subsequent test run, if any."""
     baseline_gate = _baseline_gate(contract)
     if baseline_gate is None:
         return None
@@ -166,9 +166,16 @@ def _refactor_regression(
     if not baselines or not real_tests:
         return None
     baseline_passed = int(baselines[0].payload["passed"])
-    latest_passed = int(real_tests[-1].payload["passed"])
-    if latest_passed < baseline_passed:
-        return baseline_passed, latest_passed
+    latest = real_tests[-1]
+    return baseline_passed, int(latest.payload["passed"]) if latest is not baselines[0] else None
+
+
+def _refactor_regression(
+    contract: ExecutionContract, evidence: Sequence[RunEvidence]
+) -> tuple[int, int] | None:
+    counts = refactor_counts(contract, evidence)
+    if counts and counts[1] is not None and counts[1] < counts[0]:
+        return counts[0], counts[1]
     return None
 
 
@@ -309,6 +316,7 @@ def next_action(
     evaluator: BehavioralEvaluator,
     test_command: Sequence[str] | None = None,
     workspace_ready: bool = True,
+    current_report: EvaluationReport | None = None,
 ) -> NextAction:
     """Determine deterministically the next action for a run using pure domain evaluation.
 
@@ -338,7 +346,9 @@ def next_action(
     mode = getattr(contract, "mode", None) or playbook.mode
 
     # Evaluate in memory
-    report = evaluator.evaluate(contract, state, raw_evidence)
+    # A status snapshot can reuse this exact state's evaluation. Hypothetical
+    # acknowledgements below still require their own independent evaluation.
+    report = current_report or evaluator.evaluate(contract, state, raw_evidence)
     missing = tuple(
         sorted(
             [

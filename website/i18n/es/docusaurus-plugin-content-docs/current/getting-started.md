@@ -57,6 +57,7 @@ Después escribe `/rapid-next` en el agente y el run se cierra. Ningún shortcut
 | Endurecer seguridad | `/rapid-hardening <área>` |
 | Investigar una opción | `/rapid-research <pregunta>` |
 | Ver en qué va o seguir | `/rapid-status` · `/rapid-next` |
+| Entender el código antes de aprobarlo | `/rapid-comprehend` |
 | Saber qué aprobar | `/rapid-approve` |
 
 Carpetas y forma de invocarlos en cada agente: [guía de shortcuts](./guides/shortcuts.md).

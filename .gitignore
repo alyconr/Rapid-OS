@@ -15,4 +15,5 @@ build/
 dist/
 *.egg-info/
 website/node_modules/
+pi-ui/node_modules/
 

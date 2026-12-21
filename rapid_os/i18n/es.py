@@ -1,6 +1,52 @@
 """Spanish translations of the Rapid OS messages: English message (the key in the code) -> Spanish."""
 
 MESSAGES = {
+    "Kept local edits in {path}. Review the agent rules before regenerating them.":
+        "Se conservaron las ediciones locales de {path}. Revisa las reglas del agente antes de regenerarlas.",
+    "Use the CodeGraph index in the main checkout. No worktree index was created.":
+        "Usa el índice de CodeGraph del repositorio principal. Se omitió la indexación del worktree.",
+    "Use ponytail to define the smallest change that meets every acceptance criterion and business rule.":
+        "Usa ponytail para definir el cambio mínimo que cumpla todos los criterios de aceptación y las reglas de negocio.",
+    "Use ponytail to scope the fix to the root cause. Preserve the reproduction and regression test.":
+        "Usa ponytail para acotar la corrección a la causa raíz. Conserva la reproducción y la prueba de regresión.",
+    "Use ponytail to limit unrelated changes while covering every finding, control and required test.":
+        "Usa ponytail para limitar los cambios ajenos al alcance y cubrir cada hallazgo, control y prueba exigida.",
+    "Use ponytail to plan only the necessary resources. Keep rollback, verification and human approval.":
+        "Usa ponytail para planear solo los recursos necesarios. Conserva la reversión, la verificación y la aprobación humana.",
+    "CodeGraph is unavailable. Run codegraph init at the project root when installed.":
+        "CodeGraph no está disponible. Una vez instalado, ejecuta codegraph init en la raíz del proyecto.",
+    "Existing .codegraph path without a database. Check it before running codegraph init.":
+        "La ruta .codegraph ya existe sin una base de datos. Revísala antes de ejecutar codegraph init.",
+    "Automatic indexing needs the pinned global CodeGraph CLI. Check rapid extras list.":
+        "La indexación automática requiere la versión global fijada de CodeGraph. Consulta rapid extras list.",
+    "CodeGraph initialization failed. Check codegraph init at the project root.":
+        "Falló la inicialización de CodeGraph. Revisa codegraph init en la raíz del proyecto.",
+    "Follow the AGENT TOOLS rules for this agent and the extra guidance in `action.instructions`. Skip tools that are unavailable.":
+        "Sigue las reglas de AGENT TOOLS para este agente y las indicaciones de `action.instructions`. Omite las herramientas que no estén disponibles.",
+    "Use codegraph_explore to locate code relevant to the hypothesis. In a worktree, set projectPath to the main checkout and inspect local edits directly.":
+        "Usa codegraph_explore para localizar el código relacionado con la hipótesis. En un worktree, apunta projectPath al repositorio principal y revisa directamente los cambios locales.",
+    "Use the ponytail skill for the smallest experiment that answers the hypothesis. Keep the chosen testing strategy, safety checks and notes.":
+        "Usa la habilidad ponytail para el experimento mínimo que responda a la hipótesis. Mantén la estrategia de pruebas elegida, los controles de seguridad y las notas.",
+    "Use ponytail to scope the smallest experiment that can distinguish the alternatives.":
+        "Usa ponytail para delimitar el experimento mínimo que permita distinguir las alternativas.",
+    "Use ponytail to keep the experiment focused. Preserve the comparison criteria, sources and attached evidence.":
+        "Usa ponytail para acotar el experimento. Conserva los criterios de comparación, las fuentes y las evidencias adjuntas.",
+    "Cannot read the active session.": "No se puede leer la sesión activa.",
+    "create": "crear",
+    "update": "actualizar",
+    "remove": "eliminar",
+    "skip": "omitir",
+    "unchanged": "sin cambios",
+    "installed": "instalado",
+    "missing": "ausente",
+    "outdated": "desactualizado",
+    "unmanaged": "no gestionado",
+    "conflict": "conflicto",
+    "Missing Pi UI bundle. Reinstall Rapid OS.": "Faltan los archivos de la interfaz de Pi. Reinstala Rapid OS.",
+    "Refusing a linked Pi UI path: {path}": "Se rechaza una ruta enlazada de la interfaz de Pi: {path}",
+    "Pi UI conflict. Nothing written. Review the edited files.": "Conflicto en la interfaz de Pi. No se escribió nada. Revisa los archivos editados.",
+    "Pi UI installed. Review project trust with /trust, then /reload and /rapid.": "Interfaz de Pi instalada. Revisa la confianza del proyecto con /trust y luego usa /reload y /rapid.",
+    "rapid status --full requires --json.": "rapid status --full requiere --json.",
     "\n## 🎯 GOAL: REFACTORING\n":
         "\n## 🎯 OBJETIVO: REFACTORIZACIÓN\n",
     "\n## 🚀 GOAL: PROJECT START\n":
@@ -459,8 +505,8 @@ MESSAGES = {
         "Cloudflare no tiene servicio propio de MongoDB documentado y Hyperdrive solo conecta PostgreSQL y MySQL: fuera de Cloudflare.",
     "CodeGraph is installed with npm and Node.js/npm is not available: install Node.js (LTS) and run the command again.":
         "CodeGraph se instala con npm y Node.js/npm no está disponible: instala Node.js (LTS) y vuelve a ejecutar el comando.",
-    "CodeGraph registered. Restart the agent; in each project: 'codegraph init' and 'rapid extras use codegraph'.":
-        "CodeGraph registrado. Reinicia el agente; en cada proyecto: 'codegraph init' y 'rapid extras use codegraph'.",
+    "CodeGraph registered. Restart the agent. Run 'rapid setup finish' in other configured projects.":
+        "CodeGraph registrado. Reinicia el agente. Ejecuta 'rapid setup finish' en los demás proyectos configurados.",
     "CodeGraph {version} is already installed; npm install is skipped.":
         "CodeGraph {version} ya está instalado; se omite npm install.",
     "Commit {short_hash} ({subject}) created on rapid/{run_id} and merged into {value}.":
@@ -743,16 +789,16 @@ MESSAGES = {
         "Si el run trabaja en un worktree aislado (action.workspace_path), ese worktree no tiene índice: `.codegraph/` no se versiona y es normal que falte; no le pidas a la persona indexarlo. Para entender el código de partida pasa a codegraph_explore el projectPath del checkout principal, y lee en el worktree los archivos que cambias: el índice no ve tus cambios.",
     "Image description: ":
         "Descripción imagen: ",
-    "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline.":
-        "Implementa solo la tarea indicada sin cambiar el comportamiento observable. Corre los tests con rapid check; los tests pasados nunca pueden bajar respecto a la baseline.",
-    "Implement only the given task, editing the files in the run's isolated workspace. Run the tests with rapid check.":
-        "Implementa solo la tarea indicada, editando los archivos en el workspace aislado del run. Corre los tests con rapid check.",
+    "Implement only the given task without changing the observable behaviour. Run the tests with rapid check; the passed tests can never go down against the baseline. If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.":
+        "Implementa solo la tarea indicada sin cambiar el comportamiento observable. Corre los tests con rapid check; los tests pasados nunca pueden bajar respecto a la baseline. Si tomaste una decisión de diseño real (una estructura, un patrón, una librería, una renuncia), regístrala antes de cerrar la tarea: rapid note decision \"<elección>; descartado: <alternativa>, porque <motivo>\". Si no hubo elección, no registres nada.",
+    "Implement only the given task, editing the files in the run's isolated workspace. Run the tests with rapid check. If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.":
+        "Implementa solo la tarea indicada, editando los archivos en el workspace aislado del run. Corre los tests con rapid check. Si tomaste una decisión de diseño real (una estructura, un patrón, una librería, una renuncia), regístrala antes de cerrar la tarea: rapid note decision \"<elección>; descartado: <alternativa>, porque <motivo>\". Si no hubo elección, no registres nada.",
     "Implement only the given task, in the run's workspace. Generate: run `rapid deploy scaffold` (it writes infra/terraform, the pipeline, the Dockerfile or wrangler.toml depending on the plan; a file that already existed is left as <file>.new: merge it into the original and delete the .new). Adapt: fill in each <<MARKER>> outside the comments with the data from the code (code_facts) and from the person; never write a secret into a file: the values go to the secret manager of the platform or the CI. Document: update docs/DEPLOYMENT.md with the target, the configuration and the secrets, the managed services and the verification and rollback. Verify: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Each task is closed with action.after, as in the other modes: the project's tests keep passing.":
         "Implementa solo la tarea indicada, en el workspace del run. Generar: ejecuta `rapid deploy scaffold` (escribe infra/terraform, el pipeline, el Dockerfile o wrangler.toml según el plan; un archivo que ya existía queda como <archivo>.new: intégralo en el original y borra el .new). Adaptar: rellena cada <<MARCADOR>> fuera de los comentarios con los datos del código (code_facts) y de la persona; nunca escribas un secreto en un archivo: los valores van al gestor de secretos de la plataforma o del CI. Documentar: actualiza docs/DEPLOYMENT.md con el destino, la configuración y los secretos, los servicios gestionados y la verificación y reversión. Verificar: `rapid check --gate gate.deploy-verification -- rapid deploy verify`. Cada tarea se cierra con action.after, como en los demás modos: los tests del proyecto siguen pasando.",
-    "Implement only the given task. Locate the cause: confirm root_cause by reading the code and its history; do not write tests or change code yet. Reproduce: write a test that runs the root_cause code (if the cause is in an adapter, in infrastructure or in the database, an integration test with the services up, not one with doubles of the faulty component) and record it with rapid check --expect fail. Fix: change the root_cause code; when the task is closed Rapid OS checks that the reproduction test fails on the baseline tree and passes on the current one (reproduction_holds). Run the tests with rapid check.":
-        "Implementa solo la tarea indicada. Localizar la causa: confirma root_cause leyendo el código y su historia; no escribas tests ni cambies código todavía. Reproducir: escribe un test que ejecute el código de root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, un test de integración con los servicios levantados, no uno con dobles del componente defectuoso) y regístralo con rapid check --expect fail. Corregir: cambia el código de root_cause; al cerrar la tarea Rapid OS comprueba que el test de reproducción falla en el árbol del baseline y pasa en el actual (reproduction_holds). Corre los tests con rapid check.",
-    "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467).":
-        "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación, y los tests que ya existían no pierden aserciones ni se saltan: Rapid OS lo comprueba al pasar gate.tests (RAPID1467).",
+    "Implement only the given task. Locate the cause: confirm root_cause by reading the code and its history; do not write tests or change code yet. Reproduce: write a test that runs the root_cause code (if the cause is in an adapter, in infrastructure or in the database, an integration test with the services up, not one with doubles of the faulty component) and record it with rapid check --expect fail. Fix: change the root_cause code; when the task is closed Rapid OS checks that the reproduction test fails on the baseline tree and passes on the current one (reproduction_holds). Run the tests with rapid check. If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.":
+        "Implementa solo la tarea indicada. Localizar la causa: confirma root_cause leyendo el código y su historia; no escribas tests ni cambies código todavía. Reproducir: escribe un test que ejecute el código de root_cause (si la causa está en un adaptador, en infraestructura o en la base de datos, un test de integración con los servicios levantados, no uno con dobles del componente defectuoso) y regístralo con rapid check --expect fail. Corregir: cambia el código de root_cause; al cerrar la tarea Rapid OS comprueba que el test de reproducción falla en el árbol del baseline y pasa en el actual (reproduction_holds). Corre los tests con rapid check. Si tomaste una decisión de diseño real (una estructura, un patrón, una librería, una renuncia), regístrala antes de cerrar la tarea: rapid note decision \"<elección>; descartado: <alternativa>, porque <motivo>\". Si no hubo elección, no registres nada.",
+    "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467). If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.":
+        "Implementa solo la tarea indicada. Corre los tests con rapid check. Cada test nombra el criterio que cubre (AC1, AC2...) y falla sin la implementación, y los tests que ya existían no pierden aserciones ni se saltan: Rapid OS lo comprueba al pasar gate.tests (RAPID1467). Si tomaste una decisión de diseño real (una estructura, un patrón, una librería, una renuncia), regístrala antes de cerrar la tarea: rapid note decision \"<elección>; descartado: <alternativa>, porque <motivo>\". Si no hubo elección, no registres nada.",
     "Implement only the given task. Tests are not required: attach the findings with rapid attach <path> --label TEXT.":
         "Implementa solo la tarea indicada. Los tests no son obligatorios: adjunta los hallazgos con rapid attach <ruta> --label TEXT.",
     "Implement the feature described in **SPECS.md** step by step.\n":
@@ -1725,6 +1771,8 @@ MESSAGES = {
         "WARNING No se pudo leer un conteo de tests en la salida: se guardó como command_result, sin conteo. Un refactor compara ese conteo con la baseline; usa el comando de test (`rapid check` sin comando).",
     "WARNING RAPID1432 `--kind test` is not enough: the output had no test summary (pytest, unittest, vitest, jest, cargo test, go test -v) and the command is not the project's test_command. It was stored as command_result and does not satisfy gate.tests or gate.baseline. Run the project's test command (`rapid next` gives it).":
         "WARNING RAPID1432 `--kind test` no basta: la salida no tenía un resumen de tests (pytest, unittest, vitest, jest, cargo test, go test -v) y el comando no es el test_command del proyecto. Se guardó como command_result y no satisface gate.tests ni gate.baseline. Ejecuta el comando de test del proyecto (`rapid next` lo da).",
+    "WARNING: JOURNAL.md was not written by rapid note, so it was left as it is. The note is in .rapid-os/journal/entries.jsonl: read it with rapid note list.":
+        "WARNING: JOURNAL.md no lo escribió rapid note, así que se deja como está. La nota está en .rapid-os/journal/entries.jsonl: léela con rapid note list.",
     "WARNING: There may be build/cache artifacts; add them to .gitignore before confirming.":
         "WARNING: Hay posibles artefactos de build/cache; añádelos a .gitignore antes de confirmar.",
     "WARNING: {warning}.":
@@ -1781,6 +1829,8 @@ MESSAGES = {
         "¿Qué riesgo de seguridad o robustez se reduce y por qué importa?",
     "What states do the entities have, and how do they move between them?":
         "¿Qué estados tienen las entidades y cómo transitan?",
+    "Pi dashboard: end every study reply, including the first question and each interview follow-up, with a plain line “Comprehend · 0/3”. Replace 3 with the planned total and 0 with the count of completed blocks. Keep the count unchanged on follow-ups. Omit the line only if the total is unknown. On exit or after the final summary use “Comprehend · end”. The original request follows.":
+        "Panel de Pi: termina cada respuesta de estudio, incluidas la primera pregunta y cada repregunta de entrevista, con una línea de texto simple «Comprehend · 0/3». Sustituye 3 por el total previsto y 0 por los bloques terminados. Mantén el recuento en las repreguntas. Omite la línea solo si desconoces el total. Al salir o tras el resumen final usa «Comprehend · end». A continuación viene el encargo original.",
     "What the person wrote when invoking this command:":
         "Lo que escribió la persona al invocar este comando:",
     "Which alternatives were rejected, and why?":
@@ -1893,10 +1943,6 @@ MESSAGES = {
         "No escribiste nada.",
     "You have access to specialized tools: {skills_list}. Use them if needed.\n":
         "Tienes acceso a herramientas especializadas: {skills_list}. Úsalas si es necesario.\n",
-    "You have {missing_list} installed for your user: 'rapid extras use {missing_list2}' adds their rules to this project's agent files (and 'codegraph init' indexes the code).":
-        "Tienes {missing_list} instalado(s) para tu usuario: 'rapid extras use {missing_list2}' añade sus reglas a los archivos del agente de este proyecto (y 'codegraph init' indexa el código).",
-    "You have {value} installed for your user: 'rapid extras use {value}' adds its rule to this project's agent files.":
-        "Tienes {value} instalado para tu usuario: 'rapid extras use {value}' añade su regla a los archivos del agente de este proyecto.",
     "You need Node.js (npx) to install remote skills.":
         "Necesitas Node.js (npx) para instalar skills remotas.",
     "Your own server with Dokploy: you maintain and update it.":
@@ -2707,8 +2753,8 @@ MESSAGES = {
         "ponytail  (copia incluida, commit {value})",
     "ponytail for {harness_id} was installed by an earlier version of Rapid OS and differs from the current copy (commit {value}).":
         "ponytail para {harness_id} lo instaló una versión anterior de Rapid OS y difiere de la copia actual (commit {value}).",
-    "ponytail installed. In each project, 'rapid extras use ponytail' adds the rule to the agent files.":
-        "ponytail instalado. En cada proyecto, 'rapid extras use ponytail' añade la regla a los archivos del agente.",
+    "ponytail installed. Run 'rapid setup finish' to refresh other configured projects.":
+        "ponytail instalado. Ejecuta 'rapid setup finish' para actualizar los demás proyectos configurados.",
     "production deploys without a manual approval: missing {approval}":
         "producción se despliega sin aprobación manual: falta {approval}",
     "production in the stores needs a test track first: add internal or beta.":
@@ -3079,8 +3125,6 @@ MESSAGES = {
         "{ARCHITECTURE_CODE} architecture.json inválido: {message}",
     "{EXTRA_REQUEST_CODE} An extras subcommand is required (list, install, remove, use).":
         "{EXTRA_REQUEST_CODE} Subcomando de extras requerido (list, install, remove, use).",
-    "{EXTRA_REQUEST_CODE} This project is not indexed: run 'codegraph init' at its root so the agent can use codegraph_explore.":
-        "{EXTRA_REQUEST_CODE} Este proyecto no está indexado: ejecuta 'codegraph init' en su raíz para que el agente pueda usar codegraph_explore.",
     "{FINDING_CODE} A hardening spec requires at least one finding in findings.":
         "{FINDING_CODE} Una spec hardening requiere al menos un hallazgo en findings.",
     "{FINDING_CODE} Finding {label}: standard_ref cannot be validated; {value} is missing: {exc}. Run rapid init to create the security baseline.":

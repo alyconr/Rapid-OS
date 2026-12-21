@@ -14,6 +14,8 @@ allowed-tools: Bash(rapid explore *) Bash(rapid note *) Bash(rapid next *) Bash(
 
 La salida anterior es el resultado de `rapid explore status --json`.
 
+Sigue las reglas de AGENT TOOLS para este agente y las indicaciones de `action.instructions`. Omite las herramientas que no estén disponibles.
+
 Una sesión de exploración no tiene spec, tareas, gates ni aprobaciones: construyes libremente para contestar una pregunta y dejas registrado lo que decides y aprendes.
 
 - En un prototipo (arquetipo `prototype`), trabajas en el checkout del proyecto.

@@ -472,6 +472,7 @@ def strength_lines(
     files = {str(f["path"]): str(f["outcome"]) for f in strength.get("files") or []}  # type: ignore[union-attr]
     for index, item in enumerate(strength.get("criteria") or []):  # type: ignore[union-attr]
         text = criteria_texts[index] if index < len(criteria_texts) else ""
+        text = text.removeprefix(f"{item['id']}:").lstrip()
         label = f"{item['id']} {_clip(text, 60)}".rstrip()
         if item["status"] == PROVED:
             baseline_passed = list(item.get("baseline_passed") or [])

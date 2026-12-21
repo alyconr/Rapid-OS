@@ -48,7 +48,7 @@ It is a local CLI with no mandatory dependencies beyond Python. It never invokes
   </div>
 </div>
 
-Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.14 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
+Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.15 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
 
 ## Get started in 3 steps
 
@@ -85,10 +85,13 @@ When it finishes, the agent stops and gives you the command to approve in **your
 | Explore a prototype idea | `/rapid-explore <hypothesis>` |
 | Prepare a deployment | `/rapid-deploy <platform or environment>` |
 | See where things stand or continue | `/rapid-status` · `/rapid-next` |
+| Understand the code and be able to explain it | `/rapid-comprehend` |
 
 In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer to version the shortcuts with the repository, install them in the project with `rapid init --shortcuts`. Per-agent details are in the [shortcuts guide](./guides/shortcuts.md).
 
 ## Choose your path
+
+[Follow a run in Pi](./tutorials/pi-lab.md) or [explain a change with Comprehend](./guides/comprehend.md). Check [upgrade and compatibility](./installation/upgrade.md) before trying the new commands.
 
 <div className="rapid-grid">
   <div className="rapid-card">
@@ -123,11 +126,11 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
   </div>
 </div>
 
-## New in 3.14
+## New in 3.15
 
-Use `/rapid-init` to plan a [desktop app](./guides/desktop.md) with Tauri, Electron or PySide6 and choose how to package it for Windows, macOS and Linux.
+Use the [Pi dashboard](./integrations/pi.md) to inspect evidence, track token usage and see when a decision needs your approval. In [Comprehend](./guides/comprehend.md), trace a failure with a sequence diagram or rehearse an interview about the change.
 
-In `/rapid-explore`, decide whether the hypothesis calls for TDD. Rapid can warn about code changes without test edits and help you review inherited tests at graduation. Try the [selective TDD lab](./tutorials/adaptive-tdd-lab.md) or read the [3.14.0 release notes](./release-v3.14.0.md).
+Read the [3.15.0 release notes](./release-v3.15.0.md) for installation steps and changes to shared project rules.
 
 ## Advanced mode
 

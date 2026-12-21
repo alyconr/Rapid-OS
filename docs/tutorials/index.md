@@ -18,6 +18,8 @@ Not sure where to start? The [adoption path](../getting-started/next-steps.md) o
 
 ## Learn the modes
 
+**Using Pi?** [Verify a change in two terminals](./pi-lab.md). The lab sets up its own project. Choose bookings or pricing, then inspect the evidence and review the change with Comprehend.
+
 One lab per engineering mode. Start with Feature.
 
 | Lab | Shortcut | What you will practice |
@@ -41,7 +43,7 @@ Four labs built around a pain. Each one has checkpoints: the exact output and `R
 | [Desktop applications](desktop-lab.md) | `/rapid-init`, `/rapid-feature` | Open a window, test a rule and prepare a native package. |
 | [Prepare a Deployment](deploy-lab.md) | `/rapid-deploy` | An agent that deploys with your keys, or writes a pipeline with long-lived secrets. The plan is agreed and the files verified; nothing is deployed. |
 
-The official installer places the [examples](https://github.com/alyconr/Rapid-OS/tree/v3.14.0/examples) in `~/.rapid-os/examples/`. The original labs include `starter/` and `solution/`. Selective TDD uses a prototype and the desktop lab has three runnable apps in `examples/desktop/`. Upgrade to `v3.14.0` for all the examples.
+The official installer places the [examples](https://github.com/alyconr/Rapid-OS/tree/v3.15.0/examples) in `~/.rapid-os/examples/`. The original labs include `starter/` and `solution/`. Selective TDD uses a prototype and the desktop lab has three runnable apps in `examples/desktop/`. Upgrade to `v3.15.0` for all the examples.
 
 ## What Rapid OS does and what your agent does
 

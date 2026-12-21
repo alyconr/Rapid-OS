@@ -6,7 +6,7 @@ All commands operate on the **current working directory** as the target project 
 
 ## Global Options
 
-- `--version`: Print `Rapid OS 3.14.0` and exit (`0`).
+- `--version`: Print `Rapid OS 3.15.0` and exit (`0`).
 - `-h`, `--help`: Show command help and exit (`0`).
 
 ```bash
@@ -624,7 +624,18 @@ rapid hook pre-tool [--harness <id>]
 - Input: the payload is decoded as UTF-8 (a BOM is accepted). When it is not valid JSON the hook ignores it, exits `0` and writes to `.rapid-os/scratch/hooks.log` how many bytes arrived and how they start (`stdin is not valid JSON (57 bytes, starting with b'\xff\xfe{\x00...' (hex ff fe 7b 00 ...)); ignored`).
 - Manual test: do not pipe the payload from Windows PowerShell 5.1: its pipeline re-encodes the text (UTF-16 or with a BOM) before `rapid` reads it, so it arrives invalid. Redirect a file instead, from `cmd`: `cmd /c "rapid hook pre-tool < payload.json"` (PowerShell 7 and POSIX shells can pipe: `cat payload.json | rapid hook pre-tool`).
 
+### `rapid pi ui`
+
+Manage the optional [Pi dashboard](integrations/pi.md) for the current project with `rapid pi ui install`, `rapid pi ui status` and `rapid pi ui remove`. All accept `--json` and `--dry-run`. Install also updates managed files. A conflict prevents installation (exit 1). Removal keeps edited files. These commands leave hooks and prompts alone.
+
 ### `rapid status`
+
+`rapid status --json --full` returns one read-only snapshot for a dashboard. Schema version 1 includes the Rapid OS version, resolved language, project, session, run or last run, pinned spec metadata, evidence summaries, next action, human actions and diagnostics. `project.branch` is the current Git branch. `run` and `last_run` carry the mode, harness, risk and test strength, and test results their `passed`, `failed` and `skipped` counts. A finished run keeps its verdict and spec, and a cancelled or failed run keeps them without a verdict. Check `next_action.kind` (including `explore`) before interpreting mode-specific fields. An uninitialized directory has `project.initialized=false`. A failed read or foreign worktree (`RAPID1450`) returns diagnostics and no suggested action. Existing output stays the same without `--full`.
+
+Read `last_run.last_verdict` for the last closed run. The next action may already be `author_spec` for a new story. A `finished` status alone does not establish a passing verdict. See the [Pi lab](tutorials/pi-lab.md).
+
+Use `last_activity` (`run`, `exploration` or null) to choose the dashboard view. `exploration` identifies the active session and `last_exploration` the last closed one. For the displayed exploration, `exploration_workspace` reports branch and availability. `exploration_journal` contains `session_id`, `total`, `counts`, `conclusion_id` and the latest 50 verified entries. Totals include the conclusion once. A previous engineering run can remain in `last_run`. The workflow command `rapid next` keeps its own semantics.
+
 Display active session, run state, tasks, gates, and last evaluation verdict.
 
 ```bash
@@ -676,8 +687,10 @@ rapid note list [--kind <kind>] [--session <id>] [--json]
 rapid note seal [--json]
 ```
 
-- A note keeps one line of text (up to 2000 characters), the time (UTC), the commit `HEAD`, who wrote it (`RAPID_HARNESS`, else the agent found in the process tree, else `person`) and the files changed since the previous note (`git diff` from its commit, plus untracked files; never `.rapid-os/` nor `JOURNAL.md`). `--file` adds a path by hand.
-- The notes are appended to `.rapid-os/journal/entries.jsonl`, numbered `N001`, `N002`…, each with a `content_digest` and the `previous_digest` of the one before. `JOURNAL.md`, at the project root, is rewritten after every note, by session and by kind. Commit both.
+- A note records one line of up to 2000 characters, UTC time, `HEAD`, author (`RAPID_HARNESS`, detected agent or `person`) and changed files since the previous note. This includes untracked files and excludes Rapid records. Use `--file` to add a path.
+- `.rapid-os/journal/entries.jsonl` stores numbered entries (`N001`, `N002`…) with `content_digest` and `previous_digest`. Rapid renders them by session and kind in `JOURNAL.md`. Commit the entries and generated file together.
+- During a run, `session_id` identifies the run. The commit and files come from its worktree when present. Use `rapid note list --session <run-id>`. Adding a note alone requires no new check or approval and allows `rapid finish --merge`.
+- If your project owns `JOURNAL.md` or you edited the generated contents, Rapid preserves the file and warns you. The note remains in the entry log. Changing a project journal after approval blocks `rapid finish` until the changes are verified again.
 - `RAPID1413` for an unknown kind or an empty text. `RAPID1459` when an entry was changed, removed or inserted: `rapid note` refuses to extend a broken journal, and `rapid validate` and `rapid doctor` report it as an error. `RAPID907` outside a Rapid OS project.
 - `list` prints the notes, filtered by kind or session; `--json` gives `{"schema_version": 1, "entries": [...]}`.
 - `seal` is for the person, in their own terminal (`RAPID1310` from an agent or without a TTY; the hooks deny it). It signs the `content_digest` of the last note with the SSH key of `rapid signing setup` (`ssh-keygen -Y sign`, namespace `rapid-os-journal`), so it vouches for every note up to it, and appends the seal to `.rapid-os/journal/seals.jsonl`; the notes do not change. Commit it with the journal. Without signing set up, or without ssh-keygen, it is `RAPID1453`; a journal without notes, or already sealed up to its last note, `RAPID1413`. `rapid prototype graduate` seals the journal on its own when signing is set up.
@@ -809,7 +822,7 @@ Generated files:
 | Pi | `.pi/prompts/<name>.md` | `/<name>` | https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/prompt-templates.md |
 
 Behavior:
-- Shortcuts: `rapid-init`, `rapid-feature`, `rapid-bugfix`, `rapid-refactor`, `rapid-hardening`, `rapid-research`, `rapid-explore`, `rapid-deploy`, `rapid-next`, `rapid-status`, `rapid-approve`. `rapid-approve` sets `disable-model-invocation` where the harness supports it (Claude Code, Cursor); it shows pending human gates and the exact `rapid approve <gate>` command for the person's own terminal.
+- Shortcuts: `rapid-init`, `rapid-feature`, `rapid-bugfix`, `rapid-refactor`, `rapid-hardening`, `rapid-research`, `rapid-explore`, `rapid-deploy`, `rapid-next`, `rapid-status`, `rapid-comprehend`, `rapid-approve`. `rapid-approve` sets `disable-model-invocation` where the harness supports it (Claude Code, Cursor); it shows pending human gates and the exact `rapid approve <gate>` command for the person's own terminal.
 - Only Claude Code and OpenCode run the `` !`rapid next --json` `` line before the prompt is sent (in Claude Code, a failing command aborts the skill); the other harnesses get the instruction "run `rapid next --json`" as plain text.
 - Mode shortcuts are generated only for modes with a playbook in `templates/modes/`. `list` and `install` report the omitted ones with `RAPID1315`; running `rapid shortcuts install` again after a playbook is added creates the missing ones.
 - Codex and Antigravity share `.agents/skills`; when both are selected each file is written once.
@@ -830,7 +843,7 @@ rapid extras use     <extra>... [--off] [--json]
 `<extra>` is `ponytail`, `codegraph` or both (`RAPID1325` for any other name).
 
 - **ponytail** (MIT, [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)): six skills (`ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`) copied from an upstream commit into `templates/extras/ponytail/` (`UPSTREAM.json` holds the commit and the SHA-256 of each file; a copy that does not match is `RAPID1325`). `install` writes them to the user-level skills folder of each harness, the same folders as `rapid shortcuts install --global`: `~/.claude/skills`, `~/.agents/skills` (Codex), `~/.cursor/skills` and `~/.gemini/config/skills` (Antigravity). `vscode` has no user-level folder: it is skipped with a `RAPID1325` warning. Each file ends with the marker `<!-- installed by rapid extras: ponytail <commit> -->`; identical content is not rewritten, different content is backed up as `.bak` first (`RAPID1316` when it had no marker), and `remove` deletes only marked files (`RAPID1317` for the others).
-- **codegraph** (MIT, [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)): `install` installs the npm package `@colbymchenry/codegraph` globally at the pinned version, without install scripts, and then runs CodeGraph's own `codegraph install` for your user and the chosen targets (the exact commands are in the [extras guide](guides/extras.md)). That merges the `codegraph` MCP server, Claude Code's auto-allow permission, a short instructions block and, for Claude Code and Codex, a prompt hook into each harness's user configuration (CodeGraph also sends anonymous telemetry by default: see the guide to turn it off). Targets: `claude`, `codex`, `cursor`, `antigravity`, and `copilot-vscode` for `vscode`. When the pinned version is already installed, npm is skipped. Without npm (and without that version) it is `RAPID906` and nothing runs; a step that fails is `RAPID1326`. `remove` runs `codegraph uninstall` for those targets and keeps the CLI (the npm package stays: `npm uninstall -g @colbymchenry/codegraph`). Neither command indexes code: run `codegraph init` in each project.
+- **codegraph** (MIT, [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)): `install` installs the npm package `@colbymchenry/codegraph` globally at the pinned version, without install scripts, and then runs CodeGraph's own `codegraph install` for your user and the chosen targets (the exact commands are in the [extras guide](guides/extras.md)). That merges the `codegraph` MCP server, Claude Code's auto-allow permission, a short instructions block and, for Claude Code and Codex, a prompt hook into each harness's user configuration (CodeGraph also sends anonymous telemetry by default: see the guide to turn it off). Targets: `claude`, `codex`, `cursor`, `antigravity`, `opencode`, `pi`, and `copilot-vscode` for `vscode`. When the pinned version is already installed, npm is skipped. Without npm (and without that version) it is `RAPID906` and nothing runs; a step that fails is `RAPID1326`. `remove` runs `codegraph uninstall` for those targets and keeps the CLI (the npm package stays: `npm uninstall -g @colbymchenry/codegraph`). In a configured project, installation also synchronizes the agent rules and can initialize the local index.
 
 Options:
 - `--harness <id>`: Harness to install for (repeatable). Required for `install` and `remove` (`RAPID1312`): extras are for your user, not read from a project. In `list` it filters; the default is every harness.
@@ -840,7 +853,7 @@ Options:
 
 `list` states: ponytail is `installed`, `outdated`, `missing`, `unmanaged` (a file without the marker, for example from ponytail's own plugin) or `unsupported`; codegraph is `registered` or `missing` from the user configuration of Claude Code, Codex, Cursor and Antigravity (`~/.gemini/config/mcp_config.json` or the old `~/.gemini/antigravity/mcp_config.json`), and `unchecked` for VS Code. The CodeGraph CLI is `installed`, `outdated` or `missing` against the pinned version.
 
-`use` writes `"extras": [...]` in `.rapid-os/config.json` and regenerates the agent files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, and those of Antigravity and VS Code) with a section `### 🧰 AGENT TOOLS` that tells the agent when to use each one (`templates/extras/<extra>/rules.md`). Without `extras`, the agent files do not change. It needs a project (`RAPID1325`). With `codegraph` it adds `.codegraph/` to the project's `.gitignore` when that file exists, and without `.codegraph/` it reminds you to run `codegraph init`. `rapid doctor` reports `RAPID1323` (an extra the project uses that is missing for your user, or CodeGraph without an index) and `RAPID1324` (a ponytail copy that an earlier Rapid OS installed).
+`use` writes `"extras": [...]` in `.rapid-os/config.json` and regenerates the agent files (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, and those of Antigravity and VS Code) with a section `### 🧰 AGENT TOOLS` that tells the agent when to use each one (`templates/extras/<extra>/rules.md`). Without `extras`, the agent files do not change. It needs a project (`RAPID1325`). With `codegraph` it adds `.codegraph/` to the project's `.gitignore` when that file exists, and it prepares a missing local index with `codegraph init`. `rapid setup finish` detects installed tools for the selected agents. `--off` persists across setup. `rapid doctor` reports `RAPID1323` (an extra the project uses that is missing for your user, or CodeGraph without an index) and `RAPID1324` (a ponytail copy that an earlier Rapid OS installed).
 
 ## Onboarding (`rapid setup`)
 

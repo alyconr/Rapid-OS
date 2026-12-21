@@ -104,6 +104,10 @@ class DeployModeScenarioTests(LabScenarioBase):
     def test_scaffold_verify_and_hand_over(self):
         started = self._start("deploy", SPEC, "--worktree")
         self.assertTrue(started["run_id"])
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertFalse(snapshot["diagnostics"])
+        self.assertEqual(snapshot["spec"]["deploy"]["plan"]["profile"], SPEC["deploy_plan"]["profile"])
+        self.assertEqual(snapshot["next_action"]["kind"], json.loads(self._rapid("next", "--json").stdout)["action"]["kind"])
         work = self._work()
         self.assertNotEqual(work, self.project)
 

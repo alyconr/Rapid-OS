@@ -325,7 +325,13 @@ def detect_scope_duplicates(
             counterpart = project_by_shortcut.get(name)
             if counterpart is None:
                 continue
-            if (home / relative).is_file() and (project_root / counterpart).is_file():
+            # A missing or inaccessible personal folder cannot establish a duplicate.
+            # Check the project first so unrelated personal paths are never probed.
+            try:
+                duplicate = (project_root / counterpart).is_file() and (home / relative).is_file()
+            except PermissionError:
+                continue
+            if duplicate:
                 shortcuts.append(name)
                 user_folder = user_folder or _shortcut_folder(relative).as_posix()
                 project_folder = project_folder or _shortcut_folder(counterpart).as_posix()

@@ -30,7 +30,11 @@ class PlaybookExtrasTests(unittest.TestCase):
         for mode in MODES:
             with self.subTest(mode=mode):
                 extras = raw(mode).get("extras", {})
-                self.assertIn("codegraph", extras)
+                for name in EXTRAS:
+                    self.assertIn(name, extras)
+                    playbook = load_playbook(mode, templates_dir=TEMPLATES, extras=(name,))
+                    for action in (ActionKind.AUTHOR_SPEC, ActionKind.IMPLEMENT_TASK):
+                        self.assertIn(name, playbook.get_instruction(action).lower())
                 self.assertLessEqual(set(extras), set(EXTRAS))
                 for by_kind in extras.values():
                     for kind in by_kind:
@@ -85,6 +89,24 @@ class PlaybookExtrasTests(unittest.TestCase):
 
 
 class ProjectExtrasReachTheActionTests(unittest.TestCase):
+    def test_explore_has_conditional_guidance_before_and_during_an_experiment(self):
+        from rapid_os.orchestration.explore import explore_view
+        from rapid_os.domain.explore import ExploreSession
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rapid_dir = root / ".rapid-os"
+            rapid_dir.mkdir()
+            cfg = rapid_dir / "config.json"
+            for selected in ([], ["ponytail"], ["codegraph"], list(EXTRAS)):
+                cfg.write_text(json.dumps({"extras": selected}), encoding="utf-8")
+                for active in (None, ExploreSession(id="E1", hypothesis="Try a prototype", started_at="2026-10-01T00:00:00Z")):
+                    with patch("rapid_os.orchestration.explore.active_session", return_value=active):
+                        view = explore_view(root, rapid_dir)
+                    for text in (view.to_dict()["action"]["instructions"], " ".join(view.lines())):
+                        for name in EXTRAS:
+                            self.assertEqual(name in text.lower(), name in selected, text)
     def _next(self, config: dict) -> str:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

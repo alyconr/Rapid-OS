@@ -19,9 +19,9 @@
     "message": "Por qué Rapid OS",
     "description": "The label of footer link with label=Why Rapid OS linking to /concepts/why-rapid-os"
   },
-  "link.item.label.What 3.14 Does": {
-    "message": "Qué hace la 3.14",
-    "description": "The label of footer link with label=What 3.14 Does linking to /concepts/capabilities"
+  "link.item.label.What 3.15 Does": {
+    "message": "Qué hace la 3.15",
+    "description": "The label of footer link with label=What 3.15 Does linking to /concepts/capabilities"
   },
   "link.item.label.Installation": {
     "message": "Instalación",
@@ -71,9 +71,9 @@
     "message": "Arquitectura de orquestación",
     "description": "The label of footer link with label=Orchestration Architecture linking to /architecture/orchestration"
   },
-  "link.item.label.Release v3.14.0": {
-    "message": "Release v3.14.0",
-    "description": "The label of footer link with label=Release v3.14.0 linking to /release-v3.14.0"
+  "link.item.label.Release v3.15.0": {
+    "message": "Release v3.15.0",
+    "description": "The label of footer link with label=Release v3.15.0 linking to /release-v3.15.0"
   },
   "link.item.label.Repository": {
     "message": "Repositorio",

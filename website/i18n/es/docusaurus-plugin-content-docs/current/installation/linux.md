@@ -39,16 +39,16 @@ git --version
 
 ## 2. Método A: Instalador automático Shell (Recomendado)
 
-El script de instalación clona el repositorio en `~/.rapid-os`, fija la versión estable `v3.14.0` e instala un ejecutable `rapid` en `~/.local/bin`:
+El script de instalación clona el repositorio en `~/.rapid-os`, fija la versión estable `v3.15.0` e instala un ejecutable `rapid` en `~/.local/bin`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.14.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.sh | bash
 ```
 
 ### ¿Qué realiza el instalador?
 1. Verifica la existencia de `python3` (3.10+) y `git`.
 2. Clona el repositorio en `$HOME/.rapid-os`.
-3. Hace checkout seguro de la versión `v3.14.0`.
+3. Hace checkout seguro de la versión `v3.15.0`.
 4. Crea un entorno de Python propio en `$HOME/.rapid-os/.venv` e instala Rapid OS en él (en Debian/Ubuntu necesita el paquete `python3-venv`).
 5. Enlaza `~/.local/bin/rapid` a ese entorno y, si `~/.local/bin` no está en tu PATH, lo añade a `~/.bashrc` o `~/.zshrc`.
 6. Si un instalador anterior dejó un `alias rapid=` en ese archivo, lo quita (con copia `.rapid-os.bak`).
@@ -59,7 +59,7 @@ Al terminar, el instalador pregunta para qué agentes instalar los shortcuts en 
 :::
 
 :::note Extras de terceros (desde 3.2.0)
-Si indicaste agentes para los shortcuts, el instalador pregunta después, una a una y con `[s/N]`, si instala para ellos la skill **ponytail** y el MCP de **CodeGraph**. Solo `s` instala; sin terminal no se instala nada. CodeGraph necesita Node.js y se instala con npm en una versión fijada. En cada proyecto, `rapid extras use ponytail codegraph` añade las reglas a los archivos del agente y `codegraph init` construye el índice. Consulta [Extras de terceros](../guides/extras.md).
+Si indicaste agentes para los shortcuts, el instalador pregunta después, una a una y con `[s/N]`, si instala para ellos la skill **ponytail** y el MCP de **CodeGraph**. Solo `s` instala; sin terminal no se instala nada. CodeGraph necesita Node.js y se instala con npm en una versión fijada. En un proyecto configurado, `rapid setup finish` detecta los extras instalados, actualiza las reglas de los agentes y prepara el índice local de CodeGraph. Consulta [Extras de terceros](../guides/extras.md).
 :::
 
 :::warning Shortcuts y hooks necesitan `rapid` en el PATH
@@ -84,7 +84,7 @@ python3 -m venv ~/.venvs/rapid-env
 source ~/.venvs/rapid-env/bin/activate
 
 # 3. Instalar Rapid OS desde GitHub
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.14.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.15.0
 
 # 4. Comprobar instalación
 rapid --version

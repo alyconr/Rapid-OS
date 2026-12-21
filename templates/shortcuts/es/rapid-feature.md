@@ -3,7 +3,7 @@ description: "Implementa una funcionalidad con un run gobernado de Rapid OS (mod
 argument-hint: "[objetivo de la funcionalidad]"
 mode: feature
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: modo feature
 

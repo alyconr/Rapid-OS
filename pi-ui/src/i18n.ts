@@ -1,0 +1,170 @@
+export type Language = "en" | "es";
+const es = {
+    "Guided learning": "Aprendizaje guiado", "Interview": "Entrevista", "Session ended": "Sesión finalizada",
+    "blocks reported": "bloques indicados", "Export": "Exportación",
+    "Explore completed": "Exploración finalizada", "Exploration progress": "Progreso experimental",
+    "Last exploration": "Última exploración", "Current exploration": "Exploración actual",
+    "Activity unavailable": "Actividad no disponible", "10 minutes or less": "Quedan 10 minutos o menos",
+    "Exploration journal": "Diario de exploración", "Findings recorded": "Anotaciones registradas",
+    "Hypothesis defined": "Hipótesis definida", "Experiment quality": "Calidad del experimento",
+    "Outcome pending": "Decisión pendiente", "Review the journal and decide the outcome": "Revisa el diario y decide el resultado",
+    "Review journal and workspace before cleanup": "Revisa el diario y el espacio antes de limpiarlo",
+    "Not reported": "Sin resultados registrados", "Successful call": "Llamada correcta",
+    "successful call": "llamada correcta", "additional tools": "herramientas adicionales",
+    "Fix touches the declared file": "Cambio en el archivo declarado", "Expected failure": "Fallo esperado",
+    "Review outcomes": "Revisar resultados posibles", "Record a note": "Registrar una nota",
+    "Decide in your terminal": "Decide en tu terminal", "Change PATH and restart Pi": "Cambia PATH y reinicia Pi",
+    "Other installations": "Otras instalaciones", "Runtime paths": "Rutas de ejecución",
+    "Prototype workspace": "Espacio del prototipo", "Tests detected, execution not verified": "Pruebas detectadas, ejecución sin verificar",
+    "Recent entries": "Entradas recientes", "No entries": "Sin entradas", "No formal tasks": "Sin tareas formales",
+    "Review changes before cleanup": "Revisa los cambios antes de limpiar",
+    learning: "aprendizaje", decision: "decisión", debt: "deuda técnica", question: "pregunta", conclusion: "conclusión",
+    "dead-end": "vía descartada", "Hypothesis supported": "Hipótesis respaldada",
+    "Hypothesis disproved": "Hipótesis refutada", "More evidence needed": "Faltan evidencias",
+    // Views and navigation
+    Overview: "Resumen", Tasks: "Tareas", Gates: "Controles", Usage: "Consumo", Quality: "Calidad",
+    Evidence: "Evidencias", Settings: "Ajustes", Actions: "Acciones",
+    "Choose a view": "Elige una vista", Refresh: "Actualizar", Back: "Volver", Select: "Elegir",
+    Collapse: "Contraer", Expand: "Ampliar",
+    // Sections
+    Engineering: "Ingeniería", "Engineering results": "Resultados de ingeniería", Session: "Sesión", Tools: "Herramientas",
+    "Next action": "Siguiente acción", "Next steps": "Siguientes pasos", "Run completed": "Ejecución finalizada",
+    "Last run": "Última ejecución", "No active run": "Sin ejecución activa", Verdict: "Veredicto",
+    "Acceptance criteria": "Criterios de aceptación", "Business rules": "Reglas de negocio", Warnings: "Advertencias",
+    "Root cause": "Causa raíz", Findings: "Hallazgos", "Deployment plan": "Plan de despliegue",
+    "Behavior preserved": "Comportamiento preservado", "Research question": "Pregunta de investigación",
+    Prototype: "Prototipo", Interface: "Interfaz", Alerts: "Alertas",
+    Language: "Idioma", Diagnostics: "Diagnóstico", Shortcuts: "Atajos", "Prepare a shortcut": "Preparar un atajo",
+    // Measures
+    Acceptance: "Criterios", Tests: "Pruebas", Tokens: "Tokens", Cost: "Coste", Context: "Contexto", Cache: "Caché",
+    Budget: "Presupuesto", Threshold: "Umbral", Time: "Tiempo", Risk: "Riesgo", Excess: "Exceso",
+    "Tests skipped": "Pruebas omitidas", "Test strength": "Calidad de las pruebas",
+    "Not measured": "Sin medición", "No criteria measured": "Sin criterios medidos",
+    // Gate kinds
+    "Baseline verification": "Verificación inicial", "Implementation tests": "Pruebas de la implementación",
+    "Architecture check": "Control de arquitectura", "Deployment checks": "Verificación del despliegue",
+    "Peer review": "Revisión entre pares", "Security review": "Revisión de seguridad",
+    "Migration review": "Revisión de migración", "Manual approval": "Aprobación manual",
+    "Human approval": "Aprobación humana", "Workspace isolation": "Aislamiento del espacio de trabajo",
+    "Automatic check passed. Formal close pending.": "Comprobación automática aprobada. Falta formalizar el cierre.",
+    "Automatic check failed": "Falló la comprobación automática", "Waiting for its evidence": "A la espera de su evidencia",
+    "A person decides this one": "Esta decisión corresponde a una persona",
+    "Gates pass when Rapid OS verifies their evidence.": "Un control se aprueba cuando Rapid OS verifica su evidencia.",
+    // Evidence kinds
+    "Test results": "Resultados de pruebas", "Command results": "Resultados de comandos", "File changes": "Cambios en archivos",
+    "Git results": "Resultados de Git", Workspace: "Espacio de trabajo", Reviews: "Revisiones",
+    "Tool activity": "Actividad de herramientas", Delegations: "Delegaciones", Attachments: "Adjuntos",
+    "Related to": "Relacionada con", "No evidence yet": "Todavía no hay evidencias",
+    // Run phases
+    "Writing the spec": "Redactando la spec", "Checking the baseline": "Comprobando el estado inicial",
+    Activating: "Activando", Implementing: "Implementando", Verifying: "Verificando",
+    "Approval required": "Aprobación pendiente", "Ready to finish": "Lista para finalizar", Blocked: "Bloqueada",
+    Completed: "Terminada", Exploring: "Explorando",
+    // Next action
+    "Choose an engineering mode": "Elige un modo de ingeniería", "Check the baseline": "Comprobar el estado inicial",
+    "Activate the run": "Activar la ejecución", "Implement the task": "Implementar la tarea",
+    "Verify the evidence": "Verificar las evidencias", "Close the run": "Cerrar la ejecución",
+    "Review changes → Commit → /new": "Revisar cambios → Commit → /new",
+    "Review the verdict and evidence before continuing.": "Revisa el veredicto y las evidencias antes de continuar.",
+    "Start an exploration": "Iniciar una exploración", "Build and record what you learn": "Construir y anotar lo aprendido",
+    "Summarize and close the exploration": "Resumir y cerrar la exploración",
+    "No pending actions": "Sin acciones pendientes", Cause: "Causa", Recovery: "Recuperación",
+    "Approval is manual": "La aprobación es manual",
+    "Run in your own terminal": "Ejecuta en tu propia terminal",
+    "Review the tests and evidence": "Consulta las pruebas y evidencias",
+    "Only prepares a draft. You decide when to send it.": "Solo prepara un borrador. Tú decides cuándo enviarlo.",
+    "Actions return when the data is current.": "Las acciones vuelven cuando los datos estén al día.",
+    "No Rapid shortcuts loaded": "No se cargaron atajos de Rapid",
+    "Review your configuration with /trust and /reload.": "Revisa la configuración con /trust y /reload.",
+    "Choose a shortcut": "Elige un atajo", "Press Enter to send": "Pulsa Enter para enviar",
+    "Replace the current draft?": "¿Reemplazar el borrador actual?", "Continue?": "¿Continuar?",
+    // Mode details
+    Baseline: "Iniciales", Latest: "Últimas", "Passing tests": "Pruebas aprobadas",
+    "Different test commands. Counts cannot be compared.": "Los comandos de prueba difieren. Los resultados no son comparables.",
+    "Fewer passing tests than the baseline": "Menos pruebas aprobadas que al inicio",
+    Reproduction: "Reproducción", "Regression test": "Prueba de regresión", "Not demonstrated yet": "Todavía sin demostrar",
+    "Accepted by a person": "Aceptada por una persona", "Outside the declared cause": "Fuera de la causa declarada",
+    Platform: "Plataforma", Environments: "Entornos", Rollback: "Reversión",
+    "Smoke check": "Verificación posterior al despliegue",
+    "Time expired": "Plazo vencido", "Testing strategy": "Estrategia de pruebas",
+    "Observed test files": "Archivos de prueba observados", "Code changed": "Código modificado",
+    "No code changes yet": "Todavía sin cambios de código", "Changes without a note": "Cambios sin anotar",
+    "Architecture warnings": "Avisos de arquitectura", "Client-readable secrets": "Secretos legibles por el cliente",
+    "Explore has no engineering gates.": "Explore funciona sin controles de ingeniería.",
+    "Accepted by": "Aceptado por", "Weakened tests": "Pruebas debilitadas", "Files without coverage": "Archivos sin cobertura",
+    "No verdict yet": "Sin veredicto", "Verdict arrives when the run closes.": "El veredicto llega al cerrar la ejecución.",
+    "No tasks": "Sin tareas", "No gates": "Sin controles", more: "más",
+    // Usage
+    "Current run": "Ejecución actual", "Complete measurement": "Medición completa", "Partial measurement": "Medición parcial",
+    "Some intervals were not observed.": "Hubo intervalos sin observar.", Unavailable: "No disponible",
+    "No run markers in this session": "Sin marcas de ejecución en esta sesión",
+    "Model distribution": "Distribución por modelo", "Token breakdown": "Desglose de tokens",
+    "Cache efficiency": "Eficiencia de caché", "Context window": "Ventana de contexto",
+    Input: "Entrada", Output: "Salida", Cached: "En caché", Uncached: "Sin caché", "Cache writes": "Escrituras de caché",
+    "Tools/summaries": "Herramientas/resúmenes", "No price reported": "Sin precio informado",
+    "No model activity yet": "Todavía no hay actividad del modelo", "No model": "Sin modelo",
+    "Consider /compact": "Considera usar /compact", "Context almost full": "Contexto casi lleno",
+    "Budget exhausted": "Presupuesto agotado", Unknown: "Desconocido",
+    // Extras
+    "successful calls": "llamadas correctas", "Skill loaded": "Skill cargada", Running: "En ejecución",
+    Failed: "Fallida", Detected: "Detectada por Pi", Installed: "Instalada, sin cargar en Pi", "Not installed": "No instalada",
+    "Not detected": "Sin detectar", "Local index": "Índice local",
+    "Activity since the panel started": "Actividad desde que se abrió el panel",
+    "Loading a skill does not prove it was followed.": "Cargar una skill no demuestra que se haya aplicado.",
+    "Duplicated between folders": "Duplicados entre carpetas",
+    "Nothing was removed. Keep the copy you want.": "No se eliminó nada. Conserva la copia que prefieras.",
+    // Settings
+    Mode: "Modo", Off: "Desactivado", Compact: "Compacto", Full: "Completo", "Session only": "Solo esta sesión",
+    "Watching local changes": "Detectando cambios locales",
+    "Manual. Press R or use /rapid refresh": "Manual. Pulsa R o usa /rapid refresh", "Last update": "Última actualización",
+    "Token limit (0 = off)": "Límite de tokens (0 = desactivado)", "Context % (0 = off)": "Contexto % (0 = desactivado)",
+    "Full mode replaces the header and footer. Leaving it restores Pi defaults.": "El modo completo reemplaza la cabecera y el pie. Al salir se restauran los de Pi.",
+    "Invalid option": "Opción no válida", "Refresh before continuing": "Actualiza antes de continuar",
+    // Sync and failures
+    Updating: "Actualizando", Updated: "Al día", Outdated: "Desactualizado", Error: "Error", Loading: "Cargando", Working: "Trabajando",
+    "No data": "Sin datos", "No project": "Proyecto sin inicializar",
+    "Pi is open in a subfolder. Open it in the project root:": "Pi está abierto en una subcarpeta. Ábrelo en la raíz del proyecto:",
+    "rapid was not found. Check PATH in this terminal.": "No se encontró rapid. Revisa PATH en esta terminal.",
+    "This Rapid OS version lacks status --full. Update it.": "Esta versión de Rapid OS no incluye status --full. Actualízala.",
+    "rapid status took too long. Press R to retry.": "rapid status tardó demasiado. Pulsa R para reintentar.",
+    "Unexpected answer from rapid status. Run rapid doctor.": "Respuesta inesperada de rapid status. Ejecuta rapid doctor.",
+    "rapid status failed. Run it in a terminal to see why.": "Falló rapid status. Ejecútalo en una terminal para ver la causa.",
+    // Values reported by Rapid OS
+    active: "activa", prepared: "preparada", blocked: "bloqueada", pending: "pendiente", done: "terminada",
+    skipped: "omitida", in_progress: "en curso", failed: "fallida", finished: "finalizada", cancelled: "cancelada",
+    pass: "aprobado", fail: "fallido", unverified: "sin verificar", acknowledged: "reconocido", waived: "dispensado",
+    proved: "demostrado", hollow: "sin demostrar", untested: "sin prueba", pass_with_waivers: "aprobado con excepciones",
+    not_applicable: "no aplica", low: "bajo", medium: "medio", high: "alto", critical: "crítico",
+    code_without_tests: "código sin una prueba en esta sesión", test_command_missing: "sin comando de pruebas configurado",
+    observation_unavailable: "no se pudieron observar las pruebas",
+    validated: "validada", refuted: "refutada", open: "sin resolver", off: "sin estrategia",
+} as const;
+export type Label = keyof typeof es;
+export function translator(language: Language) {
+    return (key: Label): string => language === "es" ? es[key] : key;
+}
+export function label(language: Language, value?: string | null) {
+    if (!value) return "—";
+    return language === "es" && Object.hasOwn(es, value) ? es[value as Label] : String(value).replaceAll("_", " ");
+}
+
+export const phases: Record<string, Label> = {
+    author_spec: "Writing the spec", run_baseline: "Checking the baseline", activate: "Activating",
+    implement_task: "Implementing", verify: "Verifying", await_human_approval: "Approval required",
+    finish: "Ready to finish", blocked: "Blocked", done: "Completed", explore: "Exploring",
+};
+export const steps: Record<string, Label> = {
+    author_spec: "Choose an engineering mode", run_baseline: "Check the baseline", activate: "Activate the run",
+    implement_task: "Implement the task", verify: "Verify the evidence", finish: "Close the run",
+};
+export const gateKinds: Record<string, Label> = {
+    baseline_check: "Baseline verification", implementation_tests: "Implementation tests",
+    architecture_check: "Architecture check", deploy_verification: "Deployment checks", peer_review: "Peer review",
+    security_review: "Security review", migration_review: "Migration review", manual_approval: "Manual approval",
+    final_verification: "Human approval", workspace_isolation: "Workspace isolation",
+};
+export const evidenceKinds: Record<string, Label> = {
+    test_result: "Test results", command_result: "Command results", artifact: "Attachments", review: "Reviews",
+    file_change: "File changes", git_result: "Git results", workspace: "Workspace", tool_invocation: "Tool activity",
+    delegation: "Delegations",
+};

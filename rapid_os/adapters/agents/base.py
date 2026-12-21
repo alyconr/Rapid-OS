@@ -100,7 +100,7 @@ class AgentAdapter(ABC):
             remapped[Path(*self.global_skills_root, *parts[len(project_root):])] = content
         return remapped
 
-    def activate(self, context: str, current_dir: Path) -> None:
+    def activate(self, context: str, current_dir: Path, *, preserve_edits: bool = False) -> None:
         """Render and place the adapter outputs in a project directory."""
         rendered_outputs = self.render(context)
         manifest = read_generated_manifest(current_dir)
@@ -116,6 +116,11 @@ class AgentAdapter(ABC):
             target = resolve_child_path(current_dir, relative_path)
             key = relative_path.as_posix()
             new_bytes = rendered_outputs[relative_path].encode(output.encoding)
+            if preserve_edits and target.is_file() and _sha256(target.read_bytes()) != manifest.get(key):
+                print(f"WARNING {HAND_EDITED_CODE} " + tr(
+                    "Kept local edits in {path}. Review the agent rules before regenerating them."
+                ).format(path=key), file=sys.stderr)
+                continue
             # The whole file is rewritten from the standards: if it differs from what Rapid OS wrote last time
             # (and from what it is about to write) somebody edited it. The previous copy goes to the backups.
             if target.is_file() and key in manifest:

@@ -18,10 +18,10 @@ from rapid_os.cli.main import create_parser
 from rapid_os.core.paths import resolve_paths
 from rapid_os.domain.validation import validate_project
 
-VERSION = "3.14.0"  # latest stable release: README and installation docs
-PACKAGE_VERSION = "3.14.0"  # rapid_os.__version__
-INSTALLER_TAG = "v3.14.0"  # tag the installers pin
-NOTES_VERSION = "3.14.0"  # current release notes and checklist in docs/
+VERSION = "3.15.0"  # latest stable release: README and installation docs
+PACKAGE_VERSION = "3.15.0"  # rapid_os.__version__
+INSTALLER_TAG = "v3.15.0"  # tag the installers pin
+NOTES_VERSION = "3.15.0"  # current release notes and checklist in docs/
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -600,6 +600,7 @@ class V3ReleaseReadinessTests(unittest.TestCase):
             "status",
             "abort",
             "shortcuts",
+            "pi",
             "extras",
             "attach",
             "hook",

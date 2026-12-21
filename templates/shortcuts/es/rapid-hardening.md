@@ -3,7 +3,7 @@ description: "Endurece seguridad o robustez con un run gobernado de Rapid OS (mo
 argument-hint: "[área a endurecer]"
 mode: hardening
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: modo hardening
 

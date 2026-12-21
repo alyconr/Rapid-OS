@@ -22,7 +22,7 @@ git init -b main && git add . && git commit -m "starter"
 
 In Windows PowerShell, copy it with `Copy-Item -Recurse $HOME\.rapid-os\examples\deploy-lab\starter greeting-service`. If you installed Rapid OS with `pip`, the example is in [`examples/deploy-lab`](https://github.com/alyconr/Rapid-OS/tree/main/examples/deploy-lab).
 
-Included from 3.13.0. If `~/.rapid-os/examples/deploy-lab` does not exist yet (earlier install), upgrade to `v3.14.0` or copy `examples/deploy-lab/starter` from the repository.
+Included from 3.13.0. If `~/.rapid-os/examples/deploy-lab` does not exist yet (earlier install), upgrade to `v3.15.0` or copy `examples/deploy-lab/starter` from the repository.
 
 ### 2. Set up the project
 

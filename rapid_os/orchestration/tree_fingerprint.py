@@ -7,7 +7,7 @@ of ruleset 3 a test evidence without a readable tree counts as unverified too. `
 tree it approved, and `rapid finish` refuses to end a run whose code changed after that approval.
 
 The fingerprint is the set of files that differ from `HEAD` (tracked changes, deletions and untracked files,
-without `.rapid-os/` and without tool artifacts) with the SHA-256 of each one. The map is kept in
+excluding Rapid records, the generated journal and tool artifacts) with the SHA-256 of each one. The map is kept in
 `.rapid-os/scratch/trees/<run>/<digest>.json` (not versioned); the digest goes in the evidence.
 """
 
@@ -22,6 +22,7 @@ from typing import Mapping, Sequence
 from rapid_os.core.filesystem import safe_write_text
 from rapid_os.domain.file_changes import content_digest, is_tool_artifact, normalize_path
 from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.journal import is_project_record
 from rapid_os.core.i18n import tr
 
 MISSING = "<missing>"  # a tracked file that was deleted
@@ -42,7 +43,7 @@ def working_tree_snapshot(cwd: Path | str) -> dict[str, str] | None:
     paths = {normalize_path(line) for line in tracked.stdout.splitlines() + untracked.stdout.splitlines()}
     snapshot: dict[str, str] = {}
     for path in sorted(p for p in paths if p):
-        if path.startswith(".rapid-os/") or is_tool_artifact(path):
+        if is_project_record(root, path) or is_tool_artifact(path):
             continue
         target = root / path
         try:

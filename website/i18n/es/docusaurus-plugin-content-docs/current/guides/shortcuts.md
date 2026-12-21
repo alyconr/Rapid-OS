@@ -39,7 +39,7 @@ rapid shortcuts install --harness claude --harness codex
 rapid shortcuts install --harness claude --hooks        # además, los hooks de Rapid OS de ese harness
 rapid shortcuts install --harness claude --dry-run   # qué escribiría, sin escribir
 rapid shortcuts install --harness claude --only rapid-init   # solo un shortcut
-rapid shortcuts install --global --harness claude   # los 11, en tu carpeta de usuario (ver abajo)
+rapid shortcuts install --global --harness claude   # los 12, en tu carpeta de usuario (ver abajo)
 rapid shortcuts list                                    # estado de cada archivo: installed, outdated, missing, unmanaged
 rapid shortcuts remove --harness codex                  # quita solo lo generado
 ```
@@ -89,7 +89,7 @@ Todo sale de los adaptadores de `rapid_os/adapters/agents/`; cada fila cita la d
 
 | Harness (`--harness`) | Carpeta que se genera | Cómo se invoca | Documentación oficial |
 | :--- | :--- | :--- | :--- |
-| `claude` (Claude Code) | `.claude/skills/<nombre>/SKILL.md` | `/rapid-init`, `/rapid-feature <objetivo>`; al escribir `/rapid-` aparecen los 11 | [Skills de Claude Code](https://code.claude.com/docs/en/skills) |
+| `claude` (Claude Code) | `.claude/skills/<nombre>/SKILL.md` | `/rapid-init`, `/rapid-feature <objetivo>`; al escribir `/rapid-` aparecen los 12 | [Skills de Claude Code](https://code.claude.com/docs/en/skills) |
 | `codex` (Codex CLI y extensión de IDE) | `.agents/skills/<nombre>/SKILL.md` | `$rapid-init`, `$rapid-feature <objetivo>`, o elegirlo desde `/skills`. En **Codex CLI**, `/` no lista los skills: usa `$` ([detalle](../integrations/codex.md#invocación-codex-cli-y-extensión-de-ide)) | [Skills de Codex](https://learn.chatgpt.com/docs/build-skills) |
 | `antigravity` (Google Antigravity) | `.agents/skills/<nombre>/SKILL.md` (la misma carpeta que Codex) | `/rapid-feature <objetivo>` | [Skills de Antigravity](https://antigravity.google/docs/skills) |
 | `cursor` (Cursor) | `.cursor/skills/<nombre>/SKILL.md` | `/rapid-feature <objetivo>` en el chat del Agent | [Skills de Cursor](https://cursor.com/docs/context/skills) |
@@ -140,7 +140,7 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 
 ---
 
-## 3. Los 11 shortcuts
+## 3. Los 12 shortcuts
 
 | Shortcut | Qué hace | Argumento |
 | :--- | :--- | :--- |
@@ -154,9 +154,33 @@ Por eso, seleccionar `cursor` o `vscode` **junto con** `claude`, `codex` o `anti
 | `rapid-explore` | En un prototipo: explora una hipótesis sin spec, tareas ni gates, registra cada decisión y hallazgo con `rapid note` y cierra con el resultado. | La hipótesis, opcionalmente con `--timebox 48h`. |
 | `rapid-next` | Continúa el run activo con la siguiente acción determinista. | Ninguno. |
 | `rapid-status` | Resume el run activo: tareas, gates y último veredicto (solo lectura). | Ninguno. |
+| `rapid-comprehend` | Te ayuda a entender y explicar el código: pregunta cómo construirías cada parte, la compara con el diseño real y dibuja diagramas (solo lectura). También para repositorios sin Rapid OS. | Opcional: qué repasar y `entrevista`. |
 | `rapid-approve` | **No aprueba**: muestra los gates humanos pendientes, la evidencia y el comando para tu terminal. | Opcional: el gate (`gate.final-verification`). |
 
 Qué hace el playbook de cada modo está en la [guía de modos](./modes/index.md).
+
+### Entender el código con `/rapid-comprehend`
+
+Prueba la [guía de Comprehend](./comprehend.md) para pedir un diagrama de secuencia, simular una entrevista y preparar una guía sin conexión.
+
+En aprendizaje guiado, el agente divide el problema en 3 a 7 decisiones con números estables. Primero te pide una propuesta y te da ocasión de corregirla. Después compara los costes con el código real, cita archivos y líneas, y distingue los motivos registrados de las inferencias. Practicas con una restricción distinta y un ejemplo de otro dominio.
+
+```text
+/rapid-comprehend
+/rapid-comprehend src/facturacion
+/rapid-comprehend entrevista commit 0713357
+/rapid-comprehend exploración E001
+```
+
+Puedes repasar antes de aprobar o al terminar. Si el run aún requiere trabajo automático, espera. Un objetivo explícito tiene prioridad. Cuando la actividad más reciente es una exploración y no hay un run activo, se consulta su diario y el prototipo disponible. La evidencia de un run anterior sigue separada.
+
+Con `entrevista` o `interview` recibes una pregunta por turno. Las pistas, los diagramas y la revisión de cada respuesta y repregunta se reservan para el final. El cierre incluye tu aportación frente a la de la IA, una explicación oral de 110 a 140 palabras y ejemplos de lo que resolviste por tu cuenta, con ayuda o al corregirte. Los puntos pendientes y los que faltan por comprobar quedan identificados.
+
+**Diagramas y archivos.** En la terminal verás esquemas de texto. Si pides la página HTML, el agente compara las propuestas y el código en columnas que se apilan en pantallas pequeñas. Funciona sin conexión, con tema claro u oscuro y ampliación hasta el 150 %, sin scripts ni descargas. La ubicación predeterminada es la carpeta temporal. También puedes pedir una guía Markdown con índice, diagramas Mermaid, ejercicios y plan de repaso.
+
+**Repositorios legacy y de código abierto.** No necesita Rapid OS en el proyecto. Instálalo para tu usuario (`rapid shortcuts install --global --harness <id>`, no disponible en VS Code) y abre el agente en ese repositorio. Empieza con un mapa, tú eliges una zona y busca los motivos en el historial de Git, los ADR, el changelog y los tests. Un clon superficial tiene poco historial, así que habrá más motivos inferidos. No instala dependencias ni ejecuta el código del repositorio.
+
+**Lo que no es.** No te pone nota, no aprueba un gate ni cuenta como evidencia, y no es una auditoría. Solo escribe un archivo cuando se lo pides.
 
 ---
 

@@ -119,11 +119,12 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("rapid shortcuts install --global", boundaries)
         self.assertIn("never by default", concept)
         self.assertIn("never by default", boundaries)
-        # Third-party extras: only when the person accepts them, and indexing stays with the person.
+        # Installs remain explicit. Selecting agents can prepare a local index with a persistent opt-out.
         self.assertIn("it installs third-party tools only when you accept them", boundaries)
         self.assertIn("rapid extras install", boundaries)
         self.assertIn("rapid extras install", concept)
-        self.assertIn("rapid os does not index your code", boundaries)
+        self.assertIn("initialize its local index", boundaries)
+        self.assertIn("rapid extras use codegraph --off", boundaries)
         # Brief stories and agent-file backups.
         self.assertIn("only marks as done the brief story that the run closed", concept)
         self.assertIn(".rapid-os/backups/", concept)
@@ -158,7 +159,7 @@ class DocumentationContractTests(unittest.TestCase):
     def test_stable_vs_development_installation_distinct(self):
         """Installation docs clearly distinguish stable release from development checkout."""
         install_index = (DOCS / "installation" / "index.md").read_text(encoding="utf-8")
-        self.assertIn("v3.14.0", install_index)
+        self.assertIn("v3.15.0", install_index)
         self.assertIn("main", install_index)
         self.assertIn("Stable", install_index)
         self.assertIn("Development", install_index)
@@ -501,7 +502,7 @@ class DocumentationContractTests(unittest.TestCase):
 
         guide = (DOCS / "guides" / "shortcuts.md").read_text(encoding="utf-8")
         templates = load_templates(ROOT / "templates")
-        self.assertEqual(len(templates), 11)
+        self.assertEqual(len(templates), 12)
         for template in templates:
             self.assertIn(f"`{template.name}`", guide)
         for adapter in DEFAULT_AGENT_REGISTRY.adapters():
@@ -583,7 +584,7 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertLess(navbar.index("label: 'Shortcuts'"), navbar.index("label: 'Modes'"))
         self.assertIn("{label: 'Shortcuts', to: '/guides/shortcuts'}", footer)
         self.assertIn("{label: 'Orchestration Architecture', to: '/architecture/orchestration'}", footer)
-        self.assertIn("{label: 'Release v3.14.0', to: '/release-v3.14.0'}", footer)
+        self.assertIn("{label: 'Release v3.15.0', to: '/release-v3.15.0'}", footer)
 
     def test_orchestration_architecture_covers_the_porcelain_design(self):
         text = (DOCS / "architecture" / "orchestration.md").read_text(encoding="utf-8")
@@ -1042,7 +1043,7 @@ class DocumentationContractTests(unittest.TestCase):
         # The mode labs first, then the labs that show a pain (they are not numbered: the adoption path orders them).
         self.assertEqual(labs, ["feature-lab", "bugfix-lab", "refactor-lab", "hardening-lab", "research-lab",
                                 "catch-the-agent-lab", "existing-project-lab", "prototype-lab",
-                                "adaptive-tdd-lab", "desktop-lab", "deploy-lab"])
+                                "adaptive-tdd-lab", "desktop-lab", "pi-lab", "deploy-lab"])
         how_it_works = sidebars[sidebars.index("label: 'Reference and Advanced Mode'"):]
         how_it_works = how_it_works[:how_it_works.index("],")]
         self.assertIn("'tutorials/first-governed-project'", how_it_works)

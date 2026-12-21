@@ -53,6 +53,8 @@ The main workflow for any of these harnesses uses `/rapid-<mode>` shortcuts (`$r
 
 ## 5. Harness guides
 
+The [Pi dashboard](./pi.md) can show a run and its evidence while you work. The [Comprehend shortcut](../guides/comprehend.md) works across all seven agents, including in repositories without Rapid OS.
+
 Each guide starts with the main shortcut workflow and retains the advanced mode. Choose your tool:
 
 1. [**OpenAI Codex / CLI**](codex.md): Headless execution workflows and governed scripts.

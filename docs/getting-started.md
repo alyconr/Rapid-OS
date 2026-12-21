@@ -55,6 +55,7 @@ Then enter `/rapid-next` in the agent to close the run. No shortcut approves any
 | Harden security | `/rapid-hardening <area>` |
 | Investigate an option | `/rapid-research <question>` |
 | Check progress or continue | `/rapid-status` · `/rapid-next` |
+| Understand the code before approving it | `/rapid-comprehend` |
 | See what needs approval | `/rapid-approve` |
 
 See the [shortcuts guide](./guides/shortcuts.md) for shortcut locations and invocation in each agent.

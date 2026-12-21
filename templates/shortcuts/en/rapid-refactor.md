@@ -3,7 +3,7 @@ description: "Refactors code with a governed Rapid OS run (refactor mode)."
 argument-hint: "[refactor scope]"
 mode: refactor
 context-command: rapid next --json
-allowed-commands: next start check task finish status
+allowed-commands: next start check task note finish status
 ---
 # Rapid OS: refactor mode
 

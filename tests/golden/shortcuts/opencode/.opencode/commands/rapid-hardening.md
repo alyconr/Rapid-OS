@@ -11,6 +11,8 @@ description: "Hardens security or robustness with a governed Rapid OS run (harde
 
 The output above is the result of `rapid next --json`.
 
+Follow the AGENT TOOLS rules for this agent and the extra guidance in `action.instructions`. Skip tools that are unavailable.
+
 Run the Rapid OS commands from the person's checkout (the project folder they opened), not from a worktree or a copy of the project that the harness creates to isolate the task. If the run requires an isolated workspace (`rapid next` asks for it with `rapid start --resume --worktree`), Rapid OS creates that worktree next to the checkout, on the branch `rapid/<run-id>`: do not create another one yourself (neither with the harness's own isolation nor with `git worktree add`); edit the run's files in `action.workspace_path` and keep running `rapid` from the checkout. If `rapid start` or `rapid next` answer `RAPID1450`, you are in a foreign worktree: go back to the main checkout the message names and repeat the command there.
 
 You drive a governed Rapid OS run in `hardening` mode. The goal is what the person wrote when invoking this command. Follow this loop:

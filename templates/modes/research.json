@@ -33,6 +33,10 @@
     "blocked": "Execution is blocked. Check the reason or the blocked task and resolve the impediment."
   },
   "extras": {
+    "ponytail": {
+      "author_spec": "Use ponytail to scope the smallest experiment that can distinguish the alternatives.",
+      "implement_task": "Use ponytail to keep the experiment focused. Preserve the comparison criteria, sources and attached evidence."
+    },
     "codegraph": {
       "author_spec": "With CodeGraph: use codegraph_explore to find your way in the code the question touches.",
       "implement_task": "With CodeGraph: for what you ask about the code use codegraph_explore, and cite each finding with its file:line. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."

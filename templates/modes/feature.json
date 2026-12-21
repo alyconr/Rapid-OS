@@ -25,7 +25,7 @@
     "author_spec": "Write the spec following spec_template, with atomic tasks, and pass it through stdin to `rapid start <mode> --spec-file -`.",
     "run_baseline": "Run the baseline check to record the healthy state of the repository before starting changes. If the command comes out red, the repository is not healthy before starting; fix the cause or run rapid abort. If the repo has code but no tests, create a passing test in a task, or use the research mode.",
     "activate": "The baseline was checked successfully. Activate the run to start executing tasks.",
-    "implement_task": "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467).",
+    "implement_task": "Implement only the given task. Run the tests with rapid check. Each test names the criterion it covers (AC1, AC2...) and fails without the implementation, and the tests that already existed do not lose assertions or get skipped: Rapid OS checks it when gate.tests passes (RAPID1467). If you made a real design choice (a structure, a pattern, a library, a trade-off), record it before closing the task: rapid note decision \"<choice>; discarded: <alternative>, because <reason>\". If there was no choice, record nothing.",
     "verify": "Run the automatic checks of the machine gates or required capabilities.",
     "await_human_approval": "Human review gates pending. Wait for the reviewer's approval.",
     "finish": "All tasks and gates have been completed successfully. Finish the run.",
@@ -38,6 +38,7 @@
       "implement_task": "With CodeGraph: before editing a symbol, query codegraph_explore with its name to see its code, who calls it and what the change affects. If the run works in an isolated worktree (action.workspace_path), that worktree has no index: `.codegraph/` is not versioned and it is normal for it to be missing; do not ask the person to index it. To understand the starting code pass codegraph_explore the projectPath of the main checkout, and read in the worktree the files you change: the index does not see your changes."
     },
     "ponytail": {
+      "author_spec": "Use ponytail to define the smallest change that meets every acceptance criterion and business rule.",
       "implement_task": "With ponytail: when the last task is done, before verifying, review the run's diff with the ponytail-review skill and fix what fails or is not needed."
     }
   }

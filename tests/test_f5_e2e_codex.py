@@ -315,6 +315,10 @@ class TickStoryAtFinishTests(TempProject):
         self.assertIn("H002 will be checked when the run passes", finished.stdout)
         self.assertEqual(self.brief.read_text("utf-8"), before)
 
+        panel = json.loads(rapid(self.root, "status", "--json", "--full").stdout)
+        self.assertEqual(panel["next_action"]["kind"], "author_spec")
+        self.assertEqual(panel["last_run"]["last_verdict"], "unverified")
+
     def test_no_tick_keeps_the_old_suggestion(self):
         self.write_brief()
         before = self.brief.read_text("utf-8")

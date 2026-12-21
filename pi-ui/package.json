@@ -1,0 +1,16 @@
+{
+  "name": "rapid-os-pi-ui-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "smoke": "node --test test/installed.ts"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0",
+    "@types/node": "24.2.1",
+    "typescript": "5.9.3"
+  }
+}

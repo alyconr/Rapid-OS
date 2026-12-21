@@ -35,16 +35,16 @@ git --version
 
 ## 2. Method A: Shell installer (recommended)
 
-The installer clones the repository into `~/.rapid-os`, pins stable version `v3.14.0`, and installs a `rapid` executable in `~/.local/bin`:
+The installer clones the repository into `~/.rapid-os`, pins stable version `v3.15.0`, and installs a `rapid` executable in `~/.local/bin`:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.14.0/install.sh | bash
+curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.sh | bash
 ```
 
 ### What does the installer do?
 1. Checks for `python3` (3.10+) and `git`.
 2. Clones the repository into `$HOME/.rapid-os`.
-3. Checks out stable version `v3.14.0`.
+3. Checks out stable version `v3.15.0`.
 4. Creates a dedicated Python environment in `$HOME/.rapid-os/.venv` and installs Rapid OS into it (Debian/Ubuntu also requires the `python3-venv` package).
 5. Links `~/.local/bin/rapid` to that environment and adds `~/.local/bin` to `~/.bashrc` or `~/.zshrc` if it is not already on PATH.
 6. Removes an `alias rapid=` left in that file by an older installer, saving a `.rapid-os.bak` copy.
@@ -55,7 +55,7 @@ At the end, the installer asks which agents should receive shortcuts in your use
 :::
 
 :::note Third-party extras (since 3.2.0)
-If you named any agents for the shortcuts, the installer then asks, one at a time and with `[s/N]`, whether to install the **ponytail** skill and the **CodeGraph** MCP for them. Only `s` installs; without a terminal nothing is installed. CodeGraph needs Node.js and is installed with npm at a pinned version. In each project, `rapid extras use ponytail codegraph` adds the rules to the agent files and `codegraph init` builds the index. See [Third-party extras](../guides/extras.md).
+If you named any agents for the shortcuts, the installer then asks, one at a time and with `[s/N]`, whether to install the **ponytail** skill and the **CodeGraph** MCP for them. Only `s` installs; without a terminal nothing is installed. CodeGraph needs Node.js and is installed with npm at a pinned version. In a configured project, `rapid setup finish` picks up installed extras, updates the agent rules and prepares the local CodeGraph index. See [Third-party extras](../guides/extras.md).
 :::
 
 :::warning Shortcuts and hooks need `rapid` on PATH
@@ -78,7 +78,7 @@ python3 -m venv ~/.venvs/rapid-env
 source ~/.venvs/rapid-env/bin/activate
 
 # 3. Install Rapid OS from GitHub
-pip install git+https://github.com/alyconr/Rapid-OS.git@v3.14.0
+pip install git+https://github.com/alyconr/Rapid-OS.git@v3.15.0
 
 # 4. Check the installation
 rapid --version

@@ -18,7 +18,7 @@ from typing import Any, Sequence
 from rapid_os.adapters.architecture_files import has_architecture_rule
 from rapid_os.adapters.architecture_files import load_config as load_architecture_rules
 from rapid_os.adapters.eval_registry import EvalRegistry
-from rapid_os.adapters.extras import project_extras
+from rapid_os.adapters.extras import action_extras
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
 from rapid_os.adapters.project_snapshot import resolve_project_snapshot_path, write_project_snapshot
 from rapid_os.adapters.run_registry import RunRegistry
@@ -27,6 +27,7 @@ from rapid_os.core.ancestry import AncestryResult, find_agent_ancestor, read_anc
 from rapid_os.core.config import load_project_config
 from rapid_os.core.text import InputEncodingError, decode_utf8_input, read_stdin_text
 from rapid_os.core.harness_detect import detect_harness
+from rapid_os.orchestration.progress import RunView
 from rapid_os.domain.evals import (
     APPROVE_VIA,
     FINISH_VIA,
@@ -441,10 +442,12 @@ def _unconfirmed_docs(project_root: Path, project_rapid_dir: Path, templates_dir
     return tuple({"id": doc.id, "file": doc.bank.file} for doc in docs.managed.values() if doc.unconfirmed_draft)
 
 
-def _playbook(mode: str, project_rapid_dir: Path, templates_dir: Path | None, config_file: Path | None = None):
+def _playbook(mode: str, project_rapid_dir: Path, templates_dir: Path | None, config_file: Path | None = None,
+              *, harness: str | None = None):
     """The mode's playbook with the instructions of the third-party extras the project uses."""
     config = load_project_config(config_file or (project_rapid_dir / "config.json"))
-    return load_playbook(mode, templates_dir=templates_dir, extras=project_extras(config))
+    return load_playbook(mode, templates_dir=templates_dir,
+                         extras=action_extras(config, project_rapid_dir.parent, harness))
 
 
 def _reports_unconfirmed_docs(execute):
@@ -531,7 +534,8 @@ def execute_start(
             except Exception:
                 pass
 
-    playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
+    playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file,
+                         harness=existing_session.harness if resume and existing_session else harness)
 
     # A run's changes are observed with git: without it the run could never pass.
     if not resume:
@@ -990,9 +994,14 @@ def execute_next(
     *,
     config_file: Path | None = None,
     templates_dir: Path | None = None,
+    snapshot: tuple[Session | None, RunView | None] | None = None,
 ) -> tuple[int, NextAction]:
     """Execute porcelain `rapid next` workflow."""
-    sess = load_session(project_rapid_dir) or finished_run_session(project_root, project_rapid_dir)
+    if snapshot is None:
+        sess = load_session(project_rapid_dir) or finished_run_session(project_root, project_rapid_dir)
+        view = None
+    else:
+        sess, view = snapshot
     cfg = config_file or (project_rapid_dir / "config.json")
     project_cfg = load_project_config(cfg)
     test_cmd = project_cfg.get("test_command")
@@ -1003,20 +1012,23 @@ def execute_next(
         action = _author_spec_action(mode, playbook, project_root, project_rapid_dir, templates_dir)
         return 0, action
 
-    run_reg = RunRegistry(project_root, project_rapid_dir)
-    evidence_reg = EvidenceRegistry(project_root, project_rapid_dir)
+    if view is not None:
+        if view.run_id != sess.active_run_id or view.report is None:
+            raise ValueError("Invalid run snapshot")
+        contract, current_state, ev_records = view.contract, view.state, view.evidence
+    else:
+        run_reg = RunRegistry(project_root, project_rapid_dir)
+        try:
+            contract = run_reg.get_contract(sess.active_run_id)
+            current_state = run_reg.get_state(sess.active_run_id)
+        except Exception:
+            mode = sess.mode or "feature"
+            playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
+            action = _author_spec_action(mode, playbook, project_root, project_rapid_dir, templates_dir)
+            return 0, action
+        ev_records = EvidenceRegistry(project_root, project_rapid_dir).list(sess.active_run_id)
 
-    try:
-        contract = run_reg.get_contract(sess.active_run_id)
-        current_state = run_reg.get_state(sess.active_run_id)
-    except Exception:
-        mode = sess.mode or "feature"
-        playbook = _playbook(mode, project_rapid_dir, templates_dir, config_file)
-        action = _author_spec_action(mode, playbook, project_root, project_rapid_dir, templates_dir)
-        return 0, action
-
-    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file)
-    ev_records = evidence_reg.list(sess.active_run_id)
+    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file, harness=sess.harness)
     evaluator = run_evaluator(contract)
 
     action = next_action(
@@ -1025,6 +1037,7 @@ def execute_next(
         ev_records,
         playbook,
         evaluator=evaluator,
+        current_report=view.report if view else None,
         test_command=test_cmd if isinstance(test_cmd, (list, tuple)) else None,
         workspace_ready=bool(sess.workspace_path),
     )
@@ -1085,6 +1098,23 @@ def execute_next(
     return 0, _decorate_action(action, sess)
 
 
+def _record_closure(rapid_dir, state, bugfix=None):
+    """Optional display metadata. Never used to grant approval or evaluate a run."""
+    from datetime import datetime, timezone
+    from rapid_os.core.filesystem import safe_write_text
+
+    folder = rapid_dir / "runs" / state.run_id
+    if folder.is_symlink() or folder.parent.is_symlink():
+        return
+    record = {"run_id": state.run_id, "state": state.content_digest,
+              "ended_at": datetime.now(timezone.utc).isoformat(), "bugfix": bugfix}
+    try:
+        safe_write_text(folder / "closure.json", json.dumps(record, ensure_ascii=False, indent=2) + "\n",
+                        create_parents=False, allow_overwrite=False)
+    except OSError:
+        pass  # A display failure cannot undo a committed transition.
+
+
 def execute_finish(
     project_root: Path,
     project_rapid_dir: Path,
@@ -1114,7 +1144,7 @@ def execute_finish(
     contract = run_reg.get_contract(run_id)
     evaluator = run_evaluator(contract)
     current_state = run_reg.get_state(run_id)
-    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file)
+    playbook = _playbook(sess.mode, project_rapid_dir, templates_dir, config_file, harness=sess.harness)
 
     cfg = config_file or (project_rapid_dir / "config.json")
     project_cfg = load_project_config(cfg)
@@ -1268,12 +1298,26 @@ def execute_finish(
     ):
         return 1, unchanged_run_message(sess)
 
+    bugfix = None
+    if sess.mode == "bugfix":
+        from rapid_os.orchestration.reproduction import bugfix_handover
+
+        cause = SpecRegistry(project_root, project_rapid_dir).get_revision(
+            contract.spec_id, contract.spec_revision).root_cause
+        if cause and sess.start_head:
+            handover = bugfix_handover(project_rapid_dir, cause, ev_records, cwd=diff_cwd, session=sess)
+            # Keep the result without copying source lines from the diff into a tracked file.
+            bugfix = {key: handover[key] for key in (
+                "touches_root_cause", "additional_defenses", "reproduction_accepted"
+            )}
+
     # 3.i Transition to finished and evaluate
     finished_state = run_reg.transition_status(
         run_id,
         RunStatus.FINISHED,
         reason="Run successfully finished by rapid finish",
     )
+    _record_closure(project_rapid_dir, finished_state, bugfix)
     report = eval_reg.evaluate_run(run_id, write=True)
     end_session(project_rapid_dir, run_id)
     # The next story starts in a new agent session (RAPID1468): the state is on disk, not in the chat.
@@ -2143,7 +2187,7 @@ def execute_attach(
     return 0, f"Attached '{relative}' as evidence {evidence.id}{suffix}."
 
 
-def finished_run_session(project_root: Path, project_rapid_dir: Path) -> Session | None:
+def finished_run_session(project_root: Path, project_rapid_dir: Path, *, view: RunView | None = None) -> Session | None:
     """With no session, the last run when `rapid finish` ended it: `finish` again returns its verdict and `next`
     says it is done (or offers the next story), as when the session still pointed at it (H-35). None for a run
     that was aborted or never finished, and when there are no runs."""
@@ -2151,16 +2195,20 @@ def finished_run_session(project_root: Path, project_rapid_dir: Path) -> Session
     from rapid_os.orchestration.progress import last_run_id
 
     run_reg = RunRegistry(project_root, project_rapid_dir)
-    run_id = last_run_id(run_reg, project_rapid_dir)
+    run_id = view.run_id if view else last_run_id(run_reg, project_rapid_dir)
     if not run_id:
         return None
     try:
-        contract = run_reg.get_contract(run_id)
-        if run_reg.get_state(run_id).status != RunStatus.FINISHED:
+        contract = view.contract if view else run_reg.get_contract(run_id)
+        state = view.state if view else run_reg.get_state(run_id)
+        if state.status != RunStatus.FINISHED:
             return None
-        if not EvalRegistry(project_root, project_rapid_dir).list_reports(run_id):
+        registry = EvalRegistry(project_root, project_rapid_dir)
+        if not (registry.snapshot_verdict(contract, view.evidence) if view else registry.list_reports(run_id)):
             return None
     except Exception:
+        if view:
+            raise
         return None
     return Session(
         active_run_id=run_id,
@@ -2193,11 +2241,12 @@ def execute_abort(
         current_state = run_reg.get_state(run_id)
         was_terminal = current_state.status.is_terminal
         if not was_terminal:
-            run_reg.transition_status(
+            cancelled = run_reg.transition_status(
                 run_id,
                 RunStatus.CANCELLED,
                 reason=reason or "Aborted by rapid abort",
             )
+            _record_closure(project_rapid_dir, cancelled)
     except Exception as exc:
         end_session(project_rapid_dir, run_id)
         return 1, f"Error aborting run '{run_id}': {exc}"

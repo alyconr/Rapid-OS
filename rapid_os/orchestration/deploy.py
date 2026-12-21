@@ -201,6 +201,10 @@ def _free_tier(platform_id: str, roles: Sequence[tuple[str, str]], ci: str, free
 def _codegraph_state(project_root: Path, config: Mapping, which=shutil.which) -> dict[str, object]:
     from rapid_os.adapters.extras import project_extras, resolve_codegraph
 
+    disabled = config.get("extras_disabled")
+    if isinstance(disabled, list) and "codegraph" in disabled:
+        # Deploy can also find an index independently of project rules. Respect an explicit opt-out.
+        return {"cli": "disabled", "indexed": False, "in_project_rules": False}
     return {
         "cli": "installed" if resolve_codegraph(which_fn=which) else "missing",
         "indexed": (Path(project_root) / ".codegraph").is_dir(),

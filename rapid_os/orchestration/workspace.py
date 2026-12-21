@@ -11,7 +11,9 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from rapid_os.domain.file_changes import JOURNAL_MD, normalize_path
 from rapid_os.orchestration.git import run_git
+from rapid_os.orchestration.journal import is_project_record
 
 from rapid_os.orchestration.session import load_session
 from rapid_os.core.i18n import N_, tr
@@ -146,6 +148,20 @@ def resolve_workspace_cwd(project_root: Path, project_rapid_dir: Path) -> Path:
             "Restore it with 'git worktree add' or run 'rapid abort'.",
         )
     return workspace
+
+
+def uncommitted_source_changes(porcelain: str, root: Path) -> list[str]:
+    """The lines of `git status --porcelain` that stop `rapid finish --merge`: the changes of the source checkout,
+    except Rapid OS's untracked files and the journal, which `rapid note` rewrites there during the run.
+    A journal already in the index still counts: git would not merge over it."""
+    pending = []
+    for line in porcelain.splitlines():
+        state, path = line[:2], normalize_path(line[3:].strip().strip('"'))
+        journal = path == JOURNAL_MD or path.startswith(".rapid-os/journal/")
+        if (state == "??" or (state == " M" and journal)) and is_project_record(root, path):
+            continue
+        pending.append(line)
+    return pending
 
 
 FOREIGN_WORKTREE_CODE = "RAPID1450"

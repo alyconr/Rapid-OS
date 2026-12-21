@@ -312,6 +312,37 @@ class H27ChangedAfterTheLastCheckTests(Project):
         self.assertEqual(finished.returncode, 1)
         self.assertIn("app.py", finished.stderr)
 
+    def test_project_journal_change_after_approval_blocks_finish(self):
+        journal = self.root / "JOURNAL.md"
+        journal.write_text("Project notes", encoding="utf-8")
+        gate = self.run_to_approval()
+        self.assertEqual(self.approve(gate).returncode, 0)
+        journal.write_text("Changed after approval", encoding="utf-8")
+        finished = self.rapid("finish", "--json")
+        self.assertEqual(finished.returncode, 1)
+        self.assertIn("JOURNAL.md", finished.stderr)
+
+    def test_a_note_asks_for_no_new_check_or_approval(self):
+        gate = self.run_to_approval()
+        self.ok("note", "decision", "una sola cola; descartado: dos, porque duplica el orden")
+        self.assertTrue((self.root / "JOURNAL.md").is_file())
+        self.assertEqual(self.next()["action"]["kind"], "await_human_approval")
+        approved = self.approve(gate)
+        self.assertEqual(approved.returncode, 0, approved.stderr)
+        self.ok("note", "learning", "anotado despues de aprobar")
+        done = self.rapid("finish", "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)["verdict"], "pass")
+
+    def test_a_note_does_not_hide_a_code_change(self):
+        self.run_to_approval()
+        self.ok("note", "decision", "otra cola")
+        (self.root / "app.py").write_text("x = 99\n", encoding="utf-8")
+        action = self.next()["action"]
+        self.assertEqual(action["kind"], "verify")
+        self.assertIn("app.py", action["instructions"])
+        self.assertNotIn("JOURNAL.md", action["instructions"])
+
     def test_a_rejection_does_not_need_a_new_check(self):
         gate = self.run_to_approval()
         (self.root / "app.py").write_text("x = 5\n", encoding="utf-8")

@@ -1,13 +1,19 @@
 ---
-title: Qué hace Rapid OS 3.14
-description: Cada capacidad de Rapid OS 3.14, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
+title: Qué hace Rapid OS 3.15
+description: Cada capacidad de Rapid OS 3.15, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
 ---
 
-# Qué hace Rapid OS 3.14
+# Qué hace Rapid OS 3.15
 
 Cada sección empieza por un problema con el que se encuentran los equipos cuando un agente de IA escribe su código. Debajo están las partes de Rapid OS que se ocupan de ese problema. Cada fila da el comando o shortcut, la versión en que llegó y el código `RAPIDxxxx` que verás cuando la regla detenga algo. Los códigos están en el [catálogo de diagnósticos](../troubleshooting/diagnostics.md).
 
 No necesitas aprender estos comandos para aprovecharlos. Escribes `/rapid-<modo>` en tu agente; el agente ejecuta los comandos; tú apruebas en tu terminal. Consulta [Primeros pasos](../getting-started.md).
+
+## Revisar el trabajo en la 3.15
+
+- [Pi](../integrations/pi.md) consulta `rapid status --json --full` para mostrar las evidencias, el veredicto, la acción siguiente y el diario de exploración. El panel opcional también mide el consumo observado en la sesión actual.
+- [Comprehend](../guides/comprehend.md) te ayuda a explicar un commit, una ejecución o un prototipo. Distingue las decisiones documentadas de las inferencias y guarda material de repaso cuando lo pides.
+- Los [extras](../guides/extras.md) conservan las reglas compartidas aunque falte una instalación local. La activación automática de CodeGraph comprueba el registro MCP del agente.
 
 ## "Hecho" sin pruebas
 

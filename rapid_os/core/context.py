@@ -17,6 +17,8 @@ def compose_project_context(
     current_dir=CURRENT_DIR,
     priority=STANDARDS_PRIORITY,
     templates_dir=None,
+    *,
+    harnesses=None,
 ):
     """Compila estandares, documentos del onboarding y referencias visuales en el contexto de agentes."""
     # Lazy: the adapters import this package.
@@ -43,7 +45,7 @@ def compose_project_context(
     from rapid_os.adapters.extras import extras_context
     from rapid_os.core.paths import TEMPLATES_DIR
 
-    full_context += extras_context(project_rapid_dir, templates_dir or TEMPLATES_DIR)
+    full_context += extras_context(project_rapid_dir, templates_dir or TEMPLATES_DIR, harnesses)
 
     for doc_id in SETUP_DOC_ORDER:
         doc = docs.managed.get(doc_id) or docs.skipped.get(doc_id)

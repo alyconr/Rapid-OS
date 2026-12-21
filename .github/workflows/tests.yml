@@ -23,6 +23,37 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
+  pi-ui:
+    name: Pi UI (${{ matrix.os }}, Pi ${{ matrix.pi }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        pi: ["1.10.0", "1.4.0"]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - run: npm ci --ignore-scripts
+        working-directory: pi-ui
+      - if: matrix.pi != '1.10.0'
+        run: npm install --no-save --package-lock=false --ignore-scripts "@earendil-works/pi-coding-agent@${{ matrix.pi }}" "@earendil-works/pi-tui@${{ matrix.pi }}"
+        working-directory: pi-ui
+      - run: npm run check
+        working-directory: pi-ui
+      - run: npm test
+        working-directory: pi-ui
+      - run: npm run smoke
+        working-directory: pi-ui
+
   fast:
     name: Fast suite (Python 3.12)
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
@@ -123,19 +154,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip build
           python -m build
-          test -f dist/rapid_os-3.14.0-py3-none-any.whl
-          test -f dist/rapid_os-3.14.0.tar.gz
+          test -f dist/rapid_os-3.15.0-py3-none-any.whl
+          test -f dist/rapid_os-3.15.0.tar.gz
 
       - name: Verify clean wheel and sdist installation outside checkout
         run: |
           python -m venv /tmp/rapid-wheel-env
-          /tmp/rapid-wheel-env/bin/pip install "$GITHUB_WORKSPACE/dist/rapid_os-3.14.0-py3-none-any.whl"
+          /tmp/rapid-wheel-env/bin/pip install "$GITHUB_WORKSPACE/dist/rapid_os-3.15.0-py3-none-any.whl"
           mkdir -p /tmp/rapid-clean-project/src /tmp/rapid-clean-project/.rapid-os/standards
           printf 'print("ok")\n' > /tmp/rapid-clean-project/src/app.py
           printf '# Tech Stack\nPython 3.12\n' > /tmp/rapid-clean-project/.rapid-os/standards/tech-stack.md
           printf '# Topology\nModular service\n' > /tmp/rapid-clean-project/.rapid-os/standards/topology.md
           cd /tmp/rapid-clean-project
-          test "$(/tmp/rapid-wheel-env/bin/rapid --version)" = "Rapid OS 3.14.0"
+          test "$(/tmp/rapid-wheel-env/bin/rapid --version)" = "Rapid OS 3.15.0"
           /tmp/rapid-wheel-env/bin/rapid --help > /dev/null
           /tmp/rapid-wheel-env/bin/rapid guide > /dev/null
           /tmp/rapid-wheel-env/bin/rapid doctor
@@ -143,5 +174,14 @@ jobs:
           python -m json.tool /tmp/wheel-scan.json > /dev/null
           /tmp/rapid-wheel-env/bin/rapid validate
           python -m venv /tmp/rapid-sdist-env
-          /tmp/rapid-sdist-env/bin/pip install "$GITHUB_WORKSPACE/dist/rapid_os-3.14.0.tar.gz"
-          test "$(/tmp/rapid-sdist-env/bin/rapid --version)" = "Rapid OS 3.14.0"
+          /tmp/rapid-sdist-env/bin/pip install "$GITHUB_WORKSPACE/dist/rapid_os-3.15.0.tar.gz"
+          test "$(/tmp/rapid-sdist-env/bin/rapid --version)" = "Rapid OS 3.15.0"
+          for env in /tmp/rapid-wheel-env /tmp/rapid-sdist-env; do
+            "$env/bin/rapid" pi ui install
+            test -f .pi/extensions/rapid-os-ui/index.ts
+            test -f .pi/extensions/rapid-os-ui/views/dashboard.ts
+            test -f .pi/extensions/rapid-os-ui/components/footer.ts
+            "$env/bin/rapid" status --json --full | python -m json.tool > /dev/null
+            "$env/bin/rapid" pi ui remove
+            test ! -e .pi/extensions/rapid-os-ui/index.ts
+          done

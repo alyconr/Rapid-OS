@@ -733,6 +733,17 @@ class FeatureLabScenarioTests(LabScenarioBase):
         self.assertEqual(report["verdict"], "pass")
 
         changed = self._file_change_paths(run_id)
+        closed = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertFalse(closed["diagnostics"])
+        self.assertIsNone(closed["run"])
+        self.assertEqual(closed["last_run"]["last_verdict"], report["verdict"])
+        self.assertEqual(closed["next_action"]["kind"], "done")
+        self.assertEqual(closed["last_run"]["mode"], "feature")
+        self.assertEqual(closed["spec"]["title"], "Booking availability")
+        checks = [e for e in closed["evidence"] if e["kind"] == "test_result" and "gate.tests" in e["gate_ids"]]
+        self.assertGreater(checks[-1]["passed"], 0)
+        self.assertEqual(checks[-1]["failed"], 0)
+        self.assertEqual(checks[-1]["skipped"], 0)
         self.assertIn("booking.py", changed)
         self.assertIn("created_during_run.py", changed)
         self.assertNotIn("notes.txt", changed)
@@ -898,6 +909,11 @@ class RefactorLabScenarioTests(LabScenarioBase):
         self.assertIn(f"baseline had {baseline_passed} passed", action["instructions"])
         self.assertIn(f"{baseline_passed - 1} passed", action["instructions"])
         self.assertIn("1 fewer", action["instructions"])
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(snapshot["next_action"]["kind"], "blocked")
+        self.assertEqual(snapshot["spec"]["refactor"], {
+            "baseline_passed": baseline_passed, "latest_passed": baseline_passed - 1, "command_mismatch": False,
+        })
 
 
 class HardeningLabScenarioTests(LabScenarioBase):
@@ -935,6 +951,9 @@ class HardeningLabScenarioTests(LabScenarioBase):
 
     def test_start_without_worktree_proposes_it(self):
         data = self._start("hardening", self.SPEC)
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(snapshot["spec"]["findings"], self.SPEC["findings"])
+        self.assertEqual(snapshot["next_action"]["kind"], "blocked")
         action = data["action"]
         self.assertEqual(action["kind"], "blocked")
         self.assertEqual(action["command"], ["rapid", "start", "--resume", "--worktree"])
@@ -1042,6 +1061,39 @@ class HardeningLabScenarioTests(LabScenarioBase):
         self.assertIn("everything is integrated", res.stdout)
         self.assertIn(f'git -c core.longpaths=true worktree remove --force "{workspace}"', res.stdout)
         self.assertIn(f"git branch -d rapid/{run_id}", res.stdout)
+
+    def test_notes_of_a_worktree_run_name_the_run_and_do_not_stop_the_merge(self):
+        # A journal the project already versions: the notes of the run leave it modified in the source checkout.
+        self.assertEqual(self._rapid("note", "learning", "antes del run").returncode, 0)
+        self._git("add", "-A")
+        self._git("add", "-f", ".rapid-os/journal/entries.jsonl")
+        self._git("commit", "-qm", "onboarding")
+        data = self._start("hardening", self.SPEC, "--worktree")
+        workspace = Path(self._session()["workspace_path"])
+
+        def implement(action):
+            if action["task_id"] == "T001":
+                self._copy_solution("profile_mgr.py", "tests/test_profile_mgr.py", dest_root=workspace)
+                note = self._rapid("note", "decision", "validar en la entrada; descartado: en la base de datos", "--json")
+                self.assertEqual(note.returncode, 0, note.stderr)
+                entry = json.loads(note.stdout)
+                self.assertEqual(entry["session_id"], data["run_id"])
+                self.assertIn("profile_mgr.py", entry["files"])
+
+        action, _ = self._drive(implement)
+        self.assertEqual(action["kind"], "await_human_approval", action)
+        self.assertEqual(self._approve("gate.review").returncode, 0)
+        self.assertEqual(self._approve("gate.final-verification").returncode, 0)
+        self.assertFalse((workspace / ".rapid-os" / "session.json").exists())
+        status = self._git("status", "--porcelain").stdout
+        self.assertIn(" M JOURNAL.md", status)
+        self.assertIn(" M .rapid-os/journal/entries.jsonl", status)
+        res = self._rapid_tty(["finish", "--merge"], "s")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("everything is integrated", res.stdout)
+        listed = json.loads(self._rapid("note", "list", "--session", data["run_id"], "--json").stdout)
+        self.assertEqual([e["kind"] for e in listed["entries"]], ["decision"])
+        self.assertIn("descartado: en la base de datos", (self.project / "JOURNAL.md").read_text(encoding="utf-8"))
 
     def test_finish_merge_decline_reports_pass_and_manual_worktree_closure(self):
         self._git("add", "-A")
@@ -1345,9 +1397,18 @@ class ResearchLabScenarioTests(LabScenarioBase):
         self.assertTrue(all(e.producer == "rapid:attach" for e in attached))
         self.assertEqual({tuple(e.task_ids) for e in attached}, {("T001",), ("T002",)})
         self.assertFalse(any(e.kind == EvidenceKind.TEST_RESULT for e in evidence))
+        snapshot = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(snapshot["spec"]["problem"], "Unknown trade-offs")
+        self.assertEqual([ev["id"] for ev in snapshot["evidence"] if ev["kind"] == "artifact"],
+                         [ev.id for ev in attached])
 
         self.assertEqual(self._approve("gate.final-verification").returncode, 0)
         self.assertEqual(self._finish()["verdict"], "pass")
+        finished = json.loads(self._rapid("status", "--json", "--full").stdout)
+        self.assertEqual(finished["diagnostics"], [])
+        self.assertIsNone(finished["run"])
+        self.assertEqual(finished["last_run"]["run_id"], run_id)
+        self.assertEqual(finished["next_action"]["kind"], "done")
 
     def test_attach_rejects_bad_input_with_a_code(self):
         self._start(

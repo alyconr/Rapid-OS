@@ -14,6 +14,8 @@ allowed-tools: Bash(rapid next *) Bash(rapid start *) Bash(rapid check *) Bash(r
 
 La salida anterior es el resultado de `rapid next --json`.
 
+Sigue las reglas de AGENT TOOLS para este agente y las indicaciones de `action.instructions`. Omite las herramientas que no estén disponibles.
+
 Ejecuta los comandos de Rapid OS desde el checkout de la persona (la carpeta del proyecto que ella abrió), no desde un worktree o una copia del proyecto que el harness cree para aislar la tarea. Si el run exige un workspace aislado (`rapid next` lo pide con `rapid start --resume --worktree`), ese worktree lo crea Rapid OS junto al checkout, en la rama `rapid/<run-id>`: no crees otro tú (ni con el aislamiento propio del harness ni con `git worktree add`); edita los archivos del run en `action.workspace_path` y sigue ejecutando `rapid` desde el checkout. Si `rapid start` o `rapid next` responden `RAPID1450`, estás en un worktree ajeno: vuelve al checkout principal que nombra el mensaje y repite allí el comando.
 
 Conduces un run gobernado de Rapid OS en modo `research`. El objetivo es lo que la persona escribió al invocar este comando. Sigue este bucle:
