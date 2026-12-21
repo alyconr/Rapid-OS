@@ -1,6 +1,6 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -39,6 +39,9 @@ const context = (cwd: string, entries: SessionEntry[] = [], notices: string[] = 
 
 test("an approval or new evidence from another terminal is noticed, reading the ledger is not a change", async t => {
     const cwd = project(t), watch = new LedgerWatch();
+    const ledger = join(cwd, ".rapid-os");
+    const read = [ledger, join(ledger, "runs"), join(ledger, "evidence"), join(ledger, "config.json"), join(ledger, "runs/r1/states/0001.json")];
+    for (const path of read) utimesSync(path, 1_700_000_000, 1_700_000_000);
     let changes = 0;
     t.after(() => watch.close());
     assert.equal(watch.bind(cwd, "r1", () => changes++, () => {}), true);
@@ -52,6 +55,8 @@ test("an approval or new evidence from another terminal is noticed, reading the 
     for (let i = 0; i < 20; i++) for (const dir of ["", "runs/r1/states", "evidence/r1/records"])
         for (const file of readdirSync(join(cwd, ".rapid-os", dir), { withFileTypes: true }))
             if (file.isFile()) readFileSync(join(cwd, ".rapid-os", dir, file.name));
+    // Windows reports a read as a new access time, on a GitHub runner too: the same write time is no change.
+    for (const path of read) utimesSync(path, 1_700_000_100, 1_700_000_000);
     await wait(400);
     assert.equal(changes, 0, "a refresh would trigger itself");
     for (const path of ["journal/entries.jsonl", "runs/r1/states/0002.json", "evidence/r1/records/E002.json", "session.json"]) {

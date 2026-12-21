@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, watch, lstatSync, type FSWatcher } from "node:fs";
+import { existsSync, watch, lstatSync, readdirSync, type FSWatcher } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import type { Label } from "./i18n.ts";
@@ -95,8 +95,18 @@ export class Refresh {
 }
 
 // Watch only the ledger, never the checkout recursively. Directory watches survive atomic renames.
+// Windows also reports a new access time, so reading the ledger would refresh again: only size and write time count.
 export class LedgerWatch {
     private handles = new Map<string, FSWatcher>();
+    private marks = new Map<string, string>();
+
+    private changed(path: string) {
+        const stat = lstatSync(path, { throwIfNoEntry: false });
+        const mark = stat ? `${stat.mtimeMs}:${stat.size}` : "";
+        if (this.marks.get(path) === mark) return false;
+        this.marks.set(path, mark);
+        return true;
+    }
 
     bind(cwd: string, run: string | undefined, change: () => void, error: () => void) {
         const root = join(cwd, ".rapid-os");
@@ -122,8 +132,9 @@ export class LedgerWatch {
             }
             for (const [path, pattern] of paths) {
                 if (this.handles.has(path)) continue;
+                for (const file of readdirSync(path)) if (pattern.test(file)) this.changed(join(path, file));
                 const handle = watch(path, { persistent: false }, (_, file) => {
-                    if (!file || pattern.test(file)) change();
+                    if (!file || (pattern.test(file) && this.changed(join(path, file)))) change();
                 });
                 handle.on("error", () => { handle.close(); this.handles.delete(path); error(); });
                 this.handles.set(path, handle);
@@ -134,5 +145,6 @@ export class LedgerWatch {
     close() {
         for (const handle of this.handles.values()) handle.close();
         this.handles.clear();
+        this.marks.clear();
     }
 }
