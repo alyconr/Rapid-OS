@@ -42,7 +42,12 @@ test("an approval or new evidence from another terminal is noticed, reading the 
     let changes = 0;
     t.after(() => watch.close());
     assert.equal(watch.bind(cwd, "r1", () => changes++, () => {}), true);
-    await wait(200);
+    // Windows reports the folders this setup created late, past 200 ms on a slow runner: wait for a quiet window.
+    for (const end = Date.now() + 5000; Date.now() < end;) {
+        changes = 0;
+        await wait(300);
+        if (!changes) break;
+    }
     changes = 0;
     for (let i = 0; i < 20; i++) for (const dir of ["", "runs/r1/states", "evidence/r1/records"])
         for (const file of readdirSync(join(cwd, ".rapid-os", dir), { withFileTypes: true }))

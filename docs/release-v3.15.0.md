@@ -28,6 +28,6 @@ The twelfth shortcut, `/rapid-comprehend`, works in all seven supported agents. 
 
 Install `v3.15.0` and verify `rapid --version`. Refresh your shortcuts with `rapid shortcuts install`, adding `--global` for a user installation. For Pi projects with enforcement, run `rapid shortcuts install --harness pi --hooks`. Install or refresh the dashboard separately.
 
-The core CLI uses the Python standard library. Optional integrations can require Node.js, `npx` and network access.
+The governance core still uses only the Python standard library. Optional integrations can require Node.js, `npx` and network access.
 
 [Upgrade guide](https://alyconr.github.io/Rapid-OS/installation/upgrade) · [Pi lab](https://alyconr.github.io/Rapid-OS/tutorials/pi-lab) · [Comprehend](https://alyconr.github.io/Rapid-OS/guides/comprehend) · [Extras](https://alyconr.github.io/Rapid-OS/guides/extras)

@@ -28,6 +28,6 @@ El duodécimo atajo, `/rapid-comprehend`, funciona en los siete agentes compatib
 
 Instala `v3.15.0` y comprueba `rapid --version`. Actualiza los atajos con `rapid shortcuts install`. Añade `--global` para una instalación de usuario. Si utilizas los controles de Pi, ejecuta `rapid shortcuts install --harness pi --hooks`. El panel se instala o actualiza por separado.
 
-El núcleo de la CLI utiliza la biblioteca estándar de Python. Las integraciones opcionales pueden requerir Node.js, `npx` y acceso a internet.
+El núcleo de gobernanza sigue usando solo la biblioteca estándar de Python. Las integraciones opcionales pueden requerir Node.js, `npx` y acceso a internet.
 
 [Actualización](./installation/upgrade.md) · [Laboratorio de Pi](./tutorials/pi-lab.md) · [Comprehend](./guides/comprehend.md) · [Extras](./guides/extras.md)

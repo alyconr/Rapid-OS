@@ -72,7 +72,7 @@ Puedes seguir sin iniciar sesión. En el paso 7 conectarás Pi con tu proveedor 
 
 Vas a usar **dos carpetas diferentes**. `$repo` contiene las herramientas y el ejemplo inicial. `$lab` contendrá tu aplicación de reservas. Ejecutarás `rapid init` únicamente en `$lab`.
 
-La etiqueta publicada `v3.14.0` y esta copia de desarrollo pueden mostrar `3.14.0`. El panel y el laboratorio se añadieron en la copia de desarrollo después de esa etiqueta. El instalador estable por sí solo no proporciona estos cambios.
+El panel y este laboratorio forman parte de Rapid OS desde `v3.15.0`. Una copia o instalación anterior, como `v3.14.0`, no los incluye.
 
 - Si estás en el equipo de desarrollo, usa la ruta del primer bloque.
 - Si recibiste `Rapid-OS-Pi-laboratorio-local.zip`, usa **Extraer todo** en el Explorador de archivos y elige una carpeta nueva. Por ejemplo, si lo extraes en `C:\Pruebas`, usa `$repo = 'C:\Pruebas\RAPID-OS'`. La carpeta correcta contiene `pyproject.toml`. No copies un entorno `.venv` de otro equipo.
