@@ -5,31 +5,61 @@ description: Run a booking feature or a pricing bugfix in a temporary project an
 
 # Verify a change with Pi
 
-Use two terminals. In Pi you ask for the change. In PowerShell you reproduce the problem, inspect the diff and decide whether to approve. Choose bookings for a feature or pricing for a bugfix.
+Use terminal 1 to reproduce the defect, inspect the diff and decide whether to approve. Use terminal 2 to run Pi. Follow only the block for your shell in each step.
 
 ## Prepare a disposable project
 
-Use a checkout containing `examples/pi-lab` and the [Pi dashboard](../integrations/pi.md). The commands below assume Windows PowerShell, Git, Pi (reference version 1.10.0) and a Python virtual environment with this checkout installed. Run them from the Rapid OS repository with that environment active. The scripts use Spanish argument names in both languages.
+Start at the root of a [Rapid OS checkout](https://github.com/alyconr/Rapid-OS) containing `examples/pi-lab`. You need Git, Python 3.10+ with `venv`, Node.js, npm and [Pi](../integrations/pi.md). The script uses Spanish arguments in both languages. On a fresh checkout, create the environment once with `python3 -m venv .venv` on Linux or macOS, or `py -m venv .venv` on Windows. Use a fresh checkout if `.venv` already belongs to another project.
+
+In terminal 1, install Rapid OS from that checkout and verify that `--full` appears in the help.
+
+**Linux (Bash) and macOS (Zsh)**
+
+```bash
+repo="$PWD"
+source "$repo/.venv/bin/activate"
+python -m pip install -e "$repo"
+type -a rapid
+rapid status --help | grep -F -- '--full'
+rapid extras list --harness pi --json
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $repo = (Get-Location).Path
+$env:Path = "$repo\.venv\Scripts;$env:Path"
+python -m pip install -e "$repo"
 Get-Command rapid -All
 rapid status --help | Select-String -SimpleMatch '--full'
 rapid extras list --harness pi --json
 ```
 
-The automatic lab checks for the full Ponytail installation, a registered CodeGraph MCP server for Pi and the pinned CLI on PATH. These [extras](../guides/extras.md) are optional outside this lab. If a check fails, review the installation instructions before continuing. If several copies of Rapid appear, put the virtual environment first on PATH in both terminals.
+The lab needs Ponytail (`installed`), CodeGraph for Pi (`registered`) and its pinned CLI (`codegraph.cli` set to `installed`). These [extras](../guides/extras.md) are optional outside the lab. If missing, install only what you need for your user and check again. CodeGraph uses npm and network access.
 
-Choose a **new folder outside any repository**. To try pricing instead, change `reservas` to `precios` and use a different folder.
+```sh
+rapid extras install ponytail --harness pi
+rapid extras install codegraph --harness pi
+rapid extras list --harness pi --json
+```
+
+Choose a **new folder outside any repository**. For pricing, replace `reservas` with `precios` in the case and folder name in both terminals. The script initializes Git, runs the original tests and installs the prompts, hooks and dashboard. Stop if preparation fails. If v3.15.0 prints `Set-Location` on Linux or macOS, use the `cd` command below.
+
+**Linux (Bash) and macOS (Zsh)**
+
+```bash
+lab="$HOME/rapid-pi-reservas"
+python -B "$repo/examples/pi-lab/preparar.py" --caso reservas --carpeta "$lab" --idioma en &&
+cd "$lab" &&
+python -B "$repo/examples/pi-lab/comprobar.py" antes &&
+rapid next --json
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $lab = Join-Path $HOME 'rapid-pi-reservas'
 python -B "$repo\examples\pi-lab\preparar.py" --caso reservas --carpeta "$lab" --idioma en
-```
-
-Wait for the setup checks to pass. The script initializes Git, runs the original tests and installs project prompts, hooks and the dashboard. Keep this terminal open for independent checks.
-
-```powershell
 Set-Location -LiteralPath $lab
 python -B "$repo\examples\pi-lab\comprobar.py" antes
 rapid next --json
@@ -39,7 +69,25 @@ The booking system accepts two reservations at 10:00. The pricing system charges
 
 ## Ask for the change in Pi
 
-Open the new project in your second terminal and launch `pi`. Inspect the project before using `/trust`, then run `/reload` and `/rapid`. Expect no active run and `author_spec` in the CLI. Send the prompt for your chosen project.
+Keep terminal 1 open. Start terminal 2 in the same Rapid OS checkout. It needs its own environment and project path.
+
+**Linux (Bash) and macOS (Zsh)**
+
+```bash
+source .venv/bin/activate
+cd "$HOME/rapid-pi-reservas" && rapid --version && pi
+```
+
+**Windows (PowerShell)**
+
+```powershell
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+Set-Location -LiteralPath (Join-Path $HOME 'rapid-pi-reservas')
+rapid --version
+pi.cmd
+```
+
+Inspect the project before using `/trust`, then run `/reload` and `/rapid`. Expect no active run and `author_spec` in the CLI. Send the prompt for your chosen project.
 
 **Bookings**
 
@@ -59,6 +107,19 @@ In Pi, open `/rapid evidence`. Expand a group with Enter. Multiple IDs on one li
 
 When Pi pauses for approval, run these commands in your first terminal.
 
+**Linux (Bash) and macOS (Zsh)**
+
+```bash
+git diff
+python -B -m unittest discover -s tests -t . -v
+python -B "$repo/examples/pi-lab/comprobar.py" despues
+rapid next --json | python -c 'import json, sys
+state = json.load(sys.stdin)
+print(state["action"]["kind"], state["awaiting_human"])'
+```
+
+**Windows (PowerShell)**
+
 ```powershell
 git diff
 python -B -m unittest discover -s tests -t . -v
@@ -73,6 +134,18 @@ If the action is `await_human_approval`, you can ask [Comprehend](../guides/comp
 ## Read the result
 
 Run the following after closure.
+
+**Linux (Bash) and macOS (Zsh)**
+
+```bash
+rapid status --json --full | python -c 'import json, sys
+panel = json.load(sys.stdin)
+run = panel["last_run"]
+print(run["mode"], run["status"], run["last_verdict"])
+print((panel["next_action"] or {}).get("kind"), len(panel["evidence"]))'
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $panel = rapid status --json --full | ConvertFrom-Json

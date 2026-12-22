@@ -18,16 +18,40 @@ Start with [Requirements](#requirements), [Install Pi](#install-pi) and the [Qui
 
 ## Install Pi
 
-Install the reference version for your user and check it.
+Choose your shell. Install Rapid OS first using the [Linux](../installation/linux.md), [macOS](../installation/macos.md) or [Windows](../installation/windows.md) instructions. If you already have Pi, check its version before deciding whether to install the reference version.
+
+### Linux (Bash) and macOS (Zsh)
+
+Run these commands in Bash or Zsh. If Rapid uses a virtual environment, activate it in each terminal before starting Pi.
 
 ```bash
 npm install -g @earendil-works/pi-coding-agent@1.10.0
+command -v pi
 pi --version
+type -a rapid
+rapid --version
+rapid status --help | grep -F -- '--full'
 ```
 
-In Windows PowerShell type `npm.cmd` and `pi.cmd` instead: this avoids the execution policy block on npm's `.ps1` files. If npm succeeds but `pi` is not found, add the npm global folder to your PATH (`npm prefix -g`, its `bin` subfolder on Linux and macOS) and open a new terminal. See Pi's [quickstart](https://docs.pi.dev/latest/quickstart) and [Windows notes](https://docs.pi.dev/latest/windows).
+If npm installed Pi successfully but your shell cannot find it, run `export PATH="$(npm prefix -g)/bin:$PATH"` in that terminal. If that works, persist the setting in `~/.bashrc` for Bash or `~/.zshrc` for Zsh. If npm reports a permissions error, use a Node environment owned by your user.
 
-The first time, connect a model: open `pi`, type `/login` and follow your provider's steps, then choose a model with `/model`. Keep credentials where your provider says, outside your projects.
+### Windows (PowerShell)
+
+Use the `.cmd` launchers if PowerShell blocks npm's `.ps1` scripts.
+
+```powershell
+npm.cmd install -g @earendil-works/pi-coding-agent@1.10.0
+pi.cmd --version
+Get-Command rapid -All
+rapid --version
+rapid status --help | Select-String -SimpleMatch '--full'
+```
+
+If `pi.cmd` is missing, check that the directory printed by `npm.cmd prefix -g` is on your `Path`. See the [Windows notes](https://docs.pi.dev/latest/windows).
+
+### Connect a model on any platform
+
+The first time, connect a model: open `pi` (`pi.cmd` in PowerShell), type `/login` and follow your provider's steps, then choose a model with `/model`. Keep credentials where your provider says, outside your projects.
 
 ## Quick start
 
@@ -81,7 +105,7 @@ To explain the result before you approve, type `/rapid-comprehend`. See [Compreh
 | `rapid doctor` | Diagnoses trust (`RAPID1456`), duplicated shortcuts (`RAPID1321`) and hooks that cannot start (`RAPID1339`). |
 | `rapid harness show pi` | Shows Pi's capability profile. |
 
-Set `RAPID_PI_ASCII=1` before opening Pi to draw the dashboard with plain text symbols.
+For plain text symbols, launch `RAPID_PI_ASCII=1 pi` in Bash or Zsh. In PowerShell, set `$env:RAPID_PI_ASCII = '1'` before starting `pi.cmd`.
 
 ### Inside Pi
 
@@ -220,7 +244,7 @@ No dashboard is rendered in RPC, JSON or print modes.
 | What you see | What to do |
 | :--- | :--- |
 | `rapid was not found` | Open Pi from a terminal where `rapid --version` works. |
-| `This Rapid OS version lacks status --full` | Check **Settings → Runtime paths** and `Get-Command rapid -All`. Put the compatible CLI first on PATH and restart Pi. Check `rapid status --help` for `--full`. |
+| `This Rapid OS version lacks status --full` | Check **Settings → Runtime paths** and run `type -a rapid` in Bash or Zsh, or `Get-Command rapid -All` in PowerShell. Put the compatible CLI first on PATH and restart Pi. Check `rapid status --help` for `--full`. |
 | `No project` in a folder inside your project | Open Pi in the project root. The panel shows its path. |
 | `RAPID1450` | You are in another run's worktree. Go back to the project root. |
 | `Duplicated between folders` in Settings | The same shortcut or skill is installed for your user and for the project. Keep the copy you want. Nothing is removed for you. |

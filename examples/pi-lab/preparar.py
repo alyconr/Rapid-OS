@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,13 @@ TEST_COMMAND = "python -m unittest discover -s tests -t ."
 def require(ok, message):
     if not ok:
         raise SystemExit(f"ERROR: {message}")
+
+
+def enter_project(folder: Path) -> str:
+    if os.name == "nt":
+        quoted = str(folder).replace("'", "''")
+        return f"Set-Location -LiteralPath '{quoted}'"
+    return f"cd {shlex.quote(str(folder))}"
 
 
 def main():
@@ -123,8 +131,7 @@ def main():
         "-c", "commit.gpgsign=false", "commit", "-qm", f"Estado inicial del laboratorio de {options.caso}")
     require(not run("git", "status", "--porcelain"), "El proyecto contiene cambios tras la preparación.")
     print(f"OK  Inglés y español | Idioma del proyecto: {language} | Git limpio y sin ejecución activa")
-    quoted = str(folder).replace("'", "''")
-    print(f"Set-Location -LiteralPath '{quoted}'")
+    print(enter_project(folder))
 
 
 if __name__ == "__main__":
