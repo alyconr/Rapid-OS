@@ -1,8 +1,108 @@
 # Pi Integration
 
-How to work with **Rapid OS** from [Pi](https://github.com/earendil-works/pi) (the `pi` coding agent, npm package `@earendil-works/pi-coding-agent`): the `/rapid-*` prompt templates, the project context, MCP and project trust.
+How to work with **Rapid OS** from [Pi](https://github.com/earendil-works/pi) (the `pi` coding agent, npm package `@earendil-works/pi-coding-agent`): installation, a first run, the `/rapid-*` prompt templates, the optional terminal dashboard, MCP and project trust.
+
+Start with [Requirements](#requirements), [Install Pi](#install-pi) and the [Quick start](#quick-start). Every command is in the [command reference](#command-reference). For a complete guided run, follow the [Pi lab](../tutorials/pi-lab.md).
 
 ---
+
+## Requirements
+
+| What | Version | Who installs it |
+| :--- | :--- | :--- |
+| Rapid OS | 3.15.0 or later for the dashboard and `/rapid-comprehend`. Check with `rapid --version`. | You: see [Installation](../installation/index.md). |
+| Pi | 1.10.0 is the reference. The dashboard is also tested with 1.4.0. | You, once for your user. **Rapid OS does not install Pi.** |
+| Node.js and npm | Node 22.19 or later for Pi 1.10.0. | You. Pi runs on Node, and the dashboard uses Pi's runtime, so it needs no npm install of its own. |
+| Git | A recent version. On Windows, Pi runs commands with Git Bash. | You. |
+| A model provider | An account or API key for the provider you choose. | You, inside Pi with `/login`. |
+
+## Install Pi
+
+Install the reference version for your user and check it.
+
+```bash
+npm install -g @earendil-works/pi-coding-agent@1.10.0
+pi --version
+```
+
+In Windows PowerShell type `npm.cmd` and `pi.cmd` instead: this avoids the execution policy block on npm's `.ps1` files. If npm succeeds but `pi` is not found, add the npm global folder to your PATH (`npm prefix -g`, its `bin` subfolder on Linux and macOS) and open a new terminal. See Pi's [quickstart](https://docs.pi.dev/latest/quickstart) and [Windows notes](https://docs.pi.dev/latest/windows).
+
+The first time, connect a model: open `pi`, type `/login` and follow your provider's steps, then choose a model with `/model`. Keep credentials where your provider says, outside your projects.
+
+## Quick start
+
+Run these steps from the root of a Git repository, in a terminal where `rapid --version` and `pi --version` both work.
+
+1. **Set up Rapid OS for Pi.** This writes `AGENTS.md`, the 12 prompt templates in `.pi/prompts/` and the enforcement extension `.pi/extensions/rapid-os.ts`.
+
+   ```bash
+   rapid init --agents pi --shortcuts --hooks
+   ```
+
+   `rapid init` asks the remaining onboarding questions. In a project that already uses Rapid OS, run `rapid shortcuts install --harness pi --hooks` instead.
+
+2. **Add the dashboard (optional).**
+
+   ```bash
+   rapid pi ui install
+   ```
+
+3. **Open Pi in the project root**, the folder that contains `.rapid-os/`: run `pi`.
+4. **Trust the project.** Review `.pi/extensions/` first. Accept when Pi asks, or run `/trust`, then `/reload`. Until you trust it, Pi does not load the project's templates, hooks or dashboard.
+5. **Check the dashboard.** `/rapid` shows **No active run** and suggests choosing a mode.
+6. **Ask for work.** Type `/rapid-feature <goal>`, or another mode such as `/rapid-bugfix <bug>`. The agent runs `rapid next --json` and follows the run.
+7. **Decide in your own terminal.** When the run waits for you, `/rapid-approve` lists the pending gates and the command to run. Run `rapid approve` in a separate terminal: it refuses to run under Pi (`RAPID1310`).
+8. **Start the next story clean.** After `rapid finish`, commit and type `/new` before the next story.
+
+To explain the result before you approve, type `/rapid-comprehend`. See [Comprehend](../guides/comprehend.md).
+
+## Command reference
+
+### In your terminal
+
+| Command | What it does |
+| :--- | :--- |
+| `rapid init --agents pi --shortcuts --hooks` | Onboarding with Pi selected: `AGENTS.md`, prompt templates and hooks. |
+| `rapid shortcuts install --harness pi` | Installs or refreshes the 12 templates in `.pi/prompts/`. Add `--hooks` for `.pi/extensions/rapid-os.ts`, or `--only rapid-comprehend` for one template. |
+| `rapid shortcuts install --global --harness pi` | Installs the templates for your user, in `~/.pi/agent/prompts/`, for every project. |
+| `rapid shortcuts remove --harness pi` | Removes the project templates. Add `--global` for your user's. |
+| `rapid pi ui install` | Installs or updates the dashboard in `.pi/extensions/rapid-os-ui/`. Accepts `--dry-run` and `--json`. |
+| `rapid pi ui status` | Shows each dashboard file as installed, outdated, missing or unmanaged. Accepts `--json`. |
+| `rapid pi ui remove` | Removes the dashboard. Files you edited are kept. |
+| `rapid status --json --full` | Prints the read-only snapshot the dashboard shows. |
+| `rapid mcp --ide pi --scope project` | Writes MCP servers to `.pi/mcp.json`. Use `--scope global` for `~/.pi/agent/mcp.json`. |
+| `rapid extras install ponytail --harness pi` | Optional extra: the Ponytail skills in `~/.pi/agent/skills/`. |
+| `rapid extras install codegraph --harness pi` | Optional extra: registers the CodeGraph MCP server in `~/.pi/agent/mcp.json`. |
+| `rapid extras list --harness pi` | Shows which extras are installed and registered. |
+| `rapid extras remove codegraph --harness pi` | Removes the local registration. Add `--dry-run` to preview. |
+| `rapid extras use codegraph --off` | Turns an extra off for the whole project. |
+| `rapid approve` | Approves a gate. Only in a terminal of your own, never inside Pi. |
+| `rapid config language es` | Spanish for the dashboard and for shortcuts installed afterwards. Add `--project` for this project only. |
+| `rapid doctor` | Diagnoses trust (`RAPID1456`), duplicated shortcuts (`RAPID1321`) and hooks that cannot start (`RAPID1339`). |
+| `rapid harness show pi` | Shows Pi's capability profile. |
+
+Set `RAPID_PI_ASCII=1` before opening Pi to draw the dashboard with plain text symbols.
+
+### Inside Pi
+
+| Command | What it does |
+| :--- | :--- |
+| `/trust` | Pi command: trusts the project so Pi loads `.pi/prompts`, `.pi/mcp.json` and `.pi/extensions`. |
+| `/reload` | Pi command: reloads templates and extensions after you install or update them. |
+| `/login`, `/model` | Pi commands: connect a provider and choose the model. |
+| `/new` | Pi command: opens a clean context window. Use it after `rapid finish`. |
+| `/rapid-init`, `/rapid-feature <goal>`, `/rapid-bugfix <bug>`, `/rapid-refactor <scope>`, `/rapid-hardening <area>`, `/rapid-research <question>`, `/rapid-deploy`, `/rapid-explore <hypothesis>` | Start onboarding or a governed run. See [the 12 shortcuts](../guides/shortcuts.md#3-the-12-shortcuts). |
+| `/rapid-next`, `/rapid-status` | Continue the active run, or summarize it. |
+| `/rapid-approve` | Shows the pending gates and the command for your terminal. It does not approve. |
+| `/rapid-comprehend` | Review and explain the code, or practice an interview with `/rapid-comprehend interview`. |
+| `/rapid` | Opens the dashboard overview. |
+| `/rapid tasks`, `/rapid gates`, `/rapid usage`, `/rapid quality`, `/rapid evidence`, `/rapid actions`, `/rapid settings` | Opens that view. |
+| `/rapid ui compact`, `/rapid ui full`, `/rapid ui off` | Changes the interface mode. `full` asks for confirmation. |
+| `/rapid context <1-100>`, `/rapid context off` | Sets the context window warning threshold (default 50%). |
+| `/rapid budget <tokens>`, `/rapid budget off` | Turns optional token budget warnings on or off. |
+| `/rapid refresh` | Reads the project state again. |
+
+In the dashboard, keys **1** to **8**, Tab and the left and right arrows change the view. Up and down scroll, Enter expands or selects, **R** refreshes and Escape returns to the chat.
 
 ## What Rapid OS generates
 

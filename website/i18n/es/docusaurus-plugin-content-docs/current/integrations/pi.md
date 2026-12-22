@@ -1,8 +1,108 @@
 # Integración con Pi
 
-Cómo trabajar con **Rapid OS** desde [Pi](https://github.com/earendil-works/pi) (el agente de código `pi`, paquete npm `@earendil-works/pi-coding-agent`): los prompt templates `/rapid-*`, el contexto del proyecto, MCP y la confianza en el proyecto.
+Cómo trabajar con **Rapid OS** desde [Pi](https://github.com/earendil-works/pi) (el agente de código `pi`, paquete npm `@earendil-works/pi-coding-agent`): instalación, una primera ejecución, los prompt templates `/rapid-*`, el panel opcional de terminal, MCP y la confianza en el proyecto.
+
+Empieza por los [requisitos](#requisitos), [instalar Pi](#instalar-pi) y el [inicio rápido](#inicio-rápido). Todos los comandos están en la [referencia de comandos](#referencia-de-comandos). Para una ejecución completa y guiada, sigue el [laboratorio de Pi](../tutorials/pi-lab.md).
 
 ---
+
+## Requisitos
+
+| Qué | Versión | Quién lo instala |
+| :--- | :--- | :--- |
+| Rapid OS | 3.15.0 o posterior para el panel y `/rapid-comprehend`. Compruébalo con `rapid --version`. | Tú: consulta [Instalación](../installation/index.md). |
+| Pi | La versión de referencia es 1.10.0. El panel también se prueba con 1.4.0. | Tú, una vez para tu usuario. **Rapid OS no instala Pi.** |
+| Node.js y npm | Node 22.19 o posterior para Pi 1.10.0. | Tú. Pi funciona sobre Node, y el panel usa el entorno de Pi, así que no necesita una instalación de npm propia. |
+| Git | Una versión reciente. En Windows, Pi ejecuta los comandos con Git Bash. | Tú. |
+| Un proveedor de modelos | Una cuenta o una clave de API del proveedor que elijas. | Tú, dentro de Pi con `/login`. |
+
+## Instalar Pi
+
+Instala la versión de referencia para tu usuario y compruébala.
+
+```bash
+npm install -g @earendil-works/pi-coding-agent@1.10.0
+pi --version
+```
+
+En PowerShell de Windows escribe `npm.cmd` y `pi.cmd`: así evitas el bloqueo de la política de ejecución sobre los archivos `.ps1` de npm. Si npm termina bien y no se encuentra `pi`, añade la carpeta global de npm al PATH (`npm prefix -g`, su subcarpeta `bin` en Linux y macOS) y abre una terminal nueva. Consulta el [inicio rápido](https://docs.pi.dev/latest/quickstart) y las [notas para Windows](https://docs.pi.dev/latest/windows) de Pi.
+
+La primera vez, conecta un modelo: abre `pi`, escribe `/login` y sigue los pasos de tu proveedor, y después elige un modelo con `/model`. Guarda las credenciales donde indique tu proveedor, fuera de tus proyectos.
+
+## Inicio rápido
+
+Sigue estos pasos desde la raíz de un repositorio Git, en una terminal donde funcionen `rapid --version` y `pi --version`.
+
+1. **Prepara Rapid OS para Pi.** Esto escribe `AGENTS.md`, los 12 prompt templates en `.pi/prompts/` y la extensión de control `.pi/extensions/rapid-os.ts`.
+
+   ```bash
+   rapid init --agents pi --shortcuts --hooks
+   ```
+
+   `rapid init` hace el resto de preguntas del onboarding. En un proyecto que ya usa Rapid OS, ejecuta en su lugar `rapid shortcuts install --harness pi --hooks`.
+
+2. **Añade el panel (opcional).**
+
+   ```bash
+   rapid pi ui install
+   ```
+
+3. **Abre Pi en la raíz del proyecto**, la carpeta que contiene `.rapid-os/`: ejecuta `pi`.
+4. **Confía en el proyecto.** Revisa antes `.pi/extensions/`. Acepta cuando Pi lo pregunte, o ejecuta `/trust`, y después `/reload`. Hasta que confíes, Pi no carga los templates, los hooks ni el panel del proyecto.
+5. **Comprueba el panel.** `/rapid` muestra **Sin ejecución activa** (**No active run** en inglés) y propone elegir un modo.
+6. **Pide el trabajo.** Escribe `/rapid-feature <objetivo>`, u otro modo como `/rapid-bugfix <fallo>`. El agente ejecuta `rapid next --json` y sigue la ejecución.
+7. **Decide en tu propia terminal.** Cuando la ejecución te espera, `/rapid-approve` lista los controles pendientes y el comando que debes ejecutar. Ejecuta `rapid approve` en una terminal aparte: se niega a funcionar dentro de Pi (`RAPID1310`).
+8. **Empieza limpia la siguiente historia.** Después de `rapid finish`, haz commit y escribe `/new` antes de la siguiente historia.
+
+Para explicar el resultado antes de aprobar, escribe `/rapid-comprehend`. Consulta [Comprehend](../guides/comprehend.md).
+
+## Referencia de comandos
+
+### En tu terminal
+
+| Comando | Qué hace |
+| :--- | :--- |
+| `rapid init --agents pi --shortcuts --hooks` | Onboarding con Pi seleccionado: `AGENTS.md`, prompt templates y hooks. |
+| `rapid shortcuts install --harness pi` | Instala o actualiza los 12 templates en `.pi/prompts/`. Añade `--hooks` para `.pi/extensions/rapid-os.ts`, o `--only rapid-comprehend` para un solo template. |
+| `rapid shortcuts install --global --harness pi` | Instala los templates para tu usuario, en `~/.pi/agent/prompts/`, para todos los proyectos. |
+| `rapid shortcuts remove --harness pi` | Quita los templates del proyecto. Añade `--global` para los de tu usuario. |
+| `rapid pi ui install` | Instala o actualiza el panel en `.pi/extensions/rapid-os-ui/`. Acepta `--dry-run` y `--json`. |
+| `rapid pi ui status` | Muestra cada archivo del panel como instalado, desactualizado, ausente o no gestionado. Acepta `--json`. |
+| `rapid pi ui remove` | Quita el panel. Los archivos que editaste se conservan. |
+| `rapid status --json --full` | Imprime la instantánea de solo lectura que muestra el panel. |
+| `rapid mcp --ide pi --scope project` | Escribe los servidores MCP en `.pi/mcp.json`. Usa `--scope global` para `~/.pi/agent/mcp.json`. |
+| `rapid extras install ponytail --harness pi` | Extra opcional: las skills de Ponytail en `~/.pi/agent/skills/`. |
+| `rapid extras install codegraph --harness pi` | Extra opcional: registra el servidor MCP de CodeGraph en `~/.pi/agent/mcp.json`. |
+| `rapid extras list --harness pi` | Muestra qué extras están instalados y registrados. |
+| `rapid extras remove codegraph --harness pi` | Quita el registro local. Añade `--dry-run` para verlo antes. |
+| `rapid extras use codegraph --off` | Desactiva un extra para todo el proyecto. |
+| `rapid approve` | Aprueba un control. Solo en una terminal tuya, nunca dentro de Pi. |
+| `rapid config language es` | Español para el panel y para los atajos que instales después. Añade `--project` para este proyecto. |
+| `rapid doctor` | Diagnostica la confianza (`RAPID1456`), atajos duplicados (`RAPID1321`) y hooks que no arrancan (`RAPID1339`). |
+| `rapid harness show pi` | Muestra el perfil de capacidades de Pi. |
+
+Define `RAPID_PI_ASCII=1` antes de abrir Pi para dibujar el panel con símbolos de texto simple.
+
+### Dentro de Pi
+
+| Comando | Qué hace |
+| :--- | :--- |
+| `/trust` | Comando de Pi: confía en el proyecto para que Pi cargue `.pi/prompts`, `.pi/mcp.json` y `.pi/extensions`. |
+| `/reload` | Comando de Pi: recarga templates y extensiones después de instalarlos o actualizarlos. |
+| `/login`, `/model` | Comandos de Pi: conectan un proveedor y eligen el modelo. |
+| `/new` | Comando de Pi: abre una ventana de contexto limpia. Úsalo después de `rapid finish`. |
+| `/rapid-init`, `/rapid-feature <objetivo>`, `/rapid-bugfix <fallo>`, `/rapid-refactor <alcance>`, `/rapid-hardening <zona>`, `/rapid-research <pregunta>`, `/rapid-deploy`, `/rapid-explore <hipótesis>` | Inician el onboarding o una ejecución gobernada. Consulta [los 12 shortcuts](../guides/shortcuts.md#3-los-12-shortcuts). |
+| `/rapid-next`, `/rapid-status` | Continúan la ejecución activa o la resumen. |
+| `/rapid-approve` | Muestra los controles pendientes y el comando para tu terminal. No aprueba. |
+| `/rapid-comprehend` | Repasa y explica el código, o practica una entrevista con `/rapid-comprehend entrevista`. |
+| `/rapid` | Abre el resumen del panel. |
+| `/rapid tasks`, `/rapid gates`, `/rapid usage`, `/rapid quality`, `/rapid evidence`, `/rapid actions`, `/rapid settings` | Abre esa vista. |
+| `/rapid ui compact`, `/rapid ui full`, `/rapid ui off` | Cambia el modo de la interfaz. `full` pide confirmación. |
+| `/rapid context <1-100>`, `/rapid context off` | Fija el umbral de aviso de la ventana de contexto (50 % por defecto). |
+| `/rapid budget <tokens>`, `/rapid budget off` | Activa o desactiva los avisos opcionales de presupuesto de tokens. |
+| `/rapid refresh` | Vuelve a leer el estado del proyecto. |
+
+En el panel, las teclas **1** a **8**, Tab y las flechas izquierda y derecha cambian de vista. Arriba y abajo desplazan, Enter despliega o selecciona, **R** actualiza y Escape vuelve al chat.
 
 ## Qué genera Rapid OS
 
