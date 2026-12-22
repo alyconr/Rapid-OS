@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- The Pi page starts with the requirements, how to install Pi, a quick start from an empty project to the first approval and a reference of every command, in the terminal and inside Pi.
+- The Comprehend guide says what `/rapid-comprehend` is, how to install and invoke it in each of the seven agents, what a request accepts and how to fix common problems. Its sidebar entry reads `Comprehend (/rapid-comprehend)`.
+
 ---
 
 ## [3.15.0] - 2026-12-21
