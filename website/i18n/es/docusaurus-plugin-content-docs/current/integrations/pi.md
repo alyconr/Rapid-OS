@@ -18,16 +18,40 @@ Empieza por los [requisitos](#requisitos), [instalar Pi](#instalar-pi) y el [ini
 
 ## Instalar Pi
 
-Instala la versión de referencia para tu usuario y compruébala.
+Elige la terminal de tu sistema. Instala primero Rapid OS con la guía de [Linux](../installation/linux.md), [macOS](../installation/macos.md) o [Windows](../installation/windows.md). Si ya tienes Pi, comprueba su versión antes de decidir si necesitas instalar la de referencia.
+
+### Linux (Bash) y macOS (Zsh)
+
+Ejecuta estos comandos en Bash o Zsh. Si usas un entorno virtual para Rapid, actívalo en cada terminal antes de abrir Pi.
 
 ```bash
 npm install -g @earendil-works/pi-coding-agent@1.10.0
+command -v pi
 pi --version
+type -a rapid
+rapid --version
+rapid status --help | grep -F -- '--full'
 ```
 
-En PowerShell de Windows escribe `npm.cmd` y `pi.cmd`: así evitas el bloqueo de la política de ejecución sobre los archivos `.ps1` de npm. Si npm termina bien y no se encuentra `pi`, añade la carpeta global de npm al PATH (`npm prefix -g`, su subcarpeta `bin` en Linux y macOS) y abre una terminal nueva. Consulta el [inicio rápido](https://docs.pi.dev/latest/quickstart) y las [notas para Windows](https://docs.pi.dev/latest/windows) de Pi.
+Si la instalación global de npm terminó bien y falta `pi`, ejecuta `export PATH="$(npm prefix -g)/bin:$PATH"` en esa terminal. Si así funciona, conserva la configuración en `~/.bashrc` para Bash o `~/.zshrc` para Zsh. Si npm rechaza la instalación por permisos, usa un entorno de Node que pertenezca a tu usuario.
 
-La primera vez, conecta un modelo: abre `pi`, escribe `/login` y sigue los pasos de tu proveedor, y después elige un modelo con `/model`. Guarda las credenciales donde indique tu proveedor, fuera de tus proyectos.
+### Windows (PowerShell)
+
+Usa los ejecutables `.cmd` para evitar bloqueos de los scripts `.ps1` de npm.
+
+```powershell
+npm.cmd install -g @earendil-works/pi-coding-agent@1.10.0
+pi.cmd --version
+Get-Command rapid -All
+rapid --version
+rapid status --help | Select-String -SimpleMatch '--full'
+```
+
+Si falta `pi.cmd`, comprueba que la carpeta que devuelve `npm.cmd prefix -g` esté en tu `Path`. Consulta las [notas para Windows](https://docs.pi.dev/latest/windows).
+
+### Conectar un modelo en cualquier sistema
+
+La primera vez, conecta un modelo: abre `pi` (`pi.cmd` en PowerShell), escribe `/login` y sigue los pasos de tu proveedor, y después elige un modelo con `/model`. Guarda las credenciales donde indique tu proveedor, fuera de tus proyectos.
 
 ## Inicio rápido
 
@@ -81,7 +105,7 @@ Para explicar el resultado antes de aprobar, escribe `/rapid-comprehend`. Consul
 | `rapid doctor` | Diagnostica la confianza (`RAPID1456`), atajos duplicados (`RAPID1321`) y hooks que no arrancan (`RAPID1339`). |
 | `rapid harness show pi` | Muestra el perfil de capacidades de Pi. |
 
-Define `RAPID_PI_ASCII=1` antes de abrir Pi para dibujar el panel con símbolos de texto simple.
+Para usar símbolos de texto simple, abre `RAPID_PI_ASCII=1 pi` en Bash o Zsh. En PowerShell, define `$env:RAPID_PI_ASCII = '1'` antes de abrir `pi.cmd`.
 
 ### Dentro de Pi
 
@@ -220,7 +244,7 @@ El panel se limita a la terminal interactiva y queda inactivo en RPC, JSON y pri
 | Qué ves | Qué hacer |
 | :--- | :--- |
 | No se encontró `rapid` | Abre Pi desde una terminal donde funcione `rapid --version`. |
-| Esta versión de Rapid OS no incluye `status --full` | Consulta las rutas en **Ajustes** y `Get-Command rapid -All`. Pon primero en PATH la CLI compatible y reinicia Pi. Verifica que `rapid status --help` incluya `--full`. |
+| Esta versión de Rapid OS no incluye `status --full` | Consulta las rutas en **Ajustes** y ejecuta `type -a rapid` en Bash o Zsh, o `Get-Command rapid -All` en PowerShell. Pon primero en PATH la CLI compatible y reinicia Pi. Verifica que `rapid status --help` incluya `--full`. |
 | Proyecto sin inicializar en una carpeta interior del proyecto | Abre Pi en la raíz del proyecto. El panel muestra su ruta. |
 | `RAPID1450` | Estás en el worktree de otro run. Vuelve a la raíz del proyecto. |
 | Duplicados entre carpetas en Ajustes | El mismo atajo o skill está instalado para tu usuario y para el proyecto. Conserva la copia que prefieras. No se elimina nada por ti. |

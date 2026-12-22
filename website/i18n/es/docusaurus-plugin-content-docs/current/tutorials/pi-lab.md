@@ -5,31 +5,61 @@ description: Prueba una funcionalidad de reservas o una corrección de precios e
 
 # Verificar un cambio con Pi
 
-Usa dos terminales. En Pi pides el cambio. En PowerShell reproduces el problema, inspeccionas el diff y decides si lo apruebas. Elige reservas para añadir una funcionalidad o precios para corregir un fallo.
+Usa la terminal 1 para reproducir el fallo, inspeccionar el diff y decidir si apruebas el cambio. Usa la terminal 2 para ejecutar Pi. En cada paso sigue solo el bloque de tu terminal.
 
 ## Preparar un proyecto desechable
 
-Usa una copia del repositorio que incluya `examples/pi-lab` y el [panel de Pi](../integrations/pi.md). Estos comandos presuponen Windows PowerShell, Git, Pi (versión de referencia 1.10.0) y un entorno virtual de Python con esa copia instalada. Ejecútalos desde el repositorio de Rapid OS con el entorno activo.
+Empieza en la raíz de una [copia de Rapid OS](https://github.com/alyconr/Rapid-OS) que contenga `examples/pi-lab`. Necesitas Git, Python 3.10+ con `venv`, Node.js, npm y [Pi](../integrations/pi.md). En una copia nueva, crea el entorno una sola vez con `python3 -m venv .venv` en Linux o macOS, o `py -m venv .venv` en Windows. Usa otra copia si `.venv` ya pertenece a otro proyecto.
+
+En la terminal 1, instala Rapid OS desde esa copia y comprueba que la ayuda incluya `--full`.
+
+**Linux (Bash) y macOS (Zsh)**
+
+```bash
+repo="$PWD"
+source "$repo/.venv/bin/activate"
+python -m pip install -e "$repo"
+type -a rapid
+rapid status --help | grep -F -- '--full'
+rapid extras list --harness pi --json
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $repo = (Get-Location).Path
+$env:Path = "$repo\.venv\Scripts;$env:Path"
+python -m pip install -e "$repo"
 Get-Command rapid -All
 rapid status --help | Select-String -SimpleMatch '--full'
 rapid extras list --harness pi --json
 ```
 
-El asistente del laboratorio exige la instalación completa de Ponytail, el servidor MCP de CodeGraph registrado para Pi y la versión fijada de su CLI en el PATH. Fuera del laboratorio, estos [extras](../guides/extras.md) son opcionales. Si falta alguno, revisa las instrucciones de instalación. Si aparecen varias copias de Rapid, pon primero el entorno virtual en el PATH de ambas terminales.
+El laboratorio necesita Ponytail (`installed`), CodeGraph para Pi (`registered`) y su CLI en la versión fijada (`codegraph.cli` con valor `installed`). Fuera del laboratorio estos [extras](../guides/extras.md) son opcionales. Instala solo lo que falte para tu usuario y vuelve a comprobar el resultado. CodeGraph usa npm y requiere acceso a la red.
 
-Elige una **carpeta nueva fuera de cualquier repositorio**. Para practicar con precios, sustituye `reservas` por `precios` y usa otra carpeta.
+```sh
+rapid extras install ponytail --harness pi
+rapid extras install codegraph --harness pi
+rapid extras list --harness pi --json
+```
+
+Elige una **carpeta nueva fuera de cualquier repositorio**. Para precios, cambia `reservas` por `precios` en el caso y el nombre de carpeta de ambas terminales. El script inicializa Git, ejecuta las pruebas originales e instala los atajos, los hooks y el panel. Si falla, detente. Si v3.15.0 imprime `Set-Location` en Linux o macOS, usa el comando `cd` de abajo.
+
+**Linux (Bash) y macOS (Zsh)**
+
+```bash
+lab="$HOME/rapid-pi-reservas"
+python -B "$repo/examples/pi-lab/preparar.py" --caso reservas --carpeta "$lab" --idioma es &&
+cd "$lab" &&
+python -B "$repo/examples/pi-lab/comprobar.py" antes &&
+rapid next --json
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $lab = Join-Path $HOME 'rapid-pi-reservas'
 python -B "$repo\examples\pi-lab\preparar.py" --caso reservas --carpeta "$lab" --idioma es
-```
-
-Espera a que termine la preparación sin errores. El script inicializa Git, ejecuta las pruebas originales e instala en el proyecto los atajos, los hooks y el panel. Conserva esta terminal para las comprobaciones independientes.
-
-```powershell
 Set-Location -LiteralPath $lab
 python -B "$repo\examples\pi-lab\comprobar.py" antes
 rapid next --json
@@ -39,7 +69,25 @@ El sistema de reservas acepta dos reservas a las 10:00. El de precios cobra −9
 
 ## Pedir el cambio en Pi
 
-Abre el proyecto nuevo en la segunda terminal e inicia `pi`. Revisa el proyecto antes de usar `/trust`. Después ejecuta `/reload` y `/rapid`. Al empezar, el panel debe indicar que no hay ejecución activa y la CLI debe mostrar `author_spec`. Envía la petición correspondiente al proyecto elegido.
+Deja abierta la terminal 1. Abre la terminal 2 en la misma copia de Rapid OS. Activa el entorno y entra en el proyecto desde esa terminal.
+
+**Linux (Bash) y macOS (Zsh)**
+
+```bash
+source .venv/bin/activate
+cd "$HOME/rapid-pi-reservas" && rapid --version && pi
+```
+
+**Windows (PowerShell)**
+
+```powershell
+$env:Path = "$PWD\.venv\Scripts;$env:Path"
+Set-Location -LiteralPath (Join-Path $HOME 'rapid-pi-reservas')
+rapid --version
+pi.cmd
+```
+
+Revisa el proyecto antes de usar `/trust`. Después ejecuta `/reload` y `/rapid`. Al empezar, el panel debe indicar que no hay ejecución activa y la CLI debe mostrar `author_spec`. Envía la petición correspondiente al proyecto elegido.
 
 **Reservas**
 
@@ -59,6 +107,19 @@ En Pi, abre `/rapid evidence`. Pulsa Enter para desplegar un grupo. Varios ident
 
 Cuando Pi se detenga para pedir aprobación, ejecuta estos comandos en la primera terminal.
 
+**Linux (Bash) y macOS (Zsh)**
+
+```bash
+git diff
+python -B -m unittest discover -s tests -t . -v
+python -B "$repo/examples/pi-lab/comprobar.py" despues
+rapid next --json | python -c 'import json, sys
+state = json.load(sys.stdin)
+print(state["action"]["kind"], state["awaiting_human"])'
+```
+
+**Windows (PowerShell)**
+
 ```powershell
 git diff
 python -B -m unittest discover -s tests -t . -v
@@ -73,6 +134,18 @@ Si la acción es `await_human_approval`, puedes usar [Comprehend](../guides/comp
 ## Leer el resultado
 
 Ejecuta lo siguiente después del cierre.
+
+**Linux (Bash) y macOS (Zsh)**
+
+```bash
+rapid status --json --full | python -c 'import json, sys
+panel = json.load(sys.stdin)
+run = panel["last_run"]
+print(run["mode"], run["status"], run["last_verdict"])
+print((panel["next_action"] or {}).get("kind"), len(panel["evidence"]))'
+```
+
+**Windows (PowerShell)**
 
 ```powershell
 $panel = rapid status --json --full | ConvertFrom-Json

@@ -8,7 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The Pi lab prints a shell-quoted `cd` command on Linux and macOS and keeps `Set-Location` for Windows PowerShell.
+
 ### Documentation
+
+- The Pi guide and lab now cover Bash on Linux, Zsh on macOS and PowerShell on Windows in both languages. The dashboard CI matrix includes macOS for Pi 1.10.0 and 1.4.0.
 
 - The Pi page starts with the requirements, how to install Pi, a quick start from an empty project to the first approval and a reference of every command, in the terminal and inside Pi.
 - The Comprehend guide says what `/rapid-comprehend` is, how to install and invoke it in each of the seven agents, what a request accepts and how to fix common problems. Its sidebar entry reads `Comprehend (/rapid-comprehend)`.

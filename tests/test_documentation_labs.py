@@ -173,12 +173,23 @@ class Sprint4DocumentationLabsTests(unittest.TestCase):
                         normalized = re.sub(r"<[^>]+>", "placeholder", line)
                         # A trailing shell redirection (`> file 2>&1`) is not part of the command.
                         normalized = re.sub(r"\s+>\s*\S+(\s+2>&1)?\s*$", "", normalized)
-                        tokens = shlex.split(normalized)
-                        cli_args = tokens[1:]  # skip 'rapid'
+                        # Only the first command belongs to Rapid. The filter after
+                        # a pipe may even contain a multiline Python program.
+                        tokens = shlex.shlex(normalized, posix=True, punctuation_chars="|")
+                        tokens.whitespace_split = True
+                        tokens.commenters = ""
+                        next(tokens)  # skip 'rapid'
+                        cli_args = []
+                        for token in tokens:
+                            if token == "|":
+                                break
+                            cli_args.append(token)
                         try:
                             # Parse args without exiting
                             self.parser.parse_args(cli_args)
                         except SystemExit as exc:
+                            if exc.code == 0 and "--help" in cli_args:
+                                continue
                             self.fail(
                                 f"In {md_file.name}, command '{line}' failed argparse: {exc}"
                             )

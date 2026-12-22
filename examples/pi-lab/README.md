@@ -1,4 +1,11 @@
-# Rapid OS y Pi en Windows desde cero
+# Rapid OS y Pi desde cero
+
+Elige el recorrido para tu terminal.
+
+- **Linux (Bash) y macOS (Zsh)**. Sigue el [laboratorio en español](https://alyconr.github.io/Rapid-OS/es/tutorials/pi-lab) o [en inglés](../../docs/tutorials/pi-lab.md). Incluye la preparación del entorno, los casos de reservas y precios, la aprobación y la lectura de evidencias. El preparador imprime `cd`. En la copia de v3.15.0, si ves `Set-Location`, usa `cd "$lab"`.
+- **Windows (PowerShell)**. Sigue los pasos detallados de esta página con Git Bash disponible para Pi.
+
+## Laboratorio en Windows
 
 Vas a crear una aplicación de reservas en Python. Ana reserva las 10:00 y el programa deja que Luis reserve la misma hora. Verás el fallo, pedirás a Pi que lo corrija y revisarás las pruebas antes de aprobar la historia.
 
