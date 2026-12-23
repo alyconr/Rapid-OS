@@ -162,7 +162,7 @@ Choose how much to enforce with `--level`. Each level includes the previous one.
 | --- | --- |
 | `basic` | The domain layer imports none of the framework and persistence libraries listed in `architecture.json`. |
 | `standard` (default) | Application code also avoids imports from `infrastructure` modules and known storage libraries. |
-| `strict` | Each application class also has at most one public method. |
+| `strict` | Each application class other than a port also has at most one public method. |
 
 For rules of your own, edit the generated file or start from `rapid arch rules`. No level generates pattern rules such as Adapter or Strategy, because they name concrete classes and pytest cases. Select those per feature.
 
@@ -178,7 +178,7 @@ Rapid OS uses your configured folders to suggest domain and application boundari
 
 Run `rapid arch rules custom --language typescript` or `rapid arch rules layer --language java` and adapt the scope. For Node.js install the compiler in PowerShell, Bash or Zsh with `npm install --prefix "$HOME/.rapid-os/tools" --ignore-scripts typescript@5.6.3`. Alternatively set `RAPID_TYPESCRIPT` to the absolute path of a trusted `typescript/lib/typescript.js` outside the project. Use `rapid setup ci --design --regenerate` to review the updated CI workflow and adopt the proposed `.new` file where applicable.
 
-The analyzers parse source text without building or executing the project. Syntax errors or a missing analyzer for a selected file block verification with `RAPID1420`. Static checks cover literal imports, named calls and methods declared on top-level classes. Dynamic calls, inheritance and full type resolution are outside this check. Depending on `enforce`, layer checks limit public methods to one per class, detect imports from `infrastructure` and flag known storage dependencies. Pattern interaction tests require FastAPI and pytest.
+The analyzers parse source text without building or executing the project. Syntax errors or a missing analyzer for a selected file block verification with `RAPID1420`. Static checks cover literal imports, named calls and methods declared on top-level classes. Dynamic calls, inheritance and full type resolution are outside this check. Depending on `enforce`, layer checks limit public methods to one per class other than ports, detect imports from `infrastructure` and flag known storage dependencies. Pattern interaction tests require FastAPI and pytest.
 
 ## Executable design rules for Python and FastAPI
 
@@ -247,9 +247,11 @@ including inside functions and files without classes. An entry with `scope` and 
 
 | Layer check in `enforce` | What it rejects |
 | --- | --- |
-| `single-responsibility` | More than one distinct public method declared on a top-level class |
+| `single-responsibility` | More than one distinct public method declared on a top-level class that is not a port |
 | `dependency-inversion` | An import containing an `infrastructure` path component |
 | `repository` | Direct imports of the persistence libraries listed below |
+
+A port is a Python class that inherits directly from `Protocol`, or from `ABC` or `metaclass=ABCMeta` with every public method marked `@abstractmethod`. In Java it is an interface or an abstract class whose public methods are all abstract, and in TypeScript an abstract class whose public methods are all abstract. TypeScript interfaces declare no classes, so the check never sees them.
 
 These are structural checks. To require actual injection and delegation, apply a class rule
 such as `injected-port` or `repository` with its own port and test.
@@ -309,8 +311,7 @@ SRP and Repository accept optional `forbidden_imports` module prefixes. Reposito
 
 Unit of Work uses `method` for the commit operation, and the port must also declare `rollback`. It rejects the same
 persistence imports as Repository. List concrete units of work in `adapters` so the test must use a substitute.
-The port has two public operations, so keep it out of folders under a `single-responsibility` layer check, for example
-in the domain layer. CQRS covers the query side. `forbidden_methods` lists the write operations that the read port
+CQRS covers the query side. `forbidden_methods` lists the write operations that the read port
 must not declare and the query must not call. Use `repository` or `unit-of-work` for the command side.
 Value Object accepts `@dataclass(frozen=True)` or a pydantic model with `model_config = ConfigDict(frozen=True)`.
 Validate in `__post_init__` or in a pydantic `field_validator` or `model_validator` that raises an error. Fields typed

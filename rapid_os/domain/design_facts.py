@@ -46,6 +46,7 @@ def check_facts(rule, files, coverage):
     for path, facts in files.items():
         declared = {}
         public = {}
+        ports = {fact.name for fact in facts if fact.kind == "port"}
         for fact in facts:
             name, line = fact.name, fact.line
             if fact.kind == "error":
@@ -72,7 +73,7 @@ def check_facts(rule, files, coverage):
             selected += 1
             names = declared.get(cls.name, {})
             visible = public.get(cls.name, set())
-            if "single-responsibility" in rule.enforce and len(visible) > 1:
+            if "single-responsibility" in rule.enforce and len(visible) > 1 and cls.name not in ports:
                 report(path, cls.line, cls.name,
                        tr("{name} exceeds the layer limit of one public method: {methods}").format(
                            name=cls.name, methods=", ".join(sorted(visible))), "single-responsibility")

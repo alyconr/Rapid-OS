@@ -162,7 +162,7 @@ Elige el nivel de exigencia con `--level`. Cada nivel incluye el anterior.
 | --- | --- |
 | `basic` | La capa de dominio no importa las librerías de framework y persistencia que indica `architecture.json`. |
 | `standard` (predeterminado) | El código de aplicación tampoco importa módulos `infrastructure` ni librerías de persistencia conocidas. |
-| `strict` | Además, cada clase de aplicación tiene como máximo un método público. |
+| `strict` | Además, cada clase de aplicación que no es un puerto tiene como máximo un método público. |
 
 Para reglas propias, edita el archivo generado o parte de `rapid arch rules`. Ningún nivel genera reglas de patrones como Adapter o Strategy, porque nombran clases y casos de pytest concretos. Elígelas en cada funcionalidad.
 
@@ -178,7 +178,7 @@ Rapid OS toma las carpetas de la arquitectura configurada, propone límites para
 
 Ejecuta `rapid arch rules custom --language typescript` o `rapid arch rules layer --language java` y ajusta el ámbito. Para Node.js instala el compilador desde PowerShell, Bash o Zsh con `npm install --prefix "$HOME/.rapid-os/tools" --ignore-scripts typescript@5.6.3`. También puedes indicar en `RAPID_TYPESCRIPT` la ruta absoluta a un archivo de confianza `typescript/lib/typescript.js` fuera del proyecto. Usa `rapid setup ci --design --regenerate` para revisar la actualización del flujo de CI y adoptar el archivo `.new` cuando corresponda.
 
-Los analizadores leen texto sin compilar ni ejecutar el proyecto. Un error de sintaxis o un analizador ausente en un archivo seleccionado bloquea la comprobación con `RAPID1420`. El análisis estático reconoce importaciones literales, nombres de llamadas y métodos declarados en clases de nivel superior. Las llamadas dinámicas, la herencia y la resolución completa de tipos quedan fuera de su alcance. Las reglas de capa comprueban el límite de un método público por clase, importaciones desde `infrastructure` y dependencias de persistencia conocidas según las opciones de `enforce`. Las pruebas de interacción de los patrones requieren FastAPI y pytest.
+Los analizadores leen texto sin compilar ni ejecutar el proyecto. Un error de sintaxis o un analizador ausente en un archivo seleccionado bloquea la comprobación con `RAPID1420`. El análisis estático reconoce importaciones literales, nombres de llamadas y métodos declarados en clases de nivel superior. Las llamadas dinámicas, la herencia y la resolución completa de tipos quedan fuera de su alcance. Las reglas de capa comprueban el límite de un método público por clase salvo en los puertos, importaciones desde `infrastructure` y dependencias de persistencia conocidas según las opciones de `enforce`. Las pruebas de interacción de los patrones requieren FastAPI y pytest.
 
 ## Reglas de diseño ejecutables para Python y FastAPI
 
@@ -250,9 +250,11 @@ de funciones o en archivos sin clases. Si hay `scope` y se omite `kind`, se usa 
 
 | Comprobación de capa en `enforce` | Qué rechaza |
 | --- | --- |
-| `single-responsibility` | Más de un método público distinto declarado en una clase de nivel superior |
+| `single-responsibility` | Más de un método público distinto declarado en una clase de nivel superior que no es un puerto |
 | `dependency-inversion` | Una importación que incluya el segmento `infrastructure` |
 | `repository` | Importaciones directas de las bibliotecas de persistencia enumeradas más adelante |
+
+Un puerto es una clase de Python que hereda directamente de `Protocol`, o de `ABC` o `metaclass=ABCMeta` con todos sus métodos públicos marcados con `@abstractmethod`. En Java es una interfaz o una clase abstracta cuyos métodos públicos son todos abstractos, y en TypeScript una clase abstracta cuyos métodos públicos son todos abstractos. Las interfaces de TypeScript no declaran clases, así que la comprobación no las ve.
 
 Son comprobaciones estructurales. Para exigir inyección y delegación en ejecución, aplica
 una regla de clase como `injected-port` o `repository` con su puerto y prueba.
@@ -314,8 +316,7 @@ en `forbidden_imports`. Repository también revisa `sqlalchemy`, `sqlmodel`, `sq
 
 Unit of Work usa `method` para la operación de confirmación, y el puerto también debe declarar `rollback`. Rechaza
 las mismas importaciones de persistencia que Repository. Indica las unidades de trabajo concretas en `adapters` para
-que la prueba tenga que usar un sustituto. El puerto tiene dos operaciones públicas, así que mantenlo fuera de las
-carpetas con una regla de capa `single-responsibility`, por ejemplo en la capa de dominio. CQRS cubre el lado de las
+que la prueba tenga que usar un sustituto. CQRS cubre el lado de las
 consultas. `forbidden_methods` indica las operaciones de escritura que el puerto de lectura no puede declarar y la
 consulta no puede llamar. Usa `repository` o `unit-of-work` para el lado de los comandos.
 Value Object admite `@dataclass(frozen=True)` o un modelo de pydantic con `model_config = ConfigDict(frozen=True)`.

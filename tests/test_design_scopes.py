@@ -48,6 +48,31 @@ class ScopeTests(unittest.TestCase):
             REFUND: "import sqlalchemy_utils\nimport infrastructure_tools\n# import sqlite3",
         }))
 
+    def test_ports_are_exempt_from_the_layer_method_limit(self):
+        ports = (
+            "from typing import Protocol\nclass Store(Protocol):\n    def get(self): ...\n    def put(self): ...",
+            "import typing as t\nT = t.TypeVar('T')\nclass Store(t.Protocol[T]):\n"
+            "    def get(self) -> T: ...\n    def put(self, x: T): ...",
+            "import abc\nclass Store(abc.ABC):\n    @abc.abstractmethod\n    def get(self): ...\n"
+            "    @abc.abstractmethod\n    async def put(self): ...\n    def _log(self): return 1",
+            "from abc import ABCMeta, abstractmethod as abstract\nclass Store(metaclass=ABCMeta):\n"
+            "    @abstract\n    def get(self): ...\n    @abstract\n    def put(self): ...",
+        )
+        for body in ports:
+            with self.subTest(body=body):
+                self.assertFalse(check_design(parse_rules([LAYER]), {REFUND: body}))
+        classes = (
+            "from abc import ABC, abstractmethod\nclass Store(ABC):\n    @abstractmethod\n    def get(self): ...\n"
+            "    def put(self): return 1",
+            "from abc import abstractmethod\nclass Store:\n    @abstractmethod\n    def get(self): ...\n"
+            "    @abstractmethod\n    def put(self): ...",
+            "from tools import Protocol\nclass Store(Protocol):\n    def get(self): ...\n    def put(self): ...",
+        )
+        for body in classes:
+            with self.subTest(body=body):
+                self.assertEqual([v.rule for v in check_design(parse_rules([LAYER]), {REFUND: body})],
+                                 ["single-responsibility"])
+
     def test_import_findings_are_per_module_even_with_several_or_no_matching_classes(self):
         rules = parse_rules([dict(SRP, forbidden_imports=["sqlalchemy"])])
         source = ("import sqlalchemy\nclass AUseCase:\n    def execute(self): pass\n"

@@ -10,8 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `rapid arch suggest --level basic|standard|strict` proposes design rules by enforcement level. `basic` keeps the domain free of framework and persistence libraries, `standard` (the default and the previous behavior) also checks application imports, and `strict` also limits application classes to one public method. Changing the level replaces only generated rules. The onboarding offers the levels before `rapid setup finish`, and the person still activates the rules in their terminal.
+- `rapid arch suggest --level basic|standard|strict` proposes design rules by enforcement level. `basic` keeps the domain free of framework and persistence libraries, `standard` (the default and the previous behavior) also checks application imports, and `strict` also limits application classes other than ports to one public method. Changing the level replaces only generated rules. The onboarding offers the levels before `rapid setup finish`, and the person still activates the rules in their terminal.
 - FastAPI design rules for three more patterns. `unit-of-work` requires commit and rollback through the injected unit of work, rejects persistence imports and needs a pytest case that commits through a substitute. `cqrs` checks the query side: a read port without write operations, no write calls and a returned result, exercised through a substitute. `value-object` requires a frozen dataclass or frozen pydantic model with immutable field types, validation that raises and no methods that modify the instance. With `scope`, one rule covers a whole value object folder.
+
+### Fixed
+
+- The `single-responsibility` layer check no longer flags ports, so a port with several operations can live in an application layer under the `strict` level. Ports are Python classes that inherit directly from `Protocol`, Python ABCs whose public methods are all abstract, Java interfaces, and Java or TypeScript abstract classes whose public methods are all abstract.
 
 ---
 

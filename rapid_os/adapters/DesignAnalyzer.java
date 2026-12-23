@@ -38,13 +38,18 @@ public class DesignAnalyzer {
                 for (var type : t.getTypeDecls()) {
                     if (!(type instanceof ClassTree cls)) continue;
                     String owner = cls.getSimpleName().toString();
+                    boolean contract = cls.getKind() == Tree.Kind.INTERFACE;
+                    boolean port = contract || cls.getKind() == Tree.Kind.CLASS
+                        && cls.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.ABSTRACT);
                     emit(index, line(cls), "class", owner, "");
                     for (var member : cls.getMembers()) {
                         if (!(member instanceof MethodTree m) || m.getReturnType() == null) continue;
-                        boolean visible = m.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.PUBLIC)
-                            || cls.getKind() == Tree.Kind.INTERFACE;
+                        var flags = m.getModifiers().getFlags();
+                        boolean visible = flags.contains(javax.lang.model.element.Modifier.PUBLIC) || contract;
+                        if (visible && !contract && !flags.contains(javax.lang.model.element.Modifier.ABSTRACT)) port = false;
                         emit(index, line(m), visible ? "method" : "hidden", m.getName().toString(), owner);
                     }
+                    if (port) emit(index, line(cls), "port", owner, "");
                 }
                 return super.visitCompilationUnit(t, unused);
             }

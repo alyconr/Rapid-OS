@@ -27,7 +27,7 @@ DESIGN_LEVELS = {
 DESIGN_LEVEL_SUMMARIES = {
     "basic": "The domain layer imports none of the framework and persistence libraries in architecture.json",
     "standard": "Basic, plus application code imports neither infrastructure modules nor known storage libraries",
-    "strict": "Standard, plus each application class has at most one public method",
+    "strict": "Standard, plus each application class other than a port has at most one public method",
 }
 
 

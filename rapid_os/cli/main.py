@@ -8771,7 +8771,8 @@ def create_parser():
 
     suggest.add_argument("--level", choices=list(DESIGN_LEVELS), default="standard",
                          help="basic: domain purity. standard: application code also avoids infrastructure and "
-                              "storage imports. strict: application classes also have at most one public method.")
+                              "storage imports. strict: application classes other than ports also have at most one "
+                              "public method.")
     design_parser = arch_sub.add_parser("rules", help="Print JSON examples for design rules.")
     design_parser.add_argument("--language", choices=sorted(EXTENSIONS), default="python",
                                help="Select the language for layer and custom rules.")
