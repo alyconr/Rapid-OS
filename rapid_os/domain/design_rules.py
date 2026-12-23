@@ -17,6 +17,18 @@ _TEST = re.compile(r"(?:[A-Za-z_]\w*/)*[A-Za-z_]\w*\.py::(?:[A-Za-z_]\w*::)?test
 _CUSTOM_LISTS = frozenset({"required_methods", "forbidden_methods", "forbidden_calls"})
 _LISTS = {"methods", "implementations", "adapters", "forbidden_imports", "enforce"} | _CUSTOM_LISTS
 LAYER_CHECKS = ("single-responsibility", "dependency-inversion", "repository")
+# Every level keeps the domain free of framework and persistence libraries and adds application checks.
+# Behavioral pattern rules name concrete classes and pytest cases, so no level can generate them.
+DESIGN_LEVELS = {
+    "basic": (),
+    "standard": ("dependency-inversion", "repository"),
+    "strict": ("dependency-inversion", "repository", "single-responsibility"),
+}
+DESIGN_LEVEL_SUMMARIES = {
+    "basic": "The domain layer imports none of the framework and persistence libraries in architecture.json",
+    "standard": "Basic, plus application code imports neither infrastructure modules nor known storage libraries",
+    "strict": "Standard, plus each application class has at most one public method",
+}
 
 
 def _identifier(name: str) -> bool:

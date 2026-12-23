@@ -153,10 +153,20 @@ After selecting a backend, run these commands from the project root.
 
 ```sh
 rapid arch suggest --json
-rapid arch suggest --out rules.json
+rapid arch suggest --level strict --out rules.json
 ```
 
-Rapid OS uses your configured folders to suggest domain and application boundaries and retains existing project rules. The preview includes `coverage` and `violations`. A layer with zero files can cover future files. Check its path carefully. A `custom` rule with no files fails.
+Choose how much to enforce with `--level`. Each level includes the previous one.
+
+| Level | What the proposal checks |
+| --- | --- |
+| `basic` | The domain layer imports none of the framework and persistence libraries listed in `architecture.json`. |
+| `standard` (default) | Application code also avoids imports from `infrastructure` modules and known storage libraries. |
+| `strict` | Each application class also has at most one public method. |
+
+For rules of your own, edit the generated file or start from `rapid arch rules`. No level generates pattern rules such as Adapter or Strategy, because they name concrete classes and pytest cases. Select those per feature.
+
+Rapid OS uses your configured folders to suggest domain and application boundaries and retains existing project rules. Changing the level replaces only the rules that a level generates. The preview includes `coverage` and `violations`. A layer with zero files can cover future files. Check its path carefully. A `custom` rule with no files fails.
 
 `--out` saves only `design_rules` to a new JSON file outside hidden directories. Findings produce exit code 1 and you can still review the proposal. Correct the paths or code. A person activates the rules with `rapid setup set design-rules rules.json` in a terminal before starting work. Verify with `rapid arch check --json`.
 

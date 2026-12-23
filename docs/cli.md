@@ -787,14 +787,14 @@ Check the project's modular-monolith architecture and executable design rules.
 ```bash
 rapid arch check [--json] [--new-only]
 rapid arch rules [<kind>] [--language python|typescript|javascript|java]
-rapid arch suggest [--json] [--out rules.json]
+rapid arch suggest [--level basic|standard|strict] [--json] [--out rules.json]
 rapid arch ci --base-dir <trusted-checkout> [--json]
 ```
 
 `rapid arch ci` checks project rules against a [separate trusted base](./concepts/architecture.md#protecting-design-rules-in-ci).
 It runs declared pytest cases without a local session. Use `rapid setup ci --design` to install the GitHub Actions workflow.
 
-`rapid arch suggest --json` previews coverage and findings. Use `--out rules.json` to save the rules without activating them. Choose a new file. Findings produce exit code 1.
+`rapid arch suggest --json` previews coverage and findings. `--level` selects [how much to enforce](./concepts/architecture.md#assisted-setup-and-native-analyzers); the default is `standard`. Use `--out rules.json` to save the rules without activating them. Choose a new file. Findings produce exit code 1.
 Run `rapid arch rules custom --language java` for a Spring Boot example.
 
 `rapid arch rules` prints the [design rule catalog](./concepts/architecture.md#executable-design-rules-for-python-and-fastapi).

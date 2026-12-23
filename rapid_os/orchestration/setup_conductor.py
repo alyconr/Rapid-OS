@@ -299,7 +299,8 @@ def next_setup_action(
     if unconfirmed and not state.drafts_reviewed and not state.finished:
         return _review_drafts(unconfirmed, doc_banks)
     if not state.finished:
-        from rapid_os.domain.design_rules import LAYER_CHECKS, STACK_LANGUAGES, VERIFIERS, supported_rules
+        from rapid_os.domain.design_rules import (DESIGN_LEVEL_SUMMARIES, LAYER_CHECKS, STACK_LANGUAGES, VERIFIERS,
+                                                  supported_rules)
 
         optional = _research_tools_offer(state)
         backend = state.stacks.get("backend")
@@ -311,7 +312,8 @@ def next_setup_action(
             optional["design_catalog"] = {
                 "options": options, "runner": "pytest" if tests else "static",
                 "requires_pytest": tests,
-                "suggest": ["rapid", "arch", "suggest", "--json"],
+                "levels": [{"id": level, "summary": summary} for level, summary in DESIGN_LEVEL_SUMMARIES.items()],
+                "suggest": ["rapid", "arch", "suggest", "--level", "<level>", "--out", "rules.json"],
                 "examples": ["rapid", "arch", "rules", *flags] if backend.id != "python-django"
                             else ["rapid", "arch", "rules", "custom"],
                 "layer_checks": list(LAYER_CHECKS),

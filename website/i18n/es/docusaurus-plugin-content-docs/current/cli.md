@@ -771,14 +771,14 @@ Verifica la arquitectura del monolito modular y las reglas de diseño ejecutable
 ```bash
 rapid arch check [--json] [--new-only]
 rapid arch rules [<kind>] [--language python|typescript|javascript|java]
-rapid arch suggest [--json] [--out rules.json]
+rapid arch suggest [--level basic|standard|strict] [--json] [--out rules.json]
 rapid arch ci --base-dir <directorio-de-confianza> [--json]
 ```
 
 `rapid arch ci` verifica las reglas del proyecto con una [base de confianza separada](./concepts/architecture.md#protección-de-reglas-de-diseño-en-ci).
 Ejecuta las pruebas declaradas sin una sesión local. Usa `rapid setup ci --design` para instalar el workflow de GitHub Actions.
 
-`rapid arch suggest --json` muestra la cobertura y los problemas de la propuesta. Usa `--out rules.json` para guardar las reglas sin activarlas. El archivo debe ser nuevo. Si hay infracciones, el comando devuelve 1.
+`rapid arch suggest --json` muestra la cobertura y los problemas de la propuesta. `--level` elige el [nivel de exigencia](./concepts/architecture.md#configuración-asistida-y-analizadores-nativos); el predeterminado es `standard`. Usa `--out rules.json` para guardar las reglas sin activarlas. El archivo debe ser nuevo. Si hay infracciones, el comando devuelve 1.
 Ejecuta `rapid arch rules custom --language java` para ver un ejemplo para Spring Boot.
 
 `rapid arch rules` muestra el [catálogo de reglas de diseño](./concepts/architecture.md#reglas-de-diseño-ejecutables-para-python-y-fastapi).
