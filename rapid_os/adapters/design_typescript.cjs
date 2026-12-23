@@ -30,6 +30,8 @@ for (const [index, record] of input.split("\n").entries()) {
       if (ts.isFunctionDeclaration(node) && node.name) emit("function", node, node.name.text);
       if (!ts.isClassDeclaration(node) || !node.name) continue;
       const owner = node.name.text;
+      const abstract = item => item.modifiers?.some(m => m.kind === ts.SyntaxKind.AbstractKeyword);
+      let port = abstract(node);
       emit("class", node, owner);
       for (const member of node.members) {
         if (!member.name || member.name.text === undefined) continue;
@@ -37,8 +39,10 @@ for (const [index, record] of input.split("\n").entries()) {
               (ts.isArrowFunction(member.initializer) || ts.isFunctionExpression(member.initializer)))) continue;
         const hidden = ts.isPrivateIdentifier(member.name) || member.modifiers?.some(m =>
           m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword);
+        if (!hidden && !abstract(member)) port = false;
         emit(hidden ? "hidden" : "method", member, member.name.text, owner);
       }
+      if (port) emit("port", node, owner);
     }
     function visit(node) {
       if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier &&

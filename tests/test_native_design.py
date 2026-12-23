@@ -84,6 +84,31 @@ class NativeTests(unittest.TestCase):
         report = design_report(self.root, rules)
         self.assertEqual({v.rule for v in report.violations}, {"single-responsibility", "dependency-inversion"})
 
+    def limited(self, language, path, text):
+        (self.root / "src" / path).write_text(text, encoding="utf-8")
+        rules = parse_rules([{"kind": "layer", "language": language, "scope": "src",
+                              "enforce": ["single-responsibility"]}])
+        return [(v.rule, v.line) for v in design_report(self.root, rules).violations]
+
+    @unittest.skipUnless(HAS_TS, "requires TypeScript")
+    @patch.dict(os.environ, RAPID_TYPESCRIPT=COMPILER)
+    def test_ts_ports_are_exempt_from_the_layer_method_limit(self):
+        self.assertEqual(self.limited("typescript", "ports.ts",
+            "interface Reader { get(): number; all(): number[] }\n"
+            "export abstract class Store { abstract get(): number; abstract put(x: number): void; protected log() {} }\n"
+            "abstract class Mixed { abstract get(): number; put() {} }\n"
+            "class Pay { execute() {} other() {} }\n"),
+            [("single-responsibility", 3), ("single-responsibility", 4)])
+
+    @unittest.skipUnless(HAS_JDK, "requires JDK 17+")
+    def test_java_ports_are_exempt_from_the_layer_method_limit(self):
+        self.assertEqual(self.limited("java", "Ports.java",
+            "interface Reader { int get(); default int twice() { return get() * 2; } }\n"
+            "abstract class Store { public abstract int get(); public abstract void put(int x); void log() {} }\n"
+            "abstract class Mixed { public abstract int get(); public void put(int x) {} }\n"
+            "class Pay { public void execute() {} public void other() {} }\n"),
+            [("single-responsibility", 3), ("single-responsibility", 4)])
+
 
 @unittest.skipUnless(HAS_TS, "requires TypeScript")
 class NativeFlowTests(baseline.Project):

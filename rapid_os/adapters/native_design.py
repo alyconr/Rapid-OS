@@ -49,7 +49,7 @@ def analyze(root: Path, language: str, sources: dict[str, str]) -> dict[str, lis
                 raise ValueError("unexpected source index")
             if kind == "done":
                 index += 1
-            elif kind in {"class", "method", "hidden", "function", "import", "call", "error"}:
+            elif kind in {"class", "port", "method", "hidden", "function", "import", "call", "error"}:
                 facts[paths[index]].append(Fact(kind, int(line), base64.b64decode(name, validate=True).decode(),
                                                 base64.b64decode(owner, validate=True).decode()))
             else:

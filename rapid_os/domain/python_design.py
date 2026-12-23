@@ -155,13 +155,26 @@ def named_dependencies(rule: DesignRule, sources):
     return list(_module_violations(rule, path, tree))
 
 
+def _is_port(cls: ast.ClassDef, aliases: dict[str, str]) -> bool:
+    """A direct Protocol, or a direct ABC whose public methods are all abstract."""
+    bases = {_resolve(_name(b.value if isinstance(b, ast.Subscript) else b), aliases) for b in cls.bases}
+    if bases & {"typing.Protocol", "typing_extensions.Protocol"}:
+        return True
+    meta = {_resolve(_name(k.value), aliases) for k in cls.keywords if k.arg == "metaclass"}
+    if "abc.ABC" not in bases and "abc.ABCMeta" not in meta:
+        return False
+    return all(any(_resolve(_name(d), aliases) == "abc.abstractmethod" for d in m.decorator_list)
+               for m in _methods(cls) if not m.name.startswith("_"))
+
+
 def check_layer(rule: DesignRule, sources):
     errors = []
     for path, tree in _scoped_modules(rule, sources, errors):
         errors.extend(_module_violations(rule, path, tree))
         if "single-responsibility" in rule.enforce:
+            aliases = _imported_names(tree)
             for cls in tree.body:
-                if not isinstance(cls, ast.ClassDef):
+                if not isinstance(cls, ast.ClassDef) or _is_port(cls, aliases):
                     continue
                 public = {m.name for m in _methods(cls) if not m.name.startswith("_")}
                 if len(public) > 1:
