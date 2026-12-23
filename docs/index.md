@@ -128,7 +128,7 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
 
 ## New in 3.17
 
-Preview [design rules](./concepts/architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter and Decorator interactions.
+Preview [design rules](./concepts/architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object.
 
 Read the [3.17.0 release notes](./release-v3.17.0.md). You can also try the [Pi dashboard](./integrations/pi.md) and [Comprehend](./guides/comprehend.md).
 

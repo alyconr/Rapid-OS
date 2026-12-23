@@ -13,12 +13,80 @@ from tests.test_design_rules import GOOD, HAS_PYTEST, INTERFACE, PYTEST, TEST
 
 APP = "app/modules/payments/application/"
 STORE = "app/modules/payments/infrastructure/store.py"
+MONEY = "app/modules/payments/domain/money.py"
+DOMAIN_PORTS = "app/modules/payments/domain/ports.py"
+VALUE = """from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Money:
+    amount: int
+    currency: str
+
+    def __post_init__(self):
+        if self.amount < 0:
+            raise ValueError("negative amount")
+
+    def add(self, other: "Money") -> "Money":
+        return Money(self.amount + other.amount, self.currency)
+"""
+PYDANTIC_VALUE = """from pydantic import BaseModel, ConfigDict, field_validator
+
+class Money(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    amount: int
+
+    @field_validator("amount")
+    @classmethod
+    def positive(cls, value):
+        if value < 0:
+            raise ValueError("negative amount")
+        return value
+"""
 SOURCES = {
     APP + "charge.py": GOOD,
     APP + "ports.py": INTERFACE + """
 class Payments(Protocol):
     def save(self, amount: int) -> None: ...
+
+class PaymentReader(Protocol):
+    def total(self) -> int: ...
 """,
+    DOMAIN_PORTS: """from typing import Protocol
+
+class PaymentLog(Protocol):
+    def append(self, amount: int) -> None: ...
+
+class UnitOfWork(Protocol):
+    payments: PaymentLog
+
+    def commit(self) -> None: ...
+
+    def rollback(self) -> None: ...
+""",
+    APP + "settle.py": """from ..domain.ports import UnitOfWork
+
+class Settle:
+    def __init__(self, uow: UnitOfWork):
+        self.uow = uow
+
+    def execute(self, amount: int):
+        try:
+            self.uow.payments.append(amount)
+            self.uow.commit()
+        except Exception:
+            self.uow.rollback()
+            raise
+""",
+    APP + "totals.py": """from .ports import PaymentReader
+
+class PaymentTotal:
+    def __init__(self, reader: PaymentReader):
+        self.reader = reader
+
+    def execute(self) -> int:
+        return self.reader.total()
+""",
+    MONEY: VALUE,
     APP + "logged.py": """from .ports import Gateway
 
 class LoggedGateway:
@@ -79,6 +147,8 @@ from app.modules.payments.application.factory import GatewayFactory
 from app.modules.payments.application.providers import Card, Wallet
 from app.modules.payments.application.record import RecordPayment
 from app.modules.payments.application.logged import LoggedGateway
+from app.modules.payments.application.settle import Settle
+from app.modules.payments.application.totals import PaymentTotal
 from app.modules.payments.infrastructure.store import Store
 
 class FakeGateway:
@@ -115,6 +185,29 @@ def test_factory():
     checkout = Checkout(GatewayFactory())
     for channel in ("card", "wallet"):
         assert checkout.execute(channel, 11) == 11
+
+class FakeUnitOfWork:
+    def __init__(self):
+        self.payments = []
+        self.committed = False
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        pass
+
+class FakeReader:
+    def total(self):
+        return 12
+
+def test_unit_of_work():
+    uow = FakeUnitOfWork()
+    Settle(uow).execute(12)
+    assert uow.committed and uow.payments == [12]
+
+def test_query():
+    assert PaymentTotal(FakeReader()).execute() == 12
 """
 RULES = {r.kind: r for r in EXAMPLES}
 
@@ -145,6 +238,11 @@ class CatalogTests(unittest.TestCase):
             change("strategy", implementations=["a.py:A"]),
             change("factory", consumer=RULES["factory"].target),
             change("repository", implementations=[]),
+            change("unit-of-work", method="rollback"),
+            change("cqrs", forbidden_methods=[]),
+            change("cqrs", forbidden_methods=["total"]),
+            change("value-object", test="tests/test_payment.py::test_money"),
+            change("value-object", methods=["add"]),
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse_rules([bad])
@@ -172,9 +270,17 @@ class CatalogTests(unittest.TestCase):
             ("factory", "factory", "return Wallet()", "return Other()"),
             ("factory", "checkout", "return self", "Card()\n        return self"),
             ("factory", "checkout", "self.factory.create", "self.factory.other"),
+            ("unit-of-work", "settle", "self.uow.rollback()", "self.uow.payments.rollback()"),
+            ("unit-of-work", "settle", "self.uow.commit()", "self.uow.payments.commit()"),
+            ("unit-of-work", "settle", "self.uow.commit()", "pass"),
+            ("unit-of-work", "settle", "from ..domain.ports", "import sqlalchemy\nfrom ..domain.ports"),
+            ("unit-of-work", DOMAIN_PORTS, "def rollback", "def undo"),
+            ("cqrs", "totals", "return self.reader.total()", "self.reader.delete()\n        return self.reader.total()"),
+            ("cqrs", "totals", "return self.reader.total()", "self.reader.total()"),
+            ("cqrs", "ports", "def total", "def save(self) -> None: ...\n    def total"),
         ):
             with self.subTest(kind=kind, file=file, replacement=replacement):
-                path = APP + file + ".py"
+                path = file if file.endswith(".py") else APP + file + ".py"
                 code = SOURCES[path].replace(original, replacement, 1)
                 self.assertNotEqual(code, SOURCES[path])
                 problems = check_design((RULES[kind],), {**SOURCES, path: code})
@@ -194,15 +300,62 @@ class CatalogTests(unittest.TestCase):
             partial = (CASES.replace("Charge(FakeGateway())", "Charge(Card())")
                        .replace("(Card(), Wallet())", "(Card(), Card())")
                        .replace("store = FakeStore()", "store = Store()")
-                       .replace("checkout.execute(channel, 11)", "GatewayFactory().create(channel).pay(11)"))
+                       .replace("checkout.execute(channel, 11)", "GatewayFactory().create(channel).pay(11)")
+                       .replace("Settle(uow).execute(12)", "uow.payments.append(12)\n    uow.commit()")
+                       .replace("PaymentTotal(FakeReader()).execute()", "FakeReader().total()"))
             (Path(tmp) / TEST).write_text(partial, encoding="utf-8")
             output, code, _ = _run_design_suite(PYTEST, tmp, 60, None, PYTEST, EXAMPLES)
-            self.assertIn("5 passed", output)
+            self.assertIn("7 passed", output)
             self.assertEqual(code, 1, output)
             for case in {r.test for r in EXAMPLES if r.test}:
                 self.assertIn(case, output)
             self.assertIn("open-closed", output)
+            self.assertIn("unit-of-work", output)
+            self.assertIn("cqrs", output)
             self.assertNotIn("injected-port", output)
+
+
+class ValueObjectTests(unittest.TestCase):
+    def problems(self, code, rule=None):
+        return check_design((rule or RULES["value-object"],), {MONEY: code})
+
+    def test_frozen_dataclass_and_frozen_pydantic_model_pass(self):
+        self.assertEqual(self.problems(VALUE), [])
+        self.assertEqual(self.problems(VALUE.replace("from dataclasses import dataclass", "import dataclasses")
+                                       .replace("@dataclass", "@dataclasses.dataclass")), [])
+        self.assertEqual(self.problems(PYDANTIC_VALUE), [])
+        self.assertEqual(self.problems(PYDANTIC_VALUE.replace("ConfigDict(frozen=True)", '{"frozen": True}')), [])
+        self.assertEqual(self.problems(PYDANTIC_VALUE.replace("model_config =", "model_config: ConfigDict =")), [])
+
+    def test_mutable_or_unvalidated_values_are_rejected(self):
+        for code in (
+            VALUE.replace("@dataclass(frozen=True)", "@dataclass"),
+            VALUE.replace("@dataclass(frozen=True)", "@dataclass(frozen=False)"),
+            VALUE.replace("@dataclass(frozen=True)\n", ""),
+            VALUE.replace("currency: str", "currency: list[str]"),
+            VALUE.replace("currency: str", "currency: 'Optional[Dict[str, int]]'").replace(
+                "from dataclasses", "from typing import Dict, Optional\nfrom dataclasses"),
+            VALUE.replace('raise ValueError("negative amount")', "pass"),
+            VALUE.replace("    def __post_init__(self):\n        if self.amount < 0:\n"
+                          "            raise ValueError(\"negative amount\")\n\n", ""),
+            VALUE + '\n    def rename(self, currency):\n        object.__setattr__(self, "currency", currency)\n',
+            VALUE + "\n    def clear(self):\n        self.amount = 0\n",
+            PYDANTIC_VALUE.replace("    model_config = ConfigDict(frozen=True)\n", ""),
+            PYDANTIC_VALUE.replace("frozen=True", "frozen=False"),
+            PYDANTIC_VALUE.replace('raise ValueError("negative amount")', "value = 0"),
+        ):
+            with self.subTest(code=code):
+                self.assertEqual([v.rule for v in self.problems(code)], ["value-object"])
+
+    def test_a_scope_covers_every_value_in_the_folder(self):
+        rule = parse_rules([{"kind": "value-object", "scope": "app/modules/*/domain/**"}])[0]
+        self.assertEqual(self.problems(VALUE, rule), [])
+        other = VALUE.replace("class Money", "class Rate").replace("Money(", "Rate(").replace('"Money"', '"Rate"')
+        sources = {MONEY: VALUE, "app/modules/payments/domain/rate.py": other.replace("@dataclass(frozen=True)",
+                                                                                        "@dataclass")}
+        problems = check_design((rule,), sources)
+        self.assertEqual([(v.rule, v.file) for v in problems],
+                         [("value-object", "app/modules/payments/domain/rate.py")])
 
 
 class FeatureTests(baseline.Project):

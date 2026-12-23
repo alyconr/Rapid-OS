@@ -11,7 +11,7 @@ You don't need to learn these commands to benefit from them. You type `/rapid-<m
 
 ## Design checks in 3.17
 
-Preview [design rules](architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter and Decorator interactions. In Python/FastAPI, `rapid arch rules` lists the [design rules](architecture.md). Check layers, dependencies and patterns at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
+Preview [design rules](architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object. In Python/FastAPI, `rapid arch rules` lists the [design rules](architecture.md). Check layers, dependencies and patterns at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
 
 ## Review the work in 3.15
 

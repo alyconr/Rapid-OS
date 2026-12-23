@@ -267,7 +267,7 @@ Explicit design policies also cover existing files, even with `--new-only`.
 
 ### Select classes by category
 
-For any of the eight class rules below, replace `target` with `scope` and optionally add
+For any class rule below, replace `target` with `scope` and optionally add
 `class_pattern`. For example, this entry requires every matching class to expose exactly `execute`.
 
 ```json
@@ -298,11 +298,24 @@ Ports, implementations and consumers keep their explicit paths. Use separate rul
 | `decorator` | The method must match the port signature. A bare pass-through fails | Call the wrapped object from the same method |
 | `strategy` | Missing injection, provider selection by inspection or incompatible strategies | Exercise every strategy through the target |
 | `factory` | A missing product, a different return annotation, indirect product construction or a consumer constructing a product | Obtain each product through the factory from the declared consumer |
+| `unit-of-work` | Missing injection or commit, a port without `rollback`, a `commit` or `rollback` call on another object or a forbidden persistence import | Commit through a substitute unit of work |
+| `cqrs` | Missing injection, a read port that declares an operation from `forbidden_methods`, a call to one of them or a query that returns nothing | Read through a substitute read port |
+| `value-object` | Not a frozen dataclass or frozen pydantic model, a mutable field type, no validation that raises or a method that modifies the instance | None |
 
 For SRP and ISP, `methods` lists the exact public methods defined directly on the class. For example,
 `["execute"]` catches a new `export()` method. It cannot tell whether `execute()` does too much.
 SRP and Repository accept optional `forbidden_imports` module prefixes. Repository also checks
 `sqlalchemy`, `sqlmodel`, `sqlite3`, `asyncpg`, `psycopg`, `psycopg2` and `pymongo` throughout the target file.
+
+Unit of Work uses `method` for the commit operation, and the port must also declare `rollback`. It rejects the same
+persistence imports as Repository. List concrete units of work in `adapters` so the test must use a substitute.
+The port has two public operations, so keep it out of folders under a `single-responsibility` layer check, for example
+in the domain layer. CQRS covers the query side. `forbidden_methods` lists the write operations that the read port
+must not declare and the query must not call. Use `repository` or `unit-of-work` for the command side.
+Value Object accepts `@dataclass(frozen=True)` or a pydantic model with `model_config = ConfigDict(frozen=True)`.
+Validate in `__post_init__` or in a pydantic `field_validator` or `model_validator` that raises an error. Fields typed
+as `list`, `dict`, `set` or their `typing` and `collections` variants fail. With `scope`, one rule covers every
+value object in a folder such as `app/modules/*/domain/value_objects/**`.
 
 Use `path.py:Class` for `target`, `port`, `consumer` and each entry in `implementations`.
 LSP and Strategy require at least two distinct implementations. Each implementation must define

@@ -126,7 +126,7 @@ Follow the [Pi lab](docs/tutorials/pi-lab.md) to reproduce a bug and inspect the
 
 ## ✨ What's in 3.17 <a name="whats-in-3-17"></a> <a name="whats-in-3-16"></a> <a name="whats-in-3-15"></a> <a name="whats-in-3-14"></a> <a name="whats-in-3-13"></a> <a name="whats-in-3-12"></a> <a name="key-features"></a> <a name="rapid-os-v3-status"></a>
 
-- **Project design policies.** Preview with `rapid arch suggest`. Check imports, calls and methods in Python, TypeScript, JavaScript and Java. FastAPI projects can also verify Adapter and Decorator interactions.
+- **Project design policies.** Preview with `rapid arch suggest`. Check imports, calls and methods in Python, TypeScript, JavaScript and Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object.
 - **[Executable design rules](docs/concepts/architecture.md)** for Python/FastAPI. Check layers, injected dependencies and named pytest cases before closing tasks. Verify changes independently against a trusted base with `rapid arch ci`.
 - **[Pi dashboard](docs/integrations/pi.md)** with eight views, live status, usage by model, alerts and exploration history.
 - **[Comprehend](docs/guides/comprehend.md)** for guided code reviews, mock interviews, diagrams and offline study materials across all seven agents.

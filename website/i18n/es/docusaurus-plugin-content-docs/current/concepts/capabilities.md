@@ -11,7 +11,7 @@ No necesitas aprender estos comandos para aprovecharlos. Escribes `/rapid-<modo>
 
 ## Reglas de diseño en 3.17
 
-Revisa las [reglas de diseño](architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter y Decorator con pruebas de interacción. En Python/FastAPI, `rapid arch rules` muestra las [reglas de diseño](architecture.md). Comprueba capas, dependencias y patrones al cerrar tareas. Usa `rapid arch ci` para contrastar un cambio con las reglas de la rama base. Los incumplimientos generan `RAPID1420`.
+Revisa las [reglas de diseño](architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter, Decorator, Unit of Work, CQRS y Value Object. En Python/FastAPI, `rapid arch rules` muestra las [reglas de diseño](architecture.md). Comprueba capas, dependencias y patrones al cerrar tareas. Usa `rapid arch ci` para contrastar un cambio con las reglas de la rama base. Los incumplimientos generan `RAPID1420`.
 
 ## Revisar el trabajo en la 3.15
 

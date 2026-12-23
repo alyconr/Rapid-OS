@@ -270,7 +270,7 @@ y ves un cero, revisa la ruta. Las políticas explícitas cubren también archiv
 
 ### Seleccionar clases por categoría
 
-En cualquiera de las ocho reglas de clase siguientes, sustituye `target` por `scope` y, opcionalmente,
+En cualquiera de las reglas de clase siguientes, sustituye `target` por `scope` y, opcionalmente,
 añade `class_pattern`. Esta entrada exige que cada clase coincidente exponga exactamente `execute`.
 
 ```json
@@ -302,12 +302,26 @@ para contratos diferentes.
 | `decorator` | La firma debe coincidir con la del puerto. Se rechaza la delegación directa sin comportamiento adicional | Invocar el objeto envuelto desde el mismo método |
 | `strategy` | Falta de inyección, selección por inspección del proveedor o estrategias incompatibles | Ejecutar cada estrategia a través de la clase objetivo |
 | `factory` | Producto ausente, anotación de retorno distinta, creación indirecta o construcción directa en el consumidor | Obtener cada producto mediante la fábrica desde el consumidor declarado |
+| `unit-of-work` | Falta la inyección o la confirmación, el puerto no declara `rollback`, se llama a `commit` o `rollback` sobre otro objeto o se importa una librería de persistencia prohibida | Confirmar mediante una unidad de trabajo sustituta |
+| `cqrs` | Falta la inyección, el puerto de lectura declara una operación de `forbidden_methods`, la consulta llama a una de ellas o no devuelve nada | Leer mediante un puerto de lectura sustituto |
+| `value-object` | No es una dataclass congelada ni un modelo de pydantic congelado, tiene un campo de tipo mutable, no valida lanzando un error o un método modifica la instancia | Ninguna |
 
 Para SRP e ISP, `methods` enumera exactamente los métodos públicos definidos en la clase.
 Por ejemplo, `["execute"]` detecta un nuevo método `export()`. Determinar si `execute()` hace
 demasiadas cosas requiere revisar su contenido. SRP y Repository aceptan prefijos de módulos
 en `forbidden_imports`. Repository también revisa `sqlalchemy`, `sqlmodel`, `sqlite3`, `asyncpg`,
 `psycopg`, `psycopg2` y `pymongo` en todo el archivo objetivo.
+
+Unit of Work usa `method` para la operación de confirmación, y el puerto también debe declarar `rollback`. Rechaza
+las mismas importaciones de persistencia que Repository. Indica las unidades de trabajo concretas en `adapters` para
+que la prueba tenga que usar un sustituto. El puerto tiene dos operaciones públicas, así que mantenlo fuera de las
+carpetas con una regla de capa `single-responsibility`, por ejemplo en la capa de dominio. CQRS cubre el lado de las
+consultas. `forbidden_methods` indica las operaciones de escritura que el puerto de lectura no puede declarar y la
+consulta no puede llamar. Usa `repository` o `unit-of-work` para el lado de los comandos.
+Value Object admite `@dataclass(frozen=True)` o un modelo de pydantic con `model_config = ConfigDict(frozen=True)`.
+Valida en `__post_init__` o en un `field_validator` o `model_validator` de pydantic que lance un error. Los campos de
+tipo `list`, `dict`, `set` o sus variantes de `typing` y `collections` fallan. Con `scope`, una sola regla cubre
+todos los objetos de valor de una carpeta como `app/modules/*/domain/value_objects/**`.
 
 Usa `ruta.py:Clase` en `target`, `port`, `consumer` y cada elemento de `implementations`.
 LSP y Strategy requieren al menos dos implementaciones distintas. Cada una debe definir
