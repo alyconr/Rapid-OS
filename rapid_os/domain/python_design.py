@@ -15,7 +15,16 @@ if TYPE_CHECKING:
     from rapid_os.domain.design_rules import DesignRule
 
 _STORAGE = ("sqlalchemy", "sqlmodel", "sqlite3", "asyncpg", "psycopg", "psycopg2", "pymongo")
+_STORAGE_KINDS = ("repository", "unit-of-work")
 _ABSTRACT_BASES = {"typing.Protocol", "typing_extensions.Protocol", "abc.ABC"}
+# Shallow immutability is not enough when a field holds a mutable container.
+_MUTABLE = frozenset({
+    "list", "dict", "set", "bytearray", "typing.List", "typing.Dict", "typing.Set", "typing.DefaultDict",
+    "typing.MutableMapping", "typing.MutableSequence", "typing.MutableSet", "collections.defaultdict",
+    "collections.OrderedDict", "collections.deque", "collections.abc.MutableMapping",
+    "collections.abc.MutableSequence", "collections.abc.MutableSet",
+})
+_VALIDATORS = frozenset({"pydantic.field_validator", "pydantic.model_validator"})
 
 
 class _Invalid(ValueError):
@@ -122,8 +131,8 @@ def _module_violations(rule, path, tree):
     for node, name in _imports(tree):
         if _forbidden(name, rule.forbidden_imports):
             kind = rule.kind
-        elif (rule.kind == "repository" or "repository" in rule.enforce) and _forbidden(name, _STORAGE):
-            kind = "repository"
+        elif (rule.kind in _STORAGE_KINDS or "repository" in rule.enforce) and _forbidden(name, _STORAGE):
+            kind = rule.kind if rule.kind in _STORAGE_KINDS else "repository"
         elif "dependency-inversion" in rule.enforce and "infrastructure" in name.split("."):
             kind = "dependency-inversion"
         else:
@@ -134,7 +143,7 @@ def _module_violations(rule, path, tree):
 
 def named_dependencies(rule: DesignRule, sources):
     """Class checks report unreadable or missing targets. Check file-level dependencies once."""
-    if not rule.forbidden_imports and rule.kind != "repository":
+    if not rule.forbidden_imports and rule.kind not in _STORAGE_KINDS:
         return []
     path = rule.target.split(":")[0]
     if path not in sources:
@@ -188,7 +197,7 @@ def check_custom(rule: DesignRule, sources, *, coverage=None):
 def scoped_targets(rule: DesignRule, sources):
     targets, errors = [], []
     for path, tree in _scoped_modules(rule, sources, errors):
-        if rule.forbidden_imports or rule.kind == "repository":
+        if rule.forbidden_imports or rule.kind in _STORAGE_KINDS:
             errors.extend(_module_violations(rule, path, tree))
         targets.extend(f"{path}:{cls.name}" for cls in tree.body
                        if isinstance(cls, ast.ClassDef) and fnmatchcase(cls.name, rule.class_pattern or "*"))
@@ -305,7 +314,12 @@ def _check_extension_point(cls, rule, field, assignment):
 def check_injection(rule: DesignRule, sources):
     target = _Class(rule.target, sources)
     port = _Class(rule.port, sources)
-    port.require_port([rule.method])
+    port.require_port([rule.method, "rollback"] if rule.kind == "unit-of-work" else [rule.method])
+    if rule.kind == "cqrs":
+        writes = sorted(set(port.methods) & set(rule.forbidden_methods))
+        if writes:
+            port.fail(tr("keep write operations off the read port: {names}").format(names=", ".join(writes)),
+                      port.methods[writes[0]])
     if rule.implementations:
         _implementations(rule, port, sources)
     init = target.methods.get("__init__")
@@ -363,6 +377,12 @@ def check_injection(rule: DesignRule, sources):
                     target.fail(tr("do not overwrite {field}").format(field=rule.parameter), node)
             if not isinstance(node, ast.Call):
                 continue
+            attribute = node.func.attr if isinstance(node.func, ast.Attribute) else ""
+            if (rule.kind == "unit-of-work" and attribute in ("commit", "rollback", rule.method)
+                    and _name(node.func.value) != field):
+                target.fail(tr("commit and roll back only through the injected {field}").format(field=field), node)
+            if rule.kind == "cqrs" and attribute in rule.forbidden_methods:
+                target.fail(tr("do not call the write operation {name} from a query").format(name=attribute), node)
             if isinstance(node.func, ast.Attribute) and node.func.attr == rule.method:
                 if _name(node.func.value) != field:
                     target.fail(tr("delegate to the injected {call}").format(call=f"{field}.{rule.method}"), node)
@@ -373,6 +393,77 @@ def check_injection(rule: DesignRule, sources):
                     adapter=callee, target=target.name), node)
     if not delegated:
         target.fail(tr("call {call} in the use case").format(call=f"{field}.{rule.method}"))
+    if rule.kind == "cqrs" and not any(
+            isinstance(node, ast.Return) and node.value is not None
+            and not (isinstance(node.value, ast.Constant) and node.value.value is None)
+            for method in target.methods.values() if method is not init for node in ast.walk(method)):
+        target.fail(tr("return the query result"))
+
+
+def _decorator_name(node, aliases):
+    return _resolve(_name(node.func if isinstance(node, ast.Call) else node), aliases)
+
+
+def _frozen_model_config(statement, aliases):
+    """Pydantic v2: `model_config = ConfigDict(frozen=True)` or the equivalent dict literal, annotated or not."""
+    if isinstance(statement, ast.Assign):
+        targets, value = statement.targets, statement.value
+    elif isinstance(statement, ast.AnnAssign):
+        targets, value = [statement.target], statement.value
+    else:
+        return False
+    if [_name(t) for t in targets] != ["model_config"]:
+        return False
+    if isinstance(value, ast.Call) and _resolve(_name(value.func), aliases) == "pydantic.ConfigDict":
+        return any(k.arg == "frozen" and isinstance(k.value, ast.Constant) and k.value.value is True
+                   for k in value.keywords)
+    return isinstance(value, ast.Dict) and any(
+        isinstance(k, ast.Constant) and k.value == "frozen" and isinstance(v, ast.Constant) and v.value is True
+        for k, v in zip(value.keys, value.values))
+
+
+def _annotation(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        try:
+            return ast.parse(node.value, mode="eval").body
+        except SyntaxError:
+            return node
+    return node
+
+
+@_verify
+def check_value_object(rule: DesignRule, sources):
+    cls = _Class(rule.target, sources)
+    dataclass = next((d for d in cls.node.decorator_list
+                      if _decorator_name(d, cls.aliases) == "dataclasses.dataclass"), None)
+    if dataclass is not None:
+        frozen = isinstance(dataclass, ast.Call) and any(
+            k.arg == "frozen" and isinstance(k.value, ast.Constant) and k.value.value is True
+            for k in dataclass.keywords)
+        validators = [cls.methods.get("__post_init__")]
+    elif any(_resolve(_name(base), cls.aliases) == "pydantic.BaseModel" for base in cls.node.bases):
+        frozen = any(_frozen_model_config(statement, cls.aliases) for statement in cls.node.body)
+        validators = [m for m in cls.methods.values()
+                      if any(_decorator_name(d, cls.aliases) in _VALIDATORS for d in m.decorator_list)]
+    else:
+        frozen, validators = False, []
+    if not frozen:
+        cls.fail(tr("declare {name} as a frozen dataclass or a frozen pydantic model").format(name=cls.name))
+    for statement in cls.node.body:
+        if isinstance(statement, ast.AnnAssign) and _name(statement.target) != "model_config":
+            if any(_resolve(_name(node), cls.aliases) in _MUTABLE for node in ast.walk(_annotation(statement.annotation))):
+                cls.fail(tr("use an immutable type for {field}").format(field=_name(statement.target)), statement)
+    if not any(method and any(isinstance(node, ast.Raise) for node in ast.walk(method)) for method in validators):
+        cls.fail(tr("validate the value and raise an error for invalid input"))
+    for method in cls.methods.values():
+        if method.name == "__post_init__":
+            continue
+        for node in ast.walk(method):
+            stored = (isinstance(node, ast.Attribute) and isinstance(node.ctx, (ast.Store, ast.Del))
+                      and _name(node.value) == "self")
+            if stored or (isinstance(node, ast.Call) and _name(node.func) in (
+                    "object.__setattr__", "object.__delattr__", "setattr", "delattr")):
+                cls.fail(tr("do not modify {name} after it is created").format(name=cls.name), node)
 
 
 @_verify

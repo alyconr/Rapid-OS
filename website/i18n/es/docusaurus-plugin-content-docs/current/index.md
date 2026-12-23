@@ -128,7 +128,7 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
 
 ## Novedades de la 3.17
 
-Revisa las [reglas de diseño](./concepts/architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter y Decorator con pruebas de interacción.
+Revisa las [reglas de diseño](./concepts/architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter, Decorator, Unit of Work, CQRS y Value Object.
 
 Consulta las [notas de la versión 3.17.0](./release-v3.17.0.md). Prueba también el [panel de Pi](./integrations/pi.md) y [Comprehend](./guides/comprehend.md).
 

@@ -112,6 +112,10 @@ class DesignRule:
             raise ValueError(f"{self.kind}: forbidden_imports must contain module names.")
         if self.kind == "adapter" and (self.operation == self.method or self.operation.startswith("_")):
             raise ValueError("adapter: operation must be public and different from method.")
+        if self.kind == "unit-of-work" and self.method == "rollback":
+            raise ValueError("unit-of-work: method names the commit operation. The port must also declare rollback.")
+        if self.kind == "cqrs" and self.method in self.forbidden_methods:
+            raise ValueError("cqrs: the read operation cannot also be a forbidden write operation.")
         if self.kind in ("strategy", "liskov-substitution") and len(self.implementations) < 2:
             raise ValueError(f"{self.kind} requires at least two distinct implementations.")
         if (self.port or self.target) in self.implementations:
@@ -187,6 +191,12 @@ VERIFIERS = {
                          "Delegate to injected strategies and exercise all of them through the context."),
     "factory": Verifier(_IMPLEMENTATIONS | {"port", "consumer"}, frozenset(), python_design.check_factory,
                         "Create every declared product through the factory from the consumer."),
+    "unit-of-work": Verifier(_INJECTION, frozenset({"adapters"}), python_design.check_injection,
+                             "Commit and roll back only through the injected unit of work and test it with a fake."),
+    "cqrs": Verifier(_INJECTION | {"forbidden_methods"}, frozenset({"adapters"}), python_design.check_injection,
+                     "Answer the query through the injected read port, return the result and never call writes."),
+    "value-object": Verifier(frozenset({"kind", "target"}), frozenset(), python_design.check_value_object,
+                             "Keep the value frozen with immutable fields, validate it on creation and never modify it."),
     "layer": Verifier(frozenset({"kind", "scope"}), frozenset({"enforce", "forbidden_imports", "language"}),
                       python_design.check_layer, "Check every matching Python file, including new files."),
     "custom": Verifier(frozenset({"kind", "id", "scope"}),
@@ -326,6 +336,12 @@ EXAMPLES = (
     DesignRule(kind="strategy", **_PAY, implementations=_PRODUCTS, test=_TEST_FILE + "test_strategies"),
     DesignRule(kind="factory", target=f"{_APP}/factory.py:GatewayFactory", method="create", port=_GATEWAY,
                consumer=f"{_APP}/checkout.py:Checkout", implementations=_PRODUCTS, test=_TEST_FILE + "test_factory"),
+    DesignRule(kind="unit-of-work", target=f"{_APP}/settle.py:Settle",
+               port="app/modules/payments/domain/ports.py:UnitOfWork",
+               parameter="uow", method="commit", test=_TEST_FILE + "test_unit_of_work"),
+    DesignRule(kind="cqrs", target=f"{_APP}/totals.py:PaymentTotal", port=f"{_APP}/ports.py:PaymentReader",
+               parameter="reader", method="total", forbidden_methods=("delete", "save"), test=_TEST_FILE + "test_query"),
+    DesignRule(kind="value-object", target="app/modules/payments/domain/money.py:Money"),
     DesignRule(kind="layer", scope="app/modules/*/application/**", enforce=LAYER_CHECKS),
     DesignRule(kind="custom", id="payments.operations", scope=_APP, class_pattern="*Payment",
                required_methods=("execute",), forbidden_methods=("save",), forbidden_imports=("sqlalchemy",),

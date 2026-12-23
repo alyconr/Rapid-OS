@@ -1230,6 +1230,19 @@ MESSAGES = {
     "declare {method} returning {port}": "declara {method} con tipo de retorno {port}",
     "return a declared product directly from the factory": "devuelve un producto declarado directamente desde la fábrica",
     "missing factory products {names}": "faltan productos de la fábrica {names}",
+    "keep write operations off the read port: {names}":
+        "quita las operaciones de escritura del puerto de lectura: {names}",
+    "commit and roll back only through the injected {field}":
+        "confirma y revierte solo mediante la dependencia inyectada {field}",
+    "do not call the write operation {name} from a query":
+        "no llames a la operación de escritura {name} desde una consulta",
+    "return the query result": "devuelve el resultado de la consulta",
+    "declare {name} as a frozen dataclass or a frozen pydantic model":
+        "declara {name} como dataclass congelada o como modelo de pydantic congelado",
+    "use an immutable type for {field}": "usa un tipo inmutable para {field}",
+    "validate the value and raise an error for invalid input":
+        "valida el valor y lanza un error si no es válido",
+    "do not modify {name} after it is created": "no modifiques {name} después de crearlo",
     "RAPID1420 could not run packwerk: {exc}":
         "RAPID1420 no se pudo ejecutar packwerk: {exc}",
     "RAPID1420 packwerk is not available: Ruby on Rails has no imports to read and the rule delegates to `bin/packwerk check`. Install it (`bundle add packwerk --group development && bundle binstub packwerk`) and run `rapid arch check` again; until then the gate is not satisfied.":

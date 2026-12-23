@@ -130,7 +130,7 @@ class ConductorTests(unittest.TestCase):
         design = next_action(state, project).payload["design_catalog"]
         self.assertIn("injected-port", design["requires_pytest"])
         self.assertEqual(set(design["options"]) - set(design["requires_pytest"]),
-                         {"single-responsibility", "interface-segregation", "layer", "custom"})
+                         {"single-responsibility", "interface-segregation", "layer", "custom", "value-object"})
         self.assertEqual([level["id"] for level in design["levels"]], ["basic", "standard", "strict"])
         self.assertEqual(design["suggest"], ["rapid", "arch", "suggest", "--level", "<level>", "--out", "rules.json"])
         self.assertNotIn("design_catalog", next_action(FULL_STATE, project).payload)
