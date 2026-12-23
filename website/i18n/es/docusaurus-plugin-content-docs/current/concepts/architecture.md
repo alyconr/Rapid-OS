@@ -182,7 +182,8 @@ Los analizadores leen texto sin compilar ni ejecutar el proyecto. Un error de si
 
 ## Reglas de diseño ejecutables para Python y FastAPI
 
-Elige el backend `python-fastapi`. Ejecuta `rapid arch rules` para consultar el catálogo o
+Las reglas de clase requieren el backend `python-fastapi`; las reglas `layer` y `custom` funcionan con
+todos los backends de la tabla anterior. Ejecuta `rapid arch rules` para consultar el catálogo o
 `rapid arch rules strategy` para ver uno. Elige las reglas que correspondan a tu proyecto.
 Cada regla identifica una clase `target` o un ámbito `scope`. Solo las reglas con el campo `test` requieren pytest
 en el proyecto. Rapid OS carga el complemento al verificar las tareas y al ejecutar `gate.tests`.
@@ -261,7 +262,7 @@ una regla de clase como `injected-port` o `repository` con su puerto y prueba.
 
 Las rutas parten de la raíz del repositorio, distinguen mayúsculas y usan `/`. Una carpeta incluye
 sus subcarpetas. `*` y `?` operan dentro de un segmento. Un segmento `**` abarca cero o más niveles.
-Incluye `backend/` si corresponde. Se revisan también los archivos Python que aún no se han añadido
+Incluye `backend/` si corresponde. Se revisan también los archivos de código que aún no se han añadido
 a Git. Se omiten directorios ocultos, `__pycache__` y `node_modules`. Los archivos ilegibles,
 la sintaxis inválida y los enlaces inseguros del ámbito bloquean la verificación. Las reglas se acumulan.
 
@@ -433,8 +434,8 @@ y el trabajo en otros hilos o procesos quedan fuera del alcance de estas comprob
 Cuando una ejecución empieza con reglas de diseño, el contrato registra las reglas del proyecto,
 el backend, el perfil de arquitectura, la exigencia de las pruebas, el comando de pruebas ya
 configurado y el workflow de diseño instalado. Para las reglas por carpeta también registra las
-rutas Python y las clases de primer nivel que coinciden, además de las funciones de primer nivel
-para `layer`. Mover o renombrar uno de esos símbolos rompe el contrato aunque otras clases sigan
+rutas de código y las clases de primer nivel que coinciden, además de las funciones de primer nivel
+para `layer` y `custom`. Mover o renombrar uno de esos símbolos rompe el contrato aunque otras clases sigan
 cumpliendo el selector. Puedes modificar la implementación y añadir archivos.
 
 Para los casos de pytest declarados, Rapid compara la firma, los decoradores y la secuencia original
@@ -457,10 +458,11 @@ rapid arch ci --base-dir ../base --json
 ```
 
 La base debe tener en control de versiones `.rapid-os/config.json` con las `design_rules` del
-proyecto, `.rapid-os/setup.json` con `python-fastapi` y `.rapid-os/standards/architecture.json`.
+proyecto, `.rapid-os/setup.json` con un backend que admita esas reglas y `.rapid-os/standards/architecture.json`.
 CI aplica los selectores de la base al cambio, incluidos los nuevos archivos que coincidan.
 Ejecuta los casos de pytest declarados con el intérprete del verificador e ignora el comando
-de pruebas del proyecto. Instala las dependencias de las pruebas en ese entorno. Las reglas
+de pruebas del proyecto. Instala las dependencias de las pruebas en ese entorno. Las reglas de TypeScript y JavaScript
+necesitan además Node.js y el compilador de TypeScript, y las de Java, JDK 17 o posterior. Las reglas
 exclusivas de una funcionalidad quedan en el contrato local. El código de salida 1 indica que
 falló la verificación. Consulta `violations` y `error` en el JSON.
 
@@ -470,6 +472,8 @@ editado se guarda en `rapid-design.yml.new`. Asigna a la variable del repositori
 el SHA completo de 40 caracteres de un commit revisado de Rapid OS que contenga `arch ci`.
 Si necesitas más dependencias, incluye en la base de confianza `.rapid-os/design-requirements.txt`
 con las versiones exactas y los hashes de pip.
+Con los backends Fastify, NestJS y Hono, el workflow instala el compilador de TypeScript y define
+`RAPID_TYPESCRIPT`. Las comprobaciones de Java usan el JDK del runner, que debe ser 17 o posterior.
 
 Exige la comprobación de diseño antes de fusionar y la revisión de los responsables para cambios
 en el workflow y la política. Cuando esté disponible, exige un workflow obligatorio administrado
