@@ -316,8 +316,7 @@ en `forbidden_imports`. Repository también revisa `sqlalchemy`, `sqlmodel`, `sq
 
 Unit of Work usa `method` para la operación de confirmación, y el puerto también debe declarar `rollback`. Rechaza
 las mismas importaciones de persistencia que Repository. Indica las unidades de trabajo concretas en `adapters` para
-que la prueba tenga que usar un sustituto. El puerto tiene dos operaciones públicas, así que mantenlo fuera de las
-carpetas con una regla de capa `single-responsibility`, por ejemplo en la capa de dominio. CQRS cubre el lado de las
+que la prueba tenga que usar un sustituto. CQRS cubre el lado de las
 consultas. `forbidden_methods` indica las operaciones de escritura que el puerto de lectura no puede declarar y la
 consulta no puede llamar. Usa `repository` o `unit-of-work` para el lado de los comandos.
 Value Object admite `@dataclass(frozen=True)` o un modelo de pydantic con `model_config = ConfigDict(frozen=True)`.

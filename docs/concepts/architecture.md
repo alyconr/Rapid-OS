@@ -311,8 +311,7 @@ SRP and Repository accept optional `forbidden_imports` module prefixes. Reposito
 
 Unit of Work uses `method` for the commit operation, and the port must also declare `rollback`. It rejects the same
 persistence imports as Repository. List concrete units of work in `adapters` so the test must use a substitute.
-The port has two public operations, so keep it out of folders under a `single-responsibility` layer check, for example
-in the domain layer. CQRS covers the query side. `forbidden_methods` lists the write operations that the read port
+CQRS covers the query side. `forbidden_methods` lists the write operations that the read port
 must not declare and the query must not call. Use `repository` or `unit-of-work` for the command side.
 Value Object accepts `@dataclass(frozen=True)` or a pydantic model with `model_config = ConfigDict(frozen=True)`.
 Validate in `__post_init__` or in a pydantic `field_validator` or `model_validator` that raises an error. Fields typed
