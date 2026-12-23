@@ -32,6 +32,7 @@ from rapid_os.domain.evals import (
     APPROVE_VIA,
     FINISH_VIA,
     BehavioralEvaluator,
+    covers_design_tests,
     contract_ruleset_version,
     EvaluationVerdict,
     REVIEW_GATE_KIND_TO_REVIEW_TYPE,
@@ -267,6 +268,9 @@ def _stale_verification(project_root, project_rapid_dir, sess, contract, evidenc
         return None
     cwd = Path(sess.workspace_path) if sess.workspace_path else Path(project_root)
     command = tuple(test_cmd) if isinstance(test_cmd, (list, tuple)) else None
+    required = contract.design_test_ids
+    if required:
+        evidence = [ev for ev in evidence if covers_design_tests(ev, required)]
     return tree_fingerprint.stale_verification(
         project_rapid_dir, cwd, sess.active_run_id, gate_ids, evidence, command, strict=_strict(contract)
     )
@@ -464,8 +468,13 @@ def _reports_unconfirmed_docs(execute):
     return wrapper
 
 
-def _decorate_action(action: NextAction, sess: Session | None) -> NextAction:
+def _decorate_action(action: NextAction, sess: Session | None, contract=None) -> NextAction:
     """Tell the agent where to work when the run has an isolated worktree."""
+    if contract and contract.design_rules and action.kind not in (ActionKind.DONE, ActionKind.AUTHOR_SPEC):
+        notes = list(action.notes)
+        if action.kind == ActionKind.IMPLEMENT_TASK:
+            notes.append(tr("Every task must satisfy the design rules before `rapid task done`, even with --no-check."))
+        action = replace(action, notes=(*notes, *(r.describe() for r in contract.design_rules)))
     if sess is None or not sess.workspace_path:
         return action
     if action.kind in (ActionKind.DONE, ActionKind.AUTHOR_SPEC):
@@ -984,7 +993,7 @@ def execute_start(
         run_notes = (*run_notes, tr(ISOLATION_WAIVED_NOTE))
     if run_notes:
         action = replace(action, notes=run_notes)
-    return 0, _decorate_action(action, sess)
+    return 0, _decorate_action(action, sess, contract)
 
 
 @_reports_unconfirmed_docs
@@ -1095,7 +1104,7 @@ def execute_next(
             )
         if fresh:
             action = replace(action, notes=(*action.notes, *fresh))
-    return 0, _decorate_action(action, sess)
+    return 0, _decorate_action(action, sess, contract)
 
 
 def _record_closure(rapid_dir, state, bugfix=None):
@@ -1245,7 +1254,7 @@ def execute_finish(
     # judged again on the final state, and a failure leaves the run open with no verdict. It goes first:
     # its message names the violation, which is more specific than "the code changed".
     if any(gate.id == ARCHITECTURE_GATE_ID for gate in contract.gates):
-        failure = final_architecture_failure(diff_cwd, project_rapid_dir)
+        failure = final_architecture_failure(diff_cwd, project_rapid_dir, contract.design_rules)
         if failure:
             return 1, failure
 

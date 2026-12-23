@@ -1,0 +1,209 @@
+"""The CLI's eight examples describe the same executable payment feature."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from rapid_os.domain.design_rules import EXAMPLES, VERIFIERS, check_design, parse_rules
+from rapid_os.orchestration.check import _run_design_suite
+from tests import test_architecture_baseline as baseline
+from tests.test_design_rules import GOOD, HAS_PYTEST, INTERFACE, PYTEST, TEST
+
+
+APP = "app/modules/payments/application/"
+STORE = "app/modules/payments/infrastructure/store.py"
+SOURCES = {
+    APP + "charge.py": GOOD,
+    APP + "ports.py": INTERFACE + """
+class Payments(Protocol):
+    def save(self, amount: int) -> None: ...
+""",
+    APP + "providers.py": """class Card:
+    def pay(self, amount: int) -> int:
+        return amount
+
+class Wallet:
+    def pay(self, amount: int) -> int:
+        return amount
+""",
+    APP + "record.py": """from .ports import Payments
+
+class RecordPayment:
+    def __init__(self, payments: Payments):
+        self.payments = payments
+
+    def execute(self, amount: int):
+        self.payments.save(amount)
+""",
+    STORE: """class Store:
+    def __init__(self):
+        self.amounts = []
+
+    def save(self, amount: int) -> None:
+        self.amounts.append(amount)
+""",
+    APP + "factory.py": """from .ports import Gateway
+from .providers import Card, Wallet
+
+class GatewayFactory:
+    def create(self, channel: str) -> Gateway:
+        if channel == "card":
+            return Card()
+        return Wallet()
+""",
+    APP + "checkout.py": """from .factory import GatewayFactory
+
+class Checkout:
+    def __init__(self, factory: GatewayFactory):
+        self.factory = factory
+
+    def execute(self, channel, amount):
+        return self.factory.create(channel).pay(amount)
+""",
+}
+CASES = """from app.modules.payments.application.charge import Charge
+from app.modules.payments.application.checkout import Checkout
+from app.modules.payments.application.factory import GatewayFactory
+from app.modules.payments.application.providers import Card, Wallet
+from app.modules.payments.application.record import RecordPayment
+from app.modules.payments.infrastructure.store import Store
+
+class FakeGateway:
+    def pay(self, amount):
+        return amount
+
+class FakeStore:
+    def __init__(self):
+        self.amounts = []
+
+    def save(self, amount):
+        self.amounts.append(amount)
+
+def test_substitution():
+    assert Charge(FakeGateway()).execute(7) == 7
+
+def test_contract():
+    for gateway in (Card(), Wallet()):
+        assert gateway.pay(8) == 8
+
+def test_strategies():
+    for strategy in (Card(), Wallet()):
+        assert Charge(strategy).execute(9) == 9
+
+def test_repository():
+    store = FakeStore()
+    RecordPayment(store).execute(10)
+    assert store.amounts == [10]
+
+def test_factory():
+    checkout = Checkout(GatewayFactory())
+    for channel in ("card", "wallet"):
+        assert checkout.execute(channel, 11) == 11
+"""
+RULES = {r.kind: r for r in EXAMPLES}
+
+
+class CatalogTests(unittest.TestCase):
+    def test_complete_round_trip(self):
+        self.assertEqual(set(RULES), set(VERIFIERS))
+        self.assertEqual(parse_rules([r.to_dict() for r in EXAMPLES]), EXAMPLES)
+        self.assertEqual(check_design(EXAMPLES, SOURCES), [])
+
+    def test_rules_reject_invalid_fields_and_vacuous_contracts(self):
+        def change(kind, **fields):
+            return {**RULES[kind].to_dict(), **fields}
+
+        for bad in (
+            change("interface-segregation", methods=[]),
+            change("interface-segregation", methods=["_secret"]),
+            change("interface-segregation", test="tests/test_case.py::test_port"),
+            change("single-responsibility", forbidden_imports=["mod/*"]),
+            change("single-responsibility", methods="pay"),
+            change("liskov-substitution", implementations=["a.py:A"] * 2),
+            change("liskov-substitution", implementations=[RULES["liskov-substitution"].target, "a.py:A"]),
+            change("strategy", implementations=["a.py:A"]),
+            change("factory", consumer=RULES["factory"].target),
+            change("repository", implementations=[]),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse_rules([bad])
+
+    def test_architecture_rejects_boundary_violations(self):
+        for kind, file, original, replacement in (
+            ("single-responsibility", "charge", "def execute", "def export(self): pass\n    def execute"),
+            ("single-responsibility", "charge", "return self", "import smtplib as smtp\n        return self"),
+            ("interface-segregation", "ports", "class Payments", "    def refund(self): ...\nclass Payments"),
+            ("interface-segregation", "ports", "(Protocol)", "(Extra, Protocol)"),
+            ("open-closed", "charge", "return self", "if isinstance(self.gateway, Card): return 1\n        return self"),
+            ("open-closed", "charge", "return self", "if self.gateway.kind == 'wallet': return 2\n        return self"),
+            ("strategy", "charge", "return self", "choose(self.gateway)\n        return self"),
+            ("strategy", "providers", "def pay", "async def pay"),
+            ("liskov-substitution", "providers", "amount: int", "amount: int, currency"),
+            ("liskov-substitution", "providers", "return amount", "raise NotImplementedError()"),
+            ("liskov-substitution", "providers", "class Wallet:", "class Other:"),
+            ("repository", "record", "from .ports", "from sqlalchemy.orm import Session as S\nfrom .ports"),
+            ("repository", "record", "self.payments.save", "Store().save"),
+            ("factory", "factory", "return Card()", "return Wallet()"),
+            ("factory", "factory", "-> Gateway", "-> Wallet"),
+            ("factory", "factory", "return Wallet()", "return Other()"),
+            ("factory", "checkout", "return self", "Card()\n        return self"),
+            ("factory", "checkout", "self.factory.create", "self.factory.other"),
+        ):
+            with self.subTest(kind=kind, file=file, replacement=replacement):
+                path = APP + file + ".py"
+                code = SOURCES[path].replace(original, replacement, 1)
+                self.assertNotEqual(code, SOURCES[path])
+                problems = check_design((RULES[kind],), {**SOURCES, path: code})
+                self.assertEqual([v.rule for v in problems], [kind])
+                self.assertIn(path, problems[0].to_line())
+
+    @unittest.skipUnless(HAS_PYTEST, "integration with the optional pytest runner")
+    def test_passing_cases_must_exercise_each_rule_even_on_a_shared_test(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for file, source in {**SOURCES, TEST: CASES}.items():
+                path = Path(tmp) / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+            output, code, _ = _run_design_suite(PYTEST, tmp, 60, None, PYTEST, EXAMPLES)
+            self.assertEqual(code, 0, output)
+            # Each assertion still passes. The shared fake case satisfies DIP but fails OCP.
+            partial = (CASES.replace("Charge(FakeGateway())", "Charge(Card())")
+                       .replace("(Card(), Wallet())", "(Card(), Card())")
+                       .replace("store = FakeStore()", "store = Store()")
+                       .replace("checkout.execute(channel, 11)", "GatewayFactory().create(channel).pay(11)"))
+            (Path(tmp) / TEST).write_text(partial, encoding="utf-8")
+            output, code, _ = _run_design_suite(PYTEST, tmp, 60, None, PYTEST, EXAMPLES)
+            self.assertIn("5 passed", output)
+            self.assertEqual(code, 1, output)
+            for case in {r.test for r in EXAMPLES if r.test}:
+                self.assertIn(case, output)
+            self.assertIn("open-closed", output)
+            self.assertNotIn("injected-port", output)
+
+
+class FeatureTests(baseline.Project):
+    def test_static_rules_allow_unittest_but_still_block_a_new_operation(self):
+        example = json.loads(self.ok("arch", "rules", "single-responsibility").stdout)
+        self.assertEqual(example["design_rules"], [RULES["single-responsibility"].to_dict()])
+        self.start(spec={**baseline.FEATURE_SPEC, **example})
+        self.write(APP + "charge.py", GOOD)
+        self.ok("check", "--gate", "gate.tests")
+        self.ok("arch", "check", "--new-only")
+        self.write(APP + "charge.py", GOOD + "\n    def export(self): pass\n")
+        blocked = self.check("--new-only")
+        self.assertEqual(blocked.returncode, 1, blocked.stderr)
+        self.assertIn("single-responsibility", blocked.stdout)
+
+    @unittest.skipUnless(HAS_PYTEST, "integration with the optional pytest runner")
+    def test_all_examples_in_a_single_feature(self):
+        config = self.root / ".rapid-os" / "config.json"
+        config.write_text(json.dumps({**json.loads(config.read_text("utf-8")), "test_command": PYTEST}),
+                          encoding="utf-8")
+        rules = json.loads(self.ok("arch", "rules").stdout)
+        self.assertEqual(parse_rules(rules["design_rules"]), EXAMPLES)
+        self.start(spec={**baseline.FEATURE_SPEC, **rules})
+        for file, source in {**SOURCES, TEST: CASES}.items():
+            self.write(file, source)
+        self.ok("check", "--gate", "gate.tests")
+        self.ok("check", "--gate", "gate.architecture", "--", "rapid", "arch", "check", "--new-only")

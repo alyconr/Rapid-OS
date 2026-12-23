@@ -127,6 +127,11 @@ class ConductorTests(unittest.TestCase):
             docs[doc_id] = DocState("provided", True, "")
         state = SetupState(**{**state.__dict__, "docs": docs})
         self.assertEqual(next_action(state, project).kind, SetupActionKind.FINISH)
+        design = next_action(state, project).payload["design_catalog"]
+        self.assertIn("injected-port", design["requires_pytest"])
+        self.assertEqual(set(design["options"]) - set(design["requires_pytest"]),
+                         {"single-responsibility", "interface-segregation", "layer"})
+        self.assertNotIn("design_catalog", next_action(FULL_STATE, project).payload)
         state = SetupState(**{**state.__dict__, "finished": True})
         self.assertEqual(next_action(state, project).kind, SetupActionKind.DONE)
 

@@ -1,6 +1,6 @@
 ---
 title: What is Rapid OS
-description: Purpose, scope, users, mental model and the full list of what Rapid OS 3.15 does and does not do.
+description: Purpose, scope, users, mental model and the full list of what Rapid OS 3.16 does and does not do.
 ---
 
 # What is Rapid OS

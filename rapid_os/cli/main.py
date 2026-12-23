@@ -2877,6 +2877,9 @@ def _extract_non_interactive_spec_fields(args) -> dict[str, object]:
     raw_deploy_plan = getattr(args, "deploy_plan_json", None)
     if raw_deploy_plan is not None:
         fields["deploy_plan"] = json.loads(raw_deploy_plan)
+    raw_rules = getattr(args, "design_rule_json", None)
+    if raw_rules is not None:
+        fields["design_rules"] = [json.loads(rule) for rule in raw_rules]
     return fields
 
 
@@ -2884,7 +2887,8 @@ def _has_non_interactive_spec_flags(args, *, is_create: bool = False) -> bool:
     for name in SPEC_AUTHORING_SCALAR_FIELDS + SPEC_AUTHORING_LIST_FIELDS:
         if getattr(args, name, None) is not None:
             return True
-    if any(getattr(args, name, None) is not None for name in ("finding_json", "root_cause_json", "deploy_plan_json")):
+    if any(getattr(args, name, None) is not None
+           for name in ("finding_json", "root_cause_json", "deploy_plan_json", "design_rule_json")):
         return True
     if is_create:
         if getattr(args, "status", None) is not None:
@@ -4246,6 +4250,7 @@ def finished_run_session(root, rapid_dir):
 def check_command(args):
     """Execute rapid check command."""
     import subprocess
+    from rapid_os.adapters.design_rules import TaskDesignError
     from rapid_os.orchestration.session import load_session
     from rapid_os.orchestration.check import refused_gate_message, run_check
 
@@ -4403,6 +4408,11 @@ def check_command(args):
             cwd=check_cwd,
             accepted=accepted,
         )
+    except TaskDesignError as exc:
+        print(f"{exc.code} {exc}", file=sys.stderr)
+        for violation in exc.violations:
+            print(violation.to_line(), file=sys.stderr)
+        sys.exit(1)
     except FileNotFoundError:
         print(f"Command not found: '{argv[0]}'", file=sys.stderr)
         sys.exit(1)
@@ -4631,6 +4641,7 @@ def _test_strength_after_check(res, contract, session, run_id, test_cmd, check_c
 
 def task_command(args):
     """Execute rapid task start|done|skip command."""
+    from rapid_os.adapters.design_rules import TaskDesignError
     from rapid_os.orchestration.session import load_session
     from rapid_os.orchestration.check import MODES_WITHOUT_TESTS, run_check
 
@@ -4700,6 +4711,29 @@ def task_command(args):
                 sys.exit(1)
             target_task_id = in_prog[0].id
 
+        def design_failed(error, log_path=None):
+            if getattr(args, "json", False):
+                print(json.dumps({
+                    "run_id": run_id, "task_id": target_task_id, "ok": False,
+                    "status": next((t.status.value for t in current_state.tasks if t.id == target_task_id), None),
+                    "revision": current_state.revision, "code": error.code, "error": str(error),
+                    "violations": [v.to_dict() for v in error.violations],
+                    **({"log_path": str(log_path)} if log_path else {}),
+                }, indent=2, ensure_ascii=False))
+            else:
+                print(f"{error.code} {target_task_id}: {error}", file=sys.stderr)
+                for violation in error.violations:
+                    print(violation.to_line(), file=sys.stderr)
+                if log_path:
+                    print(f"Log: {log_path}", file=sys.stderr)
+            sys.exit(1)
+
+        try:
+            contract = registry.get_contract(run_id)
+        except ExecutionError as exc:
+            print(f"{exc.code} {exc}", file=sys.stderr)
+            sys.exit(1)
+
         # Run check unless --no-check. A research spike has no tests to run (often no code yet): closing a task
         # there is the same as with --no-check, and any `rapid check` evidence of the task counts as it always does.
         no_check = getattr(args, "no_check", False)
@@ -4710,7 +4744,7 @@ def task_command(args):
         if session.mode == "bugfix":
             from rapid_os.orchestration.reproduction import fix_task_id
 
-            fixing = target_task_id == fix_task_id(registry.get_contract(run_id).tasks)
+            fixing = target_task_id == fix_task_id(contract.tasks)
             if fixing and no_check:
                 print(
                     tr((
@@ -4738,6 +4772,11 @@ def task_command(args):
             if refusal:
                 print(refusal, file=sys.stderr)
                 sys.exit(1)
+        design_only = no_check and bool(contract.design_test_ids)
+        if design_only:
+            print(tr("Design tests are mandatory for {task_id} even with --no-check.").format(
+                task_id=target_task_id), file=sys.stderr)
+            no_check = False
         if not no_check and session.mode in MODES_WITHOUT_TESTS:
             no_check = True
             has_check_evidence = any(
@@ -4748,6 +4787,14 @@ def task_command(args):
                 tr("Note: in research 'task done' does not run test_command; the task '{target_task_id}' is closed ").format(target_task_id=target_task_id)
                 + (tr("with the 'rapid check' evidence it already has.") if has_check_evidence else tr("as with --no-check (UNVERIFIED)."))
             )
+        task_cwd = None
+        task_evidence = None
+        if not no_check or contract.design_rules:
+            try:
+                task_cwd = _run_workspace_cwd()
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                sys.exit(1)
         if not no_check:
             config = load_project_config(CONFIG_FILE)
             test_cmd = config.get("test_command")
@@ -4762,24 +4809,29 @@ def task_command(args):
 
             timeout = float(config.get("check_timeout_s", 600))
             try:
-                task_cwd = _run_workspace_cwd()
-            except ValueError as exc:
-                print(str(exc), file=sys.stderr)
-                sys.exit(1)
-            res = run_check(
-                CURRENT_DIR,
-                PROJECT_RAPID_DIR,
-                run_id,
-                test_cmd,
-                task_ids=[target_task_id],
-                kind=EvidenceKind.TEST_RESULT.value,
-                test_command=test_cmd,
-                timeout=timeout,
-                cwd=task_cwd,
-            )
+                res = run_check(
+                    CURRENT_DIR,
+                    PROJECT_RAPID_DIR,
+                    run_id,
+                    test_cmd,
+                    task_ids=[target_task_id],
+                    kind=EvidenceKind.TEST_RESULT.value,
+                    test_command=test_cmd,
+                    timeout=timeout,
+                    cwd=task_cwd,
+                    task_verification="design" if design_only else "full",
+                )
+            except TaskDesignError as exc:
+                design_failed(exc)
             if res.exit_code != 0:
+                if contract.design_test_ids:
+                    diagnostics = [line.partition("RAPID1420 ")[2] for line in res.output.splitlines()
+                                   if "RAPID1420 " in line]
+                    if diagnostics:
+                        design_failed(TaskDesignError("\n".join(diagnostics)), res.log_path)
                 print(f"Verification tests failed for task '{target_task_id}' (exit {res.exit_code}). Log: {res.log_path}", file=sys.stderr)
                 sys.exit(res.exit_code)
+            task_evidence = res.evidence
             if fixing:
                 from rapid_os.orchestration.reproduction import (
                     baseline_failed_count,
@@ -4827,25 +4879,29 @@ def task_command(args):
                     elif accept_repro:
                         print(tr("--accept-reproduction only applies when the check is inconclusive."), file=sys.stderr)
                     sys.exit(1)
-        elif research_note:
-            print(research_note, file=sys.stderr)
-        else:
-            print(
-                f"Warning: task '{target_task_id}' marked done with --no-check; "
-                "assertion remains UNVERIFIED and 'rapid next' will require verification.",
-                file=sys.stderr,
-            )
-
         try:
             next_state = registry.transition_task(
                 run_id,
                 target_task_id,
                 TaskStatus.DONE,
                 reason=reason or f"Completed task {target_task_id}",
+                design_workspace=task_cwd,
+                task_evidence=task_evidence,
             )
+        except TaskDesignError as exc:
+            design_failed(exc)
         except Exception as exc:
             print(f"RAPID1306 Error transitioning task: {exc}", file=sys.stderr)
             sys.exit(1)
+
+        if research_note:
+            print(research_note, file=sys.stderr)
+        elif no_check:
+            print(
+                f"Warning: task '{target_task_id}' marked done with --no-check; "
+                "assertion remains UNVERIFIED and 'rapid next' will require verification.",
+                file=sys.stderr,
+            )
 
         if getattr(args, "json", False):
             print(json.dumps({
@@ -5148,6 +5204,12 @@ def _format_setup_action(action) -> list[str]:
         ]
     elif data.get("unconfirmed_docs"):
         lines.append(f"Unconfirmed drafts: {', '.join(data['unconfirmed_docs'])}")
+    design = data.get("design_catalog")
+    if design:
+        lines.append(f"Optional design rules: {', '.join(design['options'])}. "
+                     f"Rules with a test field require pytest. See {' '.join(design['examples'])}. "
+                     f"To cover new files, see {' '.join(design['layer_example'])}. "
+                     f"In your terminal: {' '.join(design['person_command'])}")
     research = data.get("research_tools")
     if research:
         lines += [
@@ -5293,6 +5355,29 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
             command = combine_test_commands([item["command"] for item in items],
                                             [item.get("dir", "") for item in items])
             value, shown = shlex.join(command), display_command(command)
+        if key == "design-rules":
+            from rapid_os.domain.design_rules import parse_rules, supported_rules
+            from rapid_os.orchestration.lifecycle import human_terminal_refusal
+
+            try:
+                document = json.loads(_read_setup_input(value))
+                rules = parse_rules(document["design_rules"] if isinstance(document, dict)
+                                    and set(document) == {"design_rules"} else document)
+                backend = state.stacks.get("backend")
+                if rules and (not backend or any(rule.kind not in supported_rules(backend.id) for rule in rules)):
+                    raise ValueError("Select the python-fastapi backend before enabling these design rules.")
+                config = load_project_config(CONFIG_FILE, strict=True)
+            except ValueError as exc:
+                raise apply.SetupApplyError("RAPID1413", f"Invalid design_rules: {exc}") from exc
+            refusal = human_terminal_refusal(
+                dict(os.environ), None, sys.stdin.isatty(), "Changing project design rules",
+                "The person selects the mandatory rules in their own terminal.",
+            )
+            if refusal:
+                raise apply.SetupApplyError("RAPID1310", refusal.partition(" ")[2])
+            config["design_rules"] = [r.to_dict() for r in rules]
+            save_project_config(config, PROJECT_RAPID_DIR, CONFIG_FILE)
+            return state, f"Saved {len(rules)} design rule(s) for future runs.", (), False
         if key == "architecture-style" or _enters_prototype(state, key, value):
             from rapid_os.orchestration.lifecycle import human_terminal_refusal
 
@@ -5443,8 +5528,9 @@ def _ensure_git_repository_for_setup(apply):
 
 
 def arch_command(args):
-    """Execute rapid arch check: the imports against the modular-monolith rule. Read-only."""
+    """Check imports and any mandatory design rules without running the application."""
     from rapid_os.adapters.architecture_files import collect_sources, config_path
+    from rapid_os.adapters.design_rules import design_report
     from rapid_os.domain.architecture import ArchitectureConfigError, check_architecture
     from rapid_os.orchestration.arch_delegate import run_delegate
     from rapid_os.orchestration.architecture_baseline import active_baseline, classify, previous_debt_line
@@ -5494,6 +5580,11 @@ def arch_command(args):
     # What the project had when the run started is debt; only `--new-only` lets it through (the gate uses it).
     baseline = active_baseline(CURRENT_DIR, PROJECT_RAPID_DIR)
     new_violations, previous_violations = classify(violations, baseline, CURRENT_DIR)
+    # Explicit design rules are obligatory even when their files predate this run.
+    design = design_report(CURRENT_DIR, rule.design_rules)
+    design.violations.extend(rule.guard_findings)
+    new_violations.extend(design.violations)
+    violations.extend(design.violations)
     blocking = new_violations if new_only else violations
     ok = not blocking and not delegate_failed
     checked = sum(r.checked_files for _c, r in reports)
@@ -5514,6 +5605,10 @@ def arch_command(args):
             "skipped": skipped,
             "warnings": warnings,
         }
+        if rule.design_rules:
+            payload["design_rules"] = [r.to_dict() for r in rule.design_rules]
+        if design.coverage:
+            payload["design_coverage"] = design.coverage
         if delegated:
             payload["delegated"] = [
                 {"tool": c.delegate, "ok": d.ok, "missing": d.missing, "output": d.output} for c, d in delegated
@@ -5526,6 +5621,8 @@ def arch_command(args):
     else:
         for line in skipped + warnings:
             print(f"WARNING {line}")
+        for item in design.coverage:
+            print(tr("Design scope {scope} ({kind}) covers {files} Python file(s).").format(**item))
         for violation in blocking:
             print(violation.to_line())
         if new_only and previous_violations:
@@ -5761,6 +5858,9 @@ def setup_command(args):
     as_json = getattr(args, "json", False)
     if action_name == "show":
         state = snapshot.state.to_dict()
+        design_rules = load_project_config(CONFIG_FILE).get("design_rules")
+        if design_rules:
+            state["design_rules"] = design_rules
         if as_json:
             print(json.dumps({"origin": snapshot.origin, "state": state}, indent=2))
             return 0
@@ -5774,9 +5874,25 @@ def setup_command(args):
         print(f"Stack: {stack}  Topology: {state['topology'] or '-'}  Archetype: {state['archetype'] or '-'}")
         print(f"Agents: {', '.join(state['agents']) or '-'}  Test command: {test_command}")
         print(f"Docs: {docs}")
+        if design_rules:
+            print("design_rules = " + json.dumps(design_rules, ensure_ascii=False))
         return 0
 
     if action_name == "ci":
+        if args.design:
+            from rapid_os.orchestration.design_ci import install_design_workflow
+
+            try:
+                workflow = install_design_workflow(CURRENT_DIR, TEMPLATES_DIR, args.regenerate)
+            except (OSError, ValueError) as exc:
+                print(f"RAPID1420 {exc}", file=sys.stderr)
+                sys.exit(1)
+            if as_json:
+                print(json.dumps({"workflows": [workflow]}, indent=2))
+            else:
+                print(f"{workflow['file']} ({workflow['status']}) -> {workflow['action']} {workflow['written']}")
+                print(tr("Review the workflow and set RAPID_OS_COMMIT to a trusted full commit before enabling it."))
+            return 0
         return _setup_ci_command(snapshot.state, project_model, as_json, getattr(args, "regenerate", False))
     if action_name == "standards":
         return _setup_standards_command(snapshot.state, as_json, getattr(args, "regenerate", False))
@@ -7145,6 +7261,10 @@ def _add_spec_authoring_arguments(subparser, *, is_create: bool = False):
         help='Root cause of a bugfix spec as a JSON object: {"file", "symbol" or "line", "how_found", "explanation"}.',
     )
     subparser.add_argument(
+        "--design-rule-json", dest="design_rule_json", action="append",
+        help="An executable feature design rule as JSON (repeatable). See rapid arch rules.",
+    )
+    subparser.add_argument(
         "--deploy-plan-json", dest="deploy_plan_json",
         help='Deployment plan of a deploy spec as a JSON object: {"profile", "platform", "iac", "ci", "environments", ...}.',
     )
@@ -8259,7 +8379,8 @@ def create_parser():
     task_done = task_sub.add_parser("done", help="Verify with test_command and mark task done.")
     task_done.add_argument("task_id", nargs="?", help="Task identifier (defaults to current in_progress task).")
     task_done.add_argument("--reason", help="Optional transition reason.")
-    task_done.add_argument("--no-check", action="store_true", help="Mark task done without running verification tests.")
+    task_done.add_argument("--no-check", action="store_true",
+                           help="Skip optional tests. Mandatory design checks and bugfix reproduction still apply.")
     task_done.add_argument(
         "--accept-reproduction", dest="accept_reproduction", action="store_true",
         help="Bugfix fix task: a person accepts an inconclusive reproduction check (needs --reason, a TTY, and [s/N]).",
@@ -8458,7 +8579,7 @@ def create_parser():
             "test-command '<cmd>' ('none' for no command)."
         ),
     )
-    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents, test-command, desktop-targets, desktop-storage or architecture-style.")
+    _sp.add_argument("key", nargs="?", help="stack, topology, archetype, ai, services, data-access, agents, test-command, desktop-targets, desktop-storage, architecture-style or design-rules <file.json>.")
     _sp.add_argument("value", nargs="?", help="Value of the decision.")
     _sp.add_argument(
         "--recommended",
@@ -8590,6 +8711,7 @@ def create_parser():
         ),
     )
     _sp.add_argument("--regenerate", action="store_true", help="Write the workflows of this version (never over an edited one).")
+    _sp.add_argument("--design", action="store_true", help="Install the GitHub design workflow. Preserve existing edits.")
     _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
 
     _sp = setup_sub.add_parser(
@@ -8633,9 +8755,17 @@ def create_parser():
         description="Verify the architecture rule in .rapid-os/standards/architecture.json (read-only).",
     )
     arch_sub = arch_p.add_subparsers(dest="arch_action")
+    ci_parser = arch_sub.add_parser("ci", help="Verify project design rules against a trusted, separate checkout.")
+    ci_parser.add_argument("--base-dir", type=Path, required=True, help="Root of the trusted base checkout.")
+    ci_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
+    from rapid_os.domain.design_rules import VERIFIERS
+
+    design_parser = arch_sub.add_parser("rules", help="Print JSON examples for FastAPI design rules.")
+    design_parser.add_argument("rule", nargs="?", choices=sorted(VERIFIERS),
+                               help="Print just this rule. Omit it for the complete catalog.")
     _sp = arch_sub.add_parser(
         "check",
-        help="Report imports that break the module, layer and shared rules (RAPID1420).",
+        help="Report import or design rule violations (RAPID1420).",
         description=(
             "Read the imports of the files under modules_root and shared_root (Python with ast, "
             "TypeScript/JavaScript with regular expressions; nothing is executed) and report a violation "
@@ -8643,7 +8773,7 @@ def create_parser():
             "module's public entry, shared importing a module, or the domain importing a forbidden library. "
             "Exit 1 with violations; 0 without them, without modules yet, or without architecture.json (warning). "
             "With --new-only the violations the project already had when the active run started are reported "
-            "as debt and do not fail the check (gate.architecture uses it)."
+            "as debt and do not fail the check (gate.architecture uses it). Explicit design_rules always apply."
         ),
     )
     _sp.add_argument("--json", action="store_true", help="Emit JSON output.")
@@ -8651,7 +8781,7 @@ def create_parser():
         "--new-only",
         dest="new_only",
         action="store_true",
-        help="Fail only for violations the active run added; list the earlier ones as debt.",
+        help="Allow existing import violations as debt. Mandatory design rules always apply.",
     )
 
     # rapid shortcuts
@@ -8880,8 +9010,28 @@ def _dispatch(parser, args):
             sys.exit(1)
         sys.exit(signing_command(args))
     elif args.command == "arch":
+        if getattr(args, "arch_action", None) == "ci":
+            from rapid_os.orchestration.design_ci import verify_design_ci
+
+            result = verify_design_ci(CURRENT_DIR, args.base_dir)
+            if args.json:
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+            elif result["ok"]:
+                print(tr("Design checks passed against the trusted base."))
+            else:
+                if "error" in result:
+                    print(result["error"], file=sys.stderr)
+                for v in result["violations"]:
+                    print(f"{v['code']} {v['file']}:{v['line']} [{v['rule']}] {v['message']}", file=sys.stderr)
+            return 0 if result["ok"] else 1
+        if getattr(args, "arch_action", None) == "rules":
+            from rapid_os.domain.design_rules import EXAMPLES
+
+            examples = [e.to_dict() for e in EXAMPLES if not args.rule or e.kind == args.rule]
+            print(json.dumps({"design_rules": examples}, indent=2))
+            return 0
         if getattr(args, "arch_action", None) != "check":
-            print(tr("RAPID1420 An arch subcommand is required (check)."), file=sys.stderr)
+            print(tr("RAPID1420 Choose rapid arch check, rapid arch rules or rapid arch ci."), file=sys.stderr)
             sys.exit(1)
         sys.exit(arch_command(args))
     elif args.command == "inspect-context":

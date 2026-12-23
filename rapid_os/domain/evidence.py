@@ -325,7 +325,7 @@ PAYLOAD_OPTIONAL_KEYS: Mapping[EvidenceKind, frozenset[str]] = {
     # (backend and frontend), or of each test runner found in the output; `passed`/`failed`/`skipped` are their sum.
     EvidenceKind.TEST_RESULT: frozenset(
         {"expectation", "command", "tree", "counted", "test_command", "argv_digest", "accepted", "argv", "argv_files",
-         "components"}
+         "components", "design_tests"}
     ),
     # `reason`: why a person rejected a gate (`rapid next` hands it to the agent that opens the new run), or
     # why they accepted another test command. `via`: the Rapid OS command that wrote it; `tree`: the working
@@ -363,6 +363,8 @@ def reserved_evidence_input(raw: Mapping[str, object]) -> str | None:
             tr("A review with producer 'user' is only written by `rapid approve <gate>`, in the terminal of the person who approves; `rapid evidence add` cannot record it.")
         )
     payload = raw.get("payload")
+    if kind == EvidenceKind.TEST_RESULT.value and isinstance(payload, Mapping) and "design_tests" in payload:
+        return "Only rapid check can record observed design_tests."
     if kind == EvidenceKind.REVIEW.value and isinstance(payload, Mapping):
         reserved = sorted(RESERVED_REVIEW_PAYLOAD_KEYS & set(payload))
         if reserved:
@@ -603,6 +605,13 @@ def validate_evidence_payload(
             test_payload["accepted"] = _validate_acceptance(payload["accepted"])
         if "components" in actual_keys:
             test_payload["components"] = _validate_components(payload["components"])
+        if "design_tests" in actual_keys:
+            cases = payload["design_tests"]
+            if (not isinstance(cases, (list, tuple)) or not cases
+                    or any(not isinstance(case, str) or not 0 < len(case) <= 400 for case in cases)
+                    or list(cases) != sorted(set(cases))):
+                raise InvalidEvidencePayloadError("test_result.design_tests must list distinct, sorted pytest IDs.")
+            test_payload["design_tests"] = list(cases)
         return test_payload
 
     if coerced_kind == EvidenceKind.FILE_CHANGE:

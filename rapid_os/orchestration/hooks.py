@@ -444,6 +444,7 @@ _RESERVED = {
     ("spec", "status"): "spec status",
     ("prototype", "graduate"): "prototype graduate",
     ("setup", "set", "architecture-style"): "setup set architecture-style",
+    ("setup", "set", "design-rules"): "setup set design-rules",
     ("explore", "clean"): "explore clean",
     ("note", "seal"): "note seal",
 }
@@ -453,7 +454,7 @@ _START = {("start",): "start"}
 
 _PYTHON_CODE_HINT = re.compile(
     r"\b(approve|abort)\b|run['\", ]+(gate|status)|evidence['\", ]+add|spec['\", ]+status"
-    r"|prototype['\", ]+graduate|architecture-style|explore['\", ]+clean|note['\", ]+seal"
+    r"|prototype['\", ]+graduate|architecture-style|design-rules|explore['\", ]+clean|note['\", ]+seal"
 )
 
 
@@ -755,6 +756,8 @@ def _reserved_in_words(words: list[str], depth: int, table=None) -> ReservedUse 
                     return ReservedUse("prototype graduate")
                 if "architecture-style" in code:
                     return ReservedUse("setup set architecture-style")
+                if "design-rules" in code:
+                    return ReservedUse("setup set design-rules")
                 if "seal" in code:
                     return ReservedUse("note seal")
                 return ReservedUse("approve" if "approve" in code else "abort")
@@ -1009,6 +1012,8 @@ def _approve_reason(use: ReservedUse) -> str:
             "Aborting a run is the person's decision. Explain why the run cannot continue and ask "
             "them to run `rapid abort` in their own terminal; meanwhile follow `rapid next --json`."
         )
+    if use.command == "setup set design-rules":
+        return "Only a person may change project design rules. Use rapid arch rules to see supported rules."
     if use.command in ("prototype graduate", "setup set architecture-style"):
         return (
             f"`rapid {use.command}` is the person's decision: how the project goes on is not the agent's to choose. "

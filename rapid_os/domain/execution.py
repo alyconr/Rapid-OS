@@ -6,6 +6,7 @@ from typing import Iterable, Mapping
 
 from rapid_os.core.i18n import N_
 from rapid_os.domain.context import CompiledContext
+from rapid_os.domain.design_rules import DesignRule, parse_rules
 from rapid_os.domain.harnesses import validate_harness_id
 
 from rapid_os.domain.policy import (
@@ -39,6 +40,8 @@ from rapid_os.domain.policy import (
     RunStateHistoryGapError,
     UnsafeRunPathError,
     WorkspaceRequirement,
+    require_design_gates,
+    add_architecture_gate,
     sha256_canonical_json,
     sha256_utf8,
 )
@@ -240,7 +243,7 @@ ISOLATION_GATE_ID = "gate.workspace-isolation"
 
 # Present in the dict only when used (invariant: existing contracts do not change).
 OPTIONAL_EXECUTION_CONTRACT_KEYS = frozenset(
-    {"baseline_waived", "isolation_waived", "ruleset_version", "test_strength_criteria"}
+    {"baseline_waived", "isolation_waived", "ruleset_version", "test_strength_criteria", "design_rules", "design_guard"}
 )
 # The behavioral ruleset a run is evaluated with. Runs created before it was recorded have none and keep
 # ruleset 2; every new run records the current one (3 or later), so its rules cannot change under it.
@@ -291,6 +294,12 @@ class ExecutionContract:
     # Ruleset 5, feature/bugfix/hardening with a test gate: the run's tests must fail without the implementation and
     # cover each of this many acceptance criteria (AC1..ACn). None: the run does not judge test strength.
     test_strength_criteria: int | None = None
+    design_rules: tuple[DesignRule, ...] = ()
+    design_guard: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def design_test_ids(self) -> frozenset[str]:
+        return frozenset(rule.test for rule in self.design_rules if rule.test)
 
     def __post_init__(self):
         if (
@@ -502,6 +511,26 @@ class ExecutionContract:
                 "expected an integer >= 0."
             )
 
+        try:
+            rules = parse_rules(self.design_rules)
+        except ValueError as exc:
+            raise InvalidExecutionContractError(str(exc)) from exc
+        if rules:
+            required = {g.kind for g in self.gates if g.required and not g.waivable}
+            if GateKind.ARCHITECTURE_CHECK not in required:
+                raise InvalidExecutionContractError("design_rules require a mandatory architecture gate.")
+            if any(r.test for r in rules) and GateKind.IMPLEMENTATION_TESTS not in required:
+                raise InvalidExecutionContractError("Behavioral design_rules require a mandatory test gate.")
+        object.__setattr__(self, "design_rules", rules)
+        guard = self.design_guard
+        if isinstance(guard, Mapping):
+            guard = tuple(guard.items())
+        if (not isinstance(guard, tuple) or (guard and not rules) or any(
+            not isinstance(item, tuple) or len(item) != 2 or not isinstance(item[0], str) or not item[0]
+            or not isinstance(item[1], str) or not SHA256_HEX_RE.fullmatch(item[1]) for item in guard
+        ) or len(dict(guard)) != len(guard)):
+            raise InvalidExecutionContractError("Invalid design_guard in execution contract.")
+        object.__setattr__(self, "design_guard", tuple(sorted(guard)))
         computed_digest = self._compute_contract_digest()
         if self.contract_digest:
             validated_digest = _validate_sha256(
@@ -543,6 +572,10 @@ class ExecutionContract:
             payload["ruleset_version"] = self.ruleset_version
         if self.test_strength_criteria is not None:
             payload["test_strength_criteria"] = self.test_strength_criteria
+        if self.design_rules:
+            payload["design_rules"] = [r.to_dict() for r in self.design_rules]
+        if self.design_guard:
+            payload["design_guard"] = dict(self.design_guard)
         return payload
 
     def _compute_contract_digest(self) -> str:
@@ -578,6 +611,10 @@ class ExecutionContract:
             payload["ruleset_version"] = self.ruleset_version
         if self.test_strength_criteria is not None:
             payload["test_strength_criteria"] = self.test_strength_criteria
+        if self.design_rules:
+            payload["design_rules"] = [r.to_dict() for r in self.design_rules]
+        if self.design_guard:
+            payload["design_guard"] = dict(self.design_guard)
         return payload
 
     def to_json(self, indent: int = 2) -> str:
@@ -648,6 +685,8 @@ class ExecutionContract:
             isolation_waived=payload.get("isolation_waived"),  # type: ignore[arg-type]
             ruleset_version=payload.get("ruleset_version"),  # type: ignore[arg-type]
             test_strength_criteria=payload.get("test_strength_criteria"),  # type: ignore[arg-type]
+            design_rules=payload.get("design_rules", ()),  # type: ignore[arg-type]
+            design_guard=payload.get("design_guard", ()),  # type: ignore[arg-type]
         )
 
     @classmethod
@@ -684,6 +723,8 @@ def build_execution_contract(
     isolation_waived: str | None = None,
     ruleset_version: int | None = None,
     test_strength: bool = True,
+    project_design_rules: tuple[DesignRule, ...] = (),
+    design_guard: tuple[tuple[str, str], ...] = (),
 ) -> ExecutionContract:
     """Deterministically build an `ExecutionContract` from a `SpecRevision`, `CompiledContext`, `ProjectModel`, and `ExecutionPolicy`.
 
@@ -711,6 +752,10 @@ def build_execution_contract(
         if decision is not None
         else ExecutionPolicyEvaluator().evaluate(spec, policy)
     )
+    rules = (*project_design_rules, *spec.design_rules)
+    if rules:
+        resolved_decision = (require_design_gates(resolved_decision) if any(r.test for r in rules)
+                             else add_architecture_gate(resolved_decision))
     resolved_model = (
         project_model
         if project_model is not None
@@ -760,6 +805,8 @@ def build_execution_contract(
         isolation_waived=isolation_waived,
         ruleset_version=ruleset_version,
         test_strength_criteria=strength_criteria,
+        design_rules=rules,
+        design_guard=design_guard,
     )
 
 

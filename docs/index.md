@@ -48,7 +48,7 @@ It is a local CLI with no mandatory dependencies beyond Python. It never invokes
   </div>
 </div>
 
-Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.15 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
+Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.16 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
 
 ## Get started in 3 steps
 
@@ -126,12 +126,12 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
   </div>
 </div>
 
-## New in 3.15
+## New in 3.16
 
-Use the [Pi dashboard](./integrations/pi.md) to inspect evidence, track token usage and see when a decision needs your approval. In [Comprehend](./guides/comprehend.md), trace a failure with a sequence diagram or rehearse an interview about the change.
+Use [design rules](./concepts/architecture.md) in Python/FastAPI to block task completion when code crosses a forbidden layer or a test misses a required interaction. In CI, compare changes with a trusted copy of the project's rules.
 
-Read the [3.15.0 release notes](./release-v3.15.0.md) for installation steps and changes to shared project rules.
+Read the [3.16.0 release notes](./release-v3.16.0.md). You can also try the [Pi dashboard](./integrations/pi.md) and [Comprehend](./guides/comprehend.md).
 
 ## Advanced mode
 
-Underneath the shortcuts, the v3 commands (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing. Rapid OS **does not autonomously run an LLM**, does not approve human gates, only creates a worktree with `rapid start --worktree`, runs only the configured `test_command` or the argv of `rapid check` (the plumbing runs nothing), and does not use an LLM as a judge. See the [v3 governance loop](./governance-loop.md), the [manual walkthrough](./tutorials/first-governed-project.md) and the [CLI reference](./cli.md).
+Underneath the shortcuts, the v3 commands (`rapid scan`, `rapid spec`, `rapid run`, `rapid evidence`, `rapid eval`…) remain available for CI, debugging, and auditing. Rapid OS **does not autonomously run an LLM**, does not approve human gates, only creates a worktree with `rapid start --worktree`, runs the configured `test_command`, the argv of `rapid check` or the selected pytest cases in `rapid arch ci` (the plumbing runs nothing), and does not use an LLM as a judge. See the [v3 governance loop](./governance-loop.md), the [manual walkthrough](./tutorials/first-governed-project.md) and the [CLI reference](./cli.md).

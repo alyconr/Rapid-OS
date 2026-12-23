@@ -15,10 +15,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Literal, Mapping, Sequence
 
 from rapid_os.adapters.evidence_registry import EvidenceRegistry
 from rapid_os.adapters.run_registry import RunRegistry
@@ -631,6 +632,58 @@ def run_test_command(
     return output, exit_code, None
 
 
+def _run_design_suite(argv, cwd, timeout, child_env, exec_argv, rules, *, design_only=False):
+    """Keep the project's actual command. A counted summary cannot attest to individual cases."""
+    from rapid_os.adapters.design_guard import design_test_problems
+
+    rules = [r for r in rules if r.test]
+    if any(r.scope for r in rules):
+        from rapid_os.adapters.design_rules import design_report
+
+        resolved = design_report(Path(cwd), tuple(rules))
+        if resolved.violations:
+            return "\n".join(v.to_line() for v in resolved.violations) + "\n", 1, None
+        rules = resolved.bound
+    tests = sorted({rule.test for rule in rules})
+    problems = design_test_problems(Path(cwd), tests)
+    if problems:
+        return "\n".join(v.to_line() for v in problems) + "\n", 1, None
+    with tempfile.TemporaryDirectory(prefix="rapid-design-") as tmp:
+        report = Path(tmp) / "results.jsonl"
+        env = dict(os.environ if child_env is None else child_env)
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (
+            str(Path(__file__).resolve().parents[2]), env.get("PYTHONPATH"),
+        )))
+        env["PYTEST_PLUGINS"] = ",".join(filter(None, (env.get("PYTEST_PLUGINS"), "rapid_os._design_pytest")))
+        # A directory can expand to more targets than fit in a Windows environment variable.
+        manifest = Path(tmp) / "rules.json"
+        expected = json.dumps([r.to_dict() for r in rules])
+        manifest.write_text(expected, encoding="utf-8")
+        env.update(RAPID_DESIGN_RESULTS=str(report), RAPID_DESIGN_MANIFEST=str(manifest),
+                   RAPID_DESIGN_ONLY="1" if design_only else "0",
+                   RAPID_DESIGN_ROOT=str(Path(cwd).resolve()))
+        output, code, breakdown = run_test_command(argv, cwd, timeout, child_env=env, exec_argv=exec_argv)
+        phases = {test: set() for test in tests}
+        try:
+            if manifest.read_text(encoding="utf-8") != expected:
+                raise ValueError("Design manifest changed.")
+            for record in report.read_text(encoding="utf-8").splitlines():
+                test, phase, passed = json.loads(record)
+                if phase in phases[test]:
+                    raise ValueError("Duplicate design report.")
+                phases[test].add(phase if passed is True else "failed")
+        except (OSError, ValueError, KeyError, TypeError):
+            phases = {}
+        missing = [test for test in tests if phases.get(test) != {"setup", "call", "teardown", "design"}]
+        if missing:
+            output += "\n" + tr(
+                "RAPID1420 Required design tests failed or did not exercise the declared interactions: {cases}. "
+                "Check pytest IDs, skipped tests, plugin loading and the implementations used by each case."
+            ).format(cases=", ".join(missing)) + "\n"
+            code = code or 1
+        return output, code, breakdown
+
+
 def run_check(
     project_root: Path,
     project_rapid_dir: Path,
@@ -645,6 +698,7 @@ def run_check(
     expect: str = "pass",
     cwd: Path | None = None,
     accepted: dict[str, str] | None = None,
+    task_verification: Literal["full", "design"] | None = None,
 ) -> CheckResult:
     """Execute argv without shell, write scratch log, and record RunEvidence if successful.
 
@@ -674,6 +728,10 @@ def run_check(
     # A check bound to a test gate, or to a task of a mode that needs tests, is a test run even when its argv is
     # not exactly `test_command` (`uv run --directory backend pytest -q` is `pytest`): the output decides.
     contract = run_reg.get_contract(run_id)
+    if contract.design_rules and "gate.architecture" in gate_ids and clean_argv not in (
+        ("rapid", "arch", "check"), ("rapid", "arch", "check", "--new-only")
+    ):
+        raise ValueError("RAPID1420 Design rules require rapid check --gate gate.architecture -- rapid arch check --new-only.")
     test_gate_ids = {g.id for g in contract.gates if g.kind in (GateKind.BASELINE_CHECK, GateKind.IMPLEMENTATION_TESTS)}
     is_test_command = test_command is not None and list(clean_argv) == list(test_command)
     # H-68: `python -c "print('31 passed')"` printed a summary and satisfied gate.tests. A test gate is satisfied
@@ -715,9 +773,32 @@ def run_check(
     next_num = len(existing_logs) + 1
     log_file = checks_dir / f"{next_num}.log"
 
-    output, exit_code, breakdown = run_test_command(
-        clean_argv, cwd if cwd is not None else project_root, timeout, child_env=child_env, exec_argv=exec_argv
-    )
+    work_dir = cwd if cwd is not None else project_root
+    task_design = task_verification is not None and bool(contract.design_rules)
+    design_tests = sorted(contract.design_test_ids) if task_design or "gate.tests" in gate_ids else []
+    design_rules = contract.design_rules
+    verifying_design = bool(design_tests) and expect != "fail"
+    if task_design:
+        from rapid_os.adapters.design_rules import TaskDesignError, check_task_design
+
+        # A task check has its own evidence. It never acknowledges the later run gates.
+        if len(task_ids) != 1 or gate_ids or expect != "pass" or not is_test_command:
+            raise TaskDesignError(tr("Design verification requires the configured test command for a single task."))
+        design_rules = check_task_design(work_dir, project_rapid_dir, contract).bound
+    elif contract.design_guard:
+        from rapid_os.adapters.design_rules import check_design_guard
+
+        check_design_guard(work_dir, project_rapid_dir, contract)
+    if verifying_design:
+        before = tree_fingerprint.working_tree_snapshot(work_dir)
+        output, exit_code, breakdown = _run_design_suite(
+            clean_argv, work_dir, timeout, child_env, exec_argv, design_rules,
+            design_only=task_design and task_verification == "design",
+        )
+    else:
+        output, exit_code, breakdown = run_test_command(
+            clean_argv, work_dir, timeout, child_env=child_env, exec_argv=exec_argv
+        )
 
     # Write log to scratch
     safe_write_text(
@@ -793,6 +874,19 @@ def run_check(
             components=tuple(breakdown or ()),
         )
 
+    if task_design:
+        # A green test command can also generate or rewrite protected code. Do not certify that tree.
+        after = check_task_design(work_dir, project_rapid_dir, contract)
+    elif contract.design_guard:
+        check_design_guard(work_dir, project_rapid_dir, contract)
+    # Task and gate evidence must describe the same tree the design cases actually exercised.
+    snapshot = tree_fingerprint.working_tree_snapshot(work_dir)
+    if verifying_design and (before is None or before != snapshot or (task_design and after.bound != design_rules)):
+        from rapid_os.adapters.design_rules import TaskDesignError
+
+        raise TaskDesignError(tr("The code verified by the design tests changed or could not be read. "
+                                 "Check the working tree and repeat verification."))
+
     # Success: record evidence in EvidenceRegistry
     evidence_reg = EvidenceRegistry(project_root, project_rapid_dir)
     run_state = run_reg.get_state(run_id)
@@ -830,6 +924,8 @@ def run_check(
             # The exact argv, so a baseline and a later check are compared even when `command` is not kept.
             "argv_digest": argv_digest(clean_argv),
         }
+        if verifying_design:
+            authoring_payload["design_tests"] = design_tests
         if breakdown is not None:
             # H-66: the count of each component (the combined test command) or of each runner in the output.
             authoring_payload["components"] = breakdown
@@ -856,7 +952,6 @@ def run_check(
             authoring_payload["expectation"] = "fail"
         capability_ids = ["shell.execute"]
     # The working tree this check saw: `approve` and `finish` compare against it.
-    snapshot = tree_fingerprint.working_tree_snapshot(cwd if cwd is not None else project_root)
     if snapshot is not None:
         authoring_payload["tree"] = tree_fingerprint.save_snapshot(project_rapid_dir, run_id, snapshot)
 
@@ -866,6 +961,8 @@ def run_check(
         summary = f"Check '{safe_cmd_summary}' passed (exit 0)"
         if effective_kind == EvidenceKind.TEST_RESULT.value:
             summary = f"Test check '{safe_cmd_summary}' passed ({counts['passed']} passed, {counts['failed']} failed)"
+            if task_design and task_verification == "design":
+                summary = f"Required design tests passed for {task_ids[0]} ({len(design_tests)} cases)"
 
     authoring_input = {
         "kind": effective_kind,

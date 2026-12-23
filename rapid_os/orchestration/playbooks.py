@@ -12,7 +12,7 @@ from rapid_os.orchestration.actions import ActionKind
 # Keys of a spec_template whose values are identifiers, paths or vectors, never prose: they are not translated.
 UNTRANSLATED_SPEC_KEYS = frozenset({
     "affected_paths", "tags", "profile", "platform", "iac", "ci", "environments", "registry", "cost", "source",
-    "id", "cwe", "cvss_v4_vector", "severity", "standard_ref",
+    "id", "cwe", "cvss_v4_vector", "severity", "standard_ref", "design_rules",
 })
 
 

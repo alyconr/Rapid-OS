@@ -21,7 +21,7 @@ Works with Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode and Pi ([w
     <li><a href="#harness-guarantees">What each harness guarantees</a></li>
     <li><a href="#about-the-project">The problems it solves</a></li>
     <li><a href="#how-it-works">How it works</a></li>
-    <li><a href="#whats-in-3-15">What's in 3.15</a></li>
+    <li><a href="#whats-in-3-16">What's in 3.16</a></li>
     <li><a href="#install">Install</a> · <a href="#update">Update</a></li>
     <li><a href="#learn">Learn: adoption path and labs</a></li>
     <li><a href="#documentation-map">Documentation map</a></li>
@@ -124,8 +124,9 @@ The state of every run lives in `.rapid-os/` and Git, not in the chat. More in [
 
 Follow the [Pi lab](docs/tutorials/pi-lab.md) to reproduce a bug and inspect the evidence. Use [Comprehend](docs/guides/comprehend.md) to explain a commit, practice an interview or request a sequence diagram. The [upgrade guide](docs/installation/upgrade.md) covers existing installations.
 
-## ✨ What's in 3.15 <a name="whats-in-3-15"></a> <a name="whats-in-3-14"></a> <a name="whats-in-3-13"></a> <a name="whats-in-3-12"></a> <a name="key-features"></a> <a name="rapid-os-v3-status"></a>
+## ✨ What's in 3.16 <a name="whats-in-3-16"></a> <a name="whats-in-3-15"></a> <a name="whats-in-3-14"></a> <a name="whats-in-3-13"></a> <a name="whats-in-3-12"></a> <a name="key-features"></a> <a name="rapid-os-v3-status"></a>
 
+- **[Executable design rules](docs/concepts/architecture.md)** for Python/FastAPI. Check layers, injected dependencies and named pytest cases before closing tasks. Verify changes independently against a trusted base with `rapid arch ci`.
 - **[Pi dashboard](docs/integrations/pi.md)** with eight views, live status, usage by model, alerts and exploration history.
 - **[Comprehend](docs/guides/comprehend.md)** for guided code reviews, mock interviews, diagrams and offline study materials across all seven agents.
 - **Proof that the work is done:** a test gate only Rapid OS can satisfy, hardened test strength (Ruleset 7: per-case AC attribution, comment/early-return/tautology/assertionless-load checks, weakened tests blocked, selective per-file revert `[!]` warnings for uncovered production files, and `business_rules` in approval handover), a bugfix that reproduces the bug, no PASS without a change.
@@ -139,7 +140,7 @@ Follow the [Pi lab](docs/tutorials/pi-lab.md) to reproduce a bug and inspect the
 - **Shipping:** `/rapid-deploy` plans AWS, Azure, GCP, Cloudflare and PaaS targets, writes Terraform and CI/CD (GitHub Actions, GitLab, Jenkins, keyless), and verifies them. Mobile apps (Expo, Flutter, Android, iOS) get store releases behind approvals.
 - **Any agent, two languages:** seven harnesses, `rapid mcp --ide all` and optional extras (ponytail, CodeGraph). English by default, Spanish with `rapid config language es`.
 
-Every capability, with the release it arrived in and its diagnostic code: [What Rapid OS 3.15 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities). The history is in the [CHANGELOG](CHANGELOG.md).
+Every capability, with the release it arrived in and its diagnostic code: [What Rapid OS 3.16 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities). The history is in the [CHANGELOG](CHANGELOG.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -147,27 +148,27 @@ Every capability, with the release it arrived in and its diagnostic code: [What 
 
 You need **Git**, **Python 3.10+** (3.10 to 3.13 are verified in CI; the governance core uses only the standard library) and a coding agent. **Node.js** is optional: only the remote skills (`rapid skill add`) and the CodeGraph extra use `npx`.
 
-#### Stable Release (`v3.15.0`)
+#### Stable Release (`v3.16.0`)
 
 Use the installers pinned to that reproducible release:
 
-- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.15.0`**:
+- **Option A: Standard Python package installation (`pip` / `venv`) at tag `v3.16.0`**:
   ```bash
-  git clone --branch v3.15.0 https://github.com/alyconr/Rapid-OS.git
+  git clone --branch v3.16.0 https://github.com/alyconr/Rapid-OS.git
   cd Rapid-OS
   python -m pip install .
   rapid --version
   ```
-- **Option B: Linux, macOS or WSL (Stable `v3.15.0`)**:
+- **Option B: Linux, macOS or WSL (Stable `v3.16.0`)**:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.16.0/install.sh | bash
   ```
-- **Option C: Windows PowerShell (Stable `v3.15.0`)**:
+- **Option C: Windows PowerShell (Stable `v3.16.0`)**:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.16.0/install.ps1 | iex
   ```
 
-Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.15.0`).
+Restart your terminal after installation to load the `rapid` command and verify with `rapid --version` (`Rapid OS 3.16.0`).
 
 Rapid OS prints its messages in English. To get them in Spanish, run `rapid config language es` once (or set `RAPID_LANG=es`); see [Language](https://alyconr.github.io/Rapid-OS/cli#language).
 
@@ -188,23 +189,23 @@ python -m pip install -e .
 
 ### Update <a name="update"></a>
 
-- **Windows PowerShell (Stable `v3.15.0`)**:
+- **Windows PowerShell (Stable `v3.16.0`)**:
   ```powershell
   git -C "$HOME\.rapid-os" fetch --tags --force origin
-  git -C "$HOME\.rapid-os" checkout --detach v3.15.0
+  git -C "$HOME\.rapid-os" checkout --detach v3.16.0
   ```
   Or run the stable installer again:
   ```powershell
-  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.ps1 | iex
+  irm https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.16.0/install.ps1 | iex
   ```
-- **Linux, macOS or WSL (Stable `v3.15.0`)**:
+- **Linux, macOS or WSL (Stable `v3.16.0`)**:
   ```bash
   git -C "$HOME/.rapid-os" fetch --tags --force origin
-  git -C "$HOME/.rapid-os" checkout --detach v3.15.0
+  git -C "$HOME/.rapid-os" checkout --detach v3.16.0
   ```
   Or run the stable installer again:
   ```bash
-  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.15.0/install.sh | bash
+  curl -sL https://raw.githubusercontent.com/alyconr/Rapid-OS/v3.16.0/install.sh | bash
   ```
 - **A development checkout of `main`:** `git checkout main`, `git pull --ff-only origin main`, then `rapid doctor`.
 
@@ -256,12 +257,12 @@ For CI, debugging and auditing: `rapid scan`, `rapid spec`, `rapid context`, `ra
 
 The documentation portal is **[alyconr.github.io/Rapid-OS](https://alyconr.github.io/Rapid-OS/)**, in English and [Spanish](https://alyconr.github.io/Rapid-OS/es/).
 
-- **Start here:** [Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os) · [What 3.15 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities) · [How it works](https://alyconr.github.io/Rapid-OS/concepts/how-it-works) · [The trust model](https://alyconr.github.io/Rapid-OS/concepts/trust-model) · [Use cases](https://alyconr.github.io/Rapid-OS/guides/use-cases)
+- **Start here:** [Why Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/why-rapid-os) · [What 3.16 does](https://alyconr.github.io/Rapid-OS/concepts/capabilities) · [How it works](https://alyconr.github.io/Rapid-OS/concepts/how-it-works) · [The trust model](https://alyconr.github.io/Rapid-OS/concepts/trust-model) · [Use cases](https://alyconr.github.io/Rapid-OS/guides/use-cases)
 - **Install and get started:** [Installation](https://alyconr.github.io/Rapid-OS/installation) · [Getting Started](https://alyconr.github.io/Rapid-OS/getting-started) · [When the agent stops](https://alyconr.github.io/Rapid-OS/getting-started/when-the-agent-stops)
 - **Work with your agent:** [Shortcuts](https://alyconr.github.io/Rapid-OS/guides/shortcuts) · [Engineering modes](https://alyconr.github.io/Rapid-OS/guides/modes) · [Integrations](https://alyconr.github.io/Rapid-OS/integrations) · [Extras](https://alyconr.github.io/Rapid-OS/guides/extras)
 - **Concepts:** [What is Rapid OS](https://alyconr.github.io/Rapid-OS/concepts/what-is-rapid-os) · [Project documents](https://alyconr.github.io/Rapid-OS/concepts/project-docs) · [Stacks](https://alyconr.github.io/Rapid-OS/concepts/stacks) · [Reference architecture](https://alyconr.github.io/Rapid-OS/concepts/architecture) · [Security baseline](https://alyconr.github.io/Rapid-OS/concepts/security-baseline) · [Product boundaries](https://alyconr.github.io/Rapid-OS/concepts/product-boundaries)
 - **Reference:** [CLI](https://alyconr.github.io/Rapid-OS/cli) · [RAPIDxxx diagnostics](https://alyconr.github.io/Rapid-OS/troubleshooting/diagnostics) · [v3 governance loop](https://alyconr.github.io/Rapid-OS/governance-loop) · [Cookbooks](https://alyconr.github.io/Rapid-OS/cookbooks/policies-and-contracts) · [Orchestration architecture](https://alyconr.github.io/Rapid-OS/architecture/orchestration) · [v3 architecture](https://alyconr.github.io/Rapid-OS/architecture/rapid-os-v3)
-- **Releases:** [Release v3.15.0](https://alyconr.github.io/Rapid-OS/release-v3.15.0) · [CHANGELOG](CHANGELOG.md)
+- **Releases:** [Release v3.16.0](https://alyconr.github.io/Rapid-OS/release-v3.16.0) · [CHANGELOG](CHANGELOG.md)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

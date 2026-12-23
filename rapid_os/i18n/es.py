@@ -1159,8 +1159,71 @@ MESSAGES = {
         "RAPID1416 git no confía en esta carpeta (dubious ownership), así que Rapid OS no puede observar los cambios. Ejecuta: {value}",
     "RAPID1417 You are not in a project: the .rapid-os of this directory ({rapid_dir}) is the Rapid OS installation, not a project. Go to your project's folder and run the command again; nothing was written.":
         "RAPID1417 No estás en un proyecto: el .rapid-os de este directorio ({rapid_dir}) es la instalación de Rapid OS, no un proyecto. Entra en la carpeta de tu proyecto y vuelve a ejecutar el comando; esto no escribió nada.",
-    "RAPID1420 An arch subcommand is required (check).":
-        "RAPID1420 Subcomando de arch requerido (check).",
+    "RAPID1420 Choose rapid arch check, rapid arch rules or rapid arch ci.":
+        "RAPID1420 Elige rapid arch check, rapid arch rules o rapid arch ci.",
+    "Required design test {node} is missing or lacks a meaningful assertion.":
+        "Falta la prueba de diseño {node} o no contiene una comprobación válida.",
+    "Protected design inputs have changed.": "Se modificaron elementos de diseño protegidos.",
+    "Review the workflow and set RAPID_OS_COMMIT to a trusted full commit before enabling it.":
+        "Revisa el workflow y configura RAPID_OS_COMMIT con el identificador completo de un commit de confianza antes de activarlo.",
+    "Design checks passed against the trusted base.": "Las comprobaciones de diseño pasaron frente a la base de confianza.",
+    "Protected design input changed or disappeared: {key}. Restore it or review the policy separately.":
+        "Se modificó o eliminó el elemento de diseño protegido {key}. Restáuralo o revisa la política por separado.",
+    "Design rules failed. Correct the findings and retry task completion.":
+        "Hay infracciones de diseño. Corrígelas y vuelve a intentar cerrar la tarea.",
+    "Design rules require verification with `rapid task done {task_id}`.":
+        "Las reglas de diseño requieren verificar la tarea con `rapid task done {task_id}`.",
+    "Missing design test evidence for {task_id}. Run `rapid task done {task_id}` again.":
+        "Falta evidencia de las pruebas de diseño para {task_id}. Vuelve a ejecutar `rapid task done {task_id}`.",
+    "Design verification requires the configured test command for a single task.":
+        "La verificación de diseño requiere el comando de pruebas configurado para una sola tarea.",
+    "The code verified by the design tests changed or could not be read. Check the working tree and repeat verification.":
+        "El código verificado por las pruebas de diseño cambió o no se pudo leer. Revisa el árbol de trabajo y repite la verificación.",
+    "Design tests are mandatory for {task_id} even with --no-check.":
+        "Las pruebas de diseño son obligatorias para {task_id} incluso con --no-check.",
+    "Every task must satisfy the design rules before `rapid task done`, even with --no-check.":
+        "Cada tarea debe cumplir las reglas de diseño antes de `rapid task done`, incluso con --no-check.",
+    "missing or unreadable source file":
+        "el archivo de código fuente falta o no se puede leer",
+    "declare {name} on a Protocol or as an ABC abstract method":
+        "declara {name} en un Protocol o como método abstracto de una ABC",
+    "inject {parameter}: {port} in __init__ without a default":
+        "inyecta {parameter}: {port} en __init__ sin valor predeterminado",
+    "store {parameter} directly on self in __init__":
+        "asigna {parameter} directamente a un atributo de self en __init__",
+    "do not overwrite {field}":
+        "conserva el valor inyectado de {field}",
+    "delegate to the injected {call}":
+        "delega en el método de la dependencia inyectada {call}",
+    "construct {adapter} outside {target} and inject dependencies":
+        "crea {adapter} fuera de {target} e inyecta las dependencias",
+    "call {call} in the use case":
+        "llama a {call} en el caso de uso",
+    "RAPID1420 Required design tests failed or did not exercise the declared interactions: {cases}. Check pytest IDs, skipped tests, plugin loading and the implementations used by each case.":
+        "RAPID1420 Las pruebas de diseño fallaron o no ejercitaron las interacciones declaradas en {cases}. Revisa los identificadores de pytest, las pruebas omitidas, la carga del complemento y las implementaciones usadas por cada prueba.",
+    "expected one top-level class": "se esperaba una sola clase en el nivel superior del módulo",
+    "ambiguous method {name}": "método ambiguo {name}",
+    "declare a public port operation": "declara una operación pública en el puerto",
+    "move dependency {name} out of this module": "mueve la dependencia {name} fuera de este módulo",
+    "{name} exceeds the layer limit of one public method: {methods}":
+        "{name} supera el límite de un método público de la capa: {methods}",
+    "no top-level class matching {pattern} in this scope":
+        "ninguna clase de nivel superior coincide con {pattern} en este ámbito",
+    "cannot safely inspect this design scope": "no se puede inspeccionar este ámbito de diseño de forma segura",
+    "Design scope {scope} ({kind}) covers {files} Python file(s).":
+        "El ámbito de diseño {scope} ({kind}) abarca {files} archivo(s) de Python.",
+    "declare the interface directly without inherited operations":
+        "declara la interfaz directamente sin operaciones heredadas",
+    "expected public methods {expected}, found {actual}":
+        "se esperaban los métodos públicos {expected}, se encontraron {actual}",
+    "match the calling signature of {name}": "respeta la firma de llamada de {name}",
+    "implement {name} instead of leaving a stub": "implementa el cuerpo de {name}",
+    "use {field} only through the declared operation": "usa {field} solo mediante la operación declarada",
+    "remove the concrete dependency {name} from the extension point":
+        "elimina la dependencia concreta {name} del punto de extensión",
+    "declare {method} returning {port}": "declara {method} con tipo de retorno {port}",
+    "return a declared product directly from the factory": "devuelve un producto declarado directamente desde la fábrica",
+    "missing factory products {names}": "faltan productos de la fábrica {names}",
     "RAPID1420 could not run packwerk: {exc}":
         "RAPID1420 no se pudo ejecutar packwerk: {exc}",
     "RAPID1420 packwerk is not available: Ruby on Rails has no imports to read and the rule delegates to `bin/packwerk check`. Install it (`bundle add packwerk --group development && bundle binstub packwerk`) and run `rapid arch check` again; until then the gate is not satisfied.":

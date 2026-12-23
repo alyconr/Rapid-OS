@@ -487,6 +487,13 @@ def evidence_chain_required(contract: object) -> bool:
     return contract_ruleset_version(contract) >= CHAINED_EVIDENCE_RULESET_VERSION
 
 
+def covers_design_tests(ev: RunEvidence, required: frozenset[str]) -> bool:
+    """Only a complete, observed check may provide the tree used for final verification."""
+    return (ev.kind == EvidenceKind.TEST_RESULT and ev.producer == CHECK_PRODUCER
+            and bool(ev.payload.get("tree")) and ev.payload.get("expectation") != "fail"
+            and required.issubset(ev.payload.get("design_tests", ())))
+
+
 def test_evidence_ineligibility(evidence: RunEvidence) -> str | None:
     """Why a passing test run cannot satisfy a test gate in ruleset 3, or None when it can."""
     if evidence.producer != CHECK_PRODUCER:
@@ -1197,6 +1204,7 @@ class BehavioralEvaluator:
                     contract_gate,
                     gate_state,
                     ordered_evidence,
+                    design_tests=contract.design_test_ids if contract.design_rules else None,
                 )
             )
 
@@ -1597,6 +1605,7 @@ class BehavioralEvaluator:
         contract_gate: GateRequirement,
         gate_state: GateState,
         ordered_evidence: tuple[RunEvidence, ...],
+        design_tests: frozenset[str] | None = None,
     ) -> EvalAssertion:
         assertion_id = f"gate.{contract_gate.id}.evidence"
         linked = [
@@ -1632,6 +1641,13 @@ class BehavioralEvaluator:
         pass_ids: list[str] = []
 
         for ev in linked:
+            if design_tests and contract_gate.kind == GateKind.IMPLEMENTATION_TESTS:
+                if not covers_design_tests(ev, design_tests):
+                    continue
+            if design_tests is not None and contract_gate.kind == GateKind.ARCHITECTURE_CHECK:
+                if (ev.producer != CHECK_PRODUCER or not ev.payload.get("tree")
+                        or ev.payload.get("label") not in ("rapid arch check", "rapid arch check --new-only")):
+                    continue
             item_status = self._classify_gate_evidence_item(contract_gate.kind, ev)
             if item_status is None:
                 continue

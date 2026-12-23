@@ -147,8 +147,253 @@ La regla aplica al **código nuevo**, y Rapid OS juzga un run por lo que el run 
 
 La regla aplica al **código nuevo**. En un repositorio con capas globales, `rapid arch check` informa violaciones solo dentro de `modules_root`; no exige migrar. La migración a módulos se hace con `/rapid-refactor`, y en un proyecto nuevo la tarea de scaffold pide un módulo de ejemplo con sus capas y su contrato público.
 
+## Reglas de diseño ejecutables para Python y FastAPI
+
+Elige el backend `python-fastapi`. Ejecuta `rapid arch rules` para consultar el catálogo o
+`rapid arch rules strategy` para ver uno. Elige las reglas que correspondan a tu proyecto.
+Cada regla identifica una clase `target` o un ámbito `scope`. Solo las reglas con el campo `test` requieren pytest
+en el proyecto. Rapid OS carga el complemento al verificar las tareas y al ejecutar `gate.tests`.
+
+### Cubrir archivos nuevos por capa
+
+Ejecuta `rapid arch rules layer` para obtener una plantilla. Adapta el siguiente JSON, guárdalo
+en `rules.json` en UTF-8 y ejecuta `rapid setup set design-rules rules.json` en tu terminal.
+El comando reemplaza la lista del proyecto para futuras ejecuciones. Incluye las reglas que quieras conservar.
+
+```json
+{
+  "design_rules": [
+    {
+      "kind": "layer",
+      "scope": "app/modules/*/application/**",
+      "enforce": ["single-responsibility", "dependency-inversion", "repository"]
+    },
+    {
+      "scope": "app/modules/*/domain/**",
+      "forbidden_imports": ["fastapi", "sqlalchemy", "requests"]
+    }
+  ]
+}
+```
+
+La primera entrada comprueba los archivos Python de la capa de aplicación de todos los módulos.
+La segunda prohíbe importar los paquetes indicados y sus submódulos en el dominio, incluso dentro
+de funciones o en archivos sin clases. Si hay `scope` y se omite `kind`, se usa `layer`.
+
+| Comprobación de capa en `enforce` | Qué rechaza |
+| --- | --- |
+| `single-responsibility` | Más de un método público distinto declarado en una clase de nivel superior |
+| `dependency-inversion` | Una importación que incluya el segmento `infrastructure` |
+| `repository` | Importaciones directas de las bibliotecas de persistencia enumeradas más adelante |
+
+Son comprobaciones estructurales. Para exigir inyección y delegación en ejecución, aplica
+una regla de clase como `injected-port` o `repository` con su puerto y prueba.
+
+Las rutas parten de la raíz del repositorio, distinguen mayúsculas y usan `/`. Una carpeta incluye
+sus subcarpetas. `*` y `?` operan dentro de un segmento. Un segmento `**` abarca cero o más niveles.
+Incluye `backend/` si corresponde. Se revisan también los archivos Python que aún no se han añadido
+a Git. Se omiten directorios ocultos, `__pycache__` y `node_modules`. Los archivos ilegibles,
+la sintaxis inválida y los enlaces inseguros del ámbito bloquean la verificación. Las reglas se acumulan.
+
+El contrato conserva los selectores. `rapid arch check --json` y `rapid finish` vuelven a recorrer
+el árbol actual. Consulta `design_coverage` en el JSON para ver el número de archivos y, cuando
+corresponda, de clases. Una capa vacía es válida antes de crear su estructura. Si esperabas archivos
+y ves un cero, revisa la ruta. Las políticas explícitas cubren también archivos previos con `--new-only`.
+
+### Seleccionar clases por categoría
+
+En cualquiera de las ocho reglas de clase siguientes, sustituye `target` por `scope` y, opcionalmente,
+añade `class_pattern`. Esta entrada exige que cada clase coincidente exponga exactamente `execute`.
+
+```json
+{
+  "kind": "single-responsibility",
+  "scope": "app/modules/*/application/**",
+  "class_pattern": "*UseCase",
+  "methods": ["execute"]
+}
+```
+
+Sin `class_pattern` se seleccionan todas las clases de nivel superior. Un selector de clase sin
+coincidencias bloquea la verificación. Las restricciones de importación cubren el ámbito completo.
+Si la regla incluye `test`, la misma prueba de pytest debe ejercitar todas las clases seleccionadas.
+Los puertos, implementaciones y consumidores mantienen rutas explícitas. Usa reglas separadas
+para contratos diferentes.
+
+### Reglas de clase
+
+| Regla | Qué bloquea la aceptación | Qué debe ejecutar pytest |
+| --- | --- | --- |
+| `single-responsibility` (SRP) | Métodos públicos distintos de `methods` o una importación de `forbidden_imports` en el módulo | Sin requisito adicional |
+| `open-closed` (OCP) | Falta de inyección, inspección del proveedor fuera de la operación o referencia en la clase a un adaptador listado | Delegar en otro proveedor |
+| `liskov-substitution` (LSP) | Una operación ausente, sin implementar o incompatible con el puerto objetivo | Llamar al método de todas las implementaciones en una misma prueba de contrato |
+| `interface-segregation` (ISP) | Un puerto con operaciones adicionales, ausentes o heredadas | Sin requisito adicional |
+| `injected-port` (DIP) | Falta de inyección por constructor o delegación, o construcción de un adaptador listado | Delegar en un sustituto |
+| `repository` | Falta de inyección, repositorio incompatible, construcción directa o importación de persistencia prohibida | Usar el puerto con un doble del repositorio |
+| `strategy` | Falta de inyección, selección por inspección del proveedor o estrategias incompatibles | Ejecutar cada estrategia a través de la clase objetivo |
+| `factory` | Producto ausente, anotación de retorno distinta, creación indirecta o construcción directa en el consumidor | Obtener cada producto mediante la fábrica desde el consumidor declarado |
+
+Para SRP e ISP, `methods` enumera exactamente los métodos públicos definidos en la clase.
+Por ejemplo, `["execute"]` detecta un nuevo método `export()`. Determinar si `execute()` hace
+demasiadas cosas requiere revisar su contenido. SRP y Repository aceptan prefijos de módulos
+en `forbidden_imports`. Repository también revisa `sqlalchemy`, `sqlmodel`, `sqlite3`, `asyncpg`,
+`psycopg`, `psycopg2` y `pymongo` en todo el archivo objetivo.
+
+Usa `ruta.py:Clase` en `target`, `port`, `consumer` y cada elemento de `implementations`.
+LSP y Strategy requieren al menos dos implementaciones distintas. Cada una debe definir
+las operaciones públicas del puerto con los mismos nombres de parámetros, forma de llamada,
+opcionalidad y modalidad síncrona o asíncrona. La comprobación no infiere la varianza de tipos
+ni las poscondiciones de negocio. En Factory, anota el retorno con el puerto del producto
+y devuelve cada producto directamente, por ejemplo con `return Card()`.
+
+### Ejemplo con inyección por constructor
+
+Ejecuta `rapid arch rules injected-port`. Guarda este objeto en `rules.json` en UTF-8.
+Ajusta las clases, la prueba y las rutas desde la raíz del repositorio. Incluye `backend/` si corresponde.
+
+```json
+{
+  "design_rules": [{
+    "kind": "injected-port",
+    "target": "app/modules/payments/application/charge.py:Charge",
+    "port": "app/modules/payments/application/ports.py:Gateway",
+    "parameter": "gateway",
+    "method": "pay",
+    "adapters": ["Stripe"],
+    "test": "tests/test_payment.py::test_substitution"
+  }]
+}
+```
+
+- **Proyecto.** Desde tu terminal, ejecuta `rapid setup set design-rules rules.json` después de elegir
+  el stack. Consulta las reglas con `rapid setup show --json`. Una lista vacía las retira para futuras
+  ejecuciones. Se aplican a feature, bugfix y refactor.
+- **Feature.** Incluye el mismo campo `design_rules` en el JSON de `rapid start feature --spec-file feature.json`
+  o pasa cada objeto mediante `rapid spec create --design-rule-json`. El contrato fija la unión de las reglas
+  al inicio. El agente recibe las obligaciones en las notas de `rapid next --json`.
+
+```python
+# app/modules/payments/application/ports.py
+from typing import Protocol
+
+class Gateway(Protocol):
+    def pay(self, amount: int) -> int: ...
+
+# app/modules/payments/application/charge.py
+from .ports import Gateway
+
+class Charge:
+    def __init__(self, gateway: Gateway):
+        self.gateway = gateway
+
+    def execute(self, amount: int) -> int:
+        return self.gateway.pay(amount)
+
+# tests/test_payment.py
+from app.modules.payments.application.charge import Charge
+
+class FakeGateway:
+    def pay(self, amount):
+        return amount + 42
+
+def test_substitution():
+    assert Charge(FakeGateway()).execute(7) == 49
+```
+
+`rapid arch check --json` informa las infracciones con `RAPID1420`. El puerto debe ser un Protocol
+o una ABC con un método abstracto, declarados en el nivel superior del archivo. El constructor exige
+el parámetro anotado y lo asigna directamente a un atributo de instancia. El caso de uso debe delegar
+en ese atributo. La lista opcional `adapters` prohíbe construir esas clases por nombre en el caso de uso.
+Un archivo ausente, un error de sintaxis o una regla de diseño incumplida bloquean incluso con `--new-only`.
+Las importaciones mantienen su comparación con la deuda inicial. `rapid finish` repite el análisis y
+comprueba que la evidencia siga vigente.
+
+### Reglas de diseño al cerrar tareas
+
+`rapid task done T001` comprueba todas las reglas de diseño del contrato en el espacio de trabajo
+activo antes de cerrar la tarea. Los selectores quedan fijados al inicio y se buscan archivos
+nuevos en cada comprobación. Si falta una clase obligatoria o un selector de clases no encuentra
+coincidencias, la primera tarea queda abierta. Usa `layer` para carpetas que recibirán código
+en tareas posteriores.
+
+Con `--no-check` siguen siendo obligatorias las comprobaciones estructurales. Para reglas con
+`test`, Rapid OS mantiene en la selección de pytest los casos declarados aunque se omitan los
+ordinarios. Así, la prueba de reproducción de un bugfix puede seguir en rojo. La tarea de corrección
+siempre ejecuta la suite completa. Con reglas exclusivamente estáticas, omitir las pruebas no genera
+evidencia de ejecución y la tarea puede quedar sin verificar.
+
+Ante `RAPID1420`, revisa el archivo, la línea y la regla o las interacciones que faltaron en pytest.
+Corrige el código y repite `rapid task done T001`. Usa `--json` para ver el estado actual, la revisión,
+el diagnóstico y las infracciones estructurales. Si las pruebas introducen una infracción,
+el cierre también queda bloqueado. La evidencia de la tarea deja pendientes los controles finales
+`gate.tests` y `gate.architecture`.
+
+### Verificación del comportamiento
+
+En cada campo `test` usa el identificador exacto de una prueba de pytest sin parametrizar.
+Compruébalo con `pytest --collect-only -q`. Varias reglas pueden compartir una prueba si su cuerpo
+ejercita todas las interacciones. Para dependencias inyectadas, construye el caso de uso en la prueba
+o en su preparación y usa métodos de instancia de Python que reciban `self`. Por ejemplo, la prueba
+de Strategy puede recorrer `(Card(), Wallet())` y verificar `Charge(strategy).execute(9) == 9` para cada una.
+
+Al ejecutar `rapid check --gate gate.tests`, una prueba omitida o marcada como fallo esperado,
+la ausencia del complemento, otro perfilador activo o una interacción sin observar bloquean
+la verificación incluso si pytest termina con éxito. El complemento observa llamadas de Python
+en el hilo de pytest. La evidencia registra los identificadores aprobados en `design_tests`.
+Revisa las aserciones y las ramas sin ejecutar. Las importaciones dinámicas, las llamadas indirectas
+y el trabajo en otros hilos o procesos quedan fuera del alcance de estas comprobaciones.
+
+### Protección de reglas de diseño en CI
+
+Cuando una ejecución empieza con reglas de diseño, el contrato registra las reglas del proyecto,
+el backend, el perfil de arquitectura, la exigencia de las pruebas, el comando de pruebas ya
+configurado y el workflow de diseño instalado. Para las reglas por carpeta también registra las
+rutas Python y las clases de primer nivel que coinciden, además de las funciones de primer nivel
+para `layer`. Mover o renombrar uno de esos símbolos rompe el contrato aunque otras clases sigan
+cumpliendo el selector. Puedes modificar la implementación y añadir archivos.
+
+Para los casos de pytest declarados, Rapid compara la firma, los decoradores y la secuencia original
+de instrucciones mediante el árbol de sintaxis de Python. Puedes añadir comentarios, agregar
+comprobaciones al final o crear otras pruebas. Eliminar o sustituir comprobaciones existentes,
+cambiar un `conftest.py` protegido o introducir una configuración de pytest incompatible bloquea
+la verificación. Las nuevas pruebas deben incluir una comprobación reconocible. Por ejemplo,
+`assert True` y `assert valor == valor` son insuficientes. Revisa los traslados intencionales,
+las reescrituras de pruebas y los cambios de política por separado con los responsables de la base.
+Un hallazgo `design-guard` identifica la entrada protegida. Restáurala y repite la comprobación.
+Ni `--no-check` ni `--new-only` permiten omitirla.
+
+Para verificar un cambio sin depender de una ejecución local, usa una instalación revisada de
+Rapid OS y una copia de confianza en un directorio separado. Por ejemplo, desde la raíz del
+proyecto que quieres evaluar, ejecuta
+
+```bash
+git worktree add --detach ../base origin/main
+rapid arch ci --base-dir ../base --json
+```
+
+La base debe tener en control de versiones `.rapid-os/config.json` con las `design_rules` del
+proyecto, `.rapid-os/setup.json` con `python-fastapi` y `.rapid-os/standards/architecture.json`.
+CI aplica los selectores de la base al cambio, incluidos los nuevos archivos que coincidan.
+Ejecuta los casos de pytest declarados con el intérprete del verificador e ignora el comando
+de pruebas del proyecto. Instala las dependencias de las pruebas en ese entorno. Las reglas
+exclusivas de una funcionalidad quedan en el contrato local. El código de salida 1 indica que
+falló la verificación. Consulta `violations` y `error` en el JSON.
+
+Para GitHub Actions, ejecuta `rapid setup ci --design` y revisa `.github/workflows/rapid-design.yml`.
+Si hay ediciones locales, se conservan. Con `--regenerate` la propuesta de reemplazo de un archivo
+editado se guarda en `rapid-design.yml.new`. Asigna a la variable del repositorio `RAPID_OS_COMMIT`
+el SHA completo de 40 caracteres de un commit revisado de Rapid OS que contenga `arch ci`.
+Si necesitas más dependencias, incluye en la base de confianza `.rapid-os/design-requirements.txt`
+con las versiones exactas y los hashes de pip.
+
+Exige la comprobación de diseño antes de fusionar y la revisión de los responsables para cambios
+en el workflow y la política. Cuando esté disponible, exige un workflow obligatorio administrado
+fuera del cambio propuesto. El archivo generado por sí solo no impide que un colaborador modifique
+el trabajo de CI. Usa un entorno aislado sin secretos. Pytest ejecuta código del proyecto y estas
+reglas no pueden garantizar la calidad de todas las aserciones ni aislar código Python arbitrario.
+
 ## Límites
 
 - Los imports se resuelven desde la raíz del proyecto; un alias propio fuera de los de `architecture.json` (`aliases`) no se reconoce.
 - Go resuelve un import buscando la carpeta de los módulos (`internal`) dentro de la ruta, así que no necesita leer `go.mod`.
-- Las reglas de instrucción que no son de importación (por ejemplo, que cada módulo sea dueño de sus tablas) las cumple el agente; el verificador juzga solo `modules_root` y `shared_root`.
+- Las reglas fuera de las comprobaciones de importaciones y diseño configuradas, como la propiedad de tablas, requieren verificación adicional.

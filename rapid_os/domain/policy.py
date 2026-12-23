@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum, IntEnum
 from pathlib import Path
 from typing import Iterable, Mapping
@@ -1393,6 +1393,19 @@ class ExecutionPolicyEvaluator:
 ARCHITECTURE_GATE_ID = "gate.architecture"
 # Modes whose runs write code the architecture rule applies to.
 ARCHITECTURE_GATE_MODES = frozenset({"feature", "bugfix", "refactor"})
+
+
+def require_design_gates(decision: PolicyDecision) -> PolicyDecision:
+    """Behavioral rules require their tests even for low-risk or test-waivable policies."""
+    decision = add_architecture_gate(decision)
+    gates = {gate.id: gate for gate in decision.gates}
+    kind, phase, _ = CANONICAL_GATE_CATALOG["gate.tests"]
+    gates["gate.tests"] = GateRequirement(
+        id="gate.tests", kind=kind, phase=phase, required=True, waivable=False,
+        reason="The selected design rules require passing contract tests.",
+    )
+    return replace(decision, gates=tuple(gates[key] for key in CANONICAL_GATE_ORDER if key in gates),
+                   reasons=(*decision.reasons, "gate.tests: mandatory design contract tests."))
 
 
 def add_architecture_gate(decision: PolicyDecision) -> PolicyDecision:
