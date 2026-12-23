@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | :-- | :-- |
-| 3.16.x | Yes |
+| 3.17.x | Yes |
 | Earlier versions | No: please upgrade first and check whether the problem is still there |
 
 ## Reporting a vulnerability

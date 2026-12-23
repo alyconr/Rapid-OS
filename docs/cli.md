@@ -6,7 +6,7 @@ All commands operate on the **current working directory** as the target project 
 
 ## Global Options
 
-- `--version`: Print `Rapid OS 3.16.0` and exit (`0`).
+- `--version`: Print `Rapid OS 3.17.0` and exit (`0`).
 - `-h`, `--help`: Show command help and exit (`0`).
 
 ```bash
@@ -786,15 +786,20 @@ Check the project's modular-monolith architecture and executable design rules.
 
 ```bash
 rapid arch check [--json] [--new-only]
-rapid arch rules [<kind>]
+rapid arch rules [<kind>] [--language python|typescript|javascript|java]
+rapid arch suggest [--json] [--out rules.json]
 rapid arch ci --base-dir <trusted-checkout> [--json]
 ```
 
 `rapid arch ci` checks project rules against a [separate trusted base](./concepts/architecture.md#protecting-design-rules-in-ci).
 It runs declared pytest cases without a local session. Use `rapid setup ci --design` to install the GitHub Actions workflow.
 
+`rapid arch suggest --json` previews coverage and findings. Use `--out rules.json` to save the rules without activating them. Choose a new file. Findings produce exit code 1.
+Run `rapid arch rules custom --language java` for a Spring Boot example.
+
 `rapid arch rules` prints the [design rule catalog](./concepts/architecture.md#executable-design-rules-for-python-and-fastapi).
 Use `rapid arch rules layer` to cover new files by folder or `rapid arch rules strategy` for a class example.
+Use `rapid arch rules custom` to combine [custom constraints](./concepts/architecture.md#custom-design-rules) on imports, calls and methods.
 Inspect `design_coverage` with `rapid arch check --json`. Only entries with a `test` field require pytest.
 Configure a project with `rapid setup set design-rules rules.json` or add `design_rules` to a feature spec.
 Explicit design obligations always block on failure, including under `--new-only`.

@@ -100,6 +100,8 @@ class _Observation:
             self.instances[id(instance)] = instance, provider
         elif frame.f_back is not None:
             caller = frame.f_back
+            if kind in ("adapter", "decorator") and caller.f_code.co_name != self.rule.get("operation", name):
+                return
             pair = self.instances.get(id(caller.f_locals.get("self")))
             if pair and instance is pair[1] and _method_of(caller, self.target):
                 if kind == "strategy":

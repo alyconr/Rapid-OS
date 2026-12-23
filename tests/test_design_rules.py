@@ -83,7 +83,7 @@ class DesignTests(unittest.TestCase):
 
     def test_closed_schema_and_immutable_spec(self):
         self.assertIn("injected-port", supported_rules("python-fastapi"))
-        self.assertEqual(supported_rules("node-nestjs"), [])
+        self.assertEqual(supported_rules("node-nestjs"), ["custom", "layer"])
         old = SpecRevision(spec_id="pay", title="Pay")
         self.assertNotIn("design_rules", old.to_dict())
         current = SpecRevision(spec_id="pay", title="Pay", design_rules=[RULE])

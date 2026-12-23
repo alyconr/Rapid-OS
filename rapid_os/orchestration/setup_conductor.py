@@ -299,18 +299,23 @@ def next_setup_action(
     if unconfirmed and not state.drafts_reviewed and not state.finished:
         return _review_drafts(unconfirmed, doc_banks)
     if not state.finished:
-        from rapid_os.domain.design_rules import LAYER_CHECKS, VERIFIERS, supported_rules
+        from rapid_os.domain.design_rules import LAYER_CHECKS, STACK_LANGUAGES, VERIFIERS, supported_rules
 
         optional = _research_tools_offer(state)
         backend = state.stacks.get("backend")
         options = supported_rules(backend.id) if backend else []
         if options and state.archetype != "prototype":
+            language = STACK_LANGUAGES[backend.id]
+            flags = [] if language == "python" else ["--language", language]
+            tests = [kind for kind in options if "test" in VERIFIERS[kind].required]
             optional["design_catalog"] = {
-                "options": options, "runner": "pytest",
-                "requires_pytest": [kind for kind in options if "test" in VERIFIERS[kind].required],
-                "examples": ["rapid", "arch", "rules"],
+                "options": options, "runner": "pytest" if tests else "static",
+                "requires_pytest": tests,
+                "suggest": ["rapid", "arch", "suggest", "--json"],
+                "examples": ["rapid", "arch", "rules", *flags] if backend.id != "python-django"
+                            else ["rapid", "arch", "rules", "custom"],
                 "layer_checks": list(LAYER_CHECKS),
-                "layer_example": ["rapid", "arch", "rules", "layer"],
+                "layer_example": ["rapid", "arch", "rules", "layer", *flags],
                 "person_command": ["rapid", "setup", "set", "design-rules", "<file.json>"],
             }
         return _action(

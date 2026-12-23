@@ -147,12 +147,67 @@ The rule applies to **new code**, and Rapid OS judges a run on what the run adds
 
 The rule applies to **new code**. In a repository with global layers, `rapid arch check` reports violations only inside `modules_root`; it does not require migrating. The migration to modules is done with `/rapid-refactor`, and in a new project the scaffold task asks for an example module with its layers and its public contract.
 
+## Assisted setup and native analyzers
+
+After selecting a backend, run these commands from the project root.
+
+```sh
+rapid arch suggest --json
+rapid arch suggest --out rules.json
+```
+
+Rapid OS uses your configured folders to suggest domain and application boundaries and retains existing project rules. The preview includes `coverage` and `violations`. A layer with zero files can cover future files. Check its path carefully. A `custom` rule with no files fails.
+
+`--out` saves only `design_rules` to a new JSON file outside hidden directories. Findings produce exit code 1 and you can still review the proposal. Correct the paths or code. A person activates the rules with `rapid setup set design-rules rules.json` in a terminal before starting work. Verify with `rapid arch check --json`.
+
+| Backend | `language` for `layer` and `custom` | Requirement |
+| --- | --- | --- |
+| FastAPI and Django | `python` (default) | Python AST |
+| Fastify, NestJS and Hono | `typescript` includes JS. Use `javascript` for JS only | Node.js and the TypeScript compiler |
+| Java Spring Boot | `java` | JDK 17 or newer with `java` on PATH |
+
+Run `rapid arch rules custom --language typescript` or `rapid arch rules layer --language java` and adapt the scope. For Node.js install the compiler in PowerShell, Bash or Zsh with `npm install --prefix "$HOME/.rapid-os/tools" --ignore-scripts typescript@5.6.3`. Alternatively set `RAPID_TYPESCRIPT` to the absolute path of a trusted `typescript/lib/typescript.js` outside the project. Use `rapid setup ci --design --regenerate` to review the updated CI workflow and adopt the proposed `.new` file where applicable.
+
+The analyzers parse source text without building or executing the project. Syntax errors or a missing analyzer for a selected file block verification with `RAPID1420`. Static checks cover literal imports, named calls and methods declared on top-level classes. Dynamic calls, inheritance and full type resolution are outside this check. Depending on `enforce`, layer checks limit public methods to one per class, detect imports from `infrastructure` and flag known storage dependencies. Pattern interaction tests require FastAPI and pytest.
+
 ## Executable design rules for Python and FastAPI
 
 Select the `python-fastapi` backend. Run `rapid arch rules` to see the catalog or
 `rapid arch rules strategy` to print just one. Choose the checks that fit your project.
 Each entry names a `target` class or a `scope`. Only rules with a `test` field require your project's pytest
 runner and Rapid's reporting plugin, loaded automatically during task verification and `gate.tests`.
+
+### Custom design rules
+
+Run `rapid arch rules custom` to get a template. For example, require payment classes to declare
+`execute` and keep persistence and shell calls out of the application layer.
+
+```json
+{
+  "design_rules": [{
+    "kind": "custom",
+    "id": "payments.operations",
+    "scope": "app/modules/payments/application",
+    "class_pattern": "*Payment",
+    "required_methods": ["execute"],
+    "forbidden_methods": ["save"],
+    "forbidden_imports": ["sqlalchemy"],
+    "forbidden_calls": ["os.system", "print"]
+  }]
+}
+```
+
+Adapt the paths and include any existing project rules in `rules.json`. Run
+`rapid setup set design-rules rules.json` in your terminal, then `rapid arch check --json`.
+Look for `custom:payments.operations` in violations and the matching ID under `design_coverage`.
+You can also add a rule to a feature spec. Each ID must have one definition across both lists.
+
+Choose at least one of the four constraints. The import and call restrictions cover the entire
+scope, including functions outside classes. Imports include submodules. Calls match exact dotted
+names and module-level import aliases. Dynamic calls and local rebinding need separate review.
+Method constraints check methods declared directly on matching top-level classes, including
+async methods. Only method constraints accept `class_pattern`. An empty scope or a method check
+with no matching class fails. Custom rules accept data only and never run project code.
 
 ### Cover new files by layer
 
@@ -229,6 +284,8 @@ Ports, implementations and consumers keep their explicit paths. Use separate rul
 | `interface-segregation` (ISP) | A port with extra, missing or inherited operations | None |
 | `injected-port` (DIP) | Missing constructor injection or delegation, or constructing a listed adapter | Delegate to a substitute |
 | `repository` | Missing injection, incompatible repository, direct construction or a forbidden persistence import | Use the port with a substitute repository |
+| `adapter` | The public `operation` must have a different name and delegate to the injected port’s `method` | Call the port from that operation |
+| `decorator` | The method must match the port signature. A bare pass-through fails | Call the wrapped object from the same method |
 | `strategy` | Missing injection, provider selection by inspection or incompatible strategies | Exercise every strategy through the target |
 | `factory` | A missing product, a different return annotation, indirect product construction or a consumer constructing a product | Obtain each product through the factory from the declared consumer |
 

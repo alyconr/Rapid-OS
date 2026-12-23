@@ -7,6 +7,7 @@ from fnmatch import fnmatchcase
 import json
 from pathlib import Path
 
+from rapid_os.adapters.native_design import analyze
 from rapid_os.adapters.setup_store import read_setup_file
 from rapid_os.core.filesystem import resolve_child_path
 from rapid_os.core.i18n import tr
@@ -121,10 +122,16 @@ def _coverage(root, rules):
     if not scoped:
         return
     errors = []
-    scopes = {r.scope for r in scoped}
+    scopes = {(r.scope, r.language) for r in scoped}
+    batches = {}
     for path in _discover(root, scopes, errors):
-        applicable = [r for r in scoped if matches_scope(r.scope, path)]
+        applicable = [r for r in scoped if matches_scope(r.scope, path, language=r.language)]
         yield path
+        languages = {r.language for r in applicable} - {"", "python"}
+        if languages:
+            for lang in languages:
+                batches.setdefault(lang, {})[path] = _read(root, path)
+            continue
         try:
             tree = ast.parse(_read(root, path))
         except (SyntaxError, ValueError, RecursionError):
@@ -134,10 +141,19 @@ def _coverage(root, rules):
             if isinstance(definition, ast.ClassDef) and any(
                     fnmatchcase(definition.name, r.class_pattern or "*") for r in applicable):
                 yield f"{path}:{definition.name}"
-            elif isinstance(definition, _FUNCTION) and any(r.kind == "layer" for r in applicable):
+            elif isinstance(definition, _FUNCTION) and any(r.kind in ("layer", "custom") for r in applicable):
                 yield f"{path}:{definition.name}()"
     if errors:
         raise ValueError(errors[0].to_line())
+    for language, sources in batches.items():
+        for path, facts in analyze(root, language, sources).items():
+            patterns = [r.class_pattern or "*" for r in scoped if r.language == language
+                        and matches_scope(r.scope, path, language=language)]
+            for fact in facts:
+                if fact.kind == "class" and any(fnmatchcase(fact.name, p) for p in patterns):
+                    yield f"{path}:{fact.name}"
+                elif fact.kind == "function":
+                    yield f"{path}:{fact.name}()"
 
 
 def design_snapshot(root, rapid_dir, rules, *, include_sources=False):
@@ -177,12 +193,13 @@ def design_snapshot(root, rapid_dir, rules, *, include_sources=False):
             entries[node] = sha256_utf8(ast.dump(case))
             for index, statement in enumerate(body, 1):
                 entries[f"{node}#{index}"] = sha256_utf8(ast.dump(statement))
-    for symbol in _coverage(root, rules):
+    covered = set(_coverage(root, rules))
+    for symbol in covered:
         entries[symbol] = sha256_utf8("covered")
     if include_sources:
         paths = {s.partition(":")[0] for rule in rules for s in rule.symbols}
         paths.update(node.partition("::")[0] for node in tests)
-        paths.update(key for key in entries if key.endswith(".py") and ":" not in key)
+        paths.update(key for key in covered if ":" not in key)
         for path in paths:
             entries[f"{path}:source"] = sha256_canonical_json({"source": _read(root, path, optional=True)})
     return tuple(sorted(entries.items()))
