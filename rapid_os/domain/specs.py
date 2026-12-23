@@ -9,6 +9,7 @@ from typing import Iterable, Mapping
 
 from rapid_os.domain.project import normalize_evidence_path
 from rapid_os.domain.deploy_plan import DeployPlan
+from rapid_os.domain.design_rules import DesignRule, parse_rules
 from rapid_os.domain.root_cause import RootCause
 from rapid_os.domain.scope import (
     NOT_SPECIFIED,
@@ -54,6 +55,7 @@ CANONICAL_SPEC_REVISION_KEYS = frozenset(
         "findings",
         "root_cause",
         "deploy_plan",
+        "design_rules",
         "testing_strategy",
         "implementation_tasks",
         "tags",
@@ -585,6 +587,7 @@ class SpecRevision:
     # Deploy: profile, platform, IaC, CI and how the deployment is verified and undone. Absent in other modes
     # and in older revisions: then it is not part of the content, so their digests do not change.
     deploy_plan: DeployPlan | None = None
+    design_rules: tuple[DesignRule, ...] = ()
     # Read from a revision.json written before `findings` existed (3.1, 3.2.0rc1): its content_digest was
     # computed without that key. Not part of the content, the digest or equality.
     stored_without_findings: bool = field(default=False, compare=False, repr=False)
@@ -669,6 +672,9 @@ class SpecRevision:
                 cleaned_deploy_plan = self.deploy_plan
             else:
                 cleaned_deploy_plan = DeployPlan.from_dict(self.deploy_plan)
+            rules = parse_rules(self.design_rules)
+            if rules and coerced_mode != SpecMode.FEATURE:
+                raise ValueError("Spec design_rules are supported only in feature mode.")
         except ValueError as exc:
             raise InvalidRevisionManifestError(str(exc)) from exc
 
@@ -692,6 +698,7 @@ class SpecRevision:
         object.__setattr__(self, "findings", cleaned_findings)
         object.__setattr__(self, "root_cause", cleaned_root_cause)
         object.__setattr__(self, "deploy_plan", cleaned_deploy_plan)
+        object.__setattr__(self, "design_rules", rules)
 
     @property
     def actors(self) -> tuple[str, ...]:
@@ -753,6 +760,8 @@ class SpecRevision:
             payload["root_cause"] = self.root_cause.to_dict()
         if self.deploy_plan is not None:
             payload["deploy_plan"] = self.deploy_plan.to_dict()
+        if self.design_rules:
+            payload["design_rules"] = [rule.to_dict() for rule in self.design_rules]
         return payload
 
     @property
@@ -859,6 +868,7 @@ class SpecRevision:
             findings=payload.get("findings", ()),  # type: ignore[arg-type]
             root_cause=payload.get("root_cause"),  # type: ignore[arg-type]
             deploy_plan=payload.get("deploy_plan"),  # type: ignore[arg-type]
+            design_rules=payload.get("design_rules", ()),  # type: ignore[arg-type]
             stored_without_findings="findings" not in payload,
         )
         recorded = payload.get("artifact_digests")
@@ -921,6 +931,8 @@ def render_requirements_artifact(revision: SpecRevision) -> str:
         f"## Data Impact\n{render_text(revision.data_impact)}\n"
         + render_root_cause_section(revision.root_cause)
         + render_deploy_plan_section(revision.deploy_plan)
+        + ("\n## Design rules\n" + render_bullets([r.describe() for r in revision.design_rules]) + "\n"
+           if revision.design_rules else "")
     )
 
 

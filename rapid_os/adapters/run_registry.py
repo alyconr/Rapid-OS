@@ -71,6 +71,7 @@ from rapid_os.domain.execution import (
 )
 from rapid_os.domain.specs import SpecRegistryError, SpecStatus
 from rapid_os.domain.evals import BEHAVIORAL_RULESET_VERSION
+from rapid_os.domain.evidence import RunEvidence
 
 
 RUNS_DIRNAME = "runs"
@@ -832,6 +833,22 @@ class RunRegistry:
                 isolation_waived = None
             decision = waived_decision
 
+        from rapid_os.adapters.design_rules import project_rules, validate_profile
+
+        design_rules = ()
+        design_guard = ()
+        if resolved_spec_rev.mode.value in ARCHITECTURE_GATE_MODES:
+            try:
+                design_rules = project_rules(self.rapid_dir)
+                if design_rules or resolved_spec_rev.design_rules:
+                    from rapid_os.adapters.design_guard import design_snapshot
+
+                    combined = (*design_rules, *resolved_spec_rev.design_rules)
+                    validate_profile(self.rapid_dir, combined)
+                    design_guard = design_snapshot(self.root, self.rapid_dir, combined)
+            except ValueError as exc:
+                raise InvalidExecutionContractError(f"Invalid design_rules: {exc}") from exc
+
         # A project with an architecture rule verifies it before a run that writes code can pass.
         if (
             resolved_spec_rev.mode.value in ARCHITECTURE_GATE_MODES
@@ -869,6 +886,8 @@ class RunRegistry:
             isolation_waived=isolation_waived,
             ruleset_version=BEHAVIORAL_RULESET_VERSION,
             test_strength=self._test_strength_enabled(),
+            project_design_rules=design_rules,
+            design_guard=design_guard,
         )
         initial_state = build_initial_run_state(contract)
         record = RunRecord(
@@ -1024,6 +1043,8 @@ class RunRegistry:
         target_status: TaskStatus | str,
         *,
         reason: str = "",
+        design_workspace: Path | None = None,
+        task_evidence: RunEvidence | None = None,
     ) -> RunState:
         """Transition a task in the run ledger (`T001`, etc.) creating a new immutable state revision."""
         record = self.get(run_id)
@@ -1055,6 +1076,11 @@ class RunRegistry:
             raise InvalidTaskTransitionError(
                 f"Task '{validated_task_id}' does not exist in run '{run_id}'."
             )
+
+        if coerced_target == TaskStatus.DONE and contract.design_rules:
+            from rapid_os.adapters.design_rules import require_task_design
+
+            require_task_design(contract, current_state, validated_task_id, design_workspace, self.rapid_dir, task_evidence)
 
         next_revision = record.current_state_revision + 1
         cleaned_reason = (

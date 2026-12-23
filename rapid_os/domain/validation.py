@@ -2092,6 +2092,14 @@ def validate_project_config(config_file: Path, registry=DEFAULT_AGENT_REGISTRY):
     else:
         config = config_result.config
 
+    if "design_rules" in config:
+        from rapid_os.domain.design_rules import parse_rules
+
+        try:
+            parse_rules(config["design_rules"])
+        except ValueError as exc:
+            diagnostics.append(Diagnostic(ERROR, "RAPID303", str(exc), config_file))
+
     tools = config.get("tools", [])
 
     if not tools:

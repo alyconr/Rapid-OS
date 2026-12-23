@@ -6,7 +6,7 @@ All commands operate on the **current working directory** as the target project 
 
 ## Global Options
 
-- `--version`: Print `Rapid OS 3.15.0` and exit (`0`).
+- `--version`: Print `Rapid OS 3.16.0` and exit (`0`).
 - `-h`, `--help`: Show command help and exit (`0`).
 
 ```bash
@@ -298,6 +298,8 @@ rapid spec export-legacy <spec-id> [--revision <n>]
 
 Authoring flags of `create` and `revise` (list fields can be repeated): `--title`, `--mode`, `--objective` (`--business-objective`), `--problem` (`--problem-statement`), `--scope`, `--out-of-scope`, `--actor` (`--actors-users`), `--main-flow` (`--flow`), `--edge-case`, `--business-rule` (`--rule`), `--technical-constraint` (`--constraint`), `--affected-path`, `--data-impact`, `--acceptance` (`--acceptance-criteria`), `--testing` (`--testing-strategy`), `--task` (`--implementation-task`) and `--tag` and `--finding-json '<JSON object>'` (repeat for hardening findings) and `--root-cause-json '<JSON object>'` (the `root_cause` of a bugfix spec) and `--deploy-plan-json '<JSON object>'` (the `deploy_plan` of a deploy spec). `create` also takes `--id`, `--status` and `--export-legacy`.
 
+For a feature, pass `--design-rule-json` once per JSON rule to `rapid spec create` or `rapid spec revise`. Use `rapid arch rules` to see examples.
+
 ---
 
 ## Execution Policy & Run Registry (`rapid policy` & `rapid run`)
@@ -447,6 +449,13 @@ Subcommands:
 - `start`: Mark a task as `in_progress`. If `<task-id>` is omitted, transitions the first `pending` task.
 - `done`: Mark a task as `done`. Runs verification tests (`test_command`) and records evidence unless `--no-check` is provided. In a `research` run it never runs them: without the flag it behaves as with `--no-check` and says so in one line, and any `rapid check` evidence of the task counts as usual. If `<task-id>` is omitted, resolves the current `in_progress` task (`RAPID1306` if none or ambiguous). In a `bugfix` run, closing the fix task (the one right after the reproduction task) always runs the tests (`--no-check` does not skip them) and then runs `test_command` (as `rapid check --gate gate.tests` does: same argv, no shell, a combined command one component at a time) in a temporary git worktree with the tree of the run's baseline plus the test files the run added or changed (dependency folders `node_modules`, `.venv`, `venv` linked, `.env` copied; the worktree is always removed). It holds only when the run's tests make more tests fail there than the run's own baseline evidence counted (or, without a count, a run of that tree without them), adding one summary per runner, and, when the runner names the failed tests, one of them is in the run's test files; the exit code alone never proves it. Then `reproduction_holds` evidence (`command_result`) is linked to the task. Otherwise the task stays open with `RAPID1439` and the log. When the output has no test summary to count, or one component of a combined command gave none (inconclusive), only the person can close it: `--accept-reproduction` with `--reason`, in their own terminal (TTY, `[y/N]`, refused from an agent session or ancestor with `RAPID1310`), recorded as `review` evidence (`accepts: reproduction_inconclusive`) shown by the hand-over and `rapid eval show`. A run started without a commit has no baseline tree: a warning, and the task closes.
 - `skip`: Skip a task with a mandatory `--reason` (`RAPID1306` if reason omitted).
+
+**Mandatory design checks.** When the run has `design_rules`, every `rapid task done` checks the
+frozen rules against the run's working tree. A violation leaves the task open. Use
+`rapid task done T001 --json` for structured findings. The lower-level `rapid run task … done`
+cannot complete a protected task. `--no-check` still enforces the structural rules and any required
+pytest cases. The bugfix fix task still runs the full suite.
+See [design checks at task completion](./concepts/architecture.md#design-checks-at-task-completion).
 
 ---
 
@@ -773,11 +782,22 @@ rapid signing remove
 
 ## Architecture (`rapid arch`)
 
-Verify the project's modular-monolith architecture rule. Read-only.
+Check the project's modular-monolith architecture and executable design rules.
 
 ```bash
 rapid arch check [--json] [--new-only]
+rapid arch rules [<kind>]
+rapid arch ci --base-dir <trusted-checkout> [--json]
 ```
+
+`rapid arch ci` checks project rules against a [separate trusted base](./concepts/architecture.md#protecting-design-rules-in-ci).
+It runs declared pytest cases without a local session. Use `rapid setup ci --design` to install the GitHub Actions workflow.
+
+`rapid arch rules` prints the [design rule catalog](./concepts/architecture.md#executable-design-rules-for-python-and-fastapi).
+Use `rapid arch rules layer` to cover new files by folder or `rapid arch rules strategy` for a class example.
+Inspect `design_coverage` with `rapid arch check --json`. Only entries with a `test` field require pytest.
+Configure a project with `rapid setup set design-rules rules.json` or add `design_rules` to a feature spec.
+Explicit design obligations always block on failure, including under `--new-only`.
 
 - `check`: reads `.rapid-os/standards/architecture.json` and the imports of the files under its `modules_root` and `shared_root` (Python with `ast`; TypeScript/JavaScript, including the script of `.vue`, `.svelte` and `.astro` files, Go, Java, Kotlin, C#, Rust, PHP, Dart and Swift with regular expressions; no code is executed; Ruby on Rails delegates to `bin/packwerk check`) and reports one `RAPID1420` per violation, with file, line, import and rule: a layer importing a layer it may not (`layer`), a module importing anything but another module's public entry (`cross_module`), `shared` importing a module (`shared`), the `__init__.py` at the root of a Python module importing anything but the module's own `public.py` (`init_reexport`, which closes the back door of `from app.modules.pagos import Repo` reaching an inner layer through the package), or `domain` importing a forbidden library (`domain_forbidden_import`). Relative imports are resolved, and imports written from the component's root (`app.modules...`, `@/...`, `src/...`) are resolved inside its `root` when the component lives in a subfolder (`backend/`, `frontend/`). A Python file that does not parse (syntax newer than the Python running Rapid OS, for example `except A, B:` on 3.14) is read line by line, with a `WARNING <file>: read without AST: syntax newer than the Python of Rapid OS (3.x)`, and is never skipped as invalid. Only directories under `modules_root` count as modules: a file directly in it (its `__init__.py`) is not one. Exit `1` with violations (also an unreadable `architecture.json`, reported as `RAPID1420`); exit `0` without violations, without modules yet, or, with a warning, when there is no `architecture.json`.
 - `--new-only`: fail only for the violations the active run added. `rapid start` photographs the violations the project already has (file, rule and import; stored as `start_architecture` in `session.json`), and with `--new-only` those are listed as `(previa)` debt, counted in `N violaciones previas; no bloquean este run` and left out of the exit code, so a run does not fail for code it did not write. `rapid next` proposes the gate with this flag and `rapid finish` re-checks the same way. In a `refactor` run a previous violation in a file the run touched counts as new. The photo counts occurrences (a second identical import in a file that had one is new), and outside refactor a violation whose file was moved stays previous (matched by rule and import). With no active run, a closed run or a run without a photo every violation is previous. Without the flag, `check` lists and fails on all of them.
@@ -875,6 +895,7 @@ rapid setup research <id> --source <https-url> --date YYYY-MM-DD --result matche
 rapid setup story <ID> --reopen [--json]
 rapid setup finish [--json]
 rapid setup ci [--regenerate] [--json]
+rapid setup ci --design [--regenerate] [--json]
 rapid setup standards [--regenerate] [--json]
 ```
 

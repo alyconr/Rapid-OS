@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [3.16.0] - 2026-12-22
+
+### Added
+
+- Python/FastAPI projects can require design rules for layers, dependency injection and patterns at task completion and final verification. See the [release notes](docs/release-v3.16.0.md).
+- Named pytest cases record the interactions they exercise. Run contracts protect existing selectors, scoped symbols and test statements.
+- `rapid arch ci --base-dir` verifies changes against a separate trusted base. Install the optional GitHub Actions workflow with `rapid setup ci --design`.
+
 ### Fixed
 
 - The Pi lab prints a shell-quoted `cd` command on Linux and macOS and keeps `Set-Location` for Windows PowerShell.

@@ -299,11 +299,25 @@ def next_setup_action(
     if unconfirmed and not state.drafts_reviewed and not state.finished:
         return _review_drafts(unconfirmed, doc_banks)
     if not state.finished:
+        from rapid_os.domain.design_rules import LAYER_CHECKS, VERIFIERS, supported_rules
+
+        optional = _research_tools_offer(state)
+        backend = state.stacks.get("backend")
+        options = supported_rules(backend.id) if backend else []
+        if options and state.archetype != "prototype":
+            optional["design_catalog"] = {
+                "options": options, "runner": "pytest",
+                "requires_pytest": [kind for kind in options if "test" in VERIFIERS[kind].required],
+                "examples": ["rapid", "arch", "rules"],
+                "layer_checks": list(LAYER_CHECKS),
+                "layer_example": ["rapid", "arch", "rules", "layer"],
+                "person_command": ["rapid", "setup", "set", "design-rules", "<file.json>"],
+            }
         return _action(
             SetupActionKind.FINISH,
             unconfirmed_docs=unconfirmed,
             command=list(FINISH_COMMAND),
-            **_research_tools_offer(state),
+            **optional,
         )
     return _action(SetupActionKind.DONE, unconfirmed_docs=unconfirmed)
 

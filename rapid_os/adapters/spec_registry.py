@@ -556,6 +556,7 @@ class SpecRegistry:
                 findings=extra.get("findings", spec_or_scope.findings),  # type: ignore[arg-type]
                 root_cause=extra.get("root_cause", spec_or_scope.root_cause),  # type: ignore[arg-type]
                 deploy_plan=extra.get("deploy_plan", spec_or_scope.deploy_plan),  # type: ignore[arg-type]
+                design_rules=extra.get("design_rules", spec_or_scope.design_rules),
             )
 
         if isinstance(spec_or_scope, ScopeSpec):
@@ -628,6 +629,7 @@ class SpecRegistry:
             findings=extra.get("findings", ()),  # type: ignore[arg-type]
             root_cause=extra.get("root_cause"),  # type: ignore[arg-type]
             deploy_plan=extra.get("deploy_plan"),  # type: ignore[arg-type]
+            design_rules=extra.get("design_rules", ()),
         )
 
     def _write_immutable_revision_and_commit_record(
