@@ -153,10 +153,20 @@ Después de elegir el backend, ejecuta los siguientes comandos desde la raíz de
 
 ```sh
 rapid arch suggest --json
-rapid arch suggest --out rules.json
+rapid arch suggest --level strict --out rules.json
 ```
 
-Rapid OS toma las carpetas de la arquitectura configurada, propone límites para dominio y aplicación y conserva las reglas del proyecto. La vista previa incluye `coverage` y `violations`. Un resultado con cero archivos en una capa protege archivos futuros. Comprueba la ruta antes de confiar en esa cobertura. Una regla `custom` sin archivos falla.
+Elige el nivel de exigencia con `--level`. Cada nivel incluye el anterior.
+
+| Nivel | Qué comprueba la propuesta |
+| --- | --- |
+| `basic` | La capa de dominio no importa las librerías de framework y persistencia que indica `architecture.json`. |
+| `standard` (predeterminado) | El código de aplicación tampoco importa módulos `infrastructure` ni librerías de persistencia conocidas. |
+| `strict` | Además, cada clase de aplicación tiene como máximo un método público. |
+
+Para reglas propias, edita el archivo generado o parte de `rapid arch rules`. Ningún nivel genera reglas de patrones como Adapter o Strategy, porque nombran clases y casos de pytest concretos. Elígelas en cada funcionalidad.
+
+Rapid OS toma las carpetas de la arquitectura configurada, propone límites para dominio y aplicación y conserva las reglas del proyecto. Al cambiar de nivel solo se sustituyen las reglas que genera algún nivel. La vista previa incluye `coverage` y `violations`. Un resultado con cero archivos en una capa protege archivos futuros. Comprueba la ruta antes de confiar en esa cobertura. Una regla `custom` sin archivos falla.
 
 `--out` guarda solo `design_rules` en un archivo JSON nuevo, fuera de carpetas ocultas. Si encuentra infracciones devuelve 1 y permite revisar la propuesta. Corrige las rutas o el código. Una persona activa las reglas desde su terminal con `rapid setup set design-rules rules.json` antes de iniciar la tarea. Verifica el resultado con `rapid arch check --json`.
 

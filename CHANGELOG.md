@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `rapid arch suggest --level basic|standard|strict` proposes design rules by enforcement level. `basic` keeps the domain free of framework and persistence libraries, `standard` (the default and the previous behavior) also checks application imports, and `strict` also limits application classes to one public method. Changing the level replaces only generated rules. The onboarding offers the levels before `rapid setup finish`, and the person still activates the rules in their terminal.
+
 ---
 
 ## [3.17.0] - 2026-12-23

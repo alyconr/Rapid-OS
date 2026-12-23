@@ -5206,6 +5206,7 @@ def _format_setup_action(action) -> list[str]:
         lines.append(f"Unconfirmed drafts: {', '.join(data['unconfirmed_docs'])}")
     design = data.get("design_catalog")
     if design:
+        lines += [f"Design level {level['id']}: {level['summary']}" for level in design["levels"]]
         lines.append(f"Optional design rules: {', '.join(design['options'])}. "
                      f"Rules with a test field require pytest. See {' '.join(design['examples'])}. "
                      f"Preview project rules with {' '.join(design['suggest'])}. "
@@ -8766,6 +8767,11 @@ def create_parser():
     suggest = arch_sub.add_parser("suggest", help="Preview project rules without activating them.")
     suggest.add_argument("--json", action="store_true", help="Include coverage and findings as JSON.")
     suggest.add_argument("--out", help="Write just the rules to a new project-relative JSON file.")
+    from rapid_os.domain.design_rules import DESIGN_LEVELS
+
+    suggest.add_argument("--level", choices=list(DESIGN_LEVELS), default="standard",
+                         help="basic: domain purity. standard: application code also avoids infrastructure and "
+                              "storage imports. strict: application classes also have at most one public method.")
     design_parser = arch_sub.add_parser("rules", help="Print JSON examples for design rules.")
     design_parser.add_argument("--language", choices=sorted(EXTENSIONS), default="python",
                                help="Select the language for layer and custom rules.")
@@ -9036,7 +9042,7 @@ def _dispatch(parser, args):
             from rapid_os.orchestration.design_suggest import suggest_design
 
             try:
-                result = suggest_design(CURRENT_DIR, PROJECT_RAPID_DIR, args.out)
+                result = suggest_design(CURRENT_DIR, PROJECT_RAPID_DIR, args.out, args.level)
             except (OSError, ValueError, RuntimeError) as exc:
                 message = f"RAPID1420 {exc}"
                 if args.json:
@@ -9053,7 +9059,9 @@ def _dispatch(parser, args):
                 for finding in result["violations"]:
                     print(f"{finding['file']}:{finding['line']} [{finding['rule']}] {finding['message']}")
                 print(tr("Preview only. Review before activation."))
-                print(" ".join(result["person_command"]) if args.out else "rapid arch suggest --out rules.json")
+                level = [] if args.level == "standard" else ["--level", args.level]
+                print(" ".join(result["person_command"] if args.out
+                               else ["rapid", "arch", "suggest", *level, "--out", "rules.json"]))
             return 1 if result["violations"] else 0
         if getattr(args, "arch_action", None) == "rules":
             from rapid_os.domain.design_rules import examples_for
