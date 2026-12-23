@@ -10,6 +10,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [3.17.0] - 2026-12-23
+
+### Added
+
+- Named custom design constraints on imports, calls and methods.
+- Compiler-based layer and custom checks for TypeScript, JavaScript and Java, plus Django support for these rules in Python.
+- FastAPI Adapter and Decorator verification with observed pytest interactions.
+- `rapid arch suggest` previews a policy with coverage and findings before activation. See the [release notes](docs/release-v3.17.0.md).
+
+---
+
 ## [3.16.0] - 2026-12-22
 
 ### Added

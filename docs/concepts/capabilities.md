@@ -1,17 +1,17 @@
 ---
-title: What Rapid OS 3.16 does
-description: Every capability of Rapid OS 3.16, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
+title: What Rapid OS 3.17 does
+description: Every capability of Rapid OS 3.17, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
 ---
 
-# What Rapid OS 3.16 does
+# What Rapid OS 3.17 does
 
 Each section starts with a problem teams run into when an AI agent writes their code. Under it are the parts of Rapid OS that deal with that problem. Each row gives the command or shortcut, the release it arrived in, and the `RAPIDxxxx` code you see when the rule stops something. The codes are listed in the [diagnostics catalog](../troubleshooting/diagnostics.md).
 
 You don't need to learn these commands to benefit from them. You type `/rapid-<mode>` in your agent; the agent runs the commands; you approve in your terminal. See [Getting Started](../getting-started.md).
 
-## Design checks in 3.16
+## Design checks in 3.17
 
-In Python/FastAPI, `rapid arch rules` lists the [design rules](architecture.md). Check layers, dependencies and patterns at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
+Preview [design rules](architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter and Decorator interactions. In Python/FastAPI, `rapid arch rules` lists the [design rules](architecture.md). Check layers, dependencies and patterns at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
 
 ## Review the work in 3.15
 

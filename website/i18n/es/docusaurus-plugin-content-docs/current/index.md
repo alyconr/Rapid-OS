@@ -48,7 +48,7 @@ Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un
   </div>
 </div>
 
-Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.16](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.17](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
 
 ## Empieza en 3 pasos
 
@@ -126,11 +126,11 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
   </div>
 </div>
 
-## Novedades de la 3.16
+## Novedades de la 3.17
 
-Con las [reglas de diseño](./concepts/architecture.md) de Python/FastAPI puedes bloquear el cierre de una tarea si el código cruza una capa prohibida o si una prueba omite una interacción obligatoria. En CI, compara el cambio con una copia de confianza de las reglas del proyecto.
+Revisa las [reglas de diseño](./concepts/architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter y Decorator con pruebas de interacción.
 
-Consulta las [notas de la versión 3.16.0](./release-v3.16.0.md). Prueba también el [panel de Pi](./integrations/pi.md) y [Comprehend](./guides/comprehend.md).
+Consulta las [notas de la versión 3.17.0](./release-v3.17.0.md). Prueba también el [panel de Pi](./integrations/pi.md) y [Comprehend](./guides/comprehend.md).
 
 ## Modo avanzado
 

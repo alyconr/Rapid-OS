@@ -45,6 +45,10 @@ jobs:
       - name: Install the verifier and trusted test dependencies
         run: |
           python -I -m pip install ./verifier pytest==9.0.3
+          if grep -Eq '"(node-nestjs|node-fastify|hono)"' base/.rapid-os/setup.json; then
+            npm install --prefix "$RUNNER_TEMP/rapid-tools" --ignore-scripts --no-audit --no-fund typescript@5.6.3
+            echo "RAPID_TYPESCRIPT=$RUNNER_TEMP/rapid-tools/node_modules/typescript/lib/typescript.js" >> "$GITHUB_ENV"
+          fi
           if [ -f base/.rapid-os/design-requirements.txt ]; then
             python -I -m pip install --require-hashes -r base/.rapid-os/design-requirements.txt
           fi

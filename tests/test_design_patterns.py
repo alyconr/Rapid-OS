@@ -1,4 +1,4 @@
-"""The CLI's eight examples describe the same executable payment feature."""
+"""The CLI's examples describe the same executable payment feature."""
 
 import json
 from pathlib import Path
@@ -18,6 +18,17 @@ SOURCES = {
     APP + "ports.py": INTERFACE + """
 class Payments(Protocol):
     def save(self, amount: int) -> None: ...
+""",
+    APP + "logged.py": """from .ports import Gateway
+
+class LoggedGateway:
+    def __init__(self, gateway: Gateway):
+        self.gateway = gateway
+        self.calls = 0
+
+    def pay(self, amount: int) -> int:
+        self.calls += 1
+        return self.gateway.pay(amount)
 """,
     APP + "providers.py": """class Card:
     def pay(self, amount: int) -> int:
@@ -67,6 +78,7 @@ from app.modules.payments.application.checkout import Checkout
 from app.modules.payments.application.factory import GatewayFactory
 from app.modules.payments.application.providers import Card, Wallet
 from app.modules.payments.application.record import RecordPayment
+from app.modules.payments.application.logged import LoggedGateway
 from app.modules.payments.infrastructure.store import Store
 
 class FakeGateway:
@@ -82,6 +94,9 @@ class FakeStore:
 
 def test_substitution():
     assert Charge(FakeGateway()).execute(7) == 7
+    decorated = LoggedGateway(FakeGateway())
+    assert decorated.pay(8) == 8
+    assert decorated.calls == 1
 
 def test_contract():
     for gateway in (Card(), Wallet()):
@@ -109,6 +124,11 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(RULES), set(VERIFIERS))
         self.assertEqual(parse_rules([r.to_dict() for r in EXAMPLES]), EXAMPLES)
         self.assertEqual(check_design(EXAMPLES, SOURCES), [])
+
+    def test_adapter_needs_a_distinct_public_operation(self):
+        for name in ("pay", "_execute", ""):
+            with self.assertRaises(ValueError):
+                parse_rules([{**RULES["adapter"].to_dict(), "operation": name}])
 
     def test_rules_reject_invalid_fields_and_vacuous_contracts(self):
         def change(kind, **fields):
@@ -138,6 +158,9 @@ class CatalogTests(unittest.TestCase):
             ("open-closed", "charge", "return self", "if isinstance(self.gateway, Card): return 1\n        return self"),
             ("open-closed", "charge", "return self", "if self.gateway.kind == 'wallet': return 2\n        return self"),
             ("strategy", "charge", "return self", "choose(self.gateway)\n        return self"),
+            ("adapter", "charge", "def execute", "def other"),
+            ("decorator", "logged", "self.calls += 1", "pass"),
+            ("decorator", "logged", "def pay", "async def pay"),
             ("strategy", "providers", "def pay", "async def pay"),
             ("liskov-substitution", "providers", "amount: int", "amount: int, currency"),
             ("liskov-substitution", "providers", "return amount", "raise NotImplementedError()"),

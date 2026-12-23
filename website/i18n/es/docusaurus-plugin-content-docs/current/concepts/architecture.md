@@ -147,12 +147,70 @@ La regla aplica al **código nuevo**, y Rapid OS juzga un run por lo que el run 
 
 La regla aplica al **código nuevo**. En un repositorio con capas globales, `rapid arch check` informa violaciones solo dentro de `modules_root`; no exige migrar. La migración a módulos se hace con `/rapid-refactor`, y en un proyecto nuevo la tarea de scaffold pide un módulo de ejemplo con sus capas y su contrato público.
 
+## Configuración asistida y analizadores nativos
+
+Después de elegir el backend, ejecuta los siguientes comandos desde la raíz del proyecto.
+
+```sh
+rapid arch suggest --json
+rapid arch suggest --out rules.json
+```
+
+Rapid OS toma las carpetas de la arquitectura configurada, propone límites para dominio y aplicación y conserva las reglas del proyecto. La vista previa incluye `coverage` y `violations`. Un resultado con cero archivos en una capa protege archivos futuros. Comprueba la ruta antes de confiar en esa cobertura. Una regla `custom` sin archivos falla.
+
+`--out` guarda solo `design_rules` en un archivo JSON nuevo, fuera de carpetas ocultas. Si encuentra infracciones devuelve 1 y permite revisar la propuesta. Corrige las rutas o el código. Una persona activa las reglas desde su terminal con `rapid setup set design-rules rules.json` antes de iniciar la tarea. Verifica el resultado con `rapid arch check --json`.
+
+| Backend | Valor de `language` en `layer` y `custom` | Requisito |
+| --- | --- | --- |
+| FastAPI y Django | `python` (predeterminado) | AST de Python |
+| Fastify, NestJS y Hono | `typescript` incluye JS. `javascript` limita el análisis a JS | Node.js y el compilador de TypeScript |
+| Spring Boot con Java | `java` | JDK 17 o posterior con `java` en PATH |
+
+Ejecuta `rapid arch rules custom --language typescript` o `rapid arch rules layer --language java` y ajusta el ámbito. Para Node.js instala el compilador desde PowerShell, Bash o Zsh con `npm install --prefix "$HOME/.rapid-os/tools" --ignore-scripts typescript@5.6.3`. También puedes indicar en `RAPID_TYPESCRIPT` la ruta absoluta a un archivo de confianza `typescript/lib/typescript.js` fuera del proyecto. Usa `rapid setup ci --design --regenerate` para revisar la actualización del flujo de CI y adoptar el archivo `.new` cuando corresponda.
+
+Los analizadores leen texto sin compilar ni ejecutar el proyecto. Un error de sintaxis o un analizador ausente en un archivo seleccionado bloquea la comprobación con `RAPID1420`. El análisis estático reconoce importaciones literales, nombres de llamadas y métodos declarados en clases de nivel superior. Las llamadas dinámicas, la herencia y la resolución completa de tipos quedan fuera de su alcance. Las reglas de capa comprueban el límite de un método público por clase, importaciones desde `infrastructure` y dependencias de persistencia conocidas según las opciones de `enforce`. Las pruebas de interacción de los patrones requieren FastAPI y pytest.
+
 ## Reglas de diseño ejecutables para Python y FastAPI
 
 Elige el backend `python-fastapi`. Ejecuta `rapid arch rules` para consultar el catálogo o
 `rapid arch rules strategy` para ver uno. Elige las reglas que correspondan a tu proyecto.
 Cada regla identifica una clase `target` o un ámbito `scope`. Solo las reglas con el campo `test` requieren pytest
 en el proyecto. Rapid OS carga el complemento al verificar las tareas y al ejecutar `gate.tests`.
+
+### Reglas de diseño personalizadas
+
+Ejecuta `rapid arch rules custom` para obtener una plantilla. Por ejemplo, exige que cada clase
+de pagos declare `execute` y evita el acceso directo a SQLAlchemy y las llamadas a `os.system`.
+
+```json
+{
+  "design_rules": [{
+    "kind": "custom",
+    "id": "payments.operations",
+    "scope": "app/modules/payments/application",
+    "class_pattern": "*Payment",
+    "required_methods": ["execute"],
+    "forbidden_methods": ["save"],
+    "forbidden_imports": ["sqlalchemy"],
+    "forbidden_calls": ["os.system", "print"]
+  }]
+}
+```
+
+Adapta las rutas y conserva las demás reglas del proyecto en `rules.json`. Ejecuta
+`rapid setup set design-rules rules.json` en tu terminal y después `rapid arch check --json`.
+Busca `custom:payments.operations` en las infracciones y el identificador en `design_coverage`.
+También puedes añadir reglas a la especificación de una funcionalidad. Cada identificador debe
+tener una única definición entre ambas listas.
+
+Elige al menos una de las cuatro restricciones. Las de importaciones y llamadas cubren todo el
+ámbito, incluidas las funciones fuera de las clases. Las importaciones incluyen submódulos. Las
+llamadas se comparan por nombre exacto y se resuelven los alias importados a nivel de módulo.
+Las llamadas dinámicas y las reasignaciones locales requieren revisión aparte. Las restricciones
+de métodos comprueban los declarados directamente en cada clase de primer nivel, incluidos los
+asíncronos. Solo estas restricciones aceptan `class_pattern`. La verificación falla si no encuentra
+archivos o si se exigen métodos y no coincide ninguna clase. Las reglas personalizadas solo aceptan
+datos y nunca ejecutan código del proyecto.
 
 ### Cubrir archivos nuevos por capa
 
@@ -230,6 +288,8 @@ para contratos diferentes.
 | `interface-segregation` (ISP) | Un puerto con operaciones adicionales, ausentes o heredadas | Sin requisito adicional |
 | `injected-port` (DIP) | Falta de inyección por constructor o delegación, o construcción de un adaptador listado | Delegar en un sustituto |
 | `repository` | Falta de inyección, repositorio incompatible, construcción directa o importación de persistencia prohibida | Usar el puerto con un doble del repositorio |
+| `adapter` | La operación pública `operation` debe tener otro nombre y delegar en `method` del puerto inyectado | Usar el puerto desde la operación indicada |
+| `decorator` | La firma debe coincidir con la del puerto. Se rechaza la delegación directa sin comportamiento adicional | Invocar el objeto envuelto desde el mismo método |
 | `strategy` | Falta de inyección, selección por inspección del proveedor o estrategias incompatibles | Ejecutar cada estrategia a través de la clase objetivo |
 | `factory` | Producto ausente, anotación de retorno distinta, creación indirecta o construcción directa en el consumidor | Obtener cada producto mediante la fábrica desde el consumidor declarado |
 

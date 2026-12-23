@@ -3,12 +3,14 @@
 import os
 from pathlib import Path
 
+from rapid_os.adapters.native_design import analyze
 from rapid_os.adapters.architecture_files import load_config
 from rapid_os.adapters.setup_store import read_setup_file
 from rapid_os.core.config import load_project_config
 from rapid_os.core.filesystem import resolve_child_path
 from rapid_os.core.i18n import tr
-from rapid_os.domain.design_rules import VERIFIERS, DesignReport, DesignRule, evaluate_design, parse_rules
+from rapid_os.domain.design_rules import (STACK_LANGUAGES, DesignReport, DesignRule, evaluate_design,
+                                          parse_rules, supports_rule)
 from rapid_os.domain.design_scope import matches_scope
 from rapid_os.domain.evidence import RunEvidence
 from rapid_os.domain.execution import ExecutionContract, RunState
@@ -28,10 +30,9 @@ def validate_profile(rapid_dir: Path, rules: tuple[DesignRule, ...]) -> None:
     backend = state.stacks.get("backend") if state else None
     profiles = load_config(rapid_dir) or ()
     for rule in rules:
-        verifier = VERIFIERS[rule.kind]
-        if not (backend and backend.id == verifier.stack
-                and any(p.language == verifier.language and p.component == "backend" for p in profiles)):
-            raise ValueError(f"{rule.kind} requires the {verifier.stack} backend and its architecture.json.")
+        if not (backend and supports_rule(backend.id, rule)
+                and any(p.language == STACK_LANGUAGES[backend.id] and p.component == "backend" for p in profiles)):
+            raise ValueError(f"{rule.kind} requires a compatible {rule.language or 'python'} backend and its architecture.json.")
 
 
 def _discover(root, scopes, errors):
@@ -44,9 +45,10 @@ def _discover(root, scopes, errors):
                 for entry in entries:
                     path = Path(entry.path)
                     relative = path.relative_to(root).as_posix()
-                    file_match = any(matches_scope(s, relative) for s in scopes)
+                    file_match = any(matches_scope(s, relative, language=lang) for s, lang in scopes)
                     directory_match = (not entry.name.startswith(".") and entry.name not in ("__pycache__", "node_modules")
-                                       and any(matches_scope(s, relative, directory=True) for s in scopes))
+                                       and any(matches_scope(s, relative, language=lang, directory=True)
+                                               for s, lang in scopes))
                     if not file_match and not directory_match:
                         continue
                     if entry.is_symlink() or (directory_match and entry.is_dir() and path.resolve() != path):
@@ -65,7 +67,7 @@ def _discover(root, scopes, errors):
 def design_report(root: Path, rules: tuple[DesignRule, ...]):
     root = Path(root).resolve()
     paths = {s.split(":")[0] for rule in rules for s in rule.symbols}
-    scopes = sorted({rule.scope for rule in rules if rule.scope})
+    scopes = sorted({(rule.scope, rule.language) for rule in rules if rule.scope})
     errors = []
     if scopes:
         paths.update(_discover(root, scopes, errors))
@@ -78,9 +80,9 @@ def design_report(root: Path, rules: tuple[DesignRule, ...]):
                 continue
         except (ValueError, OSError, RuntimeError):
             pass
-        if any(matches_scope(scope, relative) for scope in scopes):
+        if any(matches_scope(scope, relative, language=lang) for scope, lang in scopes):
             errors.append(DesignViolation("scope", relative, 1, relative, tr("missing or unreadable source file")))
-    report = evaluate_design(rules, sources)
+    report = evaluate_design(rules, sources, analyze=lambda lang, texts: analyze(root, lang, texts))
     report.violations.extend(sorted(errors, key=lambda v: v.file))
     return report
 

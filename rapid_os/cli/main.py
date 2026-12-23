@@ -5208,6 +5208,7 @@ def _format_setup_action(action) -> list[str]:
     if design:
         lines.append(f"Optional design rules: {', '.join(design['options'])}. "
                      f"Rules with a test field require pytest. See {' '.join(design['examples'])}. "
+                     f"Preview project rules with {' '.join(design['suggest'])}. "
                      f"To cover new files, see {' '.join(design['layer_example'])}. "
                      f"In your terminal: {' '.join(design['person_command'])}")
     research = data.get("research_tools")
@@ -5356,7 +5357,7 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
                                             [item.get("dir", "") for item in items])
             value, shown = shlex.join(command), display_command(command)
         if key == "design-rules":
-            from rapid_os.domain.design_rules import parse_rules, supported_rules
+            from rapid_os.domain.design_rules import parse_rules, supports_rule
             from rapid_os.orchestration.lifecycle import human_terminal_refusal
 
             try:
@@ -5364,8 +5365,8 @@ def _setup_write(args, action_name, state, catalog, doc_banks):
                 rules = parse_rules(document["design_rules"] if isinstance(document, dict)
                                     and set(document) == {"design_rules"} else document)
                 backend = state.stacks.get("backend")
-                if rules and (not backend or any(rule.kind not in supported_rules(backend.id) for rule in rules)):
-                    raise ValueError("Select the python-fastapi backend before enabling these design rules.")
+                if rules and (not backend or any(not supports_rule(backend.id, rule) for rule in rules)):
+                    raise ValueError("Select a compatible backend and design rule language. Named patterns require python-fastapi.")
                 config = load_project_config(CONFIG_FILE, strict=True)
             except ValueError as exc:
                 raise apply.SetupApplyError("RAPID1413", f"Invalid design_rules: {exc}") from exc
@@ -8760,7 +8761,14 @@ def create_parser():
     ci_parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     from rapid_os.domain.design_rules import VERIFIERS
 
-    design_parser = arch_sub.add_parser("rules", help="Print JSON examples for FastAPI design rules.")
+    from rapid_os.domain.design_scope import EXTENSIONS
+
+    suggest = arch_sub.add_parser("suggest", help="Preview project rules without activating them.")
+    suggest.add_argument("--json", action="store_true", help="Include coverage and findings as JSON.")
+    suggest.add_argument("--out", help="Write just the rules to a new project-relative JSON file.")
+    design_parser = arch_sub.add_parser("rules", help="Print JSON examples for design rules.")
+    design_parser.add_argument("--language", choices=sorted(EXTENSIONS), default="python",
+                               help="Select the language for layer and custom rules.")
     design_parser.add_argument("rule", nargs="?", choices=sorted(VERIFIERS),
                                help="Print just this rule. Omit it for the complete catalog.")
     _sp = arch_sub.add_parser(
@@ -9024,14 +9032,40 @@ def _dispatch(parser, args):
                 for v in result["violations"]:
                     print(f"{v['code']} {v['file']}:{v['line']} [{v['rule']}] {v['message']}", file=sys.stderr)
             return 0 if result["ok"] else 1
-        if getattr(args, "arch_action", None) == "rules":
-            from rapid_os.domain.design_rules import EXAMPLES
+        if getattr(args, "arch_action", None) == "suggest":
+            from rapid_os.orchestration.design_suggest import suggest_design
 
-            examples = [e.to_dict() for e in EXAMPLES if not args.rule or e.kind == args.rule]
+            try:
+                result = suggest_design(CURRENT_DIR, PROJECT_RAPID_DIR, args.out)
+            except (OSError, ValueError, RuntimeError) as exc:
+                message = f"RAPID1420 {exc}"
+                if args.json:
+                    print(json.dumps({"error": message}))
+                else:
+                    print(message, file=sys.stderr)
+                return 1
+            if args.json:
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+            else:
+                print(json.dumps({"design_rules": result["design_rules"]}, indent=2))
+                for entry in result["coverage"]:
+                    print(f"{entry['scope']}  {entry['files']} files")
+                for finding in result["violations"]:
+                    print(f"{finding['file']}:{finding['line']} [{finding['rule']}] {finding['message']}")
+                print(tr("Preview only. Review before activation."))
+                print(" ".join(result["person_command"]) if args.out else "rapid arch suggest --out rules.json")
+            return 1 if result["violations"] else 0
+        if getattr(args, "arch_action", None) == "rules":
+            from rapid_os.domain.design_rules import examples_for
+
+            examples = examples_for(args.language, args.rule)
+            if not examples:
+                print(f"RAPID1420 {args.language} supports layer and custom rules.", file=sys.stderr)
+                return 1
             print(json.dumps({"design_rules": examples}, indent=2))
             return 0
         if getattr(args, "arch_action", None) != "check":
-            print(tr("RAPID1420 Choose rapid arch check, rapid arch rules or rapid arch ci."), file=sys.stderr)
+            print(tr("RAPID1420 Choose rapid arch check, rapid arch rules, rapid arch suggest or rapid arch ci."), file=sys.stderr)
             sys.exit(1)
         sys.exit(arch_command(args))
     elif args.command == "inspect-context":

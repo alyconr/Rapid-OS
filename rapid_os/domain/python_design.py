@@ -3,25 +3,19 @@
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Mapping
 
 from rapid_os.core.i18n import tr
 from rapid_os.domain.architecture import Violation
+from rapid_os.domain.design_facts import DesignViolation, Fact, check_facts
 
 if TYPE_CHECKING:
     from rapid_os.domain.design_rules import DesignRule
 
 _STORAGE = ("sqlalchemy", "sqlmodel", "sqlite3", "asyncpg", "psycopg", "psycopg2", "pymongo")
 _ABSTRACT_BASES = {"typing.Protocol", "typing_extensions.Protocol", "abc.ABC"}
-
-
-@dataclass(frozen=True)
-class DesignViolation(Violation):
-    def to_line(self) -> str:
-        return f"RAPID1420 {self.file}:{self.line} [{self.rule}] {self.message}"
 
 
 class _Invalid(ValueError):
@@ -167,6 +161,28 @@ def check_layer(rule: DesignRule, sources):
                         tr("{name} exceeds the layer limit of one public method: {methods}").format(
                             name=cls.name, methods=", ".join(sorted(public)))))
     return errors
+
+
+def check_custom(rule: DesignRule, sources, *, coverage=None):
+    files = {}
+    for path, source in sources.items():
+        try:
+            tree = _parse(path, source)
+        except _Invalid as exc:
+            files[path] = [Fact("error", exc.line, str(exc))]
+            continue
+        facts = [Fact("import", node.lineno, name) for node, name in _imports(tree)]
+        if rule.forbidden_calls:
+            aliases = _imported_names(tree)
+            facts.extend(Fact("call", call.lineno, _resolve(_name(call.func), aliases))
+                         for call in ast.walk(tree) if isinstance(call, ast.Call))
+        for cls in tree.body:
+            if isinstance(cls, ast.ClassDef):
+                facts.append(Fact("class", cls.lineno, cls.name))
+                facts.extend(Fact("method", method.lineno, method.name, cls.name)
+                             for method in cls.body if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)))
+        files[path] = facts
+    return check_facts(rule, files, coverage)
 
 
 def scoped_targets(rule: DesignRule, sources):
@@ -321,6 +337,20 @@ def check_injection(rule: DesignRule, sources):
     field = _name(dest)
     if rule.kind in ("strategy", "open-closed"):
         _check_extension_point(target, rule, field, assignment)
+    operation = rule.operation
+    if rule.kind == "decorator":
+        operation = rule.method
+        wrapper = target.methods.get(operation)
+        if not wrapper or _signature(wrapper) != _signature(port.methods[operation]):
+            target.fail(tr("match the calling signature of {name}").format(name=f"{port.name}.{operation}"), wrapper)
+        body = [s for s in wrapper.body if not isinstance(s, ast.Pass)
+                and not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
+        if len(body) == 1 and isinstance(body[0], (ast.Return, ast.Expr)):
+            value = body[0].value
+            if isinstance(value, ast.Await):
+                value = value.value
+            if isinstance(value, ast.Call) and _name(value.func) == f"{field}.{operation}":
+                target.fail(tr("add behavior around the delegated call"), wrapper)
     delegated = False
     forbidden = _concrete_names(rule)
     for method in target.methods.values():
@@ -336,7 +366,7 @@ def check_injection(rule: DesignRule, sources):
             if isinstance(node.func, ast.Attribute) and node.func.attr == rule.method:
                 if _name(node.func.value) != field:
                     target.fail(tr("delegate to the injected {call}").format(call=f"{field}.{rule.method}"), node)
-                delegated |= method is not init
+                delegated |= method is not init and (not operation or method.name == operation)
             callee = _resolve(_name(node.func), target.aliases).split(".")[-1]
             if callee in forbidden:
                 target.fail(tr("construct {adapter} outside {target} and inject dependencies").format(

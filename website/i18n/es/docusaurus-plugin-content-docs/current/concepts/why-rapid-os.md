@@ -91,7 +91,7 @@ Rapid OS trabaja junto a tu agente. El agente sigue escribiendo el código. Rapi
 
 ## Sin Rapid OS y con Rapid OS
 
-| | Sin Rapid OS | Con Rapid OS 3.16 |
+| | Sin Rapid OS | Con Rapid OS 3.17 |
 | :--- | :--- | :--- |
 | **Tests** | El agente dice que pasan. | Rapid OS los ejecuta y comprueba que fallan sin el cambio. |
 | **Aprobación** | Quien tenga la shell. | Una persona, en su terminal, con firma de su clave SSH si el proyecto la exige. |
@@ -100,7 +100,7 @@ Rapid OS trabaja junto a tu agente. El agente sigue escribiendo el código. Rapi
 | **Alcance** | Lo que decida el agente. | Un modo con sus reglas, sus gates y la comprobación de arquitectura. |
 | **Registro** | Un diff y un registro de chat. | Evidencia encadenada y un veredicto determinista. |
 
-La lista completa, con la versión en que llegó cada capacidad, está en [Qué hace Rapid OS 3.16](capabilities.md).
+La lista completa, con la versión en que llegó cada capacidad, está en [Qué hace Rapid OS 3.17](capabilities.md).
 
 ## Para quién es
 
@@ -118,7 +118,7 @@ La lista completa, con la versión en que llegó cada capacidad, está en [Qué 
 
 ## Siguiente
 
-- [Qué hace Rapid OS 3.16](capabilities.md)
+- [Qué hace Rapid OS 3.17](capabilities.md)
 - [Instalar Rapid OS](../installation/index.md)
 - [Primeros pasos](../getting-started.md)
 - [Laboratorios prácticos](../tutorials/index.md)

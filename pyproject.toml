@@ -143,6 +143,7 @@ version = { attr = "rapid_os.__version__" }
 "rapid_os.templates.topologies" = "templates/topologies"
 
 [tool.setuptools.package-data]
+"rapid_os.adapters" = ["*.java", "*.cjs"]
 "rapid_os.pi_ui" = ["*.ts", "components/*.ts", "views/*.ts"]
 "rapid_os.templates" = ["*.md", "*.json"]
 "rapid_os.templates.architecture" = ["*.md", "*.json"]

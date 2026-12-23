@@ -1,7 +1,12 @@
-"""Project-relative Python scopes. A single star never crosses a directory boundary."""
+"""Project-relative source scopes. A single star never crosses a directory boundary."""
 
 from fnmatch import fnmatchcase
 import re
+
+
+_JS = (".js", ".jsx", ".mjs", ".cjs")
+EXTENSIONS = {"python": (".py",), "javascript": _JS, "typescript": (".ts", ".tsx", ".mts", ".cts", *_JS),
+              "java": (".java",)}
 
 
 def validate_scope(scope: str, class_pattern: str) -> None:
@@ -13,13 +18,14 @@ def validate_scope(scope: str, class_pattern: str) -> None:
         raise ValueError("class_pattern must be a class name or a pattern using * and ?.")
 
 
-def matches_scope(scope: str, path: str, *, directory: bool = False) -> bool:
+def matches_scope(scope: str, path: str, *, language: str = "", directory: bool = False) -> bool:
     """Return whether a file matches, or a directory may contain a match. Plain folders recurse."""
+    suffixes = EXTENSIONS[language or "python"]
     pattern = scope.split("/")
-    if not any(c in pattern[-1] for c in "*?") and not scope.endswith(".py"):
+    if not any(c in pattern[-1] for c in "*?") and not scope.endswith(suffixes):
         pattern.append("**")
     parts = path.split("/")
-    if not directory and not path.endswith(".py"):
+    if not directory and not path.endswith(suffixes):
         return False
     if any(p.startswith(".") or p in ("node_modules", "__pycache__") for p in parts[:-1]):
         return False

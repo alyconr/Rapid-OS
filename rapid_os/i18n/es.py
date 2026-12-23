@@ -1159,10 +1159,16 @@ MESSAGES = {
         "RAPID1416 git no confía en esta carpeta (dubious ownership), así que Rapid OS no puede observar los cambios. Ejecuta: {value}",
     "RAPID1417 You are not in a project: the .rapid-os of this directory ({rapid_dir}) is the Rapid OS installation, not a project. Go to your project's folder and run the command again; nothing was written.":
         "RAPID1417 No estás en un proyecto: el .rapid-os de este directorio ({rapid_dir}) es la instalación de Rapid OS, no un proyecto. Entra en la carpeta de tu proyecto y vuelve a ejecutar el comando; esto no escribió nada.",
-    "RAPID1420 Choose rapid arch check, rapid arch rules or rapid arch ci.":
-        "RAPID1420 Elige rapid arch check, rapid arch rules o rapid arch ci.",
+    "Preview only. Review before activation.": "Vista previa. Revisa las reglas antes de activarlas.",
+    "RAPID1420 Choose rapid arch check, rapid arch rules, rapid arch suggest or rapid arch ci.":
+        "RAPID1420 Elige rapid arch check, rapid arch rules, rapid arch suggest o rapid arch ci.",
     "Required design test {node} is missing or lacks a meaningful assertion.":
         "Falta la prueba de diseño {node} o no contiene una comprobación válida.",
+    "forbidden call to {name}": "llamada prohibida a {name}",
+    "{name} must declare {method}": "{name} debe declarar {method}",
+    "{name} must not declare {method}": "{name} no debe declarar {method}",
+    "add behavior around the delegated call": "añade comportamiento alrededor de la llamada delegada",
+    "no source files match this scope": "no hay archivos de código que coincidan con este ámbito",
     "Protected design inputs have changed.": "Se modificaron elementos de diseño protegidos.",
     "Review the workflow and set RAPID_OS_COMMIT to a trusted full commit before enabling it.":
         "Revisa el workflow y configura RAPID_OS_COMMIT con el identificador completo de un commit de confianza antes de activarlo.",

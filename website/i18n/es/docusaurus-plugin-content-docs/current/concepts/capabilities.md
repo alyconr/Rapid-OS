@@ -1,17 +1,17 @@
 ---
-title: Qué hace Rapid OS 3.16
-description: Cada capacidad de Rapid OS 3.16, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
+title: Qué hace Rapid OS 3.17
+description: Cada capacidad de Rapid OS 3.17, agrupada por el problema que resuelve, con el comando, la versión en que llegó y el código de diagnóstico que verás.
 ---
 
-# Qué hace Rapid OS 3.16
+# Qué hace Rapid OS 3.17
 
 Cada sección empieza por un problema con el que se encuentran los equipos cuando un agente de IA escribe su código. Debajo están las partes de Rapid OS que se ocupan de ese problema. Cada fila da el comando o shortcut, la versión en que llegó y el código `RAPIDxxxx` que verás cuando la regla detenga algo. Los códigos están en el [catálogo de diagnósticos](../troubleshooting/diagnostics.md).
 
 No necesitas aprender estos comandos para aprovecharlos. Escribes `/rapid-<modo>` en tu agente; el agente ejecuta los comandos; tú apruebas en tu terminal. Consulta [Primeros pasos](../getting-started.md).
 
-## Reglas de diseño en 3.16
+## Reglas de diseño en 3.17
 
-En Python/FastAPI, `rapid arch rules` muestra las [reglas de diseño](architecture.md). Comprueba capas, dependencias y patrones al cerrar tareas. Usa `rapid arch ci` para contrastar un cambio con las reglas de la rama base. Los incumplimientos generan `RAPID1420`.
+Revisa las [reglas de diseño](architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter y Decorator con pruebas de interacción. En Python/FastAPI, `rapid arch rules` muestra las [reglas de diseño](architecture.md). Comprueba capas, dependencias y patrones al cerrar tareas. Usa `rapid arch ci` para contrastar un cambio con las reglas de la rama base. Los incumplimientos generan `RAPID1420`.
 
 ## Revisar el trabajo en la 3.15
 

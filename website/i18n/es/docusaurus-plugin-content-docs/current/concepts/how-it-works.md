@@ -1,6 +1,6 @@
 ---
 title: Cómo funciona Rapid OS
-description: La arquitectura conceptual de Rapid OS 3.16. Quién hace qué, las tres capas, un run paso a paso, la cadena que hace creíble un veredicto y dónde vive el estado.
+description: La arquitectura conceptual de Rapid OS 3.17. Quién hace qué, las tres capas, un run paso a paso, la cadena que hace creíble un veredicto y dónde vive el estado.
 ---
 
 # Cómo funciona Rapid OS
@@ -144,6 +144,6 @@ Los límites, tal como los enuncia [Límites y fronteras del producto](product-b
 ## Siguiente
 
 - [El modelo de confianza: qué impone cada harness](trust-model.md)
-- [Qué hace Rapid OS 3.16](capabilities.md)
+- [Qué hace Rapid OS 3.17](capabilities.md)
 - [Primeros pasos](../getting-started.md)
 - [Conceptos fundamentales (los modelos de datos)](core-concepts.md)
