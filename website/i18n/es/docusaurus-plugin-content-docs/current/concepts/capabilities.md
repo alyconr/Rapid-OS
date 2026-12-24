@@ -83,6 +83,10 @@ Las reglas que eligió el proyecto se comprueban en cada run.
 | Workflows de seguridad por lenguaje | Un `rapid-security-<lenguaje>.yml` por lenguaje de componente; Rapid OS los escribe, la CI los ejecuta | 3.2 | `RAPID1443` |
 | Claves filtradas | Avisos por un `.env` versionado y por una clave de API que un cliente puede leer | 3.6 | `RAPID1458`, `RAPID1463` |
 | Trabajo arriesgado aislado | `hardening` se ejecuta en un worktree que crea Rapid OS; `rapid finish --merge` fusiona tras tu sí | 3.2 | `RAPID1450` |
+| Reglas de diseño ejecutables | Capas, dependencias inyectadas, patrones y casos de pytest con nombre se comprueban en `rapid task done`, `gate.tests` y `rapid finish` | 3.16 | `RAPID1420` |
+| Reglas de diseño protegidas en CI | `rapid arch ci` comprueba un cambio contra una copia de confianza de las reglas; `rapid setup ci --design` añade el workflow de GitHub Actions | 3.16 | `RAPID1420` |
+| Reglas del proyecto en varios lenguajes | Reglas `custom` y `layer` en Python, TypeScript, JavaScript y Java; Adapter y Decorator en FastAPI | 3.17 | `RAPID1420` |
+| Una propuesta antes de exigir | `rapid arch suggest` muestra la cobertura y los hallazgos; la persona activa las reglas con `rapid setup set design-rules` | 3.17 | — |
 
 Detalle: [Arquitectura de referencia](architecture.md) y [Base de seguridad](security-baseline.md).
 

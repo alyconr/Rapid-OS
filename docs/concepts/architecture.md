@@ -182,7 +182,8 @@ The analyzers parse source text without building or executing the project. Synta
 
 ## Executable design rules for Python and FastAPI
 
-Select the `python-fastapi` backend. Run `rapid arch rules` to see the catalog or
+Class rules require the `python-fastapi` backend, while `layer` and `custom` rules work with every backend
+in the table above. Run `rapid arch rules` to see the catalog or
 `rapid arch rules strategy` to print just one. Choose the checks that fit your project.
 Each entry names a `target` class or a `scope`. Only rules with a `test` field require your project's pytest
 runner and Rapid's reporting plugin, loaded automatically during task verification and `gate.tests`.
@@ -258,8 +259,8 @@ such as `injected-port` or `repository` with its own port and test.
 
 Paths are case-sensitive, relative to the repository root and use `/`. A folder covers its descendants.
 `*` and `?` stay in one path component. A whole `**` component matches zero or more levels.
-Include `backend/` for a backend in that folder. Discovery includes untracked Python files.
-It skips hidden directories, `__pycache__` and `node_modules`. Unreadable files, invalid Python
+Include `backend/` for a backend in that folder. Discovery includes untracked source files.
+It skips hidden directories, `__pycache__` and `node_modules`. Unreadable files, invalid syntax
 and unsafe links in scope block verification. Overlapping policies apply together.
 
 The contract keeps the selectors. Each `rapid arch check --json` and `rapid finish` rescans the current tree.
@@ -421,7 +422,8 @@ and work in other threads or processes fall outside these checks.
 
 When a run starts with design rules, its contract records the project rules, backend, architecture
 profile, test strength, existing test command and installed design workflow. For folder rules it
-also records the Python paths and matching top-level classes, plus top-level functions for `layer`.
+also records the matching source paths and top-level classes, plus top-level functions for `layer`
+and `custom` rules.
 Moving or renaming one of those symbols breaks the contract even if other classes still match.
 You can change the implementation and add new files.
 
@@ -442,10 +444,12 @@ rapid arch ci --base-dir ../base --json
 ```
 
 The base must already contain versioned `.rapid-os/config.json` with project `design_rules`,
-`.rapid-os/setup.json` for `python-fastapi` and `.rapid-os/standards/architecture.json`.
+`.rapid-os/setup.json` with a backend that supports those rules and `.rapid-os/standards/architecture.json`.
 CI uses the base's selectors against the candidate, including newly matching files. It runs the
 declared pytest cases with the verifier's Python interpreter and ignores the project's test command.
-Install the test dependencies in that environment. Feature-only rules stay in the run contract.
+Install the test dependencies in that environment. TypeScript and JavaScript rules also need
+Node.js and the TypeScript compiler there, and Java rules need JDK 17 or newer.
+Feature-only rules stay in the run contract.
 Exit code 1 means verification failed. Inspect `violations` and `error` in the JSON.
 
 For GitHub Actions, run `rapid setup ci --design` and review `.github/workflows/rapid-design.yml`.
@@ -453,6 +457,8 @@ Existing edits are preserved. With `--regenerate`, a replacement for an edited w
 `rapid-design.yml.new`. Set the repository variable `RAPID_OS_COMMIT` to the full 40-character SHA
 of a reviewed Rapid OS commit containing `arch ci`. For additional dependencies, commit a fully
 pinned, hashed pip requirements file at `.rapid-os/design-requirements.txt` in the trusted base.
+For Fastify, NestJS and Hono backends the workflow installs the TypeScript compiler and sets
+`RAPID_TYPESCRIPT`. Java checks use the runner's JDK, which must be 17 or newer.
 
 Require the design check before merging and require owner review for the workflow and policy files.
 Where available, enforce a required workflow managed outside the proposed change. The generated

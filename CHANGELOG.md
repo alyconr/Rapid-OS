@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The `single-responsibility` layer check no longer flags ports, so a port with several operations can live in an application layer under the `strict` level. Ports are Python classes that inherit directly from `Protocol`, Python ABCs whose public methods are all abstract, Java interfaces, and Java or TypeScript abstract classes whose public methods are all abstract.
 
+### Documentation
+
+- The design CI guide covers every backend that supports design rules and the analyzers it needs. `RAPID1420` in the diagnostics catalog explains design rule findings, the capabilities table lists the design features of 3.16 and 3.17, and the CLI reference documents `rapid setup set design-rules` and the onboarding's `design_catalog`.
+
 ---
 
 ## [3.17.0] - 2026-12-23

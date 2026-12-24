@@ -83,6 +83,10 @@ The rules the project chose are checked on every run.
 | Security workflows per language | One `rapid-security-<language>.yml` per component language; Rapid OS writes them, CI runs them | 3.2 | `RAPID1443` |
 | Leaked keys | Warnings for a tracked `.env` and for an API key a client can read | 3.6 | `RAPID1458`, `RAPID1463` |
 | Risky work in isolation | `hardening` runs in a worktree Rapid OS creates; `rapid finish --merge` merges after your yes | 3.2 | `RAPID1450` |
+| Executable design rules | Layers, injected dependencies, patterns and named pytest cases checked at `rapid task done`, `gate.tests` and `rapid finish` | 3.16 | `RAPID1420` |
+| Design rules protected in CI | `rapid arch ci` checks a change against a trusted copy of the rules; `rapid setup ci --design` adds the GitHub Actions workflow | 3.16 | `RAPID1420` |
+| Project rules in several languages | `custom` and `layer` rules in Python, TypeScript, JavaScript and Java; Adapter and Decorator in FastAPI | 3.17 | `RAPID1420` |
+| A proposal before enforcing | `rapid arch suggest` shows coverage and findings; the person activates the rules with `rapid setup set design-rules` | 3.17 | — |
 
 Details: [Reference architecture](architecture.md) and [Security baseline](security-baseline.md).
 
