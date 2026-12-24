@@ -159,7 +159,7 @@ class DocumentationContractTests(unittest.TestCase):
     def test_stable_vs_development_installation_distinct(self):
         """Installation docs clearly distinguish stable release from development checkout."""
         install_index = (DOCS / "installation" / "index.md").read_text(encoding="utf-8")
-        self.assertIn("v3.17.0", install_index)
+        self.assertIn("v3.18.0", install_index)
         self.assertIn("main", install_index)
         self.assertIn("Stable", install_index)
         self.assertIn("Development", install_index)
@@ -584,7 +584,7 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertLess(navbar.index("label: 'Shortcuts'"), navbar.index("label: 'Modes'"))
         self.assertIn("{label: 'Shortcuts', to: '/guides/shortcuts'}", footer)
         self.assertIn("{label: 'Orchestration Architecture', to: '/architecture/orchestration'}", footer)
-        self.assertIn("{label: 'Release v3.17.0', to: '/release-v3.17.0'}", footer)
+        self.assertIn("{label: 'Release v3.18.0', to: '/release-v3.18.0'}", footer)
 
     def test_orchestration_architecture_covers_the_porcelain_design(self):
         text = (DOCS / "architecture" / "orchestration.md").read_text(encoding="utf-8")

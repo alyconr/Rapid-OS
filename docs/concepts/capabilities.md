@@ -1,17 +1,17 @@
 ---
-title: What Rapid OS 3.17 does
-description: Every capability of Rapid OS 3.17, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
+title: What Rapid OS 3.18 does
+description: Every capability of Rapid OS 3.18, grouped by the problem it solves, with the command, the release it arrived in and the diagnostic code you see.
 ---
 
-# What Rapid OS 3.17 does
+# What Rapid OS 3.18 does
 
 Each section starts with a problem teams run into when an AI agent writes their code. Under it are the parts of Rapid OS that deal with that problem. Each row gives the command or shortcut, the release it arrived in, and the `RAPIDxxxx` code you see when the rule stops something. The codes are listed in the [diagnostics catalog](../troubleshooting/diagnostics.md).
 
 You don't need to learn these commands to benefit from them. You type `/rapid-<mode>` in your agent; the agent runs the commands; you approve in your terminal. See [Getting Started](../getting-started.md).
 
-## Design checks in 3.17
+## Design checks in 3.18
 
-Preview [design rules](architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object. In Python/FastAPI, `rapid arch rules` lists the [design rules](architecture.md). Check layers, dependencies and patterns at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
+Propose [design rules](architecture.md) with `rapid arch suggest --level basic|standard|strict` and activate them in your terminal. Rules check imports, calls and methods in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object. `rapid arch rules` lists every rule, and design rules are checked at task completion. Use `rapid arch ci` to check a change against the base branch's rules. Violations produce `RAPID1420`.
 
 ## Review the work in 3.15
 
@@ -87,6 +87,8 @@ The rules the project chose are checked on every run.
 | Design rules protected in CI | `rapid arch ci` checks a change against a trusted copy of the rules; `rapid setup ci --design` adds the GitHub Actions workflow | 3.16 | `RAPID1420` |
 | Project rules in several languages | `custom` and `layer` rules in Python, TypeScript, JavaScript and Java; Adapter and Decorator in FastAPI | 3.17 | `RAPID1420` |
 | A proposal before enforcing | `rapid arch suggest` shows coverage and findings; the person activates the rules with `rapid setup set design-rules` | 3.17 | — |
+| Enforcement levels | `rapid arch suggest --level` proposes `basic`, `standard` or `strict` rules; `/rapid-init` offers the levels; under `strict` a port can keep several operations | 3.18 | — |
+| Unit of Work, CQRS and Value Object | FastAPI rules that check these patterns in the code; Unit of Work and CQRS also need a pytest case that uses a substitute | 3.18 | `RAPID1420` |
 
 Details: [Reference architecture](architecture.md) and [Security baseline](security-baseline.md).
 

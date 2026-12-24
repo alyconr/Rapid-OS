@@ -78,7 +78,7 @@ const config: Config = {
           title: 'Learn',
           items: [
             {label: 'Why Rapid OS', to: '/concepts/why-rapid-os'},
-            {label: 'What 3.17 Does', to: '/concepts/capabilities'},
+            {label: 'What 3.18 Does', to: '/concepts/capabilities'},
             {label: 'Installation', to: '/installation'},
             {label: 'Getting Started', to: '/getting-started'},
             {label: 'Use Cases', to: '/guides/use-cases'},
@@ -101,7 +101,7 @@ const config: Config = {
             {label: 'RAPIDxxx Diagnostics', to: '/troubleshooting/diagnostics'},
             {label: 'Product Boundaries', to: '/concepts/product-boundaries'},
             {label: 'Orchestration Architecture', to: '/architecture/orchestration'},
-            {label: 'Release v3.17.0', to: '/release-v3.17.0'},
+            {label: 'Release v3.18.0', to: '/release-v3.18.0'},
           ],
         },
         {

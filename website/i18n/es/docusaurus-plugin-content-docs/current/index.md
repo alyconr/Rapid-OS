@@ -48,7 +48,7 @@ Es una CLI local sin dependencias obligatorias aparte de Python. Nunca invoca un
   </div>
 </div>
 
-Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.17](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
+Cada problema, explicado con lo que ves cuando Rapid OS actúa: [Por qué Rapid OS](./concepts/why-rapid-os.md). Cada capacidad, con la versión en que llegó: [Qué hace Rapid OS 3.18](./concepts/capabilities.md). Quién hace qué, y por qué se puede confiar en un veredicto: [Cómo funciona Rapid OS](./concepts/how-it-works.md) y [El modelo de confianza](./concepts/trust-model.md).
 
 ## Empieza en 3 pasos
 
@@ -126,11 +126,11 @@ En Codex se escriben con `$` (`$rapid-init`). En VS Code, y si prefieres version
   </div>
 </div>
 
-## Novedades de la 3.17
+## Novedades de la 3.18
 
-Revisa las [reglas de diseño](./concepts/architecture.md) con `rapid arch suggest`. Define qué importaciones, llamadas y métodos admite el proyecto en Python, TypeScript, JavaScript o Java. En FastAPI también puedes exigir Adapter, Decorator, Unit of Work, CQRS y Value Object.
+Elige cuánto exigen las [reglas de diseño](./concepts/architecture.md): `rapid arch suggest --level basic|standard|strict` las propone y tú las activas en tu terminal. En FastAPI ahora también puedes exigir Unit of Work, CQRS y Value Object, además de Adapter y Decorator. Las reglas comprueban código Python, TypeScript, JavaScript y Java.
 
-Consulta las [notas de la versión 3.17.0](./release-v3.17.0.md). Prueba también el [panel de Pi](./integrations/pi.md) y [Comprehend](./guides/comprehend.md).
+Consulta las [notas de la versión 3.18.0](./release-v3.18.0.md). Prueba también el [panel de Pi](./integrations/pi.md) y [Comprehend](./guides/comprehend.md).
 
 ## Modo avanzado
 

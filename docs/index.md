@@ -48,7 +48,7 @@ It is a local CLI with no mandatory dependencies beyond Python. It never invokes
   </div>
 </div>
 
-Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.17 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
+Every problem, explained with what you see when Rapid OS acts: [Why Rapid OS](./concepts/why-rapid-os.md). Every capability, with the release it arrived in: [What Rapid OS 3.18 does](./concepts/capabilities.md). The picture of who does what, and why a verdict can be trusted: [How Rapid OS works](./concepts/how-it-works.md) and [The trust model](./concepts/trust-model.md).
 
 ## Get started in 3 steps
 
@@ -126,11 +126,11 @@ In Codex they are typed with `$` (`$rapid-init`). In VS Code, and if you prefer 
   </div>
 </div>
 
-## New in 3.17
+## New in 3.18
 
-Preview [design rules](./concepts/architecture.md) with `rapid arch suggest`. Define allowed dependencies and operations in Python, TypeScript, JavaScript or Java. FastAPI projects can also verify Adapter, Decorator, Unit of Work, CQRS and Value Object.
+Choose how strict the [design rules](./concepts/architecture.md) are: `rapid arch suggest --level basic|standard|strict` proposes them, and you activate them in your terminal. FastAPI projects can now verify Unit of Work, CQRS and Value Object, besides Adapter and Decorator. Rules check Python, TypeScript, JavaScript and Java code.
 
-Read the [3.17.0 release notes](./release-v3.17.0.md). You can also try the [Pi dashboard](./integrations/pi.md) and [Comprehend](./guides/comprehend.md).
+Read the [3.18.0 release notes](./release-v3.18.0.md). You can also try the [Pi dashboard](./integrations/pi.md) and [Comprehend](./guides/comprehend.md).
 
 ## Advanced mode
 
