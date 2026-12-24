@@ -1,6 +1,6 @@
 ---
 title: Qué es Rapid OS
-description: Objetivo, alcance, usuarios, modelo mental y la lista completa de lo que Rapid OS 3.17 hace y no hace.
+description: Objetivo, alcance, usuarios, modelo mental y la lista completa de lo que Rapid OS 3.18 hace y no hace.
 ---
 
 # Qué es Rapid OS

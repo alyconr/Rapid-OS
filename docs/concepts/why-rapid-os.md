@@ -91,7 +91,7 @@ Rapid OS sits next to your agent. The agent still writes the code. Rapid OS give
 
 ## Without and with Rapid OS
 
-| | Without Rapid OS | With Rapid OS 3.17 |
+| | Without Rapid OS | With Rapid OS 3.18 |
 | :--- | :--- | :--- |
 | **Tests** | The agent says they pass. | Rapid OS runs them, and checks that they fail without the change. |
 | **Approval** | Whoever has the shell. | A person, in their terminal, signed with their SSH key if the project requires it. |
@@ -100,7 +100,7 @@ Rapid OS sits next to your agent. The agent still writes the code. Rapid OS give
 | **Scope** | Whatever the agent decides. | A mode with its rules, gates and architecture check. |
 | **Record** | A diff and a chat log. | Chained evidence and a deterministic verdict. |
 
-The complete list, with the release each capability arrived in, is in [What Rapid OS 3.17 does](capabilities.md).
+The complete list, with the release each capability arrived in, is in [What Rapid OS 3.18 does](capabilities.md).
 
 ## Who it is for
 
@@ -118,7 +118,7 @@ The complete list, with the release each capability arrived in, is in [What Rapi
 
 ## Next
 
-- [What Rapid OS 3.17 does](capabilities.md)
+- [What Rapid OS 3.18 does](capabilities.md)
 - [Install Rapid OS](../installation/index.md)
 - [Getting Started](../getting-started.md)
 - [Hands-on labs](../tutorials/index.md)
