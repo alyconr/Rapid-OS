@@ -8,17 +8,19 @@ Rapid OS is actively open to welcoming additional triagers and maintainers. See 
 
 | Name | GitHub | Role | Focus Areas |
 | :--- | :--- | :--- | :--- |
-| Aly Contreras | [@alyconr](https://github.com/alyconr) | Lead Maintainer | Core & Plumbing, Porcelain & Orchestration, Harnesses, Documentation, Releases & Security |
+| Aly Contreras | [@alyconr](https://github.com/alyconr) | Lead Maintainer | Core & Plumbing, Porcelain & Orchestration, Harnesses, Documentation, Tests & Benchmarks, Community, Releases & Security |
 
 ## Maintenance Areas
 
-Contributors interested in co-maintaining Rapid OS do not need to own the entire repository. Ownership can be scoped to one or more areas:
+Contributors can help maintain one area at a time. [CODEOWNERS](.github/CODEOWNERS) routes review requests to the current maintainer. When ownership changes, update the table and the matching paths together after confirming write access. The [governance process](GOVERNANCE.md) governs appointments and decisions.
 
-- **Core & Plumbing** (`rapid_os/domain/`, `rapid_os/adapters/`): specs, execution contracts, immutable evidence chains, `BehavioralEvaluator` rulesets, and replay compatibility.
+- **Core & Plumbing** (`rapid_os/core/`, `rapid_os/domain/`, `rapid_os/adapters/`): specs, execution contracts, immutable evidence chains, `BehavioralEvaluator` rulesets, and replay compatibility.
 - **Porcelain & Orchestration** (`rapid_os/orchestration/`, `rapid_os/cli/`): workflow loop (`start`/`next`/`check`/`task`/`approve`/`finish`), test strength, worktrees, and CLI ergonomics.
-- **Harness Adapters, Hooks & Shortcuts** (`rapid_os/adapters/agents/`, `templates/shortcuts/`, `rapid_os/orchestration/hooks.py`): official support for coding harnesses and hook/plugin enforcement.
+- **Harness Adapters, Hooks & Shortcuts** (`rapid_os/adapters/agents/`, `templates/shortcuts/`, `rapid_os/orchestration/hooks.py`, `pi-ui/`): official support for coding harnesses and hook/plugin enforcement.
 - **Stacks, Security & Deploy Templates** (`templates/stacks/`, `templates/deploy/`, `templates/security/`): stack catalog verification, security workflows, and IaC/CI templates.
 - **Documentation, Labs & Localization** (`docs/`, `website/`, `website/i18n/es/`, `examples/`): English and Spanish documentation parity, hands-on labs, and portal build health.
+- **Tests and benchmarks** (`tests/`, `benchmarks/`) cover regression checks, reproducible pilot controls, candidate isolation and reporting limitations.
+- **Community and releases** (`.github/`, `rfcs/`) cover issue triage, the [publication guide](.github/distribution/publishing.md), RFC review and release workflows.
 
 ## Responsibilities
 

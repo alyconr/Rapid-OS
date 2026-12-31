@@ -4,15 +4,11 @@ This directory contains reproducible, self-contained example projects for the RA
 
 ## Structure
 
-Each lab includes:
-- `starter/`: Initial state of the exercise (base code and initial test suite).
-- `solution/`: Canonical reference solution that satisfies all the acceptance criteria.
-- `README.md`: Exercise-specific instructions and validation commands.
+The classic Python labs provide a `starter/` project, a `solution/` for comparison and a `README.md` with validation commands. Copy the starter into a separate repository before working on it. See the [tutorial index](../docs/tutorials/index.md) for the full learning path.
 
 ## Lab catalog
 
-For an end-to-end check in Pi, follow the [Rapid OS + Pi walkthrough in Spanish](pi-lab/README.md).
-It prepares a separate copy of the booking starter and checks CodeGraph and Ponytail before you open Pi.
+For an end-to-end check in Pi, use the [two-terminal walkthrough](../docs/tutorials/pi-lab.md) or the [example instructions in Spanish](pi-lab/README.md). Choose a booking feature or a pricing bugfix.
 
 1. [`first-governed-project/`](first-governed-project/README.md) — Task Tracker CLI (Tutorial: [first-governed-project.md](../docs/tutorials/first-governed-project.md)).
 2. [`feature-lab/`](feature-lab/README.md) — In-memory booking system with availability control (Tutorial: [feature-lab.md](../docs/tutorials/feature-lab.md)).
@@ -28,6 +24,10 @@ It prepares a separate copy of the booking starter and checks CodeGraph and Pony
 9. [`prototype-lab/`](prototype-lab/README.md) — FAQ answers without a model, explored as a prototype (Tutorial: [prototype-lab.md](../docs/tutorials/prototype-lab.md)).
 10. [`deploy-lab/`](deploy-lab/README.md) — A standard-library HTTP service to prepare for Cloud Run (Tutorial: [deploy-lab.md](../docs/tutorials/deploy-lab.md)).
 
-## Design principle: Zero external dependencies
+## Other ways to practice
 
-All the examples use only the Python standard library (`unittest`, `json`, `sqlite3`, `pathlib`, `sys`). They require no external package installation or network connection.
+- [Selective TDD](../docs/tutorials/adaptive-tdd-lab.md) starts with a prototype you create yourself.
+- [Desktop applications](desktop/README.md) includes PySide6, Electron and Tauri projects with their own toolchains and lockfiles. See the [desktop lab](../docs/tutorials/desktop-lab.md) for prerequisites.
+- The [booking benchmark](../benchmarks/booking-idempotency/README.md) compares three workflows in isolated copies of the same task. Keep the reviewer's files outside the agent workspace.
+
+The classic Python exercises use the standard library. Check each guide for additional tools needed to run the harness or build a native application.

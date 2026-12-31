@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- Added a [contributor guide](CONTRIBUTING.md#your-first-contribution), review ownership, [four community proposals and eight draft tasks](.github/distribution/README.md), and a [booking benchmark](benchmarks/booking-idempotency/README.md) with reproducible controls. Comparative results are pending.
+- Updated the lab catalog and the English and Spanish documentation workflow. Added the Spanish translation of the historical 3.2.0.dev0 audit.
+
 ---
 
 ## [3.18.0] - 2026-12-23
