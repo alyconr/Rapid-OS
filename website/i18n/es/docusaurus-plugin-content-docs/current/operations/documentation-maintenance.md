@@ -30,49 +30,19 @@ Este documento establece las directrices operativas para mantener la salud técn
 
 ---
 
-## 2. Estrategia de Versionamiento Documental
+## 2. Documentación y versiones
 
-### Principio Canónico: Documentación Atada al Producto
+El portal sigue la evolución del producto. Consulta las [notas de la versión v3.18.0](../release-v3.18.0.md) para conocer la versión publicada de la CLI. La rama `main` también puede incluir cambios registrados en `[Unreleased]` en el historial del repositorio.
 
-En RAPID OS, la documentación evoluciona de manera sincronizada con el ciclo de vida del producto:
-
-- **Versión Activa (`v3.18.0`):** La documentación en `docs/` refleja con exactitud la release actual del CLI y la arquitectura determinista v3.
-- **Rama de Desarrollo (`develop`):** Contiene cambios pendientes de release; se compila y valida en CI pero **no se publica** a GitHub Pages hasta merge en `main`.
-
-### Procedimiento para Nuevas Versiones Mayores / Menores (Docusaurus Versioning)
-
-Cuando se lance una nueva versión menor o mayor del producto (por ejemplo, RAPID OS v3.1.0 o v4.0.0):
-
-1. **Snapshot de la Versión Previa:**
-   Docusaurus incluye soporte nativo para snapshotting documental:
-   ```bash
-   cd website
-   npm run docusaurus docs:version 3.0.0
-   ```
-   Esto congela la versión actual en `website/versioned_docs/version-3.0.0` y `website/versioned_sidebars/version-3.0.0-sidebars.json`.
-2. **Actualización de `docs/`:**
-   El directorio raíz `docs/` pasa a ser la versión en desarrollo (`Next`), reflejando las nuevas características de la futura release.
-3. **Selector de Versiones:**
-   Activar el selector de versiones en `website/docusaurus.config.ts`:
-   ```ts
-   navbar: {
-     items: [
-       {
-         type: 'docsVersionDropdown',
-         position: 'right',
-       },
-       // ...
-     ],
-   }
-   ```
-4. **Regla de Product Truth sobre Snapshots:**
-   *No fabricar retroactivamente versiones ficticias anteriores a v3.0.0*. Las versiones previas a la arquitectura unificada v3 no contaban con la suite documental actual; crear snapshots artificiales viola la integridad del producto.
+- Abre un pull request hacia `main`. El flujo de documentación valida los cambios de `docs/` y `website/` en los pull requests y en los envíos a `main`.
+- Cuando se publica una versión estable en GitHub, se activa el despliegue de Pages desde `main`. El equipo de mantenimiento también puede activar el flujo manualmente en `main` para publicar entre versiones. Un merge por sí solo deja intacto el sitio publicado. Consulta la [guía de despliegue](documentation-deployment.md).
+- El portal ofrece un único conjunto de documentos en inglés y español. Para consultar el comportamiento histórico, revisa las notas de cada versión y el código etiquetado. Si en el futuro se incorporan copias por versión, deberán proceder de versiones verificadas y preservar el registro histórico.
 
 ---
 
 ## 3. Política de Contribución y Revisión
 
-- **Única Fuente de Verdad:** Toda modificación documental se realiza exclusivamente en `docs/`. Está prohibido duplicar o editar directamente en `website/build/` o crear carpetas paralelas en `website/docs/`.
+- Actualiza el contenido en inglés en `docs/` y los archivos correspondientes en español en `website/i18n/es/docusaurus-plugin-content-docs/current/`. Está prohibido duplicar o editar directamente en `website/build/` o crear carpetas paralelas en `website/docs/`.
 - **Verificación Automatizada Requerida:** Todo PR que afecte la documentación debe pasar sin advertencias ni errores:
   - `npm ci`
   - `npm run typecheck`

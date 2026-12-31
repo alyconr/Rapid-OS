@@ -12,9 +12,15 @@ Rapid OS provides deterministic, standard-library-only governance for AI coding 
 - **6 engineering modes** (`feature`, `bugfix`, `refactor`, `hardening`, `research`, `deploy`) plus the `prototype` archetype and exploration sessions (`rapid explore`, `rapid note`, `rapid prototype graduate`).
 - **Verifiable evidence & approvals:** chained append-only evidence (`RAPID1452`), SSH-signed human approvals (`RAPID1453`–`RAPID1455`), and terminal-only human gates (`RAPID1310`).
 - **Hardened test strength (Ruleset 7):** baseline falsification, per-case AC attribution, static bypass hardening (comments, early returns, tautologies, assertionless `fails_to_load`), and selective per-file revert `[!]` warnings—implemented natively with Python stdlib + Git.
-- **Bilingual CLI & documentation portal:** English and Spanish (`rapid config language es`), plus 9 hands-on labs.
+- **Bilingual CLI & documentation portal:** English and Spanish (`rapid config language es`), with [hands-on labs](docs/tutorials/index.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for detailed release history and `[Unreleased]` work on `main`.
+
+## Distribution pilot
+
+Try the [booking pilot](benchmarks/booking-idempotency/README.md) in a disposable repository. Report the first step that blocked you, the harness and version, whether hooks were enabled, time to first verification and any manual corrections. Remove credentials and private project details. Use [bug reports](https://github.com/alyconr/Rapid-OS/issues/new?template=bug_report.yml) for reproducible failures and [Discussions](https://github.com/alyconr/Rapid-OS/discussions) for feedback. Report security concerns [privately](SECURITY.md).
+
+The pilot will compare the same task with an agent alone, a written specification, and Rapid OS. Independent acceptance tests will score all three. Results are pending.
 
 ## Next Priorities
 
@@ -40,6 +46,17 @@ These ideas are open for exploration and would benefit from real-world use cases
 - Community-contributed stack definitions, architecture rules, and deployment profiles backed by verifiable upstream sources.
 - Team-scale governance workflows: reusable policy templates, multi-approver sign-off patterns, and audit export formats.
 - Additional language localizations for the CLI and shortcuts beyond English and Spanish.
+
+### Proposals for community review
+
+These proposals have no assigned release. Start with the [draft examples and review questions](.github/distribution/README.md). Follow the [RFC process](rfcs/README.md) before changing contracts, evaluation rules, dependencies or persisted data.
+
+| Proposal | First question to answer |
+| --- | --- |
+| [Engineering simplicity](.github/distribution/issues/E1.md) | Which increases in complexity deserve a review warning on changed code? |
+| [Requirements traceability](.github/distribution/issues/E2.md) | How can a requirement retain its identity across revisions and renamed files? |
+| [Mutation testing](.github/distribution/issues/E3.md) | Can optional reports reveal missed boundaries within a predictable time budget? |
+| [Independent verification](.github/distribution/issues/E4.md) | Which claims beyond design checks can CI reproduce from a trusted base? |
 
 ## Non-Goals
 

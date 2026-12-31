@@ -1,0 +1,19 @@
+# Keep the default first. The last matching rule selects reviewers.
+# Update MAINTAINERS.md when delegating an area to another maintainer.
+* @alyconr
+
+# Core, governance and harnesses
+/rapid_os/ @alyconr
+/templates/ @alyconr
+/pi-ui/ @alyconr
+
+# Tests, public documentation and reproducible exercises
+/tests/ @alyconr
+/docs/ @alyconr
+/website/ @alyconr
+/examples/ @alyconr
+/benchmarks/ @alyconr
+
+# Proposals, community files and workflows, including this file
+/rfcs/ @alyconr
+/.github/ @alyconr

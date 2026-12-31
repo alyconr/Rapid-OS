@@ -26,7 +26,7 @@ Works with Claude Code, Codex, Cursor, VS Code, Antigravity, OpenCode and Pi ([w
     <li><a href="#learn">Learn: adoption path and labs</a></li>
     <li><a href="#documentation-map">Documentation map</a></li>
     <li><a href="#limits">What Rapid OS does not do</a></li>
-    <li><a href="#contributing">Contributing</a> · <a href="#faq">FAQ</a> · <a href="#license">License</a></li>
+    <li><a href="#start-contributing">Start Contributing</a> · <a href="#faq">FAQ</a> · <a href="#license">License</a></li>
   </ol>
 </details>
 
@@ -285,15 +285,21 @@ The full list: [Product Limits and Boundaries](https://alyconr.github.io/Rapid-O
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## 🤝 Community & Contributing <a name="contributing"></a> <a name="run-tests"></a>
+## 🤝 Start Contributing <a name="start-contributing"></a> <a name="contributing"></a> <a name="run-tests"></a>
 
-Contributions and new maintainers are welcome!
+You can help by describing where you got stuck, contributing an example or reviewing a proposal.
 
-- **Questions, use cases & ideas:** [GitHub Discussions](https://github.com/alyconr/Rapid-OS/discussions)
-- **How to contribute:** [CONTRIBUTING.md](CONTRIBUTING.md) (dev setup, tests to run locally with `python scripts/test.py` or `python -m unittest discover`, and the invariants of Rapid OS)
-- **Direction & architectural proposals:** [ROADMAP.md](ROADMAP.md) · [RFC Process](rfcs/README.md)
-- **Governance & maintainers:** [GOVERNANCE.md](GOVERNANCE.md) · [MAINTAINERS.md](MAINTAINERS.md)
-- **Standards & security:** [Code of Conduct](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md)
+| I want to… | Start here |
+| --- | --- |
+| Try Rapid OS | Follow the [Feature lab](docs/tutorials/feature-lab.md) in a disposable repository. |
+| Report my first blocker | Try the [booking pilot](benchmarks/booking-idempotency/README.md). Share the first difficult step in [Discussions](https://github.com/alyconr/Rapid-OS/discussions) or [report a reproducible bug](https://github.com/alyconr/Rapid-OS/issues/new?template=bug_report.yml). Remove private details. |
+| Pick a first issue | Browse [good first issues](https://github.com/alyconr/Rapid-OS/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [help wanted](https://github.com/alyconr/Rapid-OS/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22). Comment with your plan before starting. |
+| Help validate a proposal | Read the [roadmap](ROADMAP.md) and [drafts](.github/distribution/README.md). If a task has no open issue yet, share an example in Discussions. |
+| Become a maintainer | See the [maintenance areas and nomination process](MAINTAINERS.md) and [how decisions are made](GOVERNANCE.md). |
+
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. Use `python scripts/test.py` for quick feedback and `python scripts/test.py --all` or `python -m unittest discover` for the full suite before a PR.
+
+Read the [Code of Conduct](CODE_OF_CONDUCT.md) and the [RFC process](rfcs/README.md). Report vulnerabilities privately through [SECURITY.md](SECURITY.md).
 
 If Rapid OS has saved you time or headaches with AI, give the repository a star ⭐️. <a name="show-your-support"></a>
 

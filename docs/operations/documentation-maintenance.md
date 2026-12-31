@@ -25,40 +25,17 @@ This document sets operating guidelines to keep the **Rapid OS** documentation s
 2. Inspect `sitemap.xml` to ensure new site pages are indexed.
 3. Check screen-reader compatibility and WCAG 2.1 AA accessibility with Lighthouse audits.
 
-## 2. Documentation versioning strategy
+## 2. Documentation and releases
 
-### Canonical principle: documentation tracks the product
+The portal follows the product. Check the [v3.18.0 release notes](../release-v3.18.0.md) for the released CLI. The `main` branch may also contain changes listed under `[Unreleased]` in the repository changelog.
 
-Rapid OS documentation evolves in sync with the product lifecycle:
-
-- **Active version (`v3.18.0`):** `docs/` accurately reflects the current CLI release and deterministic v3 architecture.
-- **Development branch (`develop`):** Holds changes pending release; CI builds and validates it, but it is **not published** to GitHub Pages until merged into `main`.
-
-### New major/minor versions (Docusaurus versioning)
-
-When a new minor or major product version ships (for example, Rapid OS v3.1.0 or v4.0.0):
-
-1. **Snapshot the previous version:** Docusaurus has built-in documentation snapshotting:
-   ```bash
-   cd website
-   npm run docusaurus docs:version 3.0.0
-   ```
-   This freezes the current content in `website/versioned_docs/version-3.0.0` and `website/versioned_sidebars/version-3.0.0-sidebars.json`.
-2. **Update `docs/`:** The root `docs/` directory becomes the development (`Next`) version and reflects upcoming release features.
-3. **Enable the version selector** in `website/docusaurus.config.ts`:
-   ```ts
-   navbar: {
-     items: [
-       { type: 'docsVersionDropdown', position: 'right' },
-       // ...
-     ],
-   }
-   ```
-4. **Product truth for snapshots:** *Do not fabricate historical versions before v3.0.0.* Versions before the unified v3 architecture did not have this documentation set; artificial snapshots would misrepresent the product.
+- Open a pull request against `main`. The documentation workflow validates changes to `docs/` and `website/` on pull requests and pushes to `main`.
+- A published, non-prerelease GitHub release triggers the Pages deployment from `main`. Maintainers can also dispatch the workflow on `main` to publish between releases. A merge alone leaves the deployed site unchanged. See [Documentation deployment](documentation-deployment.md).
+- The portal serves one documentation set in English and Spanish. Use release notes and tagged source for historical behavior. If versioned snapshots are introduced later, create them from verified releases and preserve the original historical record.
 
 ## 3. Contribution and review policy
 
-- **Single source of truth:** Make documentation changes only in `docs/`. Do not duplicate or edit content in `website/build/` or create parallel folders in `website/docs/`.
+- Update English content in `docs/` and the matching Spanish files in `website/i18n/es/docusaurus-plugin-content-docs/current/`. Do not duplicate or edit content in `website/build/` or create parallel folders in `website/docs/`.
 - **Required automated verification:** Any PR affecting documentation must pass without warnings or errors:
   - `npm ci`
   - `npm run typecheck`

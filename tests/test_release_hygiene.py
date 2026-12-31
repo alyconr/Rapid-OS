@@ -82,6 +82,28 @@ class CommunityFilesTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
 
+    def test_contribution_routes_and_owners(self):
+        readme = self.read("README.md")
+        for anchor in ("start-contributing", "contributing", "run-tests"):
+            self.assertIn(f'<a name="{anchor}">', readme)
+        self.assertIn('href="#start-contributing"', readme)
+        for target in (".github/distribution/README.md", "benchmarks/booking-idempotency/README.md"):
+            self.assertIn(target, readme)
+            self.assertIn(target, self.read("ROADMAP.md"))
+            self.assertTrue((ROOT / target).is_file())
+
+        maintainers = self.read("MAINTAINERS.md").split("## Maintenance Areas")[0]
+        rules = [line.split() for line in self.read(".github/CODEOWNERS").splitlines()
+                 if line.strip() and not line.startswith("#")]
+        self.assertEqual(rules[0][0], "*")
+        for path, *owners in rules:
+            with self.subTest(path=path):
+                self.assertTrue(owners)
+                if path != "*":
+                    self.assertTrue((ROOT / path.lstrip("/")).exists())
+                for owner in owners:
+                    self.assertIn(f"[{owner}]", maintainers)
+
     def test_governance_maintainers_roadmap_and_rfc_process(self):
         governance = self.read("GOVERNANCE.md")
         for needle in ("CODE_OF_CONDUCT.md", "SECURITY.md", "MAINTAINERS.md", "rfcs/README.md", "Lazy consensus", "7 calendar days"):

@@ -18,7 +18,7 @@ website/
 └── package.json               # dependencies and scripts
 ```
 
-Docusaurus reads `../docs` directly. Do not create a second copy of the same documents in `website/docs`.
+Docusaurus reads `../docs` directly. Keep the Spanish page at the same relative path in `website/i18n/es/docusaurus-plugin-content-docs/current/`. Register new pages in `website/sidebars.ts` and preview both languages. Do not create a second copy in `website/docs`.
 
 ## Product truth rule
 
@@ -38,7 +38,7 @@ Before documenting a new capability:
 
 ```bash
 cd website
-npm install
+npm ci
 npm run start
 ```
 
@@ -46,7 +46,8 @@ npm run start
 
 ```bash
 cd website
-npm install
+npm ci
+npm run typecheck
 npm run build
 ```
 

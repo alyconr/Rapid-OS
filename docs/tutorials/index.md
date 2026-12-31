@@ -32,7 +32,7 @@ One lab per engineering mode. Start with Feature.
 
 ## See the pains it solves
 
-Four labs built around a pain. Each one has checkpoints: the exact output and `RAPID` codes you should see.
+Choose a problem you recognize. Each lab lists the behavior or output to check as you work.
 
 | Lab | Shortcuts | The pain it shows |
 |---|---|---|
