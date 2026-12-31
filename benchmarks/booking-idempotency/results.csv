@@ -1,0 +1,10 @@
+round,arm,model,harness,version,hooks,budget,setup_min,first_check_min,total_min,cost,tokens,passed_of_6,original_tests_intact,human_edits,waivers,blocker,status
+1,A,,,,,,,,,,,,,,,,pending
+1,B,,,,,,,,,,,,,,,,pending
+1,C,,,,,,,,,,,,,,,,pending
+2,B,,,,,,,,,,,,,,,,pending
+2,C,,,,,,,,,,,,,,,,pending
+2,A,,,,,,,,,,,,,,,,pending
+3,C,,,,,,,,,,,,,,,,pending
+3,A,,,,,,,,,,,,,,,,pending
+3,B,,,,,,,,,,,,,,,,pending
