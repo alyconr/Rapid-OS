@@ -29,7 +29,7 @@ Un laboratorio por modo de ingeniería. Empieza por Feature.
 
 ## Mira los dolores que resuelve
 
-Cuatro laboratorios construidos alrededor de un dolor. Cada uno tiene puntos de control: la salida exacta y los códigos `RAPID` que deberías ver.
+Elige un problema que te resulte familiar. Cada laboratorio indica qué comportamiento o resultado comprobar en cada paso.
 
 | Laboratorio | Shortcuts | El dolor que muestra |
 |---|---|---|

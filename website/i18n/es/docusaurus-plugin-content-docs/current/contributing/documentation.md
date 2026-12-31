@@ -18,7 +18,7 @@ website/
 └── package.json              # dependencias y scripts
 ```
 
-Docusaurus lee directamente `../docs`, por lo que no debe crearse una segunda copia de los mismos documentos dentro de `website/docs`.
+Docusaurus lee directamente `../docs`. Mantén la traducción al español en la misma ruta relativa dentro de `website/i18n/es/docusaurus-plugin-content-docs/current/`. Registra las páginas nuevas en `website/sidebars.ts` y revisa ambos idiomas. Evita crear una segunda copia en `website/docs`.
 
 ## Regla de Product Truth
 
@@ -38,7 +38,7 @@ Antes de documentar una capability nueva:
 
 ```bash
 cd website
-npm install
+npm ci
 npm run start
 ```
 
@@ -46,8 +46,9 @@ npm run start
 
 ```bash
 cd website
-npm install
+npm ci
+npm run typecheck
 npm run build
 ```
 
-Los broken links deben tratarse como errores de build.
+Los enlaces rotos deben bloquear la compilación.
